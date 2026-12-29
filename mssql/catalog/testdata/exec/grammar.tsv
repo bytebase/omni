@@ -41,16 +41,12 @@ exempt	AlterTableAlterColumnStatement.Options=VectorTypeIndexOption	the tree all
 exempt	AlterTableAlterColumnStatement.Options=WaitAtLowPriorityOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
 exempt	AlterTableAlterColumnStatement.Options=XmlCompressionOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
 exempt	AlterTableDropTableElement.TableElementType=Index	a memory-optimized table's
-exempt	AlterTableDropTableElement.TableElementType=Period	DROP PERIOD, with the rest of ALTER TABLE
 exempt	ColumnDefinition.Constraints=DefaultConstraintDefinition	a default has a member of its own
 exempt	ColumnDefinition.Constraints=GraphConnectionConstraintDefinition	a graph table's, out of scope
 exempt	ColumnDefinition.GeneratedAlways=UserIdEnd	the parser knows the word and the server does not
 exempt	ColumnDefinition.GeneratedAlways=UserIdStart	the parser knows the word and the server does not
 exempt	ColumnDefinition.GeneratedAlways=UserNameEnd	the parser knows the word and the server does not
-exempt	CompressionDelayIndexOption	an index statement's, with the indexes
-exempt	CompressionDelayIndexOption.Expression	an index statement's, with the indexes
 exempt	CompressionDelayIndexOption.TimeUnit=Minute	an index statement's, with the indexes
-exempt	CompressionDelayIndexOption.TimeUnit=Minutes	an index statement's, with the indexes
 exempt	CompressionDelayIndexOption.TimeUnit=Unitless	an index statement's, with the indexes
 exempt	DropClusteredConstraintOption.OptionKind=WaitAtLowPriority	the server takes it and ScriptDOM's parser refuses it: drop.con.check.low-priority
 exempt	DropClusteredConstraintStateOption.OptionState=Primary	no option of an index is set to PRIMARY
@@ -66,25 +62,14 @@ exempt	GraphConnectionConstraintDefinition.DeleteAction=NoAction	a graph table's
 exempt	GraphConnectionConstraintDefinition.DeleteAction=SetDefault	a graph table's, out of scope
 exempt	GraphConnectionConstraintDefinition.DeleteAction=SetNull	a graph table's, out of scope
 exempt	GraphConnectionConstraintDefinition.FromNodeToNodeList=GraphConnectionBetweenNodes	a graph table's, out of scope
-exempt	IndexDefinition.FileStreamOn	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=CompressionDelayIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=DataCompressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=FileStreamOnDropIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=IgnoreDupKeyIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=IndexExpressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=IndexStateOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=MaxDurationOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=MoveToDropIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=OnlineIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=OrderIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=FileStreamOnDropIndexOption	DROP INDEX's, with the indexes
+exempt	IndexDefinition.IndexOptions=MaxDurationOption	a resumable operation's, which an index inside a table is not
+exempt	IndexDefinition.IndexOptions=MoveToDropIndexOption	DROP INDEX's, with the indexes
+exempt	IndexDefinition.IndexOptions=OrderIndexOption	Azure Synapse's
 exempt	IndexDefinition.IndexOptions=VectorMetricIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
 exempt	IndexDefinition.IndexOptions=VectorTypeIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
-exempt	IndexDefinition.IndexOptions=WaitAtLowPriorityOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.IndexOptions=XmlCompressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexDefinition.OnFileGroupOrPartitionScheme=FileGroupOrPartitionScheme	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexOption.OptionKind=BucketCount	an index statement's, with the indexes
+exempt	IndexDefinition.IndexOptions=WaitAtLowPriorityOption	an online operation's, which an index inside a table is not
 exempt	IndexOption.OptionKind=CompressAllRowGroups	an index statement's, with the indexes
-exempt	IndexOption.OptionKind=CompressionDelay	an index statement's, with the indexes
 exempt	IndexOption.OptionKind=DropExisting	an index statement's, with the indexes
 exempt	IndexOption.OptionKind=FileStreamOn	an index statement's, with the indexes
 exempt	IndexOption.OptionKind=LobCompaction	an index statement's, with the indexes
@@ -94,10 +79,6 @@ exempt	IndexOption.OptionKind=Order	an index statement's, with the indexes
 exempt	IndexOption.OptionKind=VectorMetric	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
 exempt	IndexOption.OptionKind=VectorType	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
 exempt	IndexStateOption.OptionState=Primary	no option of an index is set to PRIMARY
-exempt	IndexType.IndexTypeKind=ClusteredColumnStore	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexType.IndexTypeKind=NonClusteredColumnStore	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	IndexType.IndexTypeKind=NonClusteredHash	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
-exempt	LowPriorityLockWaitAbortAfterWaitOption.AbortAfterWait=Blockers	a rebuild's and SWITCH's, with the rest of ALTER TABLE
 exempt	LowPriorityLockWaitMaxDurationOption.Unit=Days	MINUTES is the one unit there is
 exempt	LowPriorityLockWaitMaxDurationOption.Unit=Hours	MINUTES is the one unit there is
 exempt	LowPriorityLockWaitMaxDurationOption.Unit=Seconds	MINUTES is the one unit there is
@@ -106,10 +87,6 @@ exempt	MaxDurationOption.Unit=Hours	MINUTES is the one unit there is
 exempt	MaxDurationOption.Unit=Seconds	MINUTES is the one unit there is
 exempt	MoveToDropIndexOption	DROP INDEX's, with the indexes
 exempt	MoveToDropIndexOption.MoveTo=FileGroupOrPartitionScheme	DROP INDEX's, with the indexes
-exempt	OnlineIndexLowPriorityLockWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
-exempt	OnlineIndexLowPriorityLockWaitOption.Options=LowPriorityLockWaitAbortAfterWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
-exempt	OnlineIndexLowPriorityLockWaitOption.Options=LowPriorityLockWaitMaxDurationOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
-exempt	OnlineIndexOption.LowPriorityLockWaitOption=OnlineIndexLowPriorityLockWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
 exempt	OrderIndexOption	an index statement's, with the indexes
 exempt	OrderIndexOption.Columns	an index statement's, with the indexes
 exempt	SqlDataTypeReference.SqlDataTypeOption=Cursor	no column has it, and the parser refuses it
@@ -129,3 +106,51 @@ exempt	VectorMetricIndexOption.MetricType=Dot	CREATE VECTOR INDEX's or CREATE JS
 exempt	VectorMetricIndexOption.MetricType=Euclidean	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
 exempt	VectorTypeIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
 exempt	VectorTypeIndexOption.VectorType=DiskANN	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+# Tables as a whole. SELECT INTO is a query, whose forms are not asked for.
+root	CreateTableStatement	
+root	DropTableStatement	
+root	TruncateTableStatement	
+root	AlterTableRebuildStatement	
+root	AlterTableSetStatement	
+root	AlterTableSwitchStatement	
+root	AlterTableTriggerModificationStatement	
+root	AlterTableChangeTrackingModificationStatement	
+exempt	AlterTableChangeTrackingModificationStatement.TrackColumnsUpdated=Primary	no option is set to PRIMARY
+exempt	AlterTableRebuildStatement.IndexOptions=CompressionDelayIndexOption	the tree allows it and the server refuses it: a columnstore index's
+exempt	AlterTableRebuildStatement.IndexOptions=FileStreamOnDropIndexOption	DROP INDEX's, with the indexes
+exempt	AlterTableRebuildStatement.IndexOptions=MaxDurationOption	ScriptDOM's parser refuses it: alter.rebuild.value.option/option:max-duration
+exempt	AlterTableRebuildStatement.IndexOptions=MoveToDropIndexOption	DROP INDEX's, with the indexes
+exempt	AlterTableRebuildStatement.IndexOptions=OrderIndexOption	Azure Synapse's
+exempt	AlterTableRebuildStatement.IndexOptions=VectorMetricIndexOption	CREATE VECTOR INDEX's, with the indexes
+exempt	AlterTableRebuildStatement.IndexOptions=VectorTypeIndexOption	CREATE VECTOR INDEX's, with the indexes
+exempt	AlterTableSetStatement.Options=ClusterByTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=DurabilityTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=FileTableCollateFileNameTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=FileTableConstraintNameTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=LedgerTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=LedgerViewOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=LocationOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=MemoryOptimizedTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=RemoteDataArchiveTableOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=TableDataCompressionOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=TableDistributionOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=TableIndexOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=TablePartitionOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	AlterTableSetStatement.Options=TableXmlCompressionOption	CREATE TABLE's: the parser refuses it in ALTER TABLE SET
+exempt	CreateTableStatement.Options=FileStreamOnTableOption	ALTER TABLE SET's, or a part of another option: the parser refuses it in CREATE TABLE
+exempt	CreateTableStatement.Options=LedgerViewOption	ALTER TABLE SET's, or a part of another option: the parser refuses it in CREATE TABLE
+exempt	CreateTableStatement.Options=LockEscalationTableOption	ALTER TABLE SET's, or a part of another option: the parser refuses it in CREATE TABLE
+exempt	CreateTableStatement.Options=RemoteDataArchiveAlterTableOption	ALTER TABLE SET's, or a part of another option: the parser refuses it in CREATE TABLE
+exempt	DataRetentionTableOption.OptionState=Primary	no option is set to PRIMARY
+exempt	LedgerTableOption.AppendOnly=Primary	no option is set to PRIMARY
+exempt	LedgerTableOption.OptionState=Primary	no option is set to PRIMARY
+exempt	MemoryOptimizedTableOption.OptionState=Primary	no option is set to PRIMARY
+exempt	SystemVersioningTableOption.ConsistencyCheckEnabled=Primary	no option is set to PRIMARY
+exempt	SystemVersioningTableOption.OptionState=Primary	no option is set to PRIMARY
+exempt	ClusterByTableOption	Fabric's: ScriptDOM's parser of SQL Server refuses it, as the server does: create.table.synapse.cluster-by
+exempt	ClusterByTableOption.Columns	Fabric's: ScriptDOM's parser of SQL Server refuses it, as the server does: create.table.synapse.cluster-by
+exempt	CreateTableStatement.Options=ClusterByTableOption	Fabric's: ScriptDOM's parser of SQL Server refuses it, as the server does: create.table.synapse.cluster-by
+exempt	CreateTableStatement.ClonePointInTime	Fabric's: ScriptDOM's parser of SQL Server refuses it, as the server does: create.table.synapse.clone
+exempt	CreateTableStatement.CloneSource	Fabric's: ScriptDOM's parser of SQL Server refuses it, as the server does: create.table.synapse.clone
+exempt	RemoteDataArchiveTableOption.RdaTableOption=Disable	the server takes it and ScriptDOM's parser refuses it: create.table.stretch
+exempt	RemoteDataArchiveTableOption.RdaTableOption=OffWithoutDataRecovery	ALTER TABLE SET's: the parser refuses it in CREATE TABLE

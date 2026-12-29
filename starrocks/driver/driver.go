@@ -3,10 +3,11 @@
 // syncs a server's metadata into omni/metadata, runs interactive queries and
 // change scripts, and dumps a database's DDL.
 //
-// There is no starrocks/catalog: a table's key model, distribution, properties
-// and partitions are not in information_schema, so Dump writes the statements
-// the server states (SHOW CREATE) instead of rendering a synced schema. Two
-// object kinds no statement states are left out: a rollup, whose catalogue
+// A table's key model, distribution, properties and partitions are not in
+// information_schema, so SyncDatabase stores the statement the server states for
+// each object (SHOW CREATE), and Dump writes a synced schema through
+// starrocks/deparse without asking the server again. Two object kinds no
+// statement states are left out: a rollup, whose catalogue
 // definition restores a rollup of another key model, and a user-defined
 // function, which has no SHOW CREATE form. StarRocks has no read-only session
 // parameter, so driver.Config.ReadOnly is ignored.

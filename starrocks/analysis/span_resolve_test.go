@@ -18,6 +18,7 @@ var spanFixture = testcontainer.SpanFixture{Databases: []testcontainer.SpanDatab
 	Views: []testcontainer.SpanRelation{
 		{Name: "broken", Columns: []string{"id"}, Definition: "SELECT id FROM orders WHERE"},
 		{Name: "big", Columns: []string{"id"}, Definition: "SELECT id FROM shop.orders WHERE amount > 5"},
+		{Name: "big_statement", Columns: []string{"order_id"}, Definition: "CREATE VIEW `big_statement` (`order_id`) SECURITY NONE AS SELECT `shop`.`orders`.`id`\nFROM `shop`.`orders`\nWHERE `shop`.`orders`.`amount` > 5"},
 	},
 	MaterializedViews: []testcontainer.SpanRelation{
 		{Name: "totals", Definition: "CREATE MATERIALIZED VIEW `totals` (`cid`, `total`)\nREFRESH MANUAL\nAS SELECT customer_id, sum(amount) FROM shop.orders GROUP BY customer_id"},
@@ -46,6 +47,21 @@ func resolveWithCatalog(t *testing.T, statement string) (*analysis.ResolvedSpan,
 	t.Helper()
 	span, _, err := resolveQuerySpan(statement, resolveOptions{DefaultDatabase: "shop", Catalog: spanCatalog(spanFixture)})
 	return span, err
+}
+
+// A view's definition is the CREATE VIEW statement a sync stores, or the query
+// alone that one stored before; either way the view reads what the query reads,
+// under the view's own column names.
+func TestResolveQuerySpanCreateView(t *testing.T) {
+	for _, view := range []string{"big", "big_statement"} {
+		span, err := resolveWithCatalog(t, "SELECT * FROM "+view)
+		if err != nil {
+			t.Fatalf("%s: %v", view, err)
+		}
+		if len(span.Results) != 1 || !span.Results[0].SourceColumns[analysis.ColumnResource{Database: "shop", Table: "orders", Column: "id"}] {
+			t.Errorf("%s: results %+v, want one column that reads orders.id", view, span.Results)
+		}
+	}
 }
 
 // A view whose stored definition does not parse fails the span: resolving

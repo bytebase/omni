@@ -56,6 +56,15 @@
 | AS SELECT id, status FROM accounts
 < ok 0 0
 > query
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
+: string
+| omni_sync_corpus
+< result
+< column "SCHEMA_NAME" "VARCHAR"
+< row
+: bytes
+| omni_sync_corpus
+> query
 |
 | 		SELECT
 | 			TABLE_NAME,
@@ -491,27 +500,6 @@
 |
 | 		SELECT
 | 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = 'omni_sync_corpus'
-< result
-< column "TABLE_NAME" "VARCHAR"
-< column "VIEW_DEFINITION" "VARCHAR"
-< row
-: bytes
-| v_open_accounts
-: bytes
-| SELECT `omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `omni_sync_corpus`.`accounts`.`email` AS `acct_email`
-| FROM `omni_sync_corpus`.`accounts`
-| WHERE `omni_sync_corpus`.`accounts`.`status` = 'open'
-> query
-| SELECT TABLE_NAME, IFNULL(REFRESH_TYPE, ''), IFNULL(MATERIALIZED_VIEW_DEFINITION, '') FROM information_schema.materialized_views WHERE TABLE_SCHEMA = 'omni_sync_corpus'
-< error
-| 1064 HY000 FE RPC failure, address=TNetworkAddress(hostname=127.0.0.1, port=9020), reason=Internal error processing listMaterializedViewStatus: BE:10002, host: unknown
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
 | 			TABLE_TYPE,
 | 			IFNULL(ENGINE, ''),
 | 			IFNULL(TABLE_COLLATION, ''),
@@ -519,7 +507,6 @@
 | 			IFNULL(DATA_LENGTH, 0),
 | 			IFNULL(INDEX_LENGTH, 0),
 | 			IFNULL(DATA_FREE, 0),
-| 			IFNULL(CREATE_OPTIONS, ''),
 | 			IFNULL(TABLE_COMMENT, '')
 | 		FROM information_schema.TABLES
 | 		WHERE TABLE_SCHEMA = 'omni_sync_corpus'
@@ -533,7 +520,6 @@
 < column "ifnull(DATA_LENGTH, 0)" "BIGINT"
 < column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
 < column "ifnull(DATA_FREE, 0)" "BIGINT"
-< column "ifnull(CREATE_OPTIONS, '')" "VARCHAR"
 < column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 < row
 : bytes
@@ -548,8 +534,6 @@
 : int64 0
 : int64 0
 : int64 0
-: bytes
-|
 : bytes
 | customer accounts
 < row
@@ -567,8 +551,6 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 < row
 : bytes
 | mv_account_status
@@ -582,8 +564,6 @@
 : int64 0
 : int64 0
 : int64 0
-: bytes
-|
 : bytes
 |
 < row
@@ -601,8 +581,6 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 < row
 : bytes
 | v_open_accounts
@@ -618,20 +596,114 @@
 : int64 0
 : bytes
 |
-: bytes
-|
 > query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = 'omni_sync_corpus'
+| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`orders`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
+| SHOW CREATE MATERIALIZED VIEW `omni_sync_corpus`.`mv_account_status`
 < result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR"
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
 < row
+: bytes
+| accounts
+: bytes
+| CREATE TABLE `accounts` (
+|   `id` bigint(20) NOT NULL COMMENT "",
+|   `email` varchar(190) NOT NULL COMMENT "login email",
+|   `bio` varchar(65533) NULL COMMENT "",
+|   `status` varchar(16) NOT NULL DEFAULT "open" COMMENT "",
+|   `balance` decimal(12, 4) NOT NULL DEFAULT "0.0000" COMMENT "",
+|   `flag` tinyint(4) NOT NULL DEFAULT "1" COMMENT "",
+|   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "",
+|   `updated_at` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT "",
+|   `note` varchar(100) NULL COMMENT "owner's note",
+|   `dt` date NULL COMMENT "",
+|   `payload` json NULL COMMENT ""
+| ) ENGINE=OLAP 
+| DUPLICATE KEY(`id`, `email`)
+| COMMENT "customer accounts"
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1 
+| PROPERTIES (
+| "compression" = "LZ4",
+| "fast_schema_evolution" = "true",
+| "replicated_storage" = "true",
+| "replication_num" = "1"
+| );
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| metrics
+: bytes
+| CREATE TABLE `metrics` (
+|   `ts` datetime NOT NULL COMMENT "",
+|   `val` bigint(20) NULL COMMENT ""
+| ) ENGINE=OLAP 
+| DUPLICATE KEY(`ts`)
+| PARTITION BY RANGE(`ts`)
+| (PARTITION p2025 VALUES [("2025-01-01 00:00:00"), ("2026-01-01 00:00:00")),
+| PARTITION p2026 VALUES [("2026-01-01 00:00:00"), ("2027-01-01 00:00:00")))
+| DISTRIBUTED BY HASH(`ts`) BUCKETS 1 
+| PROPERTIES (
+| "compression" = "LZ4",
+| "fast_schema_evolution" = "true",
+| "replicated_storage" = "true",
+| "replication_num" = "1"
+| );
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| orders
+: bytes
+| CREATE TABLE `orders` (
+|   `id` bigint(20) NOT NULL COMMENT "",
+|   `account_id` bigint(20) NOT NULL COMMENT "",
+|   `total` int(11) NULL DEFAULT "0" COMMENT "",
+|   `created_on` date NULL COMMENT ""
+| ) ENGINE=OLAP 
+| DUPLICATE KEY(`id`)
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1 
+| PROPERTIES (
+| "compression" = "LZ4",
+| "fast_schema_evolution" = "true",
+| "replicated_storage" = "true",
+| "replication_num" = "1"
+| );
+< result
+< column "View" "VARCHAR"
+< column "Create View" "VARCHAR"
+< column "character_set_client" "VARCHAR"
+< column "collation_connection" "VARCHAR"
+< row
+: bytes
+| v_open_accounts
+: bytes
+| CREATE VIEW `v_open_accounts` (`acct_id`, `acct_email`) SECURITY NONE AS SELECT `omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `omni_sync_corpus`.`accounts`.`email` AS `acct_email`
+| FROM `omni_sync_corpus`.`accounts`
+| WHERE `omni_sync_corpus`.`accounts`.`status` = 'open';
 : bytes
 | utf8
 : bytes
 | utf8_general_ci
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| mv_account_status
+: bytes
+| CREATE MATERIALIZED VIEW `mv_account_status` (`id`, `status`)
+| DISTRIBUTED BY HASH(`id`) BUCKETS 1 
+| REFRESH ASYNC
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `accounts`.`id`, `accounts`.`status`
+| FROM `omni_sync_corpus`.`accounts`;

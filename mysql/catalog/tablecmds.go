@@ -168,15 +168,19 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	// `SELECT * FROM DUAL` alike). Both are a view body's refusals, so the body
 	// is read as one (analyzeViewBody), whether or not the statement declares its
 	// columns: `CREATE TABLE z (a INT) AS SELECT nosuch` is the same 1054. The
-	// catalog does not model the table a body makes without declared columns, so
-	// one that reads installs nothing.
+	// table takes a column of each of the body's result columns
+	// (selectTableColumns); a body the analyzer cannot read makes only the
+	// declared columns, and no table when there are none.
+	var selectQuery *Query
 	if stmt.Select != nil {
 		if declared {
-			if _, err := c.analyzeViewBody(stmt.Select, source); err != nil {
+			q, err := c.analyzeViewBody(stmt.Select, source)
+			if err != nil {
 				return err
 			}
+			selectQuery = q
 		}
-		if len(stmt.Columns) == 0 {
+		if selectQuery == nil && len(stmt.Columns) == 0 {
 			return nil
 		}
 	}
@@ -300,6 +304,27 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 	}
 	if tblCharsetExplicit && tblCollationExplicit && !charsetMatchesCollation(tbl.Charset, tbl.Collation) {
 		return errCollationCharsetMismatch(tbl.Collation, tbl.Charset)
+	}
+	// A CREATE TABLE ... SELECT's columns are the declared ones merged with
+	// its query's result columns. The rest of the statement, its keys and
+	// partitioning, names them as it names declared ones.
+	var selectColumns map[*nodes.ColumnDef]*selectColumn
+	declaredDefs := stmt.Columns
+	if selectQuery != nil {
+		defs, taken, ok, err := c.selectTableColumns(db, stmt, selectQuery, source, tbl.Charset, tbl.Collation)
+		if err != nil {
+			return err
+		}
+		if !ok && len(stmt.Columns) == 0 {
+			return nil
+		}
+		if ok {
+			merged := *stmt
+			merged.Columns = defs
+			stmt = &merged
+			selectColumns = taken
+			tbl.Columns = make([]*Column, 0, len(defs))
+		}
 	}
 	// Track whether we have a primary key (to detect multiple PKs).
 	hasPK := false
@@ -580,11 +605,37 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			})
 		}
 
+		if sc := selectColumns[colDef]; sc != nil {
+			c.applySelectColumn(col, sc)
+		}
+
 		tbl.Columns = append(tbl.Columns, col)
 		tbl.colByName[colKey] = i
 	}
 
-	c.applyTimestampSessionDefaults(tbl.Columns, stmt.Columns)
+	// explicit_defaults_for_timestamp = OFF promotes the first TIMESTAMP the
+	// statement declares, in the order it declares them, before a CREATE
+	// TABLE ... SELECT adds its query's columns and moves a declared column a
+	// result column names to the result column's place
+	// (create_table_from_items, sql/sql_insert.cc): mysql:8.0.46 promotes a in
+	// `CREATE TABLE t (a TIMESTAMP, b TIMESTAMP) SELECT a FROM s`, whose
+	// columns are b, a.
+	timestampCols, timestampDefs := tbl.Columns, stmt.Columns
+	if selectColumns != nil {
+		at := make(map[*nodes.ColumnDef]int, len(stmt.Columns))
+		for i, def := range stmt.Columns {
+			at[def] = i
+		}
+		timestampCols = make([]*Column, 0, len(declaredDefs))
+		timestampDefs = make([]*nodes.ColumnDef, 0, len(declaredDefs))
+		for _, def := range declaredDefs {
+			if i, ok := at[def]; ok && i < len(tbl.Columns) {
+				timestampCols = append(timestampCols, tbl.Columns[i])
+				timestampDefs = append(timestampDefs, def)
+			}
+		}
+	}
+	c.applyTimestampSessionDefaults(timestampCols, timestampDefs)
 
 	// Second pass: add column-level PK and UNIQUE indexes/constraints.
 	for _, colDef := range stmt.Columns {
@@ -1360,7 +1411,7 @@ func (c *Catalog) applyTimestampSessionDefaults(cols []*Column, defs []*nodes.Co
 	}
 	promotedFirst := false
 	for i, col := range cols {
-		if col == nil || !strings.EqualFold(col.DataType, "timestamp") || i >= len(defs) {
+		if col == nil || !strings.EqualFold(col.DataType, "timestamp") || i >= len(defs) || defs[i] == nil {
 			continue
 		}
 		def := defs[i]
@@ -4057,8 +4108,13 @@ func formatColumnType(dt *nodes.DataType) string {
 	} else if name == "bit" && dt.Length == 0 {
 		buf.WriteString("(1)")
 	} else if (name == "char" || name == "binary") && dt.Length == 0 {
-		// CHAR/BINARY with no length → MySQL shows char(1)/binary(1)
-		buf.WriteString("(1)")
+		// CHAR/BINARY with no length → MySQL shows char(1)/binary(1); CHAR(0)
+		// and BINARY(0) keep their length.
+		if dt.HasLength {
+			buf.WriteString("(0)")
+		} else {
+			buf.WriteString("(1)")
+		}
 	} else if dt.Length > 0 && (dt.Scale > 0 || dt.HasScale) {
 		// FLOAT(30,0) and DOUBLE(10,0) keep their zero scale: mysql:8.0.46
 		// writes float(30,0) and double(10,0).

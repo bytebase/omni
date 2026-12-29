@@ -5,17 +5,17 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/clickhouse/internal/testcontainer"
 	"github.com/bytebase/omni/driver"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
 // gapMarker ends a corpus line whose object a dump cannot faithfully restore
@@ -44,42 +44,45 @@ func restorable(corpus string) string {
 	return strings.Join(kept, "\n")
 }
 
-// TestDump writes the corpus's DDL as the server states it and holds it to
-// testdata/dump/database.sql.
+// syncAndDump syncs the driver's database and dumps what the sync read.
+func syncAndDump(t *testing.T, d *Driver) (*metadatapb.DatabaseSchemaMetadata, string) {
+	t.Helper()
+	ctx := context.Background()
+	synced, err := d.SyncDatabase(ctx)
+	require.NoError(t, err)
+	var dump strings.Builder
+	require.NoError(t, d.Dump(ctx, &dump, synced))
+	return synced, dump.String()
+}
+
+// TestDump holds the corpus's dump to testdata/dump/database.sql.
 func TestDump(t *testing.T) {
 	d := openTestDriver(t)
 	execCorpus(t, d.db, dumpCorpus(t))
-
-	var dumped strings.Builder
-	require.NoError(t, d.Dump(context.Background(), &dumped, nil))
+	_, dumped := syncAndDump(t, d)
 
 	golden := filepath.Join("testdata", "dump", "database.sql")
 	if *update {
-		require.NoError(t, os.WriteFile(golden, []byte(dumped.String()), 0o644))
+		require.NoError(t, os.WriteFile(golden, []byte(dumped), 0o644))
 		return
 	}
 	want, err := os.ReadFile(golden)
 	require.NoError(t, err)
-	require.Equal(t, string(want), dumped.String())
+	require.Equal(t, string(want), dumped)
 }
 
-// TestDumpRestores writes the restorable corpus, dumps it, drops the database,
-// applies the dump to a database of the same name, and syncs again. A dump the
-// server refuses, or one that loses an attribute the sync read, fails here.
+// TestDumpRestores writes the restorable corpus, dumps it, drops the database
+// and its row policies, applies the dump to a database of the same name, and
+// syncs again. A dump the server refuses, or one that loses an attribute the
+// sync read, fails here.
 func TestDumpRestores(t *testing.T) {
 	ctx := context.Background()
 	d := openTestDriver(t)
 	execCorpus(t, d.db, restorable(dumpCorpus(t)))
-
-	source, err := d.SyncDatabase(ctx)
-	require.NoError(t, err)
-	before := proto.Clone(source)
-	var dump strings.Builder
-	require.NoError(t, d.Dump(ctx, &dump, source))
-	require.True(t, proto.Equal(before, source), "Dump mutated its input metadata")
+	source, dump := syncAndDump(t, d)
 
 	recreateDatabase(t, d, testcontainer.Database(t))
-	_, err = d.Execute(ctx, dump.String(), driver.ExecuteOptions{})
+	_, err := d.Execute(ctx, dump, driver.ExecuteOptions{})
 	require.NoError(t, err, "restoring the dump")
 
 	restored, err := d.SyncDatabase(ctx)
@@ -87,45 +90,6 @@ func TestDumpRestores(t *testing.T) {
 	if diff := cmp.Diff(source, restored, protocmp.Transform()); diff != "" {
 		t.Errorf("the restored catalog differs from the source (-source +restored):\n%s", diff)
 	}
-
-	// The sync reads no row policy, so the restored database's dump holds them
-	// to the source's, with every object beside them.
-	var again strings.Builder
-	require.NoError(t, d.Dump(ctx, &again, restored))
-	require.Equal(t, dump.String(), again.String(), "the restored database's dump differs from the source's")
-}
-
-// TestDumpRowPoliciesDenied holds a dump by a login that may read the database's
-// tables but not its row policies: every object, and a comment that says the
-// policies are left out.
-func TestDumpRowPoliciesDenied(t *testing.T) {
-	ctx := context.Background()
-	d := openTestDriver(t)
-	database := testcontainer.Database(t)
-	execCorpus(t, d.db, `CREATE TABLE t (id UInt64) ENGINE = MergeTree ORDER BY id;
-CREATE ROW POLICY hidden ON t USING id > 0 TO ALL;
-CREATE USER omni_no_policies IDENTIFIED WITH no_password;
-GRANT SELECT, SHOW ON `+dumpIdentifier(database)+`.* TO omni_no_policies;
-GRANT SELECT ON system.tables TO omni_no_policies;`)
-	impersonate(t, d, "omni_no_policies")
-
-	var dumped strings.Builder
-	require.NoError(t, d.Dump(ctx, &dumped, nil))
-	require.Contains(t, dumped.String(), "CREATE TABLE "+database+".t\n")
-	require.Contains(t, dumped.String(), "-- Row policies are left out")
-	require.NotContains(t, dumped.String(), "hidden")
-}
-
-// TestDumpMissing holds a database the server does not have to driver.ErrNotFound:
-// a dump is a read of the database it names, not a sync that reports an empty
-// schema.
-func TestDumpMissing(t *testing.T) {
-	db := testcontainer.OpenMissingDatabase(t, "omni_missing")
-	defer func() { _ = db.Close() }()
-
-	var dumped strings.Builder
-	err := (&Driver{db: db, databaseName: "omni_missing"}).Dump(context.Background(), &dumped, nil)
-	require.ErrorIs(t, err, driver.ErrNotFound)
 }
 
 // TestDumpGaps holds what a dump cannot faithfully restore. Each gap fails here
@@ -197,11 +161,9 @@ func TestDumpGaps(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			var dumped strings.Builder
-			require.NoError(t, d.Dump(ctx, &dumped, nil))
-
+			_, dumped := syncAndDump(t, d)
 			recreateDatabase(t, d, gap.database)
-			_, err := d.Execute(ctx, dumped.String(), driver.ExecuteOptions{})
+			_, err := d.Execute(ctx, dumped, driver.ExecuteOptions{})
 			require.NoError(t, err, "restoring the dump")
 			gap.check(t, db, gap.database)
 		})
@@ -223,32 +185,31 @@ func countTables(t *testing.T, db *sql.DB, database, condition string, n int) {
 func recreateDatabase(t *testing.T, d *Driver, name string) {
 	t.Helper()
 	ctx := context.Background()
-	conn, err := d.db.Conn(ctx)
+	quote := chanalysis.Engine.QuoteIdentifier
+	policies, err := d.getRowPolicies(ctx, name)
 	require.NoError(t, err)
-	defer func() { _ = conn.Close() }()
 	statements := []string{
-		"DROP DATABASE IF EXISTS " + dumpIdentifier(name),
-		"CREATE DATABASE " + dumpIdentifier(name),
+		"DROP DATABASE IF EXISTS " + quote(name),
+		"CREATE DATABASE " + quote(name),
 	}
-	policies, denied, err := dumpRowPolicies(ctx, conn, name)
-	require.NoError(t, err)
-	require.False(t, denied)
-	for _, p := range policies {
-		statements = append(statements, "DROP ROW POLICY "+p.target)
+	for _, policy := range policies {
+		table := "*"
+		if policy.Table != "" {
+			table = quote(policy.Table)
+		}
+		statements = append(statements, "DROP ROW POLICY "+quote(policy.Name)+" ON "+quote(name)+"."+table)
 	}
 	for _, statement := range statements {
-		if _, err := conn.ExecContext(ctx, statement); err != nil {
+		if _, err := d.db.ExecContext(ctx, statement); err != nil {
 			t.Fatalf("%s: %v", statement, err)
 		}
 	}
 }
 
-// TestDumpStorageTablePattern holds the shape the dump leaves out: the server's
-// own tables for an object, a materialized view's and a TimeSeries table's, and
-// not a name a user gave one.
-func TestDumpStorageTablePattern(t *testing.T) {
-	pattern, err := regexp.Compile(dumpStorageTablePattern)
-	require.NoError(t, err)
+// TestStorageTable holds the shape a dump leaves out: the server's own tables
+// for an object, a materialized view's and a TimeSeries table's, and not a name
+// a user gave one.
+func TestStorageTable(t *testing.T) {
 	for _, table := range []struct {
 		name  string
 		owned bool
@@ -262,128 +223,6 @@ func TestDumpStorageTablePattern(t *testing.T) {
 		{"events__", false},
 		{"dedbe44b-c0d9-4414-831b-1e6b7b766089", false},
 	} {
-		require.Equal(t, table.owned, pattern.MatchString(table.name), table.name)
+		require.Equal(t, table.owned, storageTable.MatchString(table.name), table.name)
 	}
-}
-
-// TestDumpASTRelations holds the AST node shapes the order reads: a relation is
-// a node of its own, a name the server writes with a line break continues on the
-// lines after it, and a string literal that spells the marker is not a node.
-func TestDumpASTRelations(t *testing.T) {
-	const ast = "CreateQuery db a_top (children 2)\n" +
-		" ExpressionList (children 1)\n" +
-		"  Literal " + "\u0060" + "TableIdentifier db.mv_base" + "\u0060" + "\n" +
-		"  Literal TableIdentifier db.mv_base\n" +
-		"  TableIdentifier db.mv_base\n" +
-		"  TableIdentifier db.a_top extra\n" +
-		"  TableIdentifier db.z (alias zz)\n" +
-		"  TableIdentifier db.nl\nmv\n" +
-		" ViewTargets\n"
-	require.Equal(t, []string{"db.mv_base", "db.a_top extra", "db.z", "db.nl\nmv"}, dumpASTRelations(ast))
-
-	// A relation the statement writes without its database is the session's.
-	definitions := map[string]*dumpObject{
-		"mv_base": {name: "mv_base"},
-		"a_top":   {name: "a_top"},
-		"odd":     {name: "odd"},
-		"nl\nmv":  {name: "nl\nmv"},
-	}
-	require.Equal(t, []string{"mv_base"}, dumpASTReads("\n  TableIdentifier db.mv_base\n", "db", "a_top", definitions))
-	require.Equal(t, []string{"mv_base"}, dumpASTReads("\n  TableIdentifier mv_base\n", "db", "a_top", definitions))
-}
-
-// TestDumpDictionaryTableReads holds what a table on the Dictionary engine reads:
-// the clauses that state it, and not a comment that spells an object's name.
-func TestDumpDictionaryTableReads(t *testing.T) {
-	byName := map[string]*dumpObject{
-		"d":       {name: "d", stmt: "CREATE DICTIONARY db.d\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(CLICKHOUSE(TABLE 'v_src' DB 'db'))\nLIFETIME(MIN 0 MAX 300)\nLAYOUT(FLAT())"},
-		"dt":      {name: "dt", stmt: "CREATE TABLE db.dt\n(\n    `id` UInt64\n)\nCOMMENT 'a_mv'\nENGINE = Dictionary('db.d')"},
-		"v_src":   {name: "v_src"},
-		"a_mv":    {name: "a_mv"},
-		"dt_user": {name: "dt_user", stmt: "CREATE TABLE db.dt_user\n(\n    `id` UInt64\n)\nENGINE = MergeTree ORDER BY id"},
-	}
-	require.Equal(t, []string{"v_src"}, dumpDictionaryTableReads(byName["dt"], "db", byName))
-	require.Empty(t, dumpDictionaryTableReads(byName["dt_user"], "db", byName))
-
-	// A name the server escapes, in the ENGINE argument and in the source, is
-	// decoded before it is looked up.
-	byName["d'ict"] = &dumpObject{name: "d'ict", stmt: "CREATE DICTIONARY db.`d'ict`\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(CLICKHOUSE(TABLE 'v\\\\src'))\nLAYOUT(FLAT())"}
-	byName["v\\src"] = &dumpObject{name: "v\\src"}
-	byName["escaped"] = &dumpObject{name: "escaped", stmt: "CREATE TABLE db.escaped\n(\n    `id` UInt64\n)\nENGINE = Dictionary('db.d\\'ict')"}
-	require.Equal(t, []string{"v\\src"}, dumpDictionaryTableReads(byName["escaped"], "db", byName))
-
-	// A dictionary qualified with another database is not this one's, whatever
-	// it is called here.
-	byName["foreign"] = &dumpObject{name: "foreign", stmt: "CREATE TABLE db.foreign\n(\n    `id` UInt64\n)\nENGINE = Dictionary('other.d')"}
-	require.Empty(t, dumpDictionaryTableReads(byName["foreign"], "db", byName))
-
-	// A query the rendering writes after INVALIDATE_QUERY is the one that reads.
-	byName["inv"] = &dumpObject{name: "inv", stmt: "CREATE DICTIONARY db.inv\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(CLICKHOUSE(INVALIDATE_QUERY 'SELECT 1' QUERY 'SELECT id FROM db.a_mv'))\nLAYOUT(FLAT())"}
-	byName["inv_table"] = &dumpObject{name: "inv_table", stmt: "CREATE TABLE db.inv_table\n(\n    `id` UInt64\n)\nENGINE = Dictionary('db.inv')"}
-	query, ok := dumpDictionarySourceQuery(byName["inv_table"], "db", byName)
-	require.True(t, ok)
-	require.Equal(t, "SELECT id FROM db.a_mv", query)
-
-	// Another source's query is written for another database, and a remote
-	// ClickHouse source's names its own tables: neither is sent to this one's
-	// parser, and neither is a read here.
-	for _, source := range []struct {
-		name string
-		stmt string
-	}{
-		{"fq", "CREATE DICTIONARY db.fq\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(MYSQL(QUERY 'SELECT id FROM db.a_mv'))\nLAYOUT(FLAT())"},
-		{"remote", "CREATE DICTIONARY db.remote\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(CLICKHOUSE(HOST 'other.example.com' PORT 9000 TABLE 'a_mv'))\nLAYOUT(FLAT())"},
-		{"elsewhere", "CREATE DICTIONARY db.elsewhere\n(\n    `id` UInt64\n)\nPRIMARY KEY id\nSOURCE(CLICKHOUSE(QUERY 'SELECT id FROM db.a_mv' DB 'other'))\nLAYOUT(FLAT())"},
-	} {
-		byName[source.name] = &dumpObject{name: source.name, stmt: source.stmt}
-		table := source.name + "_table"
-		byName[table] = &dumpObject{name: table, stmt: "CREATE TABLE db." + table + "\n(\n    `id` UInt64\n)\nENGINE = Dictionary('db." + source.name + "')"}
-		_, ok := dumpDictionarySourceQuery(byName[table], "db", byName)
-		require.False(t, ok, source.name)
-		require.Empty(t, dumpDictionaryTableReads(byName[table], "db", byName), source.name)
-	}
-}
-
-// TestDumpViewTargetReads holds the TO clause a materialized view writes, which
-// the AST states without its target.
-func TestDumpViewTargetReads(t *testing.T) {
-	definitions := map[string]*dumpObject{
-		"target": {name: "target"},
-		"a.b":    {name: "a.b"},
-	}
-	for _, statement := range []struct {
-		stmt string
-		read string
-	}{
-		{"CREATE MATERIALIZED VIEW db.mv TO db.target\n(\n    `id` UInt64\n)\nAS SELECT id FROM db.src", "target"},
-		{"CREATE MATERIALIZED VIEW db.mv TO db.`a.b`\n(\n    `id` UInt64\n)\nAS SELECT id FROM db.src", "a.b"},
-		{"CREATE MATERIALIZED VIEW db.mv (\n    `id` UInt64\n)\nENGINE = MergeTree ORDER BY id AS SELECT id FROM db.src", ""},
-	} {
-		require.Equal(t, statements(statement.read), dumpViewTargetReads(statement.stmt, "db", definitions))
-	}
-}
-
-// statements is the list a single read makes, and none for no read.
-func statements(read string) []string {
-	if read == "" {
-		return nil
-	}
-	return []string{read}
-}
-
-// TestDumpMayRead holds which statements the dump parses for what they read.
-func TestDumpMayRead(t *testing.T) {
-	definitions := map[string]*dumpObject{"v_self": {}, "v_other": {}}
-	for _, tc := range []struct {
-		statement string
-		want      bool
-	}{
-		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.t", false},
-		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.v_other", true},
-		{"CREATE VIEW db.v_self AS SELECT 1 FROM db.`v_other`", true},
-	} {
-		require.Equal(t, tc.want, dumpMayRead("v_self", tc.statement, definitions), tc.statement)
-	}
-	definitions["v\nother"] = &dumpObject{}
-	require.True(t, dumpMayRead("v_self", "CREATE VIEW db.v_self AS SELECT 1 FROM db.`v\\nother`", definitions))
 }

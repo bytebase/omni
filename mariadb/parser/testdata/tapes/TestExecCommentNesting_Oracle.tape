@@ -89,6 +89,50 @@
 < error
 | 1064 42000 …near '') */' at line 1
 > exec
+| SELECT 1 /*!80000 /* /* */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /* /* /* */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /*!80000 /*! + 2 */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /* a */ /* b */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /* a */ /* b /* c */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /*/ */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*M!999999 /* /* */ */ + 3
+< ok 0 0
+> exec
+| SELECT 1 /*! + 1 /*!80000 /* /* */ */ + 2 */
+< ok 0 0
+> exec
+| SELECT 1 /*!50701 /*! /* x */ + 10 # */
+|
+< ok 0 0
+> exec
+| SELECT 1 /*!80000 /* /* */ */ */ + 3
+< error
+| 1064 42000 …near '/ + 3' at line 1
+> exec
+| SELECT 1 /*!80000 /* /* */ + 3
+< error
+| 1064 42000 …near '/*!80000 (* /* *) + 3' at line 1
+> exec
+| SELECT 1 /*!80000 /*/ */ + 3
+< error
+| 1064 42000 …near '/*!80000 (*/ *) + 3' at line 1
+> exec
+| SELECT 1 /*! + 1 /*!80000 /* /* */ */ */ + 2 */
+< error
+| 1064 42000 …near '/' at line 1
+> exec
 | SELECT 1 /*! + 1 /*M! + 2 */
 < ok 0 0
 > exec

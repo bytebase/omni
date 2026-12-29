@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"slices"
 	"sort"
@@ -23,9 +24,14 @@ var (
 		"information_schema": true,
 		"INFORMATION_SCHEMA": true,
 	}
-	// storageTable matches the tables the server keeps for an object, which a
-	// dump leaves out (dumpStorageTablePattern).
-	storageTable = regexp.MustCompile(dumpStorageTablePattern)
+	// storageTable matches the tables the server keeps for an object in the
+	// ".inner_id." namespace: a materialized view with its own engine has
+	// ".inner_id.<uuid>", and a TimeSeries table has one per role,
+	// ".inner_id.<role>.<uuid>". They are the object's storage, so a dump that
+	// wrote them would make a second one beside the object's own. The shape is
+	// matched as the server writes it rather than by a prefix a user's own name
+	// could take.
+	storageTable = regexp.MustCompile(`^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	// unknownDatabase is ClickHouse's UNKNOWN_DATABASE.
 	unknownDatabase int32 = 81
 	// systemDatabaseClause is built in sorted order so a recording's query
@@ -93,8 +99,10 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 }
 
 // SyncDatabase syncs the database's schema: one schema holding its tables and
-// views, each with its columns, data-skipping indexes and sorting keys. A
-// database that is not there is driver.ErrNotFound.
+// views, each with its columns, data-skipping indexes, sorting keys and the
+// server's CREATE statement, and its row policies. A secret in a statement is
+// the server's [HIDDEN] placeholder, on a release that hides one. A database that is not there is
+// driver.ErrNotFound.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	metadata, err := d.syncDatabase(ctx)
 	if err != nil {
@@ -104,7 +112,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 }
 
 // wrapDatabaseNotFound reports a database ClickHouse says it does not have as
-// driver.ErrNotFound: a sync and a dump name the database they read, so its
+// driver.ErrNotFound: a sync names the database it reads, so its
 // absence is the object the call asked for and not a failure of the read. The
 // client answers UNKNOWN_DATABASE for the database its connection opens on.
 func wrapDatabaseNotFound(err error) error {
@@ -190,24 +198,33 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	// carries the engine. metadata_modification_time is not selected: Bytebase
 	// read it into a field the metadata never held, and its value would make a
 	// recording differ from the next.
-	tableQuery := `
+	//
+	// create_table_query is SHOW CREATE TABLE's statement on one line, and
+	// formatting it gives that statement. One the server cannot format stays on
+	// its line, and so does every one on a release without formatQueryOrNull.
+	const tableQueryFormat = `
 		SELECT
 			name,
 			engine,
 			ifNull(total_rows, 0),
 			ifNull(total_bytes, 0),
-			create_table_query,
+			%s,
 			comment,
 			sorting_key,
 			primary_key
 		FROM system.tables
 		WHERE database = $1
 		ORDER BY name`
+	tableQuery := fmt.Sprintf(tableQueryFormat, "ifNull(formatQueryOrNull(create_table_query), create_table_query)")
 	type tableRow struct {
 		name, engine, definition, comment, sortingKey, primaryKey string
 		rowCount, totalBytes                                      int64
 	}
 	tableRows, err := d.db.QueryContext(ctx, tableQuery, databaseName)
+	if isEngineError(err, unknownFunction) {
+		tableQuery = fmt.Sprintf(tableQueryFormat, "create_table_query")
+		tableRows, err = d.db.QueryContext(ctx, tableQuery, databaseName)
+	}
 	if err != nil {
 		return nil, formatErrorWithQuery(err, tableQuery)
 	}
@@ -285,6 +302,9 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			table.SortingKeys = splitKeyExpressions(row.sortingKey)
 		}
 		schemaMetadata.Tables = append(schemaMetadata.Tables, table)
+	}
+	if schemaMetadata.RowPolicies, err = d.getRowPolicies(ctx, databaseName); err != nil {
+		return nil, err
 	}
 
 	return &metadatapb.DatabaseSchemaMetadata{
@@ -419,6 +439,55 @@ func (d *Driver) getDataSkippingIndices(ctx context.Context, database string) (m
 		return nil, err
 	}
 	return indexMap, nil
+}
+
+// getRowPolicies reads the row policies on the database's tables and on the
+// database itself (ON db.*), in table and name order. A login that may not read
+// them (SHOW ROW POLICIES) syncs the database without them.
+func (d *Driver) getRowPolicies(ctx context.Context, database string) ([]*metadatapb.RowPolicyMetadata, error) {
+	const query = `
+		SELECT
+			short_name,
+			table,
+			is_restrictive,
+			ifNull(select_filter, ''),
+			apply_to_all,
+			arraySort(apply_to_list),
+			arraySort(apply_to_except)
+		FROM system.row_policies
+		WHERE database = $1
+		ORDER BY table, short_name`
+	rows, err := d.db.QueryContext(ctx, query, database)
+	if isAccessDenied(err) {
+		slog.Warn("cannot read row policies, the login lacks SHOW ROW POLICIES", slog.String("database", database))
+		return nil, nil
+	}
+	if err != nil {
+		return nil, formatErrorWithQuery(err, query)
+	}
+	defer rows.Close()
+	var policies []*metadatapb.RowPolicyMetadata
+	for rows.Next() {
+		policy := &metadatapb.RowPolicyMetadata{}
+		var restrictive, applyToAll uint8
+		if err := rows.Scan(
+			&policy.Name,
+			&policy.Table,
+			&restrictive,
+			&policy.UsingExpression,
+			&applyToAll,
+			&policy.Roles,
+			&policy.ExceptRoles,
+		); err != nil {
+			return nil, err
+		}
+		policy.Restrictive, policy.ApplyToAll = restrictive == 1, applyToAll == 1
+		policies = append(policies, policy)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, formatErrorWithQuery(err, query)
+	}
+	return policies, rows.Close()
 }
 
 func (d *Driver) getVersion(ctx context.Context) (string, error) {

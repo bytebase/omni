@@ -2,25 +2,26 @@
 # class: ddl; query (an expression's, one group for every operation);
 # syntax; other (another operation's); out:<why>. A code may have two rows, when it asks two kinds of element.
 102 156 319 111 1018 1035	syntax			The parser's: compat.tsv holds which statements it takes
-103 1038 1055	ddl	name		A name too long, empty or with a character no name holds
-117	ddl	table fk		Too many parts before a name
+103 1038 1055	ddl	name ident		A name too long, empty or with a character no name holds
+117	ddl	table fk twopart		Too many parts before a name
 122 304 9108 10790 10791 11431 11438	ddl	keyopt		An option the index does not take, or with a value it does not
 128	ddl	default		A name where a constant is wanted
 129	ddl	keyopt		FILLFACTOR out of range
 131 2716 2717	ddl	type		A length the type does not take
 142	ddl	addefault		A default with no FOR
 153	ddl	dropopt colonline		An option repeated
-155	ddl	keyopt dropopt colonline		An option unknown
+155	ddl	keyopt dropopt colonline setopt		An option unknown
 173	ddl	newcol		A column with no type
 175	ddl	computed check		An aggregate
 183 1001 1002 2750	ddl	type		A precision or scale out of range
 206 257	ddl	altercol default		No conversion between two types
-207	ddl	default computed check		A column no table has
+207	ddl	default computed check intocol		A column no table has
 220 232 241 242 244 245 248 8114 8115 2628 8152	ddl	altercol		A value the new type does not take. Which one follows from the two types
 220 232 241 242 244 245 248 8114 8115 2628 8152	ddl	newdefault		A default's value the column's type does not take, met while rows get it
 235 236 8169 295 9420	ddl	altercol		A value the new type does not take. Which one follows from the two types
 243	ddl	computed check default		No such type in an expression
-245	ddl	check		A value a check cannot convert, met while rows are read
+245	ddl	addcheck intocol		A value that cannot be converted, met while rows are read
+245	ddl	asselect	2025+	The same, in the query a table is made from
 260	ddl	altercol newdefault		No conversion between two types
 302	ddl	default		NEWSEQUENTIALID out of its place
 316 3748	ddl	dropopt		An index that cannot be dropped as a clustered one
@@ -29,22 +30,23 @@
 435	ddl	computed		A method of the xml type
 447	ddl	collate		A COLLATE on what is not text
 448 452 459 4188	ddl	collate type		A collation unknown, or for another type
-511	ddl	newcol altercol		A row that does not fit
-515	ddl	altercol persisted		NULL among the rows
-547	ddl	check fk enable		Rows a constraint refuses
+511	ddl	addcol altercol		A row that does not fit
+515	ddl	addcol altercol		NULL among the rows
+547	ddl	addcheck addfk enable		Rows a constraint refuses
 574 10639 10644 10670 35397	ddl	keyonline		A resumable build that cannot be
 576	ddl	altercol		Sparse values that do not fit a row
 1046	ddl	default computed check		A subquery where none is allowed
-1505	ddl	key		Rows with one key
-1701	ddl	type		A row that cannot fit
+1505	ddl	addkey		Rows with one key
+1701	ddl	type intocol		A row that cannot fit
 1711	ddl	key		A primary key on a computed column
 1715 1765 1784	ddl	fk		A computed column in a foreign key
 1727 1969	ddl	newcol		FILESTREAM with nowhere to go
 1731	ddl	sparse		A sparse column with what it cannot have
-1732 1734	ddl	colset		A column set that cannot be
+1732	ddl	colset		A column set that cannot be
+1734	ddl	addcol		A column set beside sparse columns there are
 1733	ddl	colset altercol		A column set of another type
 1736	ddl	check computed		A column set in an expression
-1750	ddl	key fk check default rowguid-flag		Follows a constraint's own error
+1750	ddl	key fk check default rowguid-flag tabrebuild		Follows the own error of a constraint or an index
 1752	ddl	addefault		A default for no such column
 1753 1757 1778 1786	ddl	fk		Two columns that do not match
 1754 1755	ddl	default		A default an identity or a rowversion takes none of
@@ -60,35 +62,41 @@
 1771 1775	ddl	fk		The referenced key's index is disabled
 1773 1776	ddl	fk		No key to reference
 1774	ddl	fkcols fk		Two lists of columns that do not match
-1779	ddl	key		A second primary key
-1781	ddl	addefault		A second default
+1779	ddl	addkey		A second primary key
+1781	ddl	addefault default		A second default
 1782	ddl	dropcons		A move with no partition scheme
-1785 1787 13758	ddl	fk		A cascade that cannot be
+1785 13758	ddl	fk		A cascade that cannot be
+1787	ddl	addfk		A cascade onto a table with an INSTEAD OF trigger
 1788	ddl	fk		A cascade onto an identity column
 1789	ddl	default computed check		CHECKSUM(*)
 1791	ddl	sparse default addefault		A sparse column's default
-1792 1730	ddl	newcol altercol		A row that may not fit, or not a compressed one
-1902	ddl	key		A second clustered index
+1730	ddl	newcol altercol		A row a compressed table does not hold
+1792	ddl	addcol altercol		A row that may not fit
+1902	ddl	addkey		A second clustered index
 1904	ddl	keycols		Too many columns
 1908	ddl	key		A unique key without the partitioning column
 1909	ddl	keycols		One column twice
 1911	ddl	keycols addefault		No such column
-1913	ddl	key		An index's or statistics' name taken
+1913	ddl	addkey		An index's or statistics' name taken
 1919	ddl	key		A type no key takes
 1921	ddl	storage dropopt		No such filegroup or partition scheme
-1935 1934	ddl	key computed		SET options an index or a computed column needs
-1944 1946	ddl	key		A key too long
+1934	ddl	key computed		SET options an index or a computed column needs
+1935	ddl	addkey		SET options the table was created with
+1944	ddl	key		A key too long
+1946	ddl	addkey		A key too long, met in a row
 1989	ddl	enable		The referenced key's index is disabled
-2702	ddl	table		No such database
+2702	ddl	table newobject truncated		No such database
 2704	ddl	storage		A filegroup where a partition scheme is wanted
-2705	ddl	newcol		Two columns of one name
+2705	ddl	newcol intocol		Two columns of one name
 2707 2709 2729 2798 2799	ddl	key		A computed column no index takes
-2714	ddl	name		A name taken
+2714	ddl	name newobj		A name taken
 2715	ddl	type		No such type
-2725 1917	ddl	keyonline dropopt		An online build or drop that cannot be
+1917	ddl	keyonline dropopt		An online build or drop that cannot be
+2725	ddl	keyonline dropopt tabrebuild		An online build or drop that cannot be
 2726 7724 7726 7727	ddl	storage		A partition scheme that does not fit
 2738	ddl	newcol		A second rowversion
-2744 2749 2752 2753 8147	ddl	identity		An identity the column cannot have
+2744 8147	ddl	identity		An identity the column cannot have
+2749 2752 2753	ddl	identity intocol		An identity the column cannot have
 2749 8147	ddl	altercol		An identity the column cannot have
 2761	ddl	rowguid rowguid-flag		ROWGUIDCOL on another type
 2788 2789 2790 2792 2796 12842	ddl	check computed		What an expression kept with a table may not name
@@ -101,7 +109,7 @@
 3735	ddl	dropcons		A primary key change tracking needs
 3744 3745 3757 3759	ddl	dropcons		An online drop that cannot be
 3800	ddl	newcol		Names too alike in the catalog's collation
-4901	ddl	newcol		NOT NULL with no value for the rows there are
+4901	ddl	addcol		NOT NULL with no value for the rows there are
 4902	ddl	table		No such table
 4909	ddl	table		Not a table
 4916	ddl	enable		Follows 4917
@@ -109,7 +117,7 @@
 4919	ddl	altercol		PERSISTED on a column that is not computed
 4922	ddl	used		Follows 5074
 4923	ddl	dropcol		The only column
-4924	ddl	column		No such column
+4924	ddl	column addperiod		No such column
 4925 4926 4989	ddl	rowguid-flag		ROWGUIDCOL where there is one or none
 4927 4928	ddl	altercol		A column or a type ALTER COLUMN does not take
 4933 4934 4936	ddl	persisted		A computed column that cannot be stored
@@ -117,7 +125,8 @@
 4994	ddl	computed		A computed column that cannot be stored
 5074	ddl	used		What still uses the column
 6314	ddl	type		No such XML schema collection
-7711 7722 7729 10622	ddl	keyopt		A compression that cannot be
+10622	ddl	keyopt		A compression that cannot be
+7711 7722 7729	ddl	keyopt partitions		A partition that is not there, or named twice
 8110	ddl	several		Two primary keys
 8111	ddl	key		A primary key on a column that takes NULL
 8112	ddl	several		Two clustered keys
@@ -126,76 +135,81 @@
 8138	ddl	fkcols		More than 16 columns
 8139	ddl	fkcols		Two lists of columns that do not match
 8141 8148 8150 8151 8140	ddl	colcons		Two constraints of a kind on one column, or one that names another column
-8166	ddl	name		A constraint's name that starts with #
+8166	ddl	consname		A constraint's name that starts with #
 8168	ddl	newcol several dropcol dropcons		One name twice in a statement
 8183	ddl	computed		A constraint a computed column takes none of
 8196	ddl	rowguid		A second ROWGUIDCOL
 9400	ddl	altercol		A value the new type does not take
-10635	ddl	keyonline colonline dropopt		A large column built online, after a change in one transaction
+10635	ddl	keyonline colonline dropopt tabrebuild		A large column built online, after a change in one transaction
 10785	ddl	index		ALTER TABLE ADD INDEX is a memory-optimized table's
 10793	ddl	index		An index and a primary key in one column
 10798	ddl	keyopt dropopt		A columnstore's compression
 11408	ddl	altercol		A column set added or removed
-11410 11411	ddl	sparse		A sparse column whose type or column has a default or a rule bound
+11411	ddl	sparse		A sparse column whose type has a default or a rule bound
+11410	ddl	altercol		A sparse column that has a default or a rule bound
 11415	ddl	enable		A constraint that cannot be disabled
 11418	ddl	sparse colset		Sparse columns and compression
 11424	ddl	altercol		An identity column whose change needs its rows written
 11426 11427 11428 11429 13764	ddl	colonline		An online ALTER COLUMN that cannot be
 11432	ddl	keyopt dropopt		MAX_DURATION out of range
-11436	ddl	newcol		HIDDEN columns
+11436	ddl	addcol		HIDDEN columns
 11437	ddl	altercol		HIDDEN columns
 11717 11730 11716	ddl	default		NEXT VALUE FOR with a clause a default takes none of
 11719	ddl	check computed		NEXT VALUE FOR where none is allowed
-13501 13502 13503 13504 13505 13506 13507 13508 13509 13513 13587 13727 13728 13733	ddl	period		A period's column that cannot be
+13502 13503 13504 13505 13506 13507 13508 13509 13727 13728 13733	ddl	period		A period's column that cannot be
+13501 13513 13587	ddl	period addperiod		A period's column that cannot be
 13548 13589 13599	ddl	altercol		A system-versioned table or its history
 13729	ddl	altercol	2022+	A column that holds a transaction's id
-13550 13724 13704 13723	ddl	newcol		A system-versioned table or its history
+13550 13724 13704 13723	ddl	addcol		A system-versioned table or its history
 13551 13588	ddl	dropcol		A system-versioned table or its history
 13557	ddl	dropcons		The primary key of a system-versioned table
-13558 13583	ddl	key		A key on a history table
-13564	ddl	check		A check on a history table
+13558 13583	ddl	addkey		A key on a history table
+13564	ddl	addcheck		A check on a history table
 13565	ddl	fk		A foreign key and a history table
 13585 13722	ddl	computed		A computed column on a system-versioned table
-13597	ddl	period		A period's column that cannot be
+13597	ddl	addcol addperiod		A second period
 37346 37347 37348	ddl	period	2022+	A period's or a ledger's column that cannot be
 13735	ddl	altercol		HIDDEN on another column
 16001 16002 16003 16004 16005 16006 16009 16011	ddl	mask		A mask the column cannot have, or no such mask
 16007	ddl	altercol		No mask to drop
 16016	ddl	mask		A mask in a sparse column set
 33293	ddl	newcol altercol		No such column encryption key
-35303	ddl	key		A key on a clustered columnstore table
-35307 35314 35341 35340 35390 35388	ddl	newcol		A column a columnstore index does not take
-35309 35343	ddl	columnstore		A column a columnstore index does not take
-35323 35383 35389 35392	ddl	newcol		A column added to a columnstore table
+35303	ddl	addkey		A key on a clustered columnstore table
+35307 35314 35341 35340 35390	ddl	cscolumn		A column a columnstore index does not take
+35388	ddl	addcol		A column added to a columnstore table
+35309 35343	ddl	columnstore cscolumn		A column a columnstore index does not take
+35389	ddl	cscolumn		A column a columnstore index does not take
+35323 35383	ddl	addcol		A column added to a columnstore table
+35392	ddl	addcol cscolumn		A computed column in a rowstore index beside a columnstore one
 35325	ddl	altercol		A column of a columnstore index
 35352	ddl	keyonline colonline		Online on a columnstore table
 35360 35361	ddl	fk		A foreign key and a clustered columnstore index
 37345	ddl	period	2022+	A second column of a kind
-104 116 130 137 144 147 174 178 189 195 208 209 216 227 261 313 402 403 412 446 451 456 457 468 512 1023 4103 4104 4105 4108 4113 4121 4195 8116 8117 8120 8133 8134 8144 10753 10760 10761 10762 326	query			What any expression may meet
-342 4120 4145	query			What any expression may meet
+104 116 130 137 144 147 174 177 178 189 195 208 209 216 227 261 313 402 403 412 446 451 456 457 468 512 1023 4103 4104 4105 4108 4113 4121 4195 8116 8117 8120 8133 8134 8144 10753 10760 10761 10762 326 342 4120 4145	query			What any expression may meet
 529	query			No conversion between two types, in an expression
 192 2751 9804 2731	other			DECLARE's and CAST's: a column's is 183, 1002 or 2750
 487 1039 1078 1916	other			Another statement's options: a repeated or unknown one here is 153, 155 or taken
 1045	other			175 answers
-1088	other			4902 answers
-1709 1707	other	storage		TEXTIMAGE_ON is CREATE TABLE's
+1088	ddl	switch		No such target
+1709 1707	ddl	textimage		TEXTIMAGE_ON with nothing to put there
 1927	other			CREATE STATISTICS's
 1975	other			1944 and 1946 answer
 1977 1978	other			1919 answers
 1979 1907	other	index		DROP_EXISTING and ALTER INDEX
 2728	other			CREATE PARTITION FUNCTION's
-2760	other			No such schema for a new object: 4902 and 2715 answer here
-3701	other			3728 answers
+2760	ddl	newobject history		No such schema for a new object
+3701	ddl	dropped		No such table
 4189	other			4188 answers
-4920 4921	other	trigger		
+4920 4921	ddl	trigger		No such trigger on the table
 10633	other			CREATE INDEX's
-10799 10737	other			A columnstore index's, and ALTER INDEX's
+10799 10737	ddl	tabrebuild		A compression that cannot be
 13512 13732	other			SET SYSTEM_VERSIONING's, and CREATE TABLE's
 13750	other	period		ADD PERIOD's
 35304 35339 35399	other			CREATE COLUMNSTORE INDEX's
 688 689	out:concurrency	online		Another online operation
 1702	out:size	newcol		Too many columns
-1705 1717 1719 1724 1725 1726 4935 4990	out:filestream	newcol altercol		
+1705 1717 1719 1725 1726 4935 4990	out:filestream	newcol altercol		
+1724	ddl	setopt		A filegroup that holds no FILESTREAM data
 1712	out:edition	online keyopt		
 1714 1739	out:size	newcol altercol		Column ids or variable columns used up
 1721	out:vardecimal	altercol		
@@ -218,3 +232,61 @@
 40514	ddl	key fk	2025+	NOT ENFORCED, which Azure alone takes
 42204	ddl	altercol	2025+	A vector's dimensions changed
 1752	ddl	newdefault	2025+	A vector with a default
+# Tables as a whole: CREATE TABLE, DROP TABLE, TRUNCATE, SELECT INTO, and what ALTER TABLE does beside columns and constraints.
+193	ddl	newobject		A temporary table's name too long
+911	other			USE's: 2702, 3701 and 4701 answer here
+1708	other			A row that may not fit: no release here warns of it
+1716	ddl	textimage		FILESTREAM_ON with no such column
+1738	ddl	columns		A table with nothing but a column set
+1900 1999	ddl	ixdef		An index of the definition that cannot be
+7728	ddl	tableopt tabrebuild partitions		Partitions listed from the last to the first
+7741	ddl	tableopt tabrebuild	2022+	An option given twice
+35312	out:filestream			
+12331	ddl	tableopt		A memory-optimized table created in a transaction
+41337	ddl	tableopt		A memory-optimized table in a database that has nowhere for it
+13510 13511 13539 13743 13744 13749	ddl	temporal		SYSTEM_VERSIONING that cannot be set
+13553	ddl	temporal		A system-versioned table with no primary key
+13566	ddl	history		A history table that is versioned itself
+13514 13523 13524 13525 13526 13528 13529 13530 13531 13533 13534 13581	ddl	history		A history table whose columns differ, or in use
+13515 13516 13517 13518 13519 13522 13574 13580	ddl	history		A history table with what it may not have
+13541 13543 13573	ddl	history		Rows a history table may not hold
+13568	ddl	temptable		A system-versioned temporary table
+13591 13596 13757 13765 13774 33411	ddl	setopt		An option the table cannot be set to
+37350 37354 37362 37379 37402	ddl	ledger	2022+	A ledger table that cannot be
+3705	ddl	dropped		Another kind of object
+3708	ddl	dropped		A system table
+3726	ddl	droptable		A table some foreign key references
+3729	ddl	droptable truncated		A table a schema-bound object uses
+13552	ddl	droptable		A system-versioned table or its history
+4701 4708 4709	ddl	truncated		No such table, or not a table
+4712	ddl	truncated		A table some foreign key references
+13545	ddl	truncated		A system-versioned table or its history
+3754 3756	ddl	truncated		An index partitioned otherwise than the table
+4716	ddl	truncated	2022+	An index partitioned by another column. 2019 truncates
+4957	ddl	switchpart partitions		A partition number that is no number
+7722	ddl	switchpart		A partition that is not there
+7730 7735	ddl	tabrebuild		A partition that is not there
+16209 16210	ddl	tabrebuild	2022+	XML compression of a partition, or of a columnstore
+1988	ddl	tabrebuild		A disabled clustered index built online
+194 196 1057 6819 13602	ddl	intocol		A query SELECT INTO does not take
+458	ddl	intocol		A typed xml column in another database
+8108 8109	ddl	intocol		Two identity columns
+1921 2726	ddl	intoplace		A filegroup that is none
+4904 4905 4911 4949 4950 4955 4948	ddl	switch		Two tables or partitions that cannot be switched
+4942 4943 4944 4945 4946 4952 4958 4965 4966 4985 4986 4987 11412 11413	ddl	switch		Columns that differ
+4907 4908 4912 4913 4914 4915 4947 7733	ddl	switch		Indexes that differ
+4953 4973 4982	ddl	switch		Partitions that differ
+4960 4964 4967 4968 4969 4970 4971 4972 4974 4975 4976 4977 8604	ddl	switch		Constraints that differ
+4900 4993 11402 11406 13546 13547 13577 13578	ddl	switch		A table that is tracked, compressed, versioned or under an indexed view
+11440 11441 11446 37382	ddl	switch	2022+	What differs between tables of 2022
+1718 4996 4997 4998 4999 13563 22119	ddl	tracking		A table change tracking cannot follow, or already does
+13542 13575 13592 13593 13594 13598	ddl	addperiod		A period that cannot be added or dropped
+4951 4954 4959 4963 4984	out:first			Another check of SWITCH answers first
+4906 11400 11401 11403 11404 11405 11420	other	switch		Partitioned indexed views, with the indexes
+4938 4939 4940 4978 4979 4980 4981 4707 4710	out:setting			A second or a read-only filegroup
+4918 4941 4711 13520 13521 13571	out:replication			Full-text, replication and change capture
+4988 13538 2710	out:permission			
+11443 11444 11445 11447	out:platform			Distributed tables
+14803	ddl	tableopt setopt		Stretch Database is not enabled in the database
+14878	ddl	setopt		A filter for rows that come back from Stretch Database
+1798	ddl	tableopt	2019	FEDERATED ON, which 2022 no longer reads

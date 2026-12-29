@@ -12,19 +12,29 @@ import (
 )
 
 // DatabaseDefinition renders a ClickHouse database schema snapshot as DDL
-// statements for all tables followed by all views, preserving snapshot order.
+// statements that replay on an empty database: its tables, dictionaries, views
+// and materialized views, each after what it reads (orderObjects), and then its
+// row policies. A synced object's statement names the database it was read
+// from, so the statements restore into a database of that name, which the
+// caller creates.
 func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if metadata == nil {
 		return "", nil
 	}
-	toState := convertToDatabaseState(metadata)
 	var sb strings.Builder
-
-	if err := writeTables(&sb, metadata, toState); err != nil {
-		return "", err
+	for _, o := range orderObjects(metadata) {
+		text, err := o.definition()
+		if err != nil {
+			return "", err
+		}
+		sb.WriteString(text)
 	}
-	if err := writeViews(&sb, metadata, toState); err != nil {
-		return "", err
+	for _, schema := range metadata.Schemas {
+		for _, policy := range schema.GetRowPolicies() {
+			if policy != nil {
+				sb.WriteString(rowPolicyDefinition(metadata.Name, policy))
+			}
+		}
 	}
 
 	// Trim leading newlines so YAML/block-scalar consumers receive clean DDL.
@@ -40,7 +50,7 @@ func GetTableDefinition(_ string, table *metadatapb.TableMetadata) (string, erro
 	var buf strings.Builder
 	tableState := convertToTableState(0, table)
 
-	if _, err := buf.WriteString(getTableAnnouncement(table.Name)); err != nil {
+	if _, err := buf.WriteString(announcement(tableKind(table), quoteIdentifier(table.Name))); err != nil {
 		return "", err
 	}
 	if err := tableState.toString(&buf); err != nil {
@@ -58,7 +68,7 @@ func GetViewDefinition(_ string, view *metadatapb.ViewMetadata) (string, error) 
 	var buf strings.Builder
 	viewState := convertToViewState(0, view)
 
-	if _, err := buf.WriteString(getViewAnnouncement(view.Name)); err != nil {
+	if _, err := buf.WriteString(announcement("View", quoteIdentifier(view.Name))); err != nil {
 		return "", err
 	}
 	if err := viewState.toString(&buf); err != nil {
@@ -67,391 +77,77 @@ func GetViewDefinition(_ string, view *metadatapb.ViewMetadata) (string, error) 
 	return buf.String(), nil
 }
 
-func writeTables(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state *databaseState) error {
-	// Follow the order of the input schemas.
-	for _, schema := range to.Schemas {
-		if schema == nil {
-			continue
-		}
-		schemaState, ok := state.schemas[schema.Name]
-		if !ok {
-			continue
-		}
-		// Follow the order of the input tables.
-		for _, table := range schema.Tables {
-			if table == nil || table.SkipDump || readsDictionary(table) {
-				continue
-			}
-			ts, ok := schemaState.tables[table.Name]
-			if !ok {
-				continue
-			}
-			if _, err := w.WriteString(getTableAnnouncement(ts.name)); err != nil {
-				return err
-			}
-
-			buf := &strings.Builder{}
-			if err := ts.toString(buf); err != nil {
-				return err
-			}
-			if _, err := w.WriteString(buf.String()); err != nil {
-				return err
-			}
-			delete(schemaState.tables, ts.name)
-		}
+// rowPolicyDefinition renders a row policy of database as its section banner
+// and statement. A row policy is an access entity: it outlives the table and
+// the database it names, so a restore meets the policy it was read from, and
+// the statement replaces it. The users and roles it names are the server's, and
+// a restore needs them there.
+func rowPolicyDefinition(database string, policy *metadatapb.RowPolicyMetadata) string {
+	target := "*"
+	if policy.Table != "" {
+		target = quoteIdentifier(policy.Table)
 	}
-	return nil
+	if database != "" {
+		target = quoteIdentifier(database) + "." + target
+	}
+	target = quoteIdentifier(policy.Name) + " ON " + target
+
+	var b strings.Builder
+	b.WriteString(announcement("Row policy", target))
+	b.WriteString("CREATE ROW POLICY OR REPLACE " + target)
+	if policy.Restrictive {
+		b.WriteString(" AS RESTRICTIVE")
+	}
+	if policy.UsingExpression != "" {
+		b.WriteString(" FOR SELECT USING " + policy.UsingExpression)
+	}
+	switch {
+	case policy.ApplyToAll && len(policy.ExceptRoles) > 0:
+		b.WriteString(" TO ALL EXCEPT " + quoteIdentifiers(policy.ExceptRoles))
+	case policy.ApplyToAll:
+		b.WriteString(" TO ALL")
+	case len(policy.Roles) > 0:
+		b.WriteString(" TO " + quoteIdentifiers(policy.Roles))
+	}
+	b.WriteString(";\n")
+	return b.String()
 }
 
-func writeViews(w io.StringWriter, to *metadatapb.DatabaseSchemaMetadata, state *databaseState) error {
-	// Follow the order of the input schemas.
-	for _, schema := range to.Schemas {
-		if schema == nil {
-			continue
-		}
-		schemaState, ok := state.schemas[schema.Name]
-		if !ok {
-			continue
-		}
-		// A table on the Dictionary engine loads its dictionary when it is
-		// created, and so reads the dictionary's source, which can be a view.
-		// It goes after the views unless one of them reads it.
-		views := definedViews(schema)
-		for _, table := range schema.Tables {
-			if table != nil && readsDictionary(table) {
-				views = append(views, &metadatapb.ViewMetadata{Name: table.Name, Definition: table.CreateOptions})
-			}
-		}
-		// Emit views in dependency order while preserving snapshot order among independent views.
-		for _, view := range orderViewsByDependency(views, to.Name) {
-			if view == nil {
-				continue
-			}
-			buf := &strings.Builder{}
-			vs, ok := schemaState.views[view.Name]
-			if ok {
-				if _, err := w.WriteString(getViewAnnouncement(vs.name)); err != nil {
-					return err
-				}
-				if err := vs.toString(buf); err != nil {
-					return err
-				}
-			} else if ts, ok := schemaState.tables[view.Name]; ok {
-				if _, err := w.WriteString(getTableAnnouncement(ts.name)); err != nil {
-					return err
-				}
-				if err := ts.toString(buf); err != nil {
-					return err
-				}
-				delete(schemaState.tables, ts.name)
-			} else {
-				continue
-			}
-			if _, err := w.WriteString(buf.String()); err != nil {
-				return err
-			}
-			delete(schemaState.views, view.Name)
-		}
-	}
-	return nil
+// announcement is the banner above an object's statement: its kind, and its
+// name as SQL writes it.
+func announcement(kind, name string) string {
+	return fmt.Sprintf("\n--\n-- %s structure for %s\n--\n", kind, name)
 }
 
-// readsDictionary reports whether a synced table is a table on the Dictionary
-// engine, rather than a dictionary, whose statement the sync recorded.
-func readsDictionary(table *metadatapb.TableMetadata) bool {
-	return table.Engine == "Dictionary" && table.CreateOptions != "" && !strings.HasPrefix(table.CreateOptions, "CREATE DICTIONARY ")
-}
-
-// definedViews is the schema's views followed by its materialized views, which
-// a sync lists as tables. A materialized view reads tables and views, and a view
-// can read it, so both are ordered together.
-func definedViews(schema *metadatapb.SchemaMetadata) []*metadatapb.ViewMetadata {
-	views := slices.Clone(schema.Views)
-	for _, table := range schema.Tables {
-		if table != nil && isMaterializedView(table) {
-			views = append(views, &metadatapb.ViewMetadata{Name: table.Name, Definition: table.CreateOptions})
-		}
-	}
-	return views
-}
-
-// isMaterializedView reports whether a synced table is a materialized view
-// whose statement the sync recorded.
-func isMaterializedView(table *metadatapb.TableMetadata) bool {
-	return table.Engine == "MaterializedView" && table.CreateOptions != ""
-}
-
-// orderViewsByDependency topologically orders views so that any view reading
-// another view in the same schema is emitted after its dependency, preserving
-// original snapshot order among independent views.
-func orderViewsByDependency(views []*metadatapb.ViewMetadata, dbName string) []*metadatapb.ViewMetadata {
-	n := len(views)
-	if n <= 1 {
-		return views
-	}
-	nameToIdx := make(map[string]int, n)
-	for i, v := range views {
-		if v != nil && v.Name != "" {
-			if _, exists := nameToIdx[v.Name]; !exists {
-				nameToIdx[v.Name] = i
-			}
-		}
-	}
-	inDegree := make([]int, n)
-	dependents := make([][]int, n)
-	for i, v := range views {
-		if v == nil || v.Definition == "" {
-			continue
-		}
-		seenDep := make(map[int]bool)
-		for _, ref := range referencedRelations(v.Definition, dbName) {
-			depIdx, ok := nameToIdx[ref]
-			if !ok || depIdx == i || seenDep[depIdx] {
-				continue
-			}
-			seenDep[depIdx] = true
-			dependents[depIdx] = append(dependents[depIdx], i)
-			inDegree[i]++
-		}
-	}
-
-	emitted := make([]bool, n)
-	ordered := make([]*metadatapb.ViewMetadata, 0, n)
-	for len(ordered) < n {
-		next := -1
-		for i := 0; i < n; i++ {
-			if !emitted[i] && inDegree[i] == 0 {
-				next = i
-				break
-			}
-		}
-		if next == -1 {
-			// Cycle fallback: emit remaining views in original snapshot order.
-			for i := 0; i < n; i++ {
-				if !emitted[i] {
-					ordered = append(ordered, views[i])
-					emitted[i] = true
-				}
-			}
-			break
-		}
-		emitted[next] = true
-		ordered = append(ordered, views[next])
-		for _, dep := range dependents[next] {
-			inDegree[dep]--
-		}
-	}
-	return ordered
-}
-
-// referencedRelations extracts unqualified relation names referenced after FROM
-// or JOIN in a ClickHouse view definition, stripping dbName when qualified.
-func referencedRelations(sql, dbName string) []string {
-	type tok struct {
-		text   string
-		quoted bool
-	}
-	var tokens []tok
-	for i := 0; i < len(sql); {
-		c := sql[i]
-		if c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f' {
-			i++
-			continue
-		}
-		if c == '-' && i+1 < len(sql) && sql[i+1] == '-' {
-			i += 2
-			for i < len(sql) && sql[i] != '\n' {
-				i++
-			}
-			continue
-		}
-		if c == '/' && i+1 < len(sql) && sql[i+1] == '*' {
-			i += 2
-			for i+1 < len(sql) && !(sql[i] == '*' && sql[i+1] == '/') {
-				i++
-			}
-			if i+1 < len(sql) {
-				i += 2
-			}
-			continue
-		}
-		if c == '\'' {
-			i++
-			for i < len(sql) {
-				if sql[i] == '\\' && i+1 < len(sql) {
-					i += 2
-					continue
-				}
-				if sql[i] == '\'' {
-					i++
-					if i < len(sql) && sql[i] == '\'' {
-						i++
-						continue
-					}
-					break
-				}
-				i++
-			}
-			continue
-		}
-		if c == '`' || c == '"' {
-			quote := c
-			i++
-			var sb strings.Builder
-			for i < len(sql) {
-				if sql[i] == '\\' && i+1 < len(sql) {
-					switch sql[i+1] {
-					case 'n':
-						sb.WriteByte('\n')
-					case 'r':
-						sb.WriteByte('\r')
-					case 't':
-						sb.WriteByte('\t')
-					case 'b':
-						sb.WriteByte('\b')
-					case 'f':
-						sb.WriteByte('\f')
-					case '0':
-						sb.WriteByte(0)
-					default:
-						sb.WriteByte(sql[i+1])
-					}
-					i += 2
-					continue
-				}
-				if sql[i] == quote {
-					i++
-					if i < len(sql) && sql[i] == quote {
-						sb.WriteByte(quote)
-						i++
-						continue
-					}
-					break
-				}
-				sb.WriteByte(sql[i])
-				i++
-			}
-			tokens = append(tokens, tok{text: sb.String(), quoted: true})
-			continue
-		}
-		if c == '.' {
-			tokens = append(tokens, tok{text: "."})
-			i++
-			continue
-		}
-		if isIdentByte(c) {
-			start := i
-			for i < len(sql) && isIdentByte(sql[i]) {
-				i++
-			}
-			tokens = append(tokens, tok{text: sql[start:i]})
-			continue
-		}
-		tokens = append(tokens, tok{text: string(c)})
-		i++
-	}
-
-	var refs []string
-	readRelation := func(j int) int {
-		if j >= len(tokens) {
-			return j
-		}
-		if !tokens[j].quoted && tokens[j].text == "(" {
-			depth := 1
-			j++
-			for j < len(tokens) && depth > 0 {
-				if !tokens[j].quoted {
-					if tokens[j].text == "(" {
-						depth++
-					} else if tokens[j].text == ")" {
-						depth--
-					}
-				}
-				j++
-			}
-			return j
-		}
-		if j+2 < len(tokens) && !tokens[j+1].quoted && tokens[j+1].text == "." {
-			if dbName == "" || tokens[j].text == dbName {
-				refs = append(refs, tokens[j+2].text)
-			}
-			return j + 3
-		}
-		refs = append(refs, tokens[j].text)
-		return j + 1
-	}
-
-	for i := 0; i < len(tokens)-1; i++ {
-		if tokens[i].quoted {
-			continue
-		}
-		isFrom := strings.EqualFold(tokens[i].text, "FROM")
-		// A materialized view's TO names the table it writes, which can be
-		// another materialized view.
-		isJoin := strings.EqualFold(tokens[i].text, "JOIN") || strings.EqualFold(tokens[i].text, "TO")
-		if !isFrom && !isJoin {
-			continue
-		}
-		j := readRelation(i + 1)
-		if !isFrom {
-			continue
-		}
-		// Scan comma-separated relations in the same FROM clause (e.g. FROM t1 a, db.v2 b).
-		for j < len(tokens) {
-			if !tokens[j].quoted {
-				t := tokens[j].text
-				if t == "," {
-					j = readRelation(j + 1)
-					continue
-				}
-				if t == ")" || t == ";" || isFromClauseTerminator(t) {
-					break
-				}
-				if t == "(" {
-					// Skip parenthesized table-function arguments or similar modifiers.
-					depth := 1
-					j++
-					for j < len(tokens) && depth > 0 {
-						if !tokens[j].quoted {
-							if tokens[j].text == "(" {
-								depth++
-							} else if tokens[j].text == ")" {
-								depth--
-							}
-						}
-						j++
-					}
-					continue
-				}
-			}
-			j++
-		}
-	}
-	return refs
-}
-
-func isFromClauseTerminator(word string) bool {
-	switch strings.ToUpper(word) {
-	case "WHERE", "PREWHERE", "GROUP", "HAVING", "WINDOW", "ORDER", "LIMIT",
-		"OFFSET", "SETTINGS", "UNION", "EXCEPT", "INTERSECT", "QUALIFY", "FORMAT",
-		"INTO", "JOIN", "INNER", "LEFT", "RIGHT", "FULL", "CROSS", "GLOBAL",
-		"ANY", "ALL", "ASOF", "SEMI", "ANTI", "ARRAY":
-		return true
+// tableKind names what a synced table is for its banner: a sync lists a
+// dictionary and a materialized view with the tables.
+func tableKind(table *metadatapb.TableMetadata) string {
+	switch {
+	case isMaterializedView(table):
+		return "Materialized view"
+	case isDictionary(table):
+		return "Dictionary"
 	default:
-		return false
+		return "Table"
 	}
 }
 
-func isIdentByte(c byte) bool {
-	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c == '$'
+// isDictionary reports whether a synced table is a dictionary, rather than a
+// table on the Dictionary engine, which reads one.
+func isDictionary(table *metadatapb.TableMetadata) bool {
+	return table.Engine == "Dictionary" && strings.HasPrefix(table.CreateOptions, "CREATE DICTIONARY ")
 }
 
-func getTableAnnouncement(name string) string {
-	return fmt.Sprintf("\n--\n-- Table structure for %s\n--\n", quoteIdentifier(name))
+func isMaterializedView(table *metadatapb.TableMetadata) bool {
+	return table.Engine == "MaterializedView"
 }
 
-func getViewAnnouncement(name string) string {
-	return fmt.Sprintf("\n--\n-- View structure for %s\n--\n", quoteIdentifier(name))
+func quoteIdentifiers(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = quoteIdentifier(name)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 // quoteIdentifier writes name in ClickHouse backquotes, escaping backslashes,
@@ -515,60 +211,6 @@ func quoteStringLiteral(s string) string {
 	return b.String()
 }
 
-type databaseState struct {
-	name    string
-	schemas map[string]*schemaState
-}
-
-func newDatabaseState() *databaseState {
-	return &databaseState{
-		schemas: make(map[string]*schemaState),
-	}
-}
-
-func convertToDatabaseState(database *metadatapb.DatabaseSchemaMetadata) *databaseState {
-	state := newDatabaseState()
-	state.name = database.Name
-	for _, schema := range database.Schemas {
-		if schema == nil {
-			continue
-		}
-		state.schemas[schema.Name] = convertToSchemaState(schema)
-	}
-	return state
-}
-
-type schemaState struct {
-	name   string
-	tables map[string]*tableState
-	views  map[string]*viewState
-}
-
-func newSchemaState() *schemaState {
-	return &schemaState{
-		tables: make(map[string]*tableState),
-		views:  make(map[string]*viewState),
-	}
-}
-
-func convertToSchemaState(schema *metadatapb.SchemaMetadata) *schemaState {
-	state := newSchemaState()
-	state.name = schema.Name
-	for i, table := range schema.Tables {
-		if table == nil || isMaterializedView(table) {
-			continue
-		}
-		state.tables[table.Name] = convertToTableState(i, table)
-	}
-	for i, view := range definedViews(schema) {
-		if view == nil {
-			continue
-		}
-		state.views[view.Name] = convertToViewState(i, view)
-	}
-	return state
-}
-
 type tableState struct {
 	id          int
 	name        string
@@ -608,6 +250,9 @@ func (t *tableState) toString(buf *strings.Builder) error {
 	if t.statement != "" {
 		_, err := buf.WriteString(trimStatement(t.statement) + ";\n")
 		return err
+	}
+	if strings.EqualFold(t.engine, "MaterializedView") {
+		return fmt.Errorf("materialized view %q: its statement is not in the metadata", t.name)
 	}
 	if _, err := fmt.Fprintf(buf, "CREATE TABLE %s (\n  ", quoteIdentifier(t.name)); err != nil {
 		return err
@@ -856,6 +501,9 @@ func convertToViewState(id int, view *metadatapb.ViewMetadata) *viewState {
 
 func (v *viewState) toString(buf io.StringWriter) error {
 	trimmed := trimStatement(v.definition)
+	if trimmed == "" {
+		return fmt.Errorf("view %q: its definition is not in the metadata", v.name)
+	}
 	var stmt string
 	if isCreateViewStatement(trimmed) {
 		// clickhouse/driver.SyncDatabase populates ViewMetadata.Definition from

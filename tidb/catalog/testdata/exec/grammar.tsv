@@ -1,0 +1,36 @@
+# columns: kind (root, stop or exempt), a rule (a form for exempt), why
+root	CreateDatabaseStmt	
+root	AlterDatabaseStmt	
+root	DropDatabaseStmt	
+root	CreateTableStmt	
+root	AlterTableStmt	
+root	RenameTableStmt	
+root	TruncateTableStmt	
+root	DropTableStmt	
+root	CreateIndexStmt	
+root	DropIndexStmt	
+root	CreateViewStmt	
+root	DropViewStmt	
+root	CreateSequenceStmt	
+root	AlterSequenceStmt	
+root	DropSequenceStmt	
+root	CreatePolicyStmt	
+root	AlterPolicyStmt	
+root	DropPolicyStmt	
+stop	Expression	an expression, which any statement may hold
+stop	BitExpr	an expression, which any statement may hold
+stop	BuiltinFunction	an expression, which any statement may hold
+stop	SelectStmt	a query, which any statement may hold
+stop	SetOprStmt	a query, which any statement may hold
+stop	SelectStmtWithClause	a query, which any statement may hold
+stop	SubSelect	a query, which any statement may hold
+stop	Identifier	a name or a literal, which any statement may hold
+stop	StringName	a name or a literal, which any statement may hold
+stop	Literal	a name or a literal, which any statement may hold
+stop	SignedLiteral	a name or a literal, which any statement may hold
+stop	NumLiteral	a name or a literal, which any statement may hold
+stop	TimeUnit	an interval's unit, a list of words
+exempt	AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "ANALYZE" "PARTITION" PartitionNameList AnalyzeOptionListOpt	an ANALYZE TABLE statement to the parser: it changes statistics, no schema
+exempt	AlterTableStmt: "ALTER" IgnoreOptional "TABLE" TableName "ANALYZE" "PARTITION" PartitionNameList "INDEX" IndexNameList AnalyzeOptionListOpt	an ANALYZE TABLE statement to the parser: it changes statistics, no schema
+exempt	DatabaseOption: PlacementPolicyOption	never taken: the parser reads an absent DEFAULT first, as another alternative writes it
+exempt	Username: StringName '@' StringName	never taken: the lexer reads @ and the host as one word

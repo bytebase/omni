@@ -357,13 +357,17 @@ func (Codec) DecodeError(text string) error {
 //   - The name of a constraint declared without one, PK__t__3213E83F2F1A1B2C
 //     or DF__t__a__5AEE82B9: its kind, its table and column cut short (a
 //     space and all), and hex digits of its object's id. Its stand-in keeps all but the digits,
-//     which become standin and a number.
+//     which become standin and a number. A table variable's name there,
+//     UQ__#A860A35B__3BD019E4E299938C, is made up too, and only its # is kept.
 //
 // A showplan also states figures that differ on every run or host: when a
 // statistic was last read (LastUpdate), the time and memory compiling took,
 // and the memory, buffer pool and processors the host offered. Each stands
 // in as a fixed value.
 var madeUp = regexp.MustCompile(`\boid:-?[0-9]+\b|\b(?:PK|UQ|DF|CK|FK)__[^'"\[\]\n]{1,40}?__(?:[0-9A-F]{8}(?:[0-9A-F]{8})?|standin[0-9]+)\b|LastUpdate="[^"]*"|\b(?:MaxCompileMemory|CompileTime|CompileCPU|CompileMemory|EstimatedAvailableMemoryGrant|EstimatedPagesCached|EstimatedAvailableDegreeOfParallelism)="[0-9]+"`)
+
+// tableVariable is what a table variable is called in a made-up name.
+var tableVariable = regexp.MustCompile(`__#[0-9A-F]{8}\b`)
 
 // MadeUp matches an object id read as text, a constraint name SQL Server
 // made up, and a showplan's figures of the run.
@@ -384,5 +388,5 @@ func (Codec) StandIn(name string, n int) string {
 		return attr + `="0"`
 	}
 	i := strings.LastIndex(name, "__")
-	return fmt.Sprintf("%s__standin%d", name[:i], n)
+	return fmt.Sprintf("%s__standin%d", tableVariable.ReplaceAllString(name[:i], "__#"), n)
 }

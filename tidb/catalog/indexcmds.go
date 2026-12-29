@@ -116,12 +116,7 @@ func validateCreateTablePKColumnsExist(tbl *Table, cols []*IndexColumn) error {
 
 // createIndex handles standalone CREATE INDEX statements.
 func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
-	// Resolve database.
-	dbName := ""
-	if stmt.Table != nil {
-		dbName = stmt.Table.Schema
-	}
-	db, err := c.resolveDatabase(dbName)
+	db, err := c.databaseOf("INDEX", stmt.Table)
 	if err != nil {
 		return err
 	}
@@ -282,12 +277,7 @@ func (c *Catalog) dropIndex(stmt *nodes.DropIndexStmt) error {
 		return nil
 	}
 
-	// Resolve database.
-	dbName := ""
-	if stmt.Table != nil {
-		dbName = stmt.Table.Schema
-	}
-	db, err := c.resolveDatabase(dbName)
+	db, err := c.databaseOf("INDEX", stmt.Table)
 	if err != nil {
 		return err
 	}

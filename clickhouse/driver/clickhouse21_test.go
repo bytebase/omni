@@ -18,6 +18,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/clickhouse/internal/testcontainer"
+	chparser "github.com/bytebase/omni/clickhouse/parser"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -26,7 +27,7 @@ import (
 // release Bytebase supports, 21.3 (the clickhouse21 pin), and hold every
 // output that release does not run, or runs into another schema, to
 // ch21Gaps. Each output is a case, a subtest: a sync, a definition of a
-// database or of each of its objects, a dump, a plan in each format the
+// database or of each of its objects, a plan in each format the
 // driver offers, a query bounded by the editor's result limit, a CREATE
 // DATABASE, and an identifier, string or bytes literal.
 //
@@ -51,7 +52,7 @@ type ch21Refusal struct {
 // A ch21Gap is a case whose output ClickHouse 21.3 does not run as written,
 // and why.
 type ch21Gap struct {
-	// kind is the output: sync, definition, dump, explain, result limit,
+	// kind is the output: sync, definition, explain, result limit,
 	// create database or literal.
 	kind string
 	// refused are the statements of the output 21.3 refuses, in order.
@@ -221,10 +222,10 @@ type ch21Schema struct {
 func readCh21Schema(t *testing.T, d *Driver) ch21Schema {
 	t.Helper()
 	s := ch21Schema{Objects: map[string]string{}, Columns: map[string][]string{}}
-	for _, row := range ch21Rows(t, d, "SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '"+dumpStorageTablePattern+"') ORDER BY name") {
+	for _, row := range ch21Rows(t, d, "SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '"+storageTable.String()+"') ORDER BY name") {
 		s.Objects[row[0]] = row[1]
 	}
-	for _, row := range ch21Rows(t, d, "SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '"+dumpStorageTablePattern+"') ORDER BY table, position") {
+	for _, row := range ch21Rows(t, d, "SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '"+storageTable.String()+"') ORDER BY table, position") {
 		s.Columns[row[0]] = append(s.Columns[row[0]], row[1]+" "+row[2])
 	}
 	for _, row := range ch21Rows(t, d, `SELECT short_name, table, ifNull(select_filter, ''), toString(is_restrictive), toString(apply_to_all), arrayStringConcat(apply_to_list, ','), arrayStringConcat(apply_to_except, ',')
@@ -370,10 +371,11 @@ func structured(t *testing.T, m *metadatapb.DatabaseSchemaMetadata) *metadatapb.
 // TestClickHouse21Definitions runs each definition of a database on 21.3: the
 // database's, every object's in the order the database's writes them, and,
 // for the schema corpus, the database's written from the parts of its tables
-// and views rather than their statements. Each is run in the database emptied,
+// and views rather than their statements. A dump is the database's. Each is run in the database emptied,
 // and 21.3 must then hold what the corpus created there directly does: the
 // same statements, or, for the structured form, which states no codec, TTL,
-// partition, setting or computed column, the same columns.
+// partition, setting or computed column, the same columns, and but for the
+// objects' own definitions, the same row policies.
 func TestClickHouse21Definitions(t *testing.T) {
 	checkCh21Visited(t)
 	ctx := context.Background()
@@ -392,7 +394,7 @@ func TestClickHouse21Definitions(t *testing.T) {
 			recreateDatabase(t, old, database)
 			execCorpus(t, old.db, ch21Corpus(t, corpus))
 			native := readCh21Schema(t, old)
-			if restated := restatedObjects(synced, native); !slices.Equal(restated, ch21Restated[corpus]) {
+			if restated := restatedObjects(t, synced, native); !slices.Equal(restated, ch21Restated[corpus]) {
 				t.Errorf("21.3 states %v otherwise than 26.8, not %v", restated, ch21Restated[corpus])
 			}
 
@@ -421,10 +423,13 @@ func TestClickHouse21Definitions(t *testing.T) {
 					restored := readCh21Schema(t, old)
 					want, got := native, restored
 					if form.columns {
-						want = ch21Schema{Columns: native.Columns, Objects: withoutTables(native.Objects, structuredTables)}
-						got = ch21Schema{Columns: restored.Columns, Objects: withoutTables(restored.Objects, structuredTables)}
+						want = ch21Schema{Columns: native.Columns, Policies: native.Policies, Objects: withoutTables(native.Objects, structuredTables)}
+						got = ch21Schema{Columns: restored.Columns, Policies: restored.Policies, Objects: withoutTables(restored.Objects, structuredTables)}
 					}
-					want.Policies, got.Policies = nil, nil
+					if form.name == "objects" {
+						// An object's definition holds no row policy.
+						want.Policies, got.Policies = nil, nil
+					}
 					o.differs = ch21Differences(t, want, got)
 					if !o.ok() {
 						t.Logf("the %s definition:\n%s", form.name, text)
@@ -453,22 +458,41 @@ var ch21Restated = map[string][]string{"schema": {"totals"}}
 
 // restatedObjects names, in order, the objects of synced whose statement is
 // not the one native holds.
-func restatedObjects(synced *metadatapb.DatabaseSchemaMetadata, native ch21Schema) []string {
+func restatedObjects(t *testing.T, synced *metadatapb.DatabaseSchemaMetadata, native ch21Schema) []string {
 	var names []string
 	for _, schema := range synced.Schemas {
 		for _, table := range schema.Tables {
-			if !table.SkipDump && table.CreateOptions != native.Objects[table.Name] {
+			if !table.SkipDump && !sameTokens(t, table.CreateOptions, native.Objects[table.Name]) {
 				names = append(names, table.Name)
 			}
 		}
 		for _, view := range schema.Views {
-			if view.Definition != native.Objects[view.Name] {
+			if !sameTokens(t, view.Definition, native.Objects[view.Name]) {
 				names = append(names, view.Name)
 			}
 		}
 	}
 	slices.Sort(names)
 	return names
+}
+
+// sameTokens reports whether two statements differ in their layout alone: a
+// sync holds a statement as the server formats it, and system.tables on one
+// line.
+func sameTokens(t *testing.T, a, b string) bool {
+	t.Helper()
+	raw := func(statement string) []string {
+		tokens, err := chparser.Tokenize(statement)
+		if err != nil {
+			t.Fatal(err)
+		}
+		texts := make([]string, len(tokens))
+		for i, token := range tokens {
+			texts[i] = token.Raw
+		}
+		return texts
+	}
+	return slices.Equal(raw(a), raw(b))
 }
 
 // withoutTables returns objects without tables.
@@ -539,35 +563,6 @@ func eachObjectDefinition(definitions analysis.Definitions, m *metadatapb.Databa
 		b.WriteString(o.text)
 	}
 	return b.String(), nil
-}
-
-// TestClickHouse21Dump dumps each corpus on 21.3 and runs the dump in the
-// database emptied, where 21.3 must then hold what the corpus created: the
-// same statements and the same row policies.
-func TestClickHouse21Dump(t *testing.T) {
-	checkCh21Visited(t)
-	ctx := context.Background()
-	database := testcontainer.Database(t)
-	d := openCh21Driver(t)
-	for _, corpus := range ch21Corpora {
-		t.Run(corpus, func(t *testing.T) {
-			recreateDatabase(t, d, database)
-			execCorpus(t, d.db, ch21Corpus(t, corpus))
-			native := readCh21Schema(t, d)
-			var dump strings.Builder
-			if err := d.Dump(ctx, &dump, nil); err != nil {
-				checkCh21(t, ch21Outcome{failure: err.Error()})
-				return
-			}
-			recreateDatabase(t, d, database)
-			o := ch21Outcome{refused: ch21Apply(t, d, dump.String())}
-			o.differs = ch21Differences(t, native, readCh21Schema(t, d))
-			if !o.ok() {
-				t.Logf("the dump:\n%s", dump.String())
-			}
-			checkCh21(t, o)
-		})
-	}
 }
 
 // ch21Inserts are rows of the schema corpus for TestClickHouse21Queries to read.
@@ -680,7 +675,7 @@ func TestClickHouse21CreateDatabase(t *testing.T) {
 			found := ch21Rows(t, d, "SELECT name FROM system.databases WHERE name = "+quoteString(name))
 			if len(found) != 1 {
 				o.differs = fmt.Sprintf("21.3 holds no database %q", name)
-			} else if _, err := d.db.ExecContext(ctx, "DROP DATABASE "+dumpIdentifier(name)); err != nil {
+			} else if _, err := d.db.ExecContext(ctx, "DROP DATABASE "+chanalysis.Engine.QuoteIdentifier(name)); err != nil {
 				t.Fatal(err)
 			}
 			checkCh21(t, o)

@@ -72,6 +72,16 @@ func Source(v ddlcorpus.Version) (string, error) {
 	return r.source, err
 }
 
+// Grammar is the sources.tsv row of a release's parser.y.
+func Grammar(v ddlcorpus.Version) string { return "tidb-parser-" + v.String() + ".y" }
+
+// ITestVerdicts are why no case raises an error TiDB's integration tests
+// expect of a DDL statement, the verdicts itests.tsv names besides case <id>.
+var ITestVerdicts = map[string]string{
+	"out-of-scope": "raised for a setting of the cluster outside the corpus",
+	"privileges":   "needs a user without a privilege",
+}
+
 // Load reads the corpus in dir.
 func Load(dir string) (*ddlcorpus.Corpus, error) {
 	return ddlcorpus.Load(dir, Targets, func(ddlcorpus.Target) *ddlcorpus.Dialect { return dialect })

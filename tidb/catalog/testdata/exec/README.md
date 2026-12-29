@@ -12,6 +12,9 @@ It answers for the last patch of each long-term line from 6.5: 6.5.12, 7.1.6, 7.
 | `fixture/NN-<name>.sql` | The databases every case runs on. `name@<range>.sql` runs on the releases of its range, after `name.sql` | Hand |
 | `kinds.tsv` | The tables the kind mutation swaps a case's table for | Hand |
 | `answers/<family>.txt`, `setups/<family>.txt`, `index.tsv`, `objects/`, `baseline/`, `forms/` | The recorded answers, a target being a release (`8.5.8`) | A recording |
+| `grammar.tsv`, `itests.tsv` | What the cases must reach: the forms of `parser.y`, and the errors TiDB's own tests expect ("Recording") | Hand |
+| `inventory.tsv`, `waivers.tsv` | The source whose error sites the cases must reach, and the sites none need reach, each with its class ("Error sites") | Hand |
+| `sites/<release>.tsv` | The error sites in scope of each release's source | `TestDDLSites`, a recording |
 | `rewrites.tsv`, `changes.tsv`, `aliases.tsv` | What a release writes, answers or names otherwise for every object or statement of a kind ("Differences") | Hand |
 | `differences.txt` | The differences between neighboring releases | `-update-differences`, a recording |
 | `omni.tsv`, `omni_changes.tsv` | What omni's `catalog.Exec` does with each case on each release, and what it changes, where that is not what TiDB did ("Holding omni to the answers") | `TestDDLCorpusExec` |
@@ -69,7 +72,59 @@ Never answers: 8175 and 8176, with which TiDB cancels a statement to save memory
 
 `OMNI_DDL_TRY=<regexp>` runs the matching cases and writes nothing, `OMNI_RECORD=verify` records and fails where the committed files differ, `OMNI_DDL_SWEEP=1` makes a trial run the answers alone on a release named by its image's tag, and `OMNI_DDL_REPORT=<dir>` writes each answer with its site's line, its grammar forms and how long it took, and keeps the servers' logs.
 
-**Grammar forms.** The release's own parser, a Go package in its source tarball (`tidb/testdata/sources.tsv`), parses each statement and lists the rules it reduces (`tidb/internal/ddlcorpus/forms.go`). `forms/<release>.txt` holds each form and the first case that reached it.
+**Grammar forms.** The release's own parser, a Go package in its source tarball (`tidb/testdata/sources.tsv`), parses each statement and lists the rules it reduces (`tidb/internal/ddlcorpus/forms.go`). `forms/<release>.txt` holds each form and the first case that reached it. `TestDDLCorpus` holds each release's forms to its `parser.y` and to `grammar.tsv`, as MySQL's does: every form of a DDL statement, short of expressions, queries, names and literals, is one some case takes, or a row says why none can.
+
+**TiDB's own tests.** `itests.tsv` lists each error TiDB's integration tests (`tests/integrationtest`, 8.5.8) expect of a DDL statement, with the case that raises it, or why none does.
+
+## Error sites
+
+`TestDDLSites` holds the answers to the places in each release's source that raise an error. Without a server, every site `sites/<release>.tsv` lists is one some answer on that release names, or a row of `waivers.tsv` waives it with a class (`ddlcorpus.WaiverClasses`), and every site an answer names is one the file lists. A waiver of a site a case reaches fails, and so does one that waives nothing.
+
+A recording reads the source tarball `tidb/testdata/sources.tsv` names (`tidb/internal/tidbsource`). It needs no server, and follows a recording of answers:
+
+```bash
+OMNI_RECORD=1 go test ./tidb/catalog/ -run '^TestDDLSites$' -count=1
+```
+
+A site is a call that makes an error, or an error's name returned as it is. In scope are the functions `inventory.tsv` names, the actions of the grammar rules in `grammar.tsv`'s scope, and each function whose site an answer names. The reader works from the names in the source and reads no types, so three things are looser than a trace:
+
+- An error made with no stack (`FastGenByArgs`) is named by the first function above it that calls `errors.Trace`. The reader finds those through the callers, by name, and lists every one it finds. More than sixteen are written `*`, any frame.
+- On 6.5 and 7.1 `errors.Trace` adds no stack to such an error, so its site is `none`. The reader knows this from the version of `pingcap/errors` in the release's `go.mod` ([pingcap/errors#69](https://github.com/pingcap/errors/pull/69)).
+- An answer with `site: none` reaches every site of its error number that can come with no stack. Which of them it was cannot be told.
+
+The server never logs the stack of three errors: a syntax error, a duplicate key, and `infoschema`'s 1146, "table doesn't exist" (`errStrForLog` in `server/conn.go`). A 1146 site that a case reaches is waived as `unlogged`, and the row names the case.
+
+## The patches before a target
+
+A target speaks for the last patch of its line. TiDB changes DDL in patches too, so an earlier patch may do otherwise. On 2026-12-25 and 29 a sweep ran every written case once on each patch of the five lines, from 6.5.0, 7.1.0, 7.5.0, 8.1.0 and 8.5.2 on (`OMNI_DDL_SWEEP=1`), and committed nothing but this table: from which patch a line does what its target does. It leaves out the wording, SQLSTATE and sites of errors.
+
+| Line | From | What a patch before it does otherwise |
+| --- | --- | --- |
+| 6.5 | 6.5.4 | `CREATE TABLE` with subpartitions makes a table with no partitions, and takes `HASH` with subpartitions, now 1500. `SURVIVAL_PREFERENCES` of a placement policy is a syntax error |
+| 6.5 | 6.5.6 | `EXCHANGE PARTITION` of a `LIST COLUMNS` partition is refused (1737) |
+| 6.5 | 6.5.10 | `DEFAULT (NEXT VALUE FOR s)`, in parentheses, is a syntax error. `SHOW CREATE` writes a default that is a function without parentheses |
+| 6.5 | 6.5.11 | `STATISTICS.SUB_PART` is null for a prefix index. `DECIMAL(0)` stays `decimal(0,0)`. A generated column may name another table or database (now 1103, 1102), and its text holds the table's name. `COLUMNS` lists no column of a view that has a subquery for one ([#54343](https://github.com/pingcap/tidb/issues/54343)) |
+| 6.5 | 6.5.12 | A view may read a user or system variable (now 1351). `CONVERT TO` takes a character set that makes a key too long (now 1071) |
+| 7.1 | 7.1.1 | A table moved to another database is listed twice in `TABLES` ([#44585](https://github.com/pingcap/tidb/pull/44585)) |
+| 7.1 | 7.1.2 | `EXCHANGE PARTITION` of a `LIST COLUMNS` partition is refused (1737) |
+| 7.1 | 7.1.3 | `LAST PARTITION` of a table partitioned by days is refused (8200) |
+| 7.1 | 7.1.5 | `SHOW CREATE PLACEMENT POLICY` leaves out `SURVIVAL_PREFERENCES` |
+| 7.1 | 7.1.6 | As before 6.5.10 for defaults, before 6.5.11 for `SUB_PART`, `DECIMAL(0)` and a view's subquery, and before 6.5.12 for `CONVERT TO` |
+| 7.5 | 7.5.1 | Adding a `NOT ENFORCED` check reads the rows (3819). A refused `ENFORCED` drops the check. A `CHECK` or `PARTITION BY` that names its column with the table is refused (1054). `ADD INDEX` takes a distributed task without fast reorganization (now 8200). Partitions of a `DATETIME` by an interval of months are named without the time. `LAST PARTITION` as before 7.1.3 |
+| 7.5 | 7.5.2 | A refused `PARTITION BY` leaves the table with one partition, `pFullTable`. Defaults as before 6.5.10, `SURVIVAL_PREFERENCES` as before 7.1.5 |
+| 7.5 | 7.5.3 | `DECIMAL(0)` and a view's subquery as before 6.5.11 |
+| 7.5 | 7.5.4 | `SUB_PART` as before 6.5.11 |
+| 7.5 | 7.5.5 | `ALTER TABLE ... PARTITION BY` takes a column that a unique key lacks (now 1503). `CONVERT TO` as before 6.5.12 |
+| 7.5 | 7.5.6 | A view may read a variable, as before 6.5.12. `SHOW CREATE` leaves out `PRE_SPLIT_REGIONS` of an `AUTO_RANDOM` table |
+| 7.5 | 7.5.7 | `EXCHANGE PARTITION` takes a table whose primary key is not clustered as the partitioned table's is (now 1736). A `TEXT` column's default may not be an expression (1101), but on 7.5.5 it may |
+| 8.1 | 8.1.1 | `DECIMAL(0)` and a view's subquery as before 6.5.11. An index on too long a prefix, in no strict mode, is refused with 8214, now 1071 |
+| 8.1 | 8.1.2 | `SUB_PART` as before 6.5.11 |
+| 8.5 | 8.5.4 | A global index must be unique (8200) |
+| 8.5 | 8.5.5 | `AFFINITY` is a syntax error. `MODIFY COLUMN` of a foreign key takes one whose parent or parent's column is missing (now 1146, 1054). It refuses a value out of the new type's range with 1690, now 1265. `TABLES` has no `TIDB_AFFINITY` and `TIDB_TABLE_MODE` |
+| 8.5 | 8.5.6 | `FOR UPDATE OF` in a view does not know a table's alias (1046) |
+| 8.5 | 8.5.7 | An index with `WHERE` is a syntax error. `STATISTICS` has no `PREDICATE` |
+
+7.5.8 and 8.5.8 answer as 7.5.7 and 8.5.7 do. 8.5.0 and 8.5.1 are not compared. Asked for tables of several databases, their `TABLES` lists one under another's name ([#60593](https://github.com/pingcap/tidb/issues/60593)), so the recorder cannot read the fixture.
 
 ## Differences
 

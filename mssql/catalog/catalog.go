@@ -917,6 +917,9 @@ func (c *Catalog) constraintIndexMetadata(n *ast.ConstraintDef, prefix string, c
 		Type:            indexType(false, n.Clustered),
 		DataCompression: dataCompressionOption(n.IndexOptions),
 	}
+	if n.Hash {
+		index.Type = "NONCLUSTERED HASH" // sys.indexes.type_desc
+	}
 	for _, column := range columns {
 		index.Expressions = append(index.Expressions, column)
 		index.Descending = append(index.Descending, false)

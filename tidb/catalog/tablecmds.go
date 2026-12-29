@@ -46,12 +46,7 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool) error 
 	if stmt.Global && stmt.Partitions != nil {
 		return errPartitionNoTemporary()
 	}
-	// Resolve database.
-	dbName := ""
-	if stmt.Table != nil {
-		dbName = stmt.Table.Schema
-	}
-	db, err := c.resolveDatabase(dbName)
+	db, err := c.databaseFor("CREATE", stmt.Table)
 	if err != nil {
 		return err
 	}
@@ -1946,8 +1941,7 @@ func escapeEnumValue(s string) string {
 // It copies the structure (columns, indexes, constraints) from the source table.
 func (c *Catalog) createTableLike(db *Database, tableName, key string, stmt *nodes.CreateTableStmt) error {
 	// Resolve source table.
-	srcDBName := stmt.Like.Schema
-	srcDB, err := c.resolveDatabase(srcDBName)
+	srcDB, err := c.databaseHolding(stmt.Like)
 	if err != nil {
 		return err
 	}

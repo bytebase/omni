@@ -53,6 +53,7 @@ func TestMadeUpNames(t *testing.T) {
 		"CK__nokey__a__4F7CD00D",
 		"FK__x__a__6383C8BA",
 		"UQ__a b__3BD019E4E299938C",
+		"UQ__#A860A35B__3BD019E4E299938C",
 	} {
 		if got := madeUp.FindString("x " + name + " y"); got != name {
 			t.Errorf("madeUp finds %q in %q", got, name)
@@ -64,6 +65,11 @@ func TestMadeUpNames(t *testing.T) {
 	}
 	if got := (Codec{}).StandIn("DF__t__a__5AEE82B9", 3); got != "DF__t__a__standin3" {
 		t.Errorf("StandIn = %q", got)
+	}
+	for _, name := range []string{"UQ__#A860A35B__3BD019E4E299938C", "UQ__#A860A35B__standin6", "UQ__#__standin6"} {
+		if got := (Codec{}).StandIn(name, 3); got != "UQ__#__standin3" {
+			t.Errorf("StandIn(%q) = %q", name, got)
+		}
 	}
 	if got := (Codec{}).StandIn("oid:581577110", 3); got != "oid:03" {
 		t.Errorf("StandIn = %q", got)

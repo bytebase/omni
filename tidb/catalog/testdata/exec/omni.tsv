@@ -15,9 +15,11 @@ ci.create.expr.multivalued	6.5.12	1064	ok
 ci.create.expr.multivalued	7.1.6-8.5.8	ok	ok
 ci.create.expr.multivalued.twoparts	7.1.6-8.5.8	1235	ok
 ci.create.fulltext	6.5.12-8.5.8	8200	8200
+ci.create.generated.overflow	6.5.12-7.5.8	ok	ok
+ci.create.generated.overflow	8.1.2-8.5.8	1441	ok
 ci.create.global.notpartitioned	8.5.8	8200	ok
 ci.create.hypo	7.5.8-8.5.8	ok	ok
-ci.create.infoschema	6.5.12-8.5.8	1142	1049
+ci.create.infoschema	6.5.12-8.5.8	1142	1142
 ci.create.lock	6.5.12-8.5.8	ok	ok
 ci.create.lockalgorithm	6.5.12-8.5.8	ok	ok
 ci.create.missingcolumn	6.5.12-8.5.8	1072	1072
@@ -76,7 +78,7 @@ ci.create/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 ci.create/kind:rel.t_plain=view	6.5.12-8.5.8	1105	1105
 ci.create/long64:k_new	6.5.12-8.5.8	ok	ok
 ci.create/long65:k_new	6.5.12-8.5.8	1059	ok
-ci.create/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+ci.create/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 ci.create/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 ci.create/missing:rel.t_plain.b	6.5.12-8.5.8	1072	1072
 ci.drop	6.5.12-8.5.8	ok	ok
@@ -89,7 +91,7 @@ ci.drop.fkindex	7.1.6-8.5.8	1553	1553
 ci.drop.functional	6.5.12-8.5.8	ok	ok
 ci.drop.hypo	7.5.8-8.5.8	ok	ok
 ci.drop.ifexists.missingtable	6.5.12-8.5.8	1146	1146
-ci.drop.infoschema	6.5.12-8.5.8	1142	1049
+ci.drop.infoschema	6.5.12-8.5.8	1142	1142
 ci.drop.lockalgorithm	6.5.12-8.5.8	ok	ok
 ci.drop.missing	6.5.12-8.5.8	1091	1091
 ci.drop.pk	6.5.12-8.5.8	8200	ok
@@ -105,8 +107,8 @@ ci.drop/case-db:rel.t_idx	6.5.12-8.5.8	ok	ok
 ci.drop/case:rel.t_idx	6.5.12-8.5.8	ok	ok
 ci.drop/case:rel.t_idx.k_b	6.5.12-8.5.8	ok	ok
 ci.drop/clauses-on	6.5.12-8.5.8	ok	ok
-ci.drop/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
-ci.drop/missing-db:rel.t_idx+if-exists	6.5.12-8.5.8	1146	1049
+ci.drop/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
+ci.drop/missing-db:rel.t_idx+if-exists	6.5.12-8.5.8	1146	1146
 ci.drop/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 ci.drop/missing:rel.t_idx.k_b	6.5.12-8.5.8	1091	1091
 ci.drop/missing:rel.t_idx.k_b+if-exists	6.5.12-8.5.8	ok	ok
@@ -132,7 +134,7 @@ col.add.after/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.add.after/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.after/long64:x	6.5.12-8.5.8	ok	ok
 col.add.after/long65:x	6.5.12-8.5.8	1059	ok
-col.add.after/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.after/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.after/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.after/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.add.autoinc	6.5.12-8.5.8	8200	8200
@@ -158,7 +160,7 @@ col.add.charset/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.charset/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.charset/long64:x	6.5.12-8.5.8	ok	ok
 col.add.charset/long65:x	6.5.12-8.5.8	1059	ok
-col.add.charset/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.charset/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.charset/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.check	6.5.12-8.5.8	ok	ok
 col.add.check.on	7.5.8-8.5.8	ok	ok
@@ -180,7 +182,7 @@ col.add.check/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.check/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.check/long64:x	6.5.12-8.5.8	ok	ok
 col.add.check/long65:x	6.5.12-8.5.8	1059	ok
-col.add.check/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.check/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.check/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.comment	6.5.12-8.5.8	ok	ok
 col.add.comment.table	6.5.12-8.5.8	ok	ok
@@ -202,7 +204,7 @@ col.add.comment.table/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.comment.table/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.comment.table/long64:x	6.5.12-8.5.8	ok	ok
 col.add.comment.table/long65:x	6.5.12-8.5.8	1059	ok
-col.add.comment.table/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.comment.table/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.comment.table/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.comment.toolong	6.5.12-8.5.8	1629	ok
 col.add.comment/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -223,7 +225,7 @@ col.add.comment/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.comment/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.comment/long64:x	6.5.12-8.5.8	ok	ok
 col.add.comment/long65:x	6.5.12-8.5.8	1059	ok
-col.add.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.comment/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.default	6.5.12-8.5.8	ok	ok
 col.add.default.badvalue	6.5.12-8.5.8	1067	1067
@@ -251,7 +253,7 @@ col.add.default/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.default/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.default/long64:x	6.5.12-8.5.8	ok	ok
 col.add.default/long65:x	6.5.12-8.5.8	1059	ok
-col.add.default/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.default/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.default/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.drop	6.5.12-8.5.8	ok	ok
 col.add.drop/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -272,7 +274,7 @@ col.add.drop/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.add.drop/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.drop/long64:x	6.5.12-8.5.8	ok	ok
 col.add.drop/long65:x	6.5.12-8.5.8	1059	ok
-col.add.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.drop/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.drop/missing:rel.t_plain.b	6.5.12-8.5.8	1091	1091
 col.add.dup	6.5.12-8.5.8	1060	1060
@@ -296,10 +298,10 @@ col.add.first/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.first/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.first/long64:x	6.5.12-8.5.8	ok	ok
 col.add.first/long65:x	6.5.12-8.5.8	1059	ok
-col.add.first/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.first/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.first/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.index.same	6.5.12-8.5.8	1072	1072
-col.add.infoschema	6.5.12-8.5.8	1142	1049
+col.add.infoschema	6.5.12-8.5.8	1142	1142
 col.add.list	6.5.12-8.5.8	ok	ok
 col.add.list/algorithm=copy	6.5.12-8.5.8	ok	ok
 col.add.list/algorithm=inplace	6.5.12-8.5.8	ok	ok
@@ -322,7 +324,7 @@ col.add.list/long64:x	6.5.12-8.5.8	ok	ok
 col.add.list/long64:y	6.5.12-8.5.8	ok	ok
 col.add.list/long65:x	6.5.12-8.5.8	1059	ok
 col.add.list/long65:y	6.5.12-8.5.8	1059	ok
-col.add.list/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.list/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.list/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.localtemporary	6.5.12-8.5.8	8200	8200
 col.add.localtemporary.shadow	6.5.12-8.5.8	8200	8200
@@ -350,7 +352,7 @@ col.add.nokeyword/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.nokeyword/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.nokeyword/long64:x	6.5.12-8.5.8	ok	ok
 col.add.nokeyword/long65:x	6.5.12-8.5.8	1059	ok
-col.add.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.nokeyword/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.notnull	6.5.12-8.5.8	ok	ok
 col.add.notnull.datetime	6.5.12-8.5.8	ok	ok
@@ -372,7 +374,7 @@ col.add.notnull/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.notnull/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.notnull/long64:x	6.5.12-8.5.8	ok	ok
 col.add.notnull/long65:x	6.5.12-8.5.8	1059	ok
-col.add.notnull/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.notnull/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.notnull/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.onupdate	6.5.12-8.5.8	ok	ok
 col.add.onupdate.int	6.5.12-8.5.8	1294	1294
@@ -394,7 +396,7 @@ col.add.onupdate/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.onupdate/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.onupdate/long64:x	6.5.12-8.5.8	ok	ok
 col.add.onupdate/long65:x	6.5.12-8.5.8	1059	ok
-col.add.onupdate/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.onupdate/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.onupdate/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.pk	6.5.12-8.5.8	8200	8200
 col.add.references	6.5.12-8.5.8	ok	ok
@@ -422,7 +424,7 @@ col.add.timestamp/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.timestamp/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.timestamp/long64:x	6.5.12-8.5.8	ok	ok
 col.add.timestamp/long65:x	6.5.12-8.5.8	1059	ok
-col.add.timestamp/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.timestamp/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.timestamp/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.toomanycolumns	6.5.12-8.5.8	1117	ok
 col.add.two	6.5.12-8.5.8	ok	ok
@@ -448,7 +450,7 @@ col.add.two/long64:x	6.5.12-8.5.8	ok	ok
 col.add.two/long64:y	6.5.12-8.5.8	ok	ok
 col.add.two/long65:x	6.5.12-8.5.8	1059	ok
 col.add.two/long65:y	6.5.12-8.5.8	1059	ok
-col.add.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.two/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.type.binarylength	6.5.12-8.5.8	1439	1074
 col.add.type.bitlength	6.5.12-8.5.8	1439	1439
@@ -478,7 +480,7 @@ col.add.vector/kind:rel.t_plain=sequence	8.5.8	1347	1347
 col.add.vector/kind:rel.t_plain=view	8.5.8	1347	1347
 col.add.vector/long64:x	8.5.8	ok	ok
 col.add.vector/long65:x	8.5.8	1059	ok
-col.add.vector/missing-db:rel.t_plain	8.5.8	1146	1049
+col.add.vector/missing-db:rel.t_plain	8.5.8	1146	1146
 col.add.vector/missing:rel.t_plain	8.5.8	1146	1146
 col.add.virtual	6.5.12-8.5.8	ok	ok
 col.add.virtual.aggregate	6.5.12-8.5.8	1111	ok
@@ -510,7 +512,7 @@ col.add.virtual/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add.virtual/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add.virtual/long64:x	6.5.12-8.5.8	ok	ok
 col.add.virtual/long65:x	6.5.12-8.5.8	1059	ok
-col.add.virtual/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add.virtual/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add.virtual/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add/algorithm=copy	6.5.12-8.5.8	ok	ok
 col.add/algorithm=inplace	6.5.12-8.5.8	ok	ok
@@ -532,7 +534,7 @@ col.add/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 col.add/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.add/long64:x	6.5.12-8.5.8	ok	ok
 col.add/long65:x	6.5.12-8.5.8	1059	ok
-col.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.add/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change	6.5.12-8.5.8	ok	ok
 col.change.4byte	6.5.12-8.5.8	ok	ok
@@ -552,7 +554,7 @@ col.change.case/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.change.case/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.change.case/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.change.case/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.change.case/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.change.case/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.case/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.case/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.change.dup	6.5.12-8.5.8	1060	1060
@@ -573,7 +575,7 @@ col.change.fkparent/kind:rel.t_parent=other-db	6.5.12-8.5.8	ok	ok
 col.change.fkparent/kind:rel.t_parent=view	6.5.12-8.5.8	1347	1347
 col.change.fkparent/long64:a2	6.5.12-8.5.8	ok	ok
 col.change.fkparent/long65:a2	6.5.12-8.5.8	ok	ok
-col.change.fkparent/missing-db:rel.t_parent	6.5.12-8.5.8	1146	1049
+col.change.fkparent/missing-db:rel.t_parent	6.5.12-8.5.8	1146	1146
 col.change.fkparent/missing:rel.t_parent	6.5.12-8.5.8	1146	1146
 col.change.fkparent/missing:rel.t_parent.a	6.5.12-8.5.8	1054	1054
 col.change.indexed	6.5.12-8.5.8	ok	ok
@@ -595,7 +597,7 @@ col.change.indexed/kind:rel.t_idx=partitioned	6.5.12-8.5.8	ok	ok
 col.change.indexed/kind:rel.t_idx=view	6.5.12-8.5.8	1347	1347
 col.change.indexed/long64:b2	6.5.12-8.5.8	ok	ok
 col.change.indexed/long65:b2	6.5.12-8.5.8	ok	ok
-col.change.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+col.change.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 col.change.indexed/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 col.change.indexed/missing:rel.t_idx.b	6.5.12-8.5.8	1054	1054
 col.change.nokeyword	6.5.12-8.5.8	ok	ok
@@ -617,7 +619,7 @@ col.change.nokeyword/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.change.nokeyword/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.change.nokeyword/long64:b2	6.5.12-8.5.8	ok	ok
 col.change.nokeyword/long65:b2	6.5.12-8.5.8	ok	ok
-col.change.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.change.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.nokeyword/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.nokeyword/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.change.otherdb	6.5.12-8.5.8	1102	1102
@@ -641,7 +643,7 @@ col.change.same/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.change.same/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.change.same/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.change.same/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.change.same/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.change.same/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.same/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change.same/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.change/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -663,7 +665,7 @@ col.change/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.change/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.change/long64:b2	6.5.12-8.5.8	ok	ok
 col.change/long65:b2	6.5.12-8.5.8	ok	ok
-col.change/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.change/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.change/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.change/missing:rel.t_plain.b+if-exists	6.5.12-8.5.8	ok	ok
@@ -677,7 +679,7 @@ col.default.drop.set/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.default.drop.set/case-db:rel.t_seq	6.5.12-8.5.8	ok	ok
 col.default.drop.set/case:rel.t_seq	6.5.12-8.5.8	ok	ok
 col.default.drop.set/case:rel.t_seq.b	6.5.12-8.5.8	ok	ok
-col.default.drop.set/missing-db:rel.t_seq	6.5.12-8.5.8	1146	1049
+col.default.drop.set/missing-db:rel.t_seq	6.5.12-8.5.8	1146	1146
 col.default.drop.set/missing:rel.t_seq.b	6.5.12-8.5.8	1054	1054
 col.default.drop/algorithm=copy	6.5.12-8.5.8	ok	ok
 col.default.drop/algorithm=inplace	6.5.12-8.5.8	ok	ok
@@ -694,7 +696,7 @@ col.default.drop/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.default.drop/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.default.drop/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.default.drop/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.default.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.default.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.drop/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.drop/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.default.enum.invalid	6.5.12-8.5.8	1067	ok
@@ -720,7 +722,7 @@ col.default.expr.sequence/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.default.expr.sequence/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.default.expr.sequence/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.default.expr.sequence/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.default.expr.sequence/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.default.expr.sequence/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.expr.sequence/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.expr.sequence/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.default.gen	6.5.12-8.5.8	ok	ok
@@ -730,7 +732,7 @@ col.default.gen/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.default.gen/case-db:rel.t_gen	6.5.12-8.5.8	ok	ok
 col.default.gen/case:rel.t_gen	6.5.12-8.5.8	ok	ok
 col.default.gen/case:rel.t_gen.g	6.5.12-8.5.8	ok	ok
-col.default.gen/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1049
+col.default.gen/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1146
 col.default.gen/missing:rel.t_gen	6.5.12-8.5.8	1146	1146
 col.default.gen/missing:rel.t_gen.g	6.5.12-8.5.8	1054	1054
 col.default.nokeyword	6.5.12-8.5.8	ok	ok
@@ -749,7 +751,7 @@ col.default.nokeyword/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.default.nokeyword/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.default.nokeyword/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.default.nokeyword/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.default.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.default.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.nokeyword/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.nokeyword/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.default.nullnotnull	6.5.12-8.5.8	1171	1171
@@ -769,7 +771,7 @@ col.default.set/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.default.set/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.default.set/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.default.set/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.default.set/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.default.set/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.set/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.default.set/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.default.text	6.5.12-8.5.8	1101	1101
@@ -793,7 +795,7 @@ col.drop.cascade/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.drop.cascade/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.drop.cascade/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.drop.cascade/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.drop.cascade/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.drop.cascade/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.cascade/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.cascade/missing:rel.t_plain.c	6.5.12-8.5.8	1091	1091
 col.drop.checkcol	6.5.12-8.5.8	ok	ok
@@ -812,7 +814,7 @@ col.drop.checkcol/kind:rel.t_check=other-db	6.5.12-8.5.8	ok	ok
 col.drop.checkcol/kind:rel.t_check=partitioned	6.5.12	8200	8200
 col.drop.checkcol/kind:rel.t_check=partitioned	7.1.6-8.5.8	3855	8200
 col.drop.checkcol/kind:rel.t_check=view	6.5.12-8.5.8	1347	1347
-col.drop.checkcol/missing-db:rel.t_check	6.5.12-8.5.8	1146	1049
+col.drop.checkcol/missing-db:rel.t_check	6.5.12-8.5.8	1146	1146
 col.drop.checkcol/missing:rel.t_check	6.5.12-8.5.8	1146	1146
 col.drop.checkcol/missing:rel.t_check.a	6.5.12-8.5.8	1091	1091
 col.drop.columncheck.on	7.5.8-8.5.8	ok	ok
@@ -827,7 +829,7 @@ col.drop.gen/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.drop.gen/case-db:rel.t_gen	6.5.12-8.5.8	ok	ok
 col.drop.gen/case:rel.t_gen	6.5.12-8.5.8	ok	ok
 col.drop.gen/case:rel.t_gen.g	6.5.12-8.5.8	ok	ok
-col.drop.gen/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1049
+col.drop.gen/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1146
 col.drop.gen/missing:rel.t_gen	6.5.12-8.5.8	1146	1146
 col.drop.gen/missing:rel.t_gen.g	6.5.12-8.5.8	1091	1091
 col.drop.genbase	6.5.12-8.5.8	3108	3108
@@ -851,7 +853,7 @@ col.drop.list/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.drop.list/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.drop.list/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.drop.list/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.drop.list/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.drop.list/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.list/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.list/missing:rel.t_plain.b	6.5.12-8.5.8	1091	1091
 col.drop.list/missing:rel.t_plain.c	6.5.12-8.5.8	1091	1091
@@ -871,7 +873,7 @@ col.drop.nokeyword/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.drop.nokeyword/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.drop.nokeyword/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.drop.nokeyword/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.drop.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.drop.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.nokeyword/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop.nokeyword/missing:rel.t_plain.c	6.5.12-8.5.8	1091	1091
 col.drop.only	6.5.12-8.5.8	1090	1090
@@ -892,7 +894,7 @@ col.drop.vector/algorithm=instant	8.5.8	ok	ok
 col.drop.vector/case-db:rel.t_vec	8.5.8	ok	ok
 col.drop.vector/case:rel.t_vec	8.5.8	ok	ok
 col.drop.vector/case:rel.t_vec.v	8.5.8	ok	ok
-col.drop.vector/missing-db:rel.t_vec	8.5.8	1146	1049
+col.drop.vector/missing-db:rel.t_vec	8.5.8	1146	1146
 col.drop.vector/missing:rel.t_vec	8.5.8	1146	1146
 col.drop.vector/missing:rel.t_vec.v	8.5.8	1091	1091
 col.drop.viewcol	6.5.12-8.5.8	ok	ok
@@ -902,7 +904,7 @@ col.drop.viewcol/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.drop.viewcol/case-db:rel.t_plain	6.5.12-8.5.8	ok	ok
 col.drop.viewcol/case:rel.t_plain	6.5.12-8.5.8	ok	ok
 col.drop.viewcol/case:rel.t_plain.a	6.5.12-8.5.8	ok	ok
-col.drop.viewcol/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.drop.viewcol/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop/algorithm=copy	6.5.12-8.5.8	ok	ok
 col.drop/algorithm=inplace	6.5.12-8.5.8	ok	ok
 col.drop/algorithm=instant	6.5.12-8.5.8	ok	ok
@@ -919,7 +921,7 @@ col.drop/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.drop/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.drop/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.drop/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.drop/missing:rel.t_plain.c	6.5.12-8.5.8	1091	1091
 col.drop/missing:rel.t_plain.c+if-exists	6.5.12-8.5.8	ok	ok
@@ -943,7 +945,7 @@ col.modify.after/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.after/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.after/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.after/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.after/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.after/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.after/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.after/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify.after/missing:rel.t_plain.c	6.5.12-8.5.8	1054	1054
@@ -978,7 +980,7 @@ col.modify.collation/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.collation/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.collation/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.collation/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.collation/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.collation/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.collation/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.collation/missing:rel.t_plain.c	6.5.12-8.5.8	1054	1054
 col.modify.comment	6.5.12-8.5.8	ok	ok
@@ -997,7 +999,7 @@ col.modify.comment/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.comment/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.comment/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.comment/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.comment/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.comment/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify.default	6.5.12-8.5.8	ok	ok
@@ -1016,7 +1018,7 @@ col.modify.default/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.default/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.default/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.default/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.default/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.default/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.default/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.default/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify.enum.fewer	6.5.12-8.5.8	ok	ok
@@ -1026,7 +1028,7 @@ col.modify.enum.fewer/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.modify.enum.fewer/case-db:rel.t_types	6.5.12-8.5.8	ok	ok
 col.modify.enum.fewer/case:rel.t_types	6.5.12-8.5.8	ok	ok
 col.modify.enum.fewer/case:rel.t_types.e	6.5.12-8.5.8	ok	ok
-col.modify.enum.fewer/missing-db:rel.t_types	6.5.12-8.5.8	1146	1049
+col.modify.enum.fewer/missing-db:rel.t_types	6.5.12-8.5.8	1146	1146
 col.modify.enum.fewer/missing:rel.t_types	6.5.12-8.5.8	1146	1146
 col.modify.enum.fewer/missing:rel.t_types.e	6.5.12-8.5.8	1054	1054
 col.modify.enum.more	6.5.12-8.5.8	ok	ok
@@ -1036,7 +1038,7 @@ col.modify.enum.more/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.modify.enum.more/case-db:rel.t_types	6.5.12-8.5.8	ok	ok
 col.modify.enum.more/case:rel.t_types	6.5.12-8.5.8	ok	ok
 col.modify.enum.more/case:rel.t_types.e	6.5.12-8.5.8	ok	ok
-col.modify.enum.more/missing-db:rel.t_types	6.5.12-8.5.8	1146	1049
+col.modify.enum.more/missing-db:rel.t_types	6.5.12-8.5.8	1146	1146
 col.modify.enum.more/missing:rel.t_types	6.5.12-8.5.8	1146	1146
 col.modify.enum.more/missing:rel.t_types.e	6.5.12-8.5.8	1054	1054
 col.modify.first	6.5.12-8.5.8	ok	ok
@@ -1055,7 +1057,7 @@ col.modify.first/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.first/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.first/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.first/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.first/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.first/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.first/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.first/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify.fkchild	6.5.12-8.5.8	3780	3780
@@ -1091,7 +1093,7 @@ col.modify.lossy/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	8200	8200
 col.modify.lossy/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.lossy/kind:rel.t_plain=partitioned	6.5.12-8.5.8	8200	8200
 col.modify.lossy/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.lossy/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.lossy/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.lossy/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.lossy/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 col.modify.nokeyword	6.5.12-8.5.8	ok	ok
@@ -1110,7 +1112,7 @@ col.modify.nokeyword/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.nokeyword/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.nokeyword/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.nokeyword/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.nokeyword/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.nokeyword/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.nokeyword/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify.notnull	6.5.12-8.5.8	1265	ok
@@ -1130,7 +1132,7 @@ col.modify.notnull.empty/kind:rel.t_empty=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.notnull.empty/kind:rel.t_empty=other-db	6.5.12-8.5.8	ok	ok
 col.modify.notnull.empty/kind:rel.t_empty=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.notnull.empty/kind:rel.t_empty=view	6.5.12-8.5.8	1347	1347
-col.modify.notnull.empty/missing-db:rel.t_empty	6.5.12-8.5.8	1146	1049
+col.modify.notnull.empty/missing-db:rel.t_empty	6.5.12-8.5.8	1146	1146
 col.modify.notnull.empty/missing:rel.t_empty	6.5.12-8.5.8	1146	1146
 col.modify.notnull.empty/missing:rel.t_empty.b	6.5.12-8.5.8	1054	1054
 col.modify.notnull.fksetnull	6.5.12-8.5.8	ok	ok
@@ -1156,7 +1158,7 @@ col.modify.partkey.longer/kind:rel.t_part_cols=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.partkey.longer/kind:rel.t_part_cols=other-db	6.5.12-8.5.8	ok	ok
 col.modify.partkey.longer/kind:rel.t_part_cols=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.partkey.longer/kind:rel.t_part_cols=view	6.5.12-8.5.8	1347	1347
-col.modify.partkey.longer/missing-db:rel.t_part_cols	6.5.12-8.5.8	1146	1049
+col.modify.partkey.longer/missing-db:rel.t_part_cols	6.5.12-8.5.8	1146	1146
 col.modify.partkey.longer/missing:rel.t_part_cols	6.5.12-8.5.8	1146	1146
 col.modify.partkey.longer/missing:rel.t_part_cols.c	6.5.12-8.5.8	1054	1054
 col.modify.partkey.null	6.5.12-8.5.8	8200	ok
@@ -1168,7 +1170,7 @@ col.modify.partkey/algorithm=instant	6.5.12-8.5.8	ok	ok
 col.modify.partkey/case-db:rel.t_part	6.5.12-8.5.8	ok	ok
 col.modify.partkey/case:rel.t_part	6.5.12-8.5.8	ok	ok
 col.modify.partkey/case:rel.t_part.a	6.5.12-8.5.8	ok	ok
-col.modify.partkey/missing-db:rel.t_part	6.5.12-8.5.8	1146	1049
+col.modify.partkey/missing-db:rel.t_part	6.5.12-8.5.8	1146	1146
 col.modify.partkey/missing:rel.t_part.a	6.5.12-8.5.8	1054	1054
 col.modify.pk	6.5.12-8.5.8	ok	ok
 col.modify.pk.add	6.5.12-8.5.8	8200	8200
@@ -1186,7 +1188,7 @@ col.modify.pk/kind:rel.t_pk=mixed-case	6.5.12-8.5.8	ok	ok
 col.modify.pk/kind:rel.t_pk=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.pk/kind:rel.t_pk=other-db	6.5.12-8.5.8	ok	ok
 col.modify.pk/kind:rel.t_pk=view	6.5.12-8.5.8	1347	1347
-col.modify.pk/missing-db:rel.t_pk	6.5.12-8.5.8	1146	1049
+col.modify.pk/missing-db:rel.t_pk	6.5.12-8.5.8	1146	1146
 col.modify.pk/missing:rel.t_pk	6.5.12-8.5.8	1146	1146
 col.modify.pk/missing:rel.t_pk.a	6.5.12-8.5.8	1054	1054
 col.modify.pknull	6.5.12-8.5.8	1171	ok
@@ -1211,7 +1213,7 @@ col.modify.two/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.two/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.two/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.two/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.two/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.two/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 col.modify.two/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
@@ -1233,7 +1235,7 @@ col.modify.type.indexed/kind:rel.t_idx=mixed-case	6.5.12-8.5.8	ok	ok
 col.modify.type.indexed/kind:rel.t_idx=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.type.indexed/kind:rel.t_idx=other-db	6.5.12-8.5.8	ok	ok
 col.modify.type.indexed/kind:rel.t_idx=view	6.5.12-8.5.8	1347	1347
-col.modify.type.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+col.modify.type.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 col.modify.type.indexed/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 col.modify.type.indexed/missing:rel.t_idx.b	6.5.12-8.5.8	1054	1054
 col.modify.type.invalidbytes	6.5.12-8.5.8	1366	ok
@@ -1256,7 +1258,7 @@ col.modify.type/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	8200	8200
 col.modify.type/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.type/kind:rel.t_plain=partitioned	6.5.12-8.5.8	8200	8200
 col.modify.type/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.type/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.type/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.type/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.type/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 col.modify.unique	6.5.12-8.5.8	8200	8200
@@ -1278,7 +1280,7 @@ col.modify.unsigned/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	8200	8200
 col.modify.unsigned/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.unsigned/kind:rel.t_plain=partitioned	6.5.12-8.5.8	8200	8200
 col.modify.unsigned/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.unsigned/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.unsigned/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.unsigned/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.unsigned/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 col.modify.varchartochar.space	6.5.12-8.5.8	ok	ok
@@ -1298,7 +1300,7 @@ col.modify.widen/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify.widen/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify.widen/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify.widen/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify.widen/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify.widen/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.widen/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify.widen/missing:rel.t_plain.c	6.5.12-8.5.8	1054	1054
 col.modify.year2	6.5.12-8.5.8	1818	1149
@@ -1317,7 +1319,7 @@ col.modify/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.modify/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.modify/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.modify/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.modify/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.modify/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.modify/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.modify/missing:rel.t_plain.b+if-exists	6.5.12-8.5.8	ok	ok
@@ -1338,7 +1340,7 @@ col.rename.case/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 col.rename.case/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.rename.case/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.rename.case/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-col.rename.case/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.rename.case/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename.case/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename.case/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 col.rename.checkcol	6.5.12-8.5.8	ok	ok
@@ -1352,7 +1354,7 @@ col.rename.checkcol/case:rel.t_check.b	6.5.12-8.5.8	ok	ok
 col.rename.checkcol/collision:b2=a	6.5.12-8.5.8	1060	1060
 col.rename.checkcol/long64:b2	6.5.12-8.5.8	ok	ok
 col.rename.checkcol/long65:b2	6.5.12-8.5.8	ok	ok
-col.rename.checkcol/missing-db:rel.t_check	6.5.12-8.5.8	1146	1049
+col.rename.checkcol/missing-db:rel.t_check	6.5.12-8.5.8	1146	1146
 col.rename.checkcol/missing:rel.t_check.b	6.5.12-8.5.8	1054	1054
 col.rename.dup	6.5.12-8.5.8	1060	1060
 col.rename.fkchild	6.5.12-8.5.8	ok	ok
@@ -1365,7 +1367,7 @@ col.rename.fkchild/case:rel.t_child.b	6.5.12-8.5.8	ok	ok
 col.rename.fkchild/collision:b2=a	6.5.12-8.5.8	1060	1060
 col.rename.fkchild/long64:b2	6.5.12-8.5.8	ok	ok
 col.rename.fkchild/long65:b2	6.5.12-8.5.8	ok	ok
-col.rename.fkchild/missing-db:rel.t_child	6.5.12-8.5.8	1146	1049
+col.rename.fkchild/missing-db:rel.t_child	6.5.12-8.5.8	1146	1146
 col.rename.fkchild/missing:rel.t_child.b	6.5.12-8.5.8	1054	1054
 col.rename.fkparent	6.5.12-8.5.8	ok	ok
 col.rename.fkparent/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -1377,7 +1379,7 @@ col.rename.fkparent/case:rel.t_parent.a	6.5.12-8.5.8	ok	ok
 col.rename.fkparent/collision:a2=a	6.5.12-8.5.8	ok	ok
 col.rename.fkparent/long64:a2	6.5.12-8.5.8	ok	ok
 col.rename.fkparent/long65:a2	6.5.12-8.5.8	ok	ok
-col.rename.fkparent/missing-db:rel.t_parent	6.5.12-8.5.8	1146	1049
+col.rename.fkparent/missing-db:rel.t_parent	6.5.12-8.5.8	1146	1146
 col.rename.fkparent/missing:rel.t_parent.a	6.5.12-8.5.8	1054	1054
 col.rename.functionalindex	6.5.12-8.5.8	3837	3837
 col.rename.genbase	6.5.12-8.5.8	3108	3108
@@ -1391,7 +1393,7 @@ col.rename.indexed/case:rel.t_idx.b	6.5.12-8.5.8	ok	ok
 col.rename.indexed/collision:b2=a	6.5.12-8.5.8	1060	1060
 col.rename.indexed/long64:b2	6.5.12-8.5.8	ok	ok
 col.rename.indexed/long65:b2	6.5.12-8.5.8	ok	ok
-col.rename.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+col.rename.indexed/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 col.rename.indexed/missing:rel.t_idx.b	6.5.12-8.5.8	1054	1054
 col.rename.missing	6.5.12-8.5.8	1054	1054
 col.rename.partialindex	8.5.8	1054	1146
@@ -1411,7 +1413,7 @@ col.rename.ttl/case:rel.t_ttl.created	6.5.12-8.5.8	ok	ok
 col.rename.ttl/collision:made=a	6.5.12-8.5.8	1060	1060
 col.rename.ttl/long64:made	6.5.12-8.5.8	ok	ok
 col.rename.ttl/long65:made	6.5.12-8.5.8	ok	ok
-col.rename.ttl/missing-db:rel.t_ttl	6.5.12-8.5.8	1146	1049
+col.rename.ttl/missing-db:rel.t_ttl	6.5.12-8.5.8	1146	1146
 col.rename.ttl/missing:rel.t_ttl	6.5.12-8.5.8	1146	1146
 col.rename.ttl/missing:rel.t_ttl.created	6.5.12-8.5.8	1054	1054
 col.rename.viewcol	6.5.12-8.5.8	ok	ok
@@ -1431,7 +1433,7 @@ col.rename.viewcol/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 col.rename.viewcol/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.rename.viewcol/long64:a2	6.5.12-8.5.8	ok	ok
 col.rename.viewcol/long65:a2	6.5.12-8.5.8	ok	ok
-col.rename.viewcol/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.rename.viewcol/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename.viewcol/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename.viewcol/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 col.rename/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -1451,7 +1453,7 @@ col.rename/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 col.rename/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 col.rename/long64:b2	6.5.12-8.5.8	ok	ok
 col.rename/long65:b2	6.5.12-8.5.8	ok	ok
-col.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+col.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 col.rename/missing:rel.t_plain.b	6.5.12-8.5.8	1054	1054
 con.any.drop.ambiguous.on	7.5.8-8.5.8	ok	ok
@@ -1508,7 +1510,7 @@ con.check.add.on/kind:rel.t_plain=partitioned	7.5.8-8.5.8	ok	ok
 con.check.add.on/kind:rel.t_plain=view	7.5.8-8.5.8	1347	1347
 con.check.add.on/long64:chk_new	7.5.8-8.5.8	ok	ok
 con.check.add.on/long65:chk_new	7.5.8-8.5.8	1059	ok
-con.check.add.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1049
+con.check.add.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.add.on/missing:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.add.on/missing:rel.t_plain.a	7.5.8-8.5.8	1054	1054
 con.check.add.or.on	7.5.8-8.5.8	3819	ok
@@ -1541,7 +1543,7 @@ con.check.add/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 con.check.add/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 con.check.add/long64:chk_new	6.5.12-8.5.8	ok	ok
 con.check.add/long65:chk_new	6.5.12-8.5.8	ok	ok
-con.check.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+con.check.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 con.check.add/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 con.check.add/missing:rel.t_plain.a	6.5.12-8.5.8	ok	ok
 con.check.drop	6.5.12-8.5.8	ok	ok
@@ -1563,7 +1565,7 @@ con.check.drop.on/kind:rel.t_plain=other-db	7.5.8-8.5.8	3940	3940
 con.check.drop.on/kind:rel.t_plain=partitioned	7.5.8-8.5.8	3940	3940
 con.check.drop.on/kind:rel.t_plain=sequence	7.5.8-8.5.8	1347	1347
 con.check.drop.on/kind:rel.t_plain=view	7.5.8-8.5.8	1347	1347
-con.check.drop.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1049
+con.check.drop.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.drop.on/missing:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.drop.readd.on	7.5.8-8.5.8	8200	8200
 con.check.drop.switchedoff	7.5.8-8.5.8	ok	ok
@@ -1582,7 +1584,7 @@ con.check.drop/kind:rel.t_check=other-db	6.5.12-8.5.8	ok	ok
 con.check.drop/kind:rel.t_check=partitioned	6.5.12-8.5.8	ok	ok
 con.check.drop/kind:rel.t_check=sequence	6.5.12-8.5.8	1347	1347
 con.check.drop/kind:rel.t_check=view	6.5.12-8.5.8	1347	1347
-con.check.drop/missing-db:rel.t_check	6.5.12-8.5.8	1146	1049
+con.check.drop/missing-db:rel.t_check	6.5.12-8.5.8	1146	1146
 con.check.drop/missing:rel.t_check	6.5.12-8.5.8	1146	1146
 con.check.enforcement.missing.on	7.5.8-8.5.8	3940	3940
 con.check.enforcement.off	6.5.12-8.5.8	ok	ok
@@ -1602,7 +1604,7 @@ con.check.enforcement.off.on/kind:rel.t_plain=other-db	7.5.8-8.5.8	3940	3940
 con.check.enforcement.off.on/kind:rel.t_plain=partitioned	7.5.8-8.5.8	3940	3940
 con.check.enforcement.off.on/kind:rel.t_plain=sequence	7.5.8-8.5.8	1347	1347
 con.check.enforcement.off.on/kind:rel.t_plain=view	7.5.8-8.5.8	1347	1347
-con.check.enforcement.off.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1049
+con.check.enforcement.off.on/missing-db:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.enforcement.off.on/missing:rel.t_plain	7.5.8-8.5.8	1146	1146
 con.check.enforcement.off/algorithm=copy	6.5.12-8.5.8	ok	ok
 con.check.enforcement.off/algorithm=inplace	6.5.12-8.5.8	ok	ok
@@ -1619,7 +1621,7 @@ con.check.enforcement.off/kind:rel.t_check=other-db	6.5.12-8.5.8	ok	ok
 con.check.enforcement.off/kind:rel.t_check=partitioned	6.5.12-8.5.8	ok	ok
 con.check.enforcement.off/kind:rel.t_check=sequence	6.5.12-8.5.8	1347	1347
 con.check.enforcement.off/kind:rel.t_check=view	6.5.12-8.5.8	1347	1347
-con.check.enforcement.off/missing-db:rel.t_check	6.5.12-8.5.8	1146	1049
+con.check.enforcement.off/missing-db:rel.t_check	6.5.12-8.5.8	1146	1146
 con.check.enforcement.off/missing:rel.t_check	6.5.12-8.5.8	1146	1146
 con.check.enforcement.on	6.5.12-8.5.8	ok	ok
 con.check.enforcement.on.on	7.5.8-8.5.8	ok	ok
@@ -1763,7 +1765,7 @@ con.fk.add/kind:rel.t_parent=view	6.5.12	ok	1824
 con.fk.add/kind:rel.t_parent=view	7.1.6-8.5.8	3780	1824
 con.fk.add/long64:fk_new	6.5.12-8.5.8	ok	ok
 con.fk.add/long65:fk_new	6.5.12-8.5.8	1059	ok
-con.fk.add/missing-db:rel.t_empty	6.5.12-8.5.8	1146	1049
+con.fk.add/missing-db:rel.t_empty	6.5.12-8.5.8	1146	1146
 con.fk.add/missing-db:rel.t_parent	6.5.12	ok	1824
 con.fk.add/missing-db:rel.t_parent	7.1.6-8.5.8	1824	1824
 con.fk.add/missing:rel.t_empty	6.5.12-8.5.8	1146	1146
@@ -1796,7 +1798,7 @@ con.fk.drop/algorithm=instant	6.5.12-8.5.8	ok	ok
 con.fk.drop/case-db:rel.t_child	6.5.12-8.5.8	ok	ok
 con.fk.drop/case:rel.t_child	6.5.12-8.5.8	ok	ok
 con.fk.drop/case:rel.t_child.fk_child	6.5.12-8.5.8	ok	ok
-con.fk.drop/missing-db:rel.t_child	6.5.12-8.5.8	1146	1049
+con.fk.drop/missing-db:rel.t_child	6.5.12-8.5.8	1146	1146
 con.fk.drop/missing:rel.t_child	6.5.12-8.5.8	1146	1146
 con.fk.drop/missing:rel.t_child.fk_child	6.5.12-8.5.8	1091	1091
 con.fk.enabled.add	6.5.12	ok	ok
@@ -2530,7 +2532,7 @@ ct.index.vector.missingcolumn	8.5.8	1054	ok
 ct.index.vector.nodimension	8.5.8	1105	ok
 ct.index.vector.twice	8.5.8	1061	ok
 ct.index.vector.type	8.5.8	8200	ok
-ct.information_schema	6.5.12-8.5.8	1142	1049
+ct.information_schema	6.5.12-8.5.8	1142	1142
 ct.keyword.afterdot	6.5.12-8.5.8	ok	ok
 ct.keyword.quoted	6.5.12-8.5.8	ok	ok
 ct.like	6.5.12-8.5.8	ok	ok
@@ -2559,7 +2561,7 @@ ct.like.fk/case:t_new	6.5.12-8.5.8	ok	ok
 ct.like.fk/collision:t_new=t_plain	6.5.12-8.5.8	1050	1050
 ct.like.fk/long64:t_new	6.5.12-8.5.8	ok	ok
 ct.like.fk/long65:t_new	6.5.12-8.5.8	1059	ok
-ct.like.fk/missing-db:rel.t_child	6.5.12-8.5.8	1146	1049
+ct.like.fk/missing-db:rel.t_child	6.5.12-8.5.8	1146	1146
 ct.like.fk/missing:rel	6.5.12-8.5.8	1049	1049
 ct.like.fromglobaltemporary	6.5.12-8.5.8	8006	ok
 ct.like.fromtemporary	6.5.12-8.5.8	8006	8006
@@ -2571,10 +2573,10 @@ ct.like.generated/case:t_new	6.5.12-8.5.8	ok	ok
 ct.like.generated/collision:t_new=t_plain	6.5.12-8.5.8	1050	1050
 ct.like.generated/long64:t_new	6.5.12-8.5.8	ok	ok
 ct.like.generated/long65:t_new	6.5.12-8.5.8	1059	ok
-ct.like.generated/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1049
+ct.like.generated/missing-db:rel.t_gen	6.5.12-8.5.8	1146	1146
 ct.like.generated/missing:rel	6.5.12-8.5.8	1049	1049
 ct.like.global	8.5.8	ok	ok
-ct.like.information_schema	6.5.12-8.5.8	ok	1049
+ct.like.information_schema	6.5.12-8.5.8	ok	1146
 ct.like.mv	7.1.6-8.5.8	ok	ok
 ct.like.nonclustered	6.5.12-8.5.8	ok	ok
 ct.like.options	6.5.12-8.5.8	ok	ok
@@ -2585,7 +2587,7 @@ ct.like.options/case:t_new	6.5.12-8.5.8	ok	ok
 ct.like.options/collision:t_new=t_plain	6.5.12-8.5.8	1050	1050
 ct.like.options/long64:t_new	6.5.12-8.5.8	ok	ok
 ct.like.options/long65:t_new	6.5.12-8.5.8	1059	ok
-ct.like.options/missing-db:rel.t_opts	6.5.12-8.5.8	1146	1049
+ct.like.options/missing-db:rel.t_opts	6.5.12-8.5.8	1146	1146
 ct.like.options/missing:rel	6.5.12-8.5.8	1049	1049
 ct.like.otherdb	6.5.12-8.5.8	ok	ok
 ct.like.otherdb/case:other	6.5.12-8.5.8	ok	ok
@@ -2638,7 +2640,7 @@ ct.like/kind:rel.t_idx=partitioned	6.5.12-8.5.8	ok	ok
 ct.like/kind:rel.t_idx=sequence	6.5.12-8.5.8	1347	1347
 ct.like/long64:t_new	6.5.12-8.5.8	ok	ok
 ct.like/long65:t_new	6.5.12-8.5.8	1059	ok
-ct.like/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+ct.like/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 ct.like/missing:rel	6.5.12-8.5.8	1049	1049
 ct.like/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 ct.name.db.toolong	6.5.12-8.5.8	1049	1049
@@ -2728,6 +2730,7 @@ ct.part.columns.missing	6.5.12-8.5.8	1488	1488
 ct.part.columns.null	6.5.12-7.5.8	1064	ok
 ct.part.columns.null	8.1.2-8.5.8	1566	ok
 ct.part.columns.order	6.5.12-8.5.8	1493	ok
+ct.part.columns.time.number	6.5.12-8.5.8	1690	ok
 ct.part.columns.valuetype	6.5.12-8.5.8	1654	ok
 ct.part.comment.toolong	6.5.12-8.5.8	1793	ok
 ct.part.definition.options	6.5.12-8.5.8	ok	ok
@@ -2736,7 +2739,10 @@ ct.part.expr.constant	6.5.12-8.5.8	1486	ok
 ct.part.expr.dayofweek	6.5.12-8.5.8	1486	ok
 ct.part.expr.decimal	6.5.12-8.5.8	1491	ok
 ct.part.expr.missingcolumn	6.5.12-8.5.8	1054	1054
+ct.part.expr.missingcolumn.bare	6.5.12-8.5.8	1054	1054
 ct.part.expr.timestamp	6.5.12-8.5.8	1486	ok
+ct.part.expr.timestamp.abs	6.5.12-8.5.8	1486	ok
+ct.part.expr.timestamp.plus	6.5.12-8.5.8	1486	ok
 ct.part.fk	6.5.12	ok	ok
 ct.part.fk	7.1.6-8.5.8	1506	ok
 ct.part.func.ascii	6.5.12-8.5.8	1564	1564
@@ -3193,7 +3199,7 @@ db.alter.collate.unsupported	6.5.12-8.5.8	1273	1273
 db.alter.empty	6.5.12-8.5.8	1102	1046
 db.alter.encryption	6.5.12-8.5.8	ok	ok
 db.alter.encryption.on	6.5.12-8.5.8	ok	ok
-db.alter.information_schema	6.5.12-8.5.8	1044	1049
+db.alter.information_schema	6.5.12-8.5.8	1044	1044
 db.alter.missing	6.5.12-8.5.8	1049	1049
 db.alter.policy	6.5.12-8.5.8	ok	ok
 db.alter.policy.default	6.5.12-8.5.8	ok	ok
@@ -3206,7 +3212,7 @@ db.alter.schema	6.5.12-8.5.8	ok	ok
 db.alter.tiflash.count	6.5.12-8.5.8	1105	ok
 db.alter.tiflash.empty	6.5.12-8.5.8	1049	ok
 db.alter.tiflash.none	6.5.12-8.5.8	ok	ok
-db.alter.tiflash.system	6.5.12-8.5.8	8200	1049
+db.alter.tiflash.system	6.5.12-8.5.8	8200	8200
 db.alter.tiflash.twice	6.5.12-8.5.8	8200	ok
 db.alter.unnamed	6.5.12-8.5.8	1046	1046
 db.alter.unnamed.use	6.5.12-8.5.8	ok	ok
@@ -3231,13 +3237,13 @@ db.create.collate.charset	6.5.12-8.5.8	ok	ok
 db.create.collate.unknown	6.5.12-8.5.8	1273	1273
 db.create.collate.unsupported	6.5.12-8.5.8	1273	1273
 db.create.dot	6.5.12-8.5.8	ok	ok
-db.create.empty	6.5.12-8.5.8	1102	ok
+db.create.empty	6.5.12-8.5.8	1102	1102
 db.create.encryption.bad	6.5.12-8.5.8	1525	1149
 db.create.encryption.off	6.5.12-8.5.8	ok	ok
 db.create.encryption.on	6.5.12-8.5.8	ok	ok
 db.create.exists	6.5.12-8.5.8	1007	1007
 db.create.exists.case	6.5.12-8.5.8	1007	1007
-db.create.information_schema	6.5.12-8.5.8	1044	ok
+db.create.information_schema	6.5.12-8.5.8	1044	1044
 db.create.locktables	6.5.12-8.5.8	ok	ok
 db.create.policy	6.5.12-8.5.8	ok	ok
 db.create.policy.default	6.5.12-8.5.8	ok	ok
@@ -3249,7 +3255,7 @@ db.create.schema	6.5.12-8.5.8	ok	ok
 db.create.system	6.5.12-8.5.8	1007	ok
 db.create.tiflash	6.5.12-8.5.8	ok	ok
 db.create.toolong	6.5.12-8.5.8	1059	ok
-db.create.trailingspace	6.5.12-8.5.8	1102	ok
+db.create.trailingspace	6.5.12-8.5.8	1102	1102
 db.create.utf8	6.5.12-8.5.8	ok	ok
 db.create/case:d_new	6.5.12-8.5.8	ok	ok
 db.create/clauses-on	6.5.12-8.5.8	ok	ok
@@ -3258,16 +3264,17 @@ db.create/long64:d_new	6.5.12-8.5.8	ok	ok
 db.create/long65:d_new	6.5.12-8.5.8	1059	ok
 db.drop	6.5.12-8.5.8	ok	ok
 db.drop.cached	6.5.12-8.5.8	ok	ok
-db.drop.empty	6.5.12-8.5.8	1102	1049
-db.drop.information_schema	6.5.12-8.5.8	1044	1049
-db.drop.missing	6.5.12-8.5.8	1008	1049
+db.drop.empty	6.5.12-8.5.8	1102	1102
+db.drop.information_schema	6.5.12-8.5.8	1044	1044
+db.drop.missing	6.5.12-8.5.8	1008	1008
 db.drop.referenced	6.5.12	ok	ok
 db.drop.referenced	7.1.6-8.5.8	3730	ok
 db.drop.referenced.checksoff	6.5.12-8.5.8	ok	ok
+db.drop.referenced.enabled	6.5.12	3730	ok
 db.drop.referenced.within	6.5.12-8.5.8	ok	ok
 db.drop.schema	6.5.12-8.5.8	ok	ok
 db.drop.sequence	6.5.12-8.5.8	ok	ok
-db.drop.system	6.5.12-8.5.8	1105	1049
+db.drop.system	6.5.12-8.5.8	1105	1105
 db.drop.temporary	6.5.12-8.5.8	ok	ok
 db.drop.used	6.5.12-8.5.8	ok	ok
 db.drop/case:other	6.5.12-8.5.8	ok	ok
@@ -3297,10 +3304,10 @@ dt.drop.global/kind:rel.t_gtemp=other-db	6.5.12-8.5.8	8007	8007
 dt.drop.global/kind:rel.t_gtemp=partitioned	6.5.12-8.5.8	8007	8007
 dt.drop.global/kind:rel.t_gtemp=sequence	6.5.12-8.5.8	8007	8007
 dt.drop.global/kind:rel.t_gtemp=view	6.5.12-8.5.8	8007	8007
-dt.drop.global/missing-db:rel.t_gtemp	6.5.12-8.5.8	1051	1049
+dt.drop.global/missing-db:rel.t_gtemp	6.5.12-8.5.8	1051	1051
 dt.drop.global/missing-db:rel.t_gtemp+if-exists	6.5.12-8.5.8	ok	ok
 dt.drop.global/missing:rel.t_gtemp+if-exists	6.5.12-8.5.8	ok	ok
-dt.drop.information_schema	6.5.12-8.5.8	1142	1049
+dt.drop.information_schema	6.5.12-8.5.8	1142	1142
 dt.drop.locktables.read	6.5.12-8.5.8	ok	ok
 dt.drop.mixed.temporary	6.5.12-8.5.8	ok	ok
 dt.drop.onemissing	6.5.12-8.5.8	1051	1051
@@ -3317,7 +3324,7 @@ dt.drop.restrict	6.5.12-8.5.8	ok	ok
 dt.drop.self	6.5.12-8.5.8	ok	ok
 dt.drop.shadowed	6.5.12-8.5.8	ok	ok
 dt.drop.shadowed.twice	6.5.12-8.5.8	1146	ok
-dt.drop.system	6.5.12-8.5.8	1105	1049
+dt.drop.system	6.5.12-8.5.8	1105	1105
 dt.drop.tables	6.5.12-8.5.8	ok	ok
 dt.drop.temporary	6.5.12-8.5.8	ok	ok
 dt.drop.temporary.emptyname	6.5.12-8.5.8	1103	1051
@@ -3338,7 +3345,7 @@ dt.drop/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 dt.drop/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 dt.drop/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 dt.drop/kind:rel.t_plain=sequence	6.5.12-8.5.8	1051	1051
-dt.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1051	1049
+dt.drop/missing-db:rel.t_plain	6.5.12-8.5.8	1051	1051
 dt.drop/missing-db:rel.t_plain+if-exists	6.5.12-8.5.8	ok	ok
 dt.drop/missing:rel.t_plain	6.5.12-8.5.8	1051	1051
 dt.drop/missing:rel.t_plain+if-exists	6.5.12-8.5.8	ok	ok
@@ -3422,7 +3429,7 @@ idx.add.expr/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 idx.add.expr/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 idx.add.expr/long64:k_new	6.5.12-8.5.8	1059	ok
 idx.add.expr/long65:k_new	6.5.12-8.5.8	1059	ok
-idx.add.expr/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+idx.add.expr/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.expr/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.expr/missing:rel.t_plain.a	6.5.12-8.5.8	1054	1054
 idx.add.fulltext	6.5.12-8.5.8	ok	ok
@@ -3436,7 +3443,7 @@ idx.add.incolumnlist	6.5.12-8.5.8	ok	ok
 idx.add.incolumnlist.name.primary	6.5.12-8.5.8	ok	1280
 idx.add.incolumnlist.prefix.zero	6.5.12-8.5.8	1391	1391
 idx.add.incolumnlist.samecolumn	6.5.12-8.5.8	ok	ok
-idx.add.infoschema	6.5.12-8.5.8	1142	1049
+idx.add.infoschema	6.5.12-8.5.8	1142	1142
 idx.add.invisible	6.5.12-8.5.8	ok	ok
 idx.add.json	6.5.12-8.5.8	3152	ok
 idx.add.key	6.5.12-8.5.8	ok	ok
@@ -3460,7 +3467,7 @@ idx.add.many/kind:rel.t_plain=partitioned	6.5.12-8.1.2	1503	8264
 idx.add.many/kind:rel.t_plain=partitioned	8.5.8	8264	8264
 idx.add.many/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 idx.add.many/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-idx.add.many/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+idx.add.many/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.many/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.missingcolumn	6.5.12-8.5.8	1072	1072
 idx.add.modifycolumn	6.5.12-8.5.8	8200	8200
@@ -3534,7 +3541,7 @@ idx.add.pk/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	1068	1068
 idx.add.pk/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 idx.add.pk/kind:rel.t_plain=partitioned	6.5.12-8.5.8	1068	1068
 idx.add.pk/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-idx.add.pk/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+idx.add.pk/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.pk/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.pk/missing:rel.t_plain.a	6.5.12-8.5.8	1072	1072
 idx.add.prefix	6.5.12-8.5.8	ok	ok
@@ -3586,7 +3593,7 @@ idx.add.unique/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 idx.add.unique/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 idx.add.unique/long64:u_new	6.5.12-8.5.8	ok	ok
 idx.add.unique/long65:u_new	6.5.12-8.5.8	1059	ok
-idx.add.unique/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+idx.add.unique/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.unique/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add.unique/missing:rel.t_plain.a	6.5.12-8.5.8	1072	1072
 idx.add.using	6.5.12-8.5.8	ok	ok
@@ -3616,7 +3623,7 @@ idx.add/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 idx.add/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 idx.add/long64:k_new	6.5.12-8.5.8	ok	ok
 idx.add/long65:k_new	6.5.12-8.5.8	1059	ok
-idx.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+idx.add/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 idx.add/missing:rel.t_plain.b	6.5.12-8.5.8	1072	1072
 idx.drop	6.5.12-8.5.8	ok	ok
@@ -3659,7 +3666,7 @@ idx.drop.pk.nonclustered/kind:rel.t_nonclustered=other-db	6.5.12-8.5.8	1091	1091
 idx.drop.pk.nonclustered/kind:rel.t_nonclustered=partitioned	6.5.12-8.5.8	8200	8200
 idx.drop.pk.nonclustered/kind:rel.t_nonclustered=sequence	6.5.12-8.5.8	1347	1347
 idx.drop.pk.nonclustered/kind:rel.t_nonclustered=view	6.5.12-8.5.8	1347	1347
-idx.drop.pk.nonclustered/missing-db:rel.t_nonclustered	6.5.12-8.5.8	1146	1049
+idx.drop.pk.nonclustered/missing-db:rel.t_nonclustered	6.5.12-8.5.8	1146	1146
 idx.drop.pk.nonclustered/missing:rel.t_nonclustered	6.5.12-8.5.8	1146	1146
 idx.drop.pk.none	6.5.12-8.5.8	1091	1091
 idx.drop.pk.referenced	6.5.12	ok	1553
@@ -3678,7 +3685,7 @@ idx.drop/case-db:rel.t_idx	6.5.12-8.5.8	ok	ok
 idx.drop/case:rel.t_idx	6.5.12-8.5.8	ok	ok
 idx.drop/case:rel.t_idx.k_b	6.5.12-8.5.8	ok	ok
 idx.drop/clauses-on	6.5.12-8.5.8	ok	ok
-idx.drop/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+idx.drop/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.drop/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.drop/missing:rel.t_idx.k_b	6.5.12-8.5.8	1091	1091
 idx.drop/missing:rel.t_idx.k_b+if-exists	6.5.12-8.5.8	ok	ok
@@ -3699,7 +3706,7 @@ idx.keys.disable/kind:rel.t_idx=other-db	6.5.12-8.5.8	ok	ok
 idx.keys.disable/kind:rel.t_idx=partitioned	6.5.12-8.5.8	ok	ok
 idx.keys.disable/kind:rel.t_idx=sequence	6.5.12-8.5.8	1347	1347
 idx.keys.disable/kind:rel.t_idx=view	6.5.12-8.5.8	1347	1347
-idx.keys.disable/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+idx.keys.disable/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.keys.disable/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.keys.enable	6.5.12-8.5.8	ok	ok
 idx.rename	6.5.12-8.5.8	ok	ok
@@ -3727,7 +3734,7 @@ idx.rename/case:rel.t_idx	6.5.12-8.5.8	ok	ok
 idx.rename/case:rel.t_idx.k_b	6.5.12-8.5.8	ok	ok
 idx.rename/long64:k_new	6.5.12-8.5.8	ok	ok
 idx.rename/long65:k_new	6.5.12-8.5.8	ok	ok
-idx.rename/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+idx.rename/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.rename/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.rename/missing:rel.t_idx.k_b	6.5.12-8.5.8	1176	1176
 idx.visibility.dropped	6.5.12-8.5.8	8200	8200
@@ -3742,7 +3749,7 @@ idx.visibility.invisible/case-db:rel.t_idx	6.5.12-8.5.8	ok	ok
 idx.visibility.invisible/case:rel.t_idx	6.5.12-8.5.8	ok	ok
 idx.visibility.invisible/case:rel.t_idx.k_b	6.5.12-8.5.8	ok	ok
 idx.visibility.invisible/kind:rel.t_idx=fk-child	6.5.12-8.5.8	ok	ok
-idx.visibility.invisible/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+idx.visibility.invisible/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.visibility.invisible/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 idx.visibility.invisible/missing:rel.t_idx.k_b	6.5.12-8.5.8	1176	1176
 idx.visibility.missing	6.5.12-8.5.8	1176	1176
@@ -3774,7 +3781,7 @@ opt.affinity/kind:rel.t_plain=nonclustered	8.5.8	ok	ok
 opt.affinity/kind:rel.t_plain=other-db	8.5.8	ok	ok
 opt.affinity/kind:rel.t_plain=sequence	8.5.8	1347	1347
 opt.affinity/kind:rel.t_plain=view	8.5.8	1347	1347
-opt.affinity/missing-db:rel.t_plain	8.5.8	1146	1049
+opt.affinity/missing-db:rel.t_plain	8.5.8	1146	1146
 opt.affinity/missing:rel.t_plain	8.5.8	1146	1146
 opt.algorithm.alone	6.5.12-8.5.8	ok	ok
 opt.algorithm.default	6.5.12-8.5.8	ok	ok
@@ -3807,7 +3814,7 @@ opt.autoidcache/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.autoidcache/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.autoidcache/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.autoidcache/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.autoidcache/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.autoidcache/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.autoidcache/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.autoinc	6.5.12-8.5.8	ok	ok
 opt.autoinc.force	6.5.12-8.5.8	ok	ok
@@ -3832,7 +3839,7 @@ opt.autoinc/kind:rel.t_ai=other-db	6.5.12-8.5.8	ok	ok
 opt.autoinc/kind:rel.t_ai=partitioned	6.5.12-8.5.8	ok	ok
 opt.autoinc/kind:rel.t_ai=sequence	6.5.12-8.5.8	1347	1347
 opt.autoinc/kind:rel.t_ai=view	6.5.12-8.5.8	1347	1347
-opt.autoinc/missing-db:rel.t_ai	6.5.12-8.5.8	1146	1049
+opt.autoinc/missing-db:rel.t_ai	6.5.12-8.5.8	1146	1146
 opt.autoinc/missing:rel.t_ai	6.5.12-8.5.8	1146	1146
 opt.autorandombase	6.5.12-8.5.8	ok	ok
 opt.autorandombase.force	6.5.12-8.5.8	ok	ok
@@ -3842,7 +3849,7 @@ opt.autorandombase.overflow	6.5.12-8.5.8	8216	ok
 opt.cache	6.5.12-8.5.8	ok	ok
 opt.cache.again	6.5.12-8.5.8	ok	ok
 opt.cache.partitioned	6.5.12-8.5.8	8242	8242
-opt.cache.system	6.5.12-8.5.8	8200	1049
+opt.cache.system	6.5.12-8.5.8	8200	8200
 opt.cache.temporary	6.5.12-8.5.8	8006	ok
 opt.cache.view	6.5.12-8.5.8	1347	1347
 opt.cache/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -3856,7 +3863,7 @@ opt.cache/kind:rel.t_plain=mixed-case	6.5.12-8.5.8	ok	ok
 opt.cache/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 opt.cache/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.cache/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
-opt.cache/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.cache/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.cache/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.cached.comment	6.5.12-8.5.8	8242	8242
 opt.cached.several	6.5.12-8.5.8	8242	8242
@@ -3889,7 +3896,7 @@ opt.collate.other/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.collate.other/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.collate.other/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.collate.other/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.collate.other/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.collate.other/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.collate.other/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.collate.unknown	6.5.12-8.5.8	1273	1273
 opt.collate.unsupported	6.5.12-8.5.8	1273	1273
@@ -3913,7 +3920,7 @@ opt.comment/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.comment/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.comment/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.comment/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.comment/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.comment/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.compact	6.5.12-8.5.8	ok	ok
 opt.compact.noengine	6.5.12-8.5.8	ok	ok
@@ -3940,7 +3947,7 @@ opt.convert.collate.other/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.convert.collate.other/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.convert.collate.other/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.convert.collate.other/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.convert.collate.other/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.convert.collate.other/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.convert.collate.other/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.convert.columntoolong	6.5.12-8.5.8	1074	ok
 opt.convert.conflict	6.5.12-8.5.8	8200	8200
@@ -3990,7 +3997,7 @@ opt.nocache/kind:rel.t_cached=other-db	6.5.12-8.5.8	ok	ok
 opt.nocache/kind:rel.t_cached=partitioned	6.5.12-8.5.8	ok	ok
 opt.nocache/kind:rel.t_cached=sequence	6.5.12-8.5.8	1347	1347
 opt.nocache/kind:rel.t_cached=view	6.5.12-8.5.8	1347	1347
-opt.nocache/missing-db:rel.t_cached	6.5.12-8.5.8	1146	1049
+opt.nocache/missing-db:rel.t_cached	6.5.12-8.5.8	1146	1146
 opt.nocache/missing:rel.t_cached	6.5.12-8.5.8	1146	1146
 opt.nodegroup	6.5.12-8.5.8	8200	8200
 opt.order	6.5.12-8.5.8	ok	ok
@@ -4011,7 +4018,7 @@ opt.order/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 opt.order/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.order/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.order/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.order/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.order/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.order/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.order/missing:rel.t_plain.b	6.5.12-8.5.8	ok	ok
 opt.pack_keys	6.5.12-8.5.8	8200	8200
@@ -4038,7 +4045,7 @@ opt.policy/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.policy/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
 opt.policy/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.policy/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.policy/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.policy/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.policy/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.presplit	6.5.12-8.5.8	8200	8200
 opt.readonly	6.5.12-8.5.8	ok	ok
@@ -4053,7 +4060,7 @@ opt.rename.emptyname	6.5.12-8.5.8	1103	ok
 opt.rename.equals	6.5.12-8.5.8	ok	ok
 opt.rename.fkchild	6.5.12-8.5.8	ok	ok
 opt.rename.fkparent	6.5.12-8.5.8	ok	ok
-opt.rename.missingdb	6.5.12-8.5.8	1025	1049
+opt.rename.missingdb	6.5.12-8.5.8	1025	1025
 opt.rename.otherdb	6.5.12-8.5.8	ok	ok
 opt.rename.self	6.5.12-8.5.8	ok	ok
 opt.rename.twice	6.5.12-8.5.8	8200	8200
@@ -4078,7 +4085,7 @@ opt.rename/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 opt.rename/long64:t_new	6.5.12-8.5.8	ok	ok
 opt.rename/long65:t_new	6.5.12-8.5.8	1059	ok
-opt.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.rename/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.repeated	6.5.12-8.5.8	ok	ok
 opt.row_format.compact	6.5.12-7.5.8	8200	ok
@@ -4140,7 +4147,7 @@ opt.shard/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 opt.shard/kind:rel.t_plain=partitioned	6.5.12-8.5.8	8200	8200
 opt.shard/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 opt.shard/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
-opt.shard/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+opt.shard/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.shard/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 opt.stats_auto_recalc	6.5.12-8.5.8	8200	8200
 opt.stats_buckets	6.5.12-8.5.8	8200	8200
@@ -4173,7 +4180,7 @@ opt.tiflash	6.5.12-8.5.8	1105	1105
 opt.tiflash.gbk	6.5.12-8.5.8	8200	ok
 opt.tiflash.hypo	7.5.8-8.5.8	ok	ok
 opt.tiflash.labels	6.5.12-8.5.8	ok	ok
-opt.tiflash.system	6.5.12-8.5.8	8200	1049
+opt.tiflash.system	6.5.12-8.5.8	8200	8200
 opt.tiflash.temporary	6.5.12-8.5.8	8006	ok
 opt.tiflash.zero	6.5.12-8.5.8	ok	ok
 opt.ttl	6.5.12-8.5.8	ok	ok
@@ -4208,7 +4215,7 @@ opt.ttl.remove/kind:rel.t_ttl=other-db	6.5.12-8.5.8	ok	ok
 opt.ttl.remove/kind:rel.t_ttl=partitioned	6.5.12-8.5.8	ok	ok
 opt.ttl.remove/kind:rel.t_ttl=sequence	6.5.12-8.5.8	1347	1347
 opt.ttl.remove/kind:rel.t_ttl=view	6.5.12-8.5.8	1347	1347
-opt.ttl.remove/missing-db:rel.t_ttl	6.5.12-8.5.8	1146	1049
+opt.ttl.remove/missing-db:rel.t_ttl	6.5.12-8.5.8	1146	1146
 opt.ttl.remove/missing:rel.t_ttl	6.5.12-8.5.8	1146	1146
 opt.ttl.temporary	6.5.12-8.5.8	8151	8148
 opt.ttl/algorithm=copy	6.5.12-8.5.8	ok	ok
@@ -4217,7 +4224,7 @@ opt.ttl/algorithm=instant	6.5.12-8.5.8	ok	ok
 opt.ttl/case-db:rel.t_types	6.5.12-8.5.8	ok	ok
 opt.ttl/case:rel.t_types	6.5.12-8.5.8	ok	ok
 opt.ttl/case:rel.t_types.dt	6.5.12-8.5.8	ok	ok
-opt.ttl/missing-db:rel.t_types	6.5.12-8.5.8	1146	1049
+opt.ttl/missing-db:rel.t_types	6.5.12-8.5.8	1146	1146
 opt.ttl/missing:rel.t_types	6.5.12-8.5.8	1146	1146
 opt.ttl/missing:rel.t_types.dt	6.5.12-8.5.8	1054	1054
 opt.union	6.5.12-8.5.8	8232	8232
@@ -4244,7 +4251,7 @@ part.add.hash.count/kind:rel.t_part_hash=other-db	7.1.6-8.5.8	1505	1505
 part.add.hash.count/kind:rel.t_part_hash=partitioned	7.1.6-8.5.8	1492	1492
 part.add.hash.count/kind:rel.t_part_hash=sequence	7.1.6-8.5.8	1347	1347
 part.add.hash.count/kind:rel.t_part_hash=view	7.1.6-8.5.8	1347	1347
-part.add.hash.count/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1049
+part.add.hash.count/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.add.hash.count/missing:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.add.hash.globalindex	8.5.8	ok	ok
 part.add.hash.named	6.5.12	8200	ok
@@ -4267,7 +4274,7 @@ part.add.hash.named/kind:rel.t_part_hash=sequence	7.1.6-8.5.8	1347	1347
 part.add.hash.named/kind:rel.t_part_hash=view	7.1.6-8.5.8	1347	1347
 part.add.hash.named/long64:h4	7.1.6-8.5.8	ok	ok
 part.add.hash.named/long65:h4	7.1.6-8.5.8	ok	ok
-part.add.hash.named/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1049
+part.add.hash.named/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.add.hash.named/missing:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.add.hash.toomany	6.5.12	8200	ok
 part.add.hash.toomany	7.1.6-8.5.8	1499	ok
@@ -4318,7 +4325,7 @@ part.add.list/kind:rel.t_part_list=sequence	6.5.12-8.5.8	1347	1347
 part.add.list/kind:rel.t_part_list=view	6.5.12-8.5.8	1347	1347
 part.add.list/long64:p2	6.5.12-8.5.8	ok	ok
 part.add.list/long65:p2	6.5.12-8.5.8	1059	ok
-part.add.list/missing-db:rel.t_part_list	6.5.12-8.5.8	1146	1049
+part.add.list/missing-db:rel.t_part_list	6.5.12-8.5.8	1146	1146
 part.add.list/missing:rel.t_part_list	6.5.12-8.5.8	1146	1146
 part.add.notpartitioned	6.5.12-8.5.8	1505	1505
 part.add.placement	6.5.12-8.5.8	ok	ok
@@ -4369,7 +4376,7 @@ part.add.range/kind:rel.t_part_int=sequence	6.5.12-8.5.8	1347	1347
 part.add.range/kind:rel.t_part_int=view	6.5.12-8.5.8	1347	1347
 part.add.range/long64:p5	6.5.12-8.5.8	ok	ok
 part.add.range/long65:p5	6.5.12-8.5.8	1059	ok
-part.add.range/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1049
+part.add.range/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.add.range/missing:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.add.sub	6.5.12-8.5.8	ok	ok
 part.add.zero	6.5.12	8200	ok
@@ -4452,7 +4459,7 @@ part.by.hash/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.hash/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.hash/kind:rel.t_pk=partitioned	7.5.8-8.5.8	ok	ok
 part.by.hash/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.hash/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.hash/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.hash/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.hash/missing:rel.t_pk.a	7.5.8-8.5.8	1054	1054
 part.by.key	6.5.12-7.1.6	1105	ok
@@ -4486,7 +4493,7 @@ part.by.key/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.key/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.key/kind:rel.t_pk=partitioned	7.5.8-8.5.8	ok	ok
 part.by.key/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.key/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.key/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.key/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.key/missing:rel.t_pk.a	7.5.8-8.5.8	1488	1488
 part.by.list	6.5.12-7.1.6	1105	ok
@@ -4522,7 +4529,7 @@ part.by.list/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.list/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.list/kind:rel.t_pk=partitioned	7.5.8-8.5.8	1526	ok
 part.by.list/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.list/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.list/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.list/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.list/missing:rel.t_pk.a	7.5.8-8.5.8	1054	1054
 part.by.notinkey	6.5.12-7.1.6	1105	1503
@@ -4567,7 +4574,7 @@ part.by.range.columns/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.range.columns/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.range.columns/kind:rel.t_pk=partitioned	7.5.8-8.5.8	ok	ok
 part.by.range.columns/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.range.columns/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.range.columns/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range.columns/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range.columns/missing:rel.t_pk.a	7.5.8-8.5.8	1488	1488
 part.by.range.expr	6.5.12-7.1.6	1105	ok
@@ -4623,7 +4630,7 @@ part.by.range.interval/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.range.interval/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.range.interval/kind:rel.t_pk=partitioned	7.5.8-8.5.8	1526	ok
 part.by.range.interval/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.range.interval/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.range.interval/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range.interval/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range.interval/missing:rel.t_pk.a	7.5.8-8.5.8	1054	1054
 part.by.range.maxvaluefirst	6.5.12-7.1.6	1105	1481
@@ -4657,7 +4664,7 @@ part.by.range/kind:rel.t_pk=nonclustered	7.5.8-8.5.8	ok	ok
 part.by.range/kind:rel.t_pk=other-db	7.5.8-8.5.8	ok	ok
 part.by.range/kind:rel.t_pk=partitioned	7.5.8-8.5.8	ok	ok
 part.by.range/kind:rel.t_pk=view	7.5.8-8.5.8	1347	1347
-part.by.range/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1049
+part.by.range/missing-db:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range/missing:rel.t_pk	7.5.8-8.5.8	1146	1146
 part.by.range/missing:rel.t_pk.a	7.5.8-8.5.8	1054	1054
 part.by.sub	6.5.12-7.1.6	1105	ok
@@ -4692,7 +4699,7 @@ part.by.updateindexes/case-db:rel.t_idx	8.5.8	ok	ok
 part.by.updateindexes/case:rel.t_idx	8.5.8	ok	ok
 part.by.updateindexes/case:rel.t_idx.a	8.5.8	ok	ok
 part.by.updateindexes/case:rel.t_idx.u_c	8.5.8	ok	ok
-part.by.updateindexes/missing-db:rel.t_idx	8.5.8	1146	1049
+part.by.updateindexes/missing-db:rel.t_idx	8.5.8	1146	1146
 part.by.updateindexes/missing:rel.t_idx	8.5.8	1146	1146
 part.by.updateindexes/missing:rel.t_idx.a	8.5.8	1054	1054
 part.by.updateindexes/missing:rel.t_idx.u_c	8.5.8	1280	1280
@@ -4731,7 +4738,7 @@ part.coalesce/kind:rel.t_part_hash=other-db	7.1.6-8.5.8	1505	1505
 part.coalesce/kind:rel.t_part_hash=partitioned	7.1.6-8.5.8	1509	1509
 part.coalesce/kind:rel.t_part_hash=sequence	7.1.6-8.5.8	1347	1347
 part.coalesce/kind:rel.t_part_hash=view	7.1.6-8.5.8	1347	1347
-part.coalesce/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1049
+part.coalesce/missing-db:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.coalesce/missing:rel.t_part_hash	7.1.6-8.5.8	1146	1146
 part.discard	6.5.12-8.5.8	8200	8200
 part.drop	6.5.12-8.5.8	ok	ok
@@ -4759,7 +4766,7 @@ part.drop/case-db:rel.t_part	6.5.12-8.5.8	ok	ok
 part.drop/case:rel.t_part	6.5.12-8.5.8	ok	ok
 part.drop/case:rel.t_part.p0	6.5.12-8.5.8	ok	ok
 part.drop/clauses-on	6.5.12-8.5.8	ok	ok
-part.drop/missing-db:rel.t_part	6.5.12-8.5.8	1146	1049
+part.drop/missing-db:rel.t_part	6.5.12-8.5.8	1146	1146
 part.drop/missing:rel.t_part	6.5.12-8.5.8	1146	1146
 part.drop/missing:rel.t_part.p0	6.5.12-8.5.8	1507	1507
 part.drop/missing:rel.t_part.p0+if-exists	6.5.12-8.5.8	ok	ok
@@ -4814,7 +4821,7 @@ part.exchange/kind:rel.t_swap=nonclustered	6.5.12-8.5.8	1736	ok
 part.exchange/kind:rel.t_swap=other-db	6.5.12-8.5.8	1736	ok
 part.exchange/kind:rel.t_swap=partitioned	6.5.12-8.5.8	1732	1732
 part.exchange/kind:rel.t_swap=sequence	6.5.12-8.5.8	1177	1146
-part.exchange/missing-db:rel.t_part	6.5.12-8.5.8	1146	1049
+part.exchange/missing-db:rel.t_part	6.5.12-8.5.8	1146	1146
 part.exchange/missing-db:rel.t_swap	6.5.12-8.5.8	1146	1146
 part.exchange/missing:rel.t_part	6.5.12-8.5.8	1146	1146
 part.exchange/missing:rel.t_part.p0	6.5.12-8.5.8	1735	1735
@@ -4844,7 +4851,7 @@ part.first/kind:rel.t_part_int=other-db	6.5.12-8.5.8	1505	1505
 part.first/kind:rel.t_part_int=partitioned	6.5.12-8.5.8	8200	ok
 part.first/kind:rel.t_part_int=sequence	6.5.12-8.5.8	1347	1347
 part.first/kind:rel.t_part_int=view	6.5.12-8.5.8	1347	1347
-part.first/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1049
+part.first/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.first/missing:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.import	6.5.12-8.5.8	8200	8200
 part.last	6.5.12-8.5.8	ok	ok
@@ -4877,7 +4884,7 @@ part.last/kind:rel.t_part_int=other-db	6.5.12-8.5.8	1505	1505
 part.last/kind:rel.t_part_int=partitioned	6.5.12-8.5.8	8200	ok
 part.last/kind:rel.t_part_int=sequence	6.5.12-8.5.8	1347	1347
 part.last/kind:rel.t_part_int=view	6.5.12-8.5.8	1347	1347
-part.last/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1049
+part.last/missing-db:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.last/missing:rel.t_part_int	6.5.12-8.5.8	1146	1146
 part.mergefirst	6.5.12-8.5.8	8200	8200
 part.optimize	6.5.12-8.5.8	8200	8200
@@ -4904,7 +4911,7 @@ part.placement/case-db:rel.t_part	6.5.12-8.5.8	ok	ok
 part.placement/case:p_two	6.5.12-8.5.8	ok	ok
 part.placement/case:rel.t_part	6.5.12-8.5.8	ok	ok
 part.placement/case:rel.t_part.p0	6.5.12-8.5.8	ok	ok
-part.placement/missing-db:rel.t_part	6.5.12-8.5.8	1146	1049
+part.placement/missing-db:rel.t_part	6.5.12-8.5.8	1146	1146
 part.placement/missing:rel.t_part	6.5.12-8.5.8	1146	1146
 part.placement/missing:rel.t_part.p0	6.5.12-8.5.8	1735	1735
 part.rebuild	6.5.12-8.5.8	8200	8200
@@ -4933,7 +4940,7 @@ part.remove/kind:rel.t_part=nonclustered	7.5.8-8.5.8	1505	1505
 part.remove/kind:rel.t_part=other-db	7.5.8-8.5.8	1505	1505
 part.remove/kind:rel.t_part=sequence	7.5.8-8.5.8	1347	1347
 part.remove/kind:rel.t_part=view	7.5.8-8.5.8	1347	1347
-part.remove/missing-db:rel.t_part	7.5.8-8.5.8	1146	1049
+part.remove/missing-db:rel.t_part	7.5.8-8.5.8	1146	1146
 part.remove/missing:rel.t_part	7.5.8-8.5.8	1146	1146
 part.reorganize.affinity	8.5.8	8200	ok
 part.reorganize.algorithm	6.5.12	8200	1149
@@ -4990,7 +4997,7 @@ part.reorganize.rename/case:rel.t_part.p0	7.1.6-8.5.8	ok	ok
 part.reorganize.rename/collision:p_new=p0	7.1.6-8.5.8	ok	ok
 part.reorganize.rename/long64:p_new	7.1.6-8.5.8	ok	ok
 part.reorganize.rename/long65:p_new	7.1.6-8.5.8	1059	ok
-part.reorganize.rename/missing-db:rel.t_part	7.1.6-8.5.8	1146	1049
+part.reorganize.rename/missing-db:rel.t_part	7.1.6-8.5.8	1146	1146
 part.reorganize.rename/missing:rel.t_part	7.1.6-8.5.8	1146	1146
 part.reorganize.rename/missing:rel.t_part.p0	7.1.6-8.5.8	1567	1493
 part.reorganize.samerowid	6.5.12	8200	ok
@@ -5024,7 +5031,7 @@ part.truncate/algorithm=instant	6.5.12-8.5.8	ok	ok
 part.truncate/case-db:rel.t_part	6.5.12-8.5.8	ok	ok
 part.truncate/case:rel.t_part	6.5.12-8.5.8	ok	ok
 part.truncate/case:rel.t_part.p0	6.5.12-8.5.8	ok	ok
-part.truncate/missing-db:rel.t_part	6.5.12-8.5.8	1146	1049
+part.truncate/missing-db:rel.t_part	6.5.12-8.5.8	1146	1146
 part.truncate/missing:rel.t_part	6.5.12-8.5.8	1146	1146
 part.truncate/missing:rel.t_part.p0	6.5.12-8.5.8	1735	1735
 pol.alter	6.5.12-8.5.8	ok	ok
@@ -5138,7 +5145,7 @@ rt.rename.otherdb/kind:rel.t_idx=sequence	6.5.12-8.5.8	ok	ok
 rt.rename.otherdb/kind:rel.t_idx=view	6.5.12-8.5.8	1450	1450
 rt.rename.otherdb/long64:t_new	6.5.12-8.5.8	ok	ok
 rt.rename.otherdb/long65:t_new	6.5.12-8.5.8	1059	ok
-rt.rename.otherdb/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1049
+rt.rename.otherdb/missing-db:rel.t_idx	6.5.12-8.5.8	1146	1146
 rt.rename.otherdb/missing:other	6.5.12-8.5.8	1025	1025
 rt.rename.otherdb/missing:rel.t_idx	6.5.12-8.5.8	1146	1146
 rt.rename.parent	6.5.12-8.5.8	ok	ok
@@ -5146,7 +5153,7 @@ rt.rename.parent.checksoff	6.5.12-8.5.8	ok	ok
 rt.rename.parent.child	6.5.12-8.5.8	ok	ok
 rt.rename.parent.enabled	6.5.12	ok	ok
 rt.rename.parent.otherdb	6.5.12-8.5.8	ok	ok
-rt.rename.performance_schema	6.5.12-8.5.8	1142	1049
+rt.rename.performance_schema	6.5.12-8.5.8	1142	1142
 rt.rename.self	6.5.12-8.5.8	1050	1050
 rt.rename.shadowed	6.5.12-8.5.8	8200	8200
 rt.rename.swap	6.5.12-8.5.8	ok	ok
@@ -5171,7 +5178,7 @@ rt.rename.two/kind:rel.t_plain=sequence	6.5.12-8.5.8	ok	ok
 rt.rename.two/kind:rel.t_plain=view	6.5.12-8.5.8	ok	ok
 rt.rename.two/long64:t_new	6.5.12-8.5.8	ok	ok
 rt.rename.two/long65:t_new	6.5.12-8.5.8	1059	ok
-rt.rename.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+rt.rename.two/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 rt.rename.two/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 rt.rename.unqualified	6.5.12-8.5.8	1046	1046
 rt.rename.unqualified.target	6.5.12-8.5.8	1046	1046
@@ -5193,7 +5200,7 @@ rt.rename/kind:rel.t_plain=sequence	6.5.12-8.5.8	ok	ok
 rt.rename/kind:rel.t_plain=view	6.5.12-8.5.8	ok	ok
 rt.rename/long64:t_new	6.5.12-8.5.8	ok	ok
 rt.rename/long65:t_new	6.5.12-8.5.8	1059	ok
-rt.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+rt.rename/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 rt.rename/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 seq.alter	6.5.12-8.5.8	ok	ok
 seq.alter.cache	6.5.12-8.5.8	ok	ok
@@ -5202,13 +5209,13 @@ seq.alter.cycle	6.5.12-8.5.8	ok	ok
 seq.alter.increment.equals	6.5.12-8.5.8	ok	ok
 seq.alter.increment.negative	6.5.12-8.5.8	ok	ok
 seq.alter.increment.zero	6.5.12-8.5.8	4136	4136
-seq.alter.information_schema	6.5.12-8.5.8	1142	1049
+seq.alter.information_schema	6.5.12-8.5.8	1142	1142
 seq.alter.maxvalue	6.5.12-8.5.8	ok	ok
 seq.alter.minvalue	6.5.12-8.5.8	ok	ok
 seq.alter.minvalue.abovestart	6.5.12-8.5.8	4136	4136
 seq.alter.missing	6.5.12-8.5.8	1146	1146
 seq.alter.missing.ifexists	6.5.12-8.5.8	1146	1146
-seq.alter.missingdb	6.5.12-8.5.8	1146	1049
+seq.alter.missingdb	6.5.12-8.5.8	1146	1146
 seq.alter.nocache	6.5.12-8.5.8	ok	ok
 seq.alter.nocycle	6.5.12-8.5.8	ok	ok
 seq.alter.nominvalue	6.5.12-8.5.8	ok	ok
@@ -5224,7 +5231,7 @@ seq.alter.unqualified	6.5.12-8.5.8	1046	1046
 seq.alter/case-db:rel.s_opts	6.5.12-8.5.8	ok	ok
 seq.alter/case:rel.s_opts	6.5.12-8.5.8	ok	ok
 seq.alter/clauses-on	6.5.12-8.5.8	ok	ok
-seq.alter/missing-db:rel.s_opts+if-exists	6.5.12-8.5.8	1146	1049
+seq.alter/missing-db:rel.s_opts+if-exists	6.5.12-8.5.8	1146	1146
 seq.create	6.5.12-8.5.8	ok	ok
 seq.create.cache	6.5.12-8.5.8	ok	ok
 seq.create.cache.negative	6.5.12-8.5.8	4136	4136
@@ -5241,7 +5248,7 @@ seq.create.increment.cache	6.5.12-8.5.8	4136	4136
 seq.create.increment.negative	6.5.12-8.5.8	ok	ok
 seq.create.increment.negative.range	6.5.12-8.5.8	ok	ok
 seq.create.increment.zero	6.5.12-8.5.8	4136	4136
-seq.create.information_schema	6.5.12-8.5.8	1142	1049
+seq.create.information_schema	6.5.12-8.5.8	1142	1142
 seq.create.maxvalue	6.5.12-8.5.8	ok	ok
 seq.create.maxvalue.highest	6.5.12-8.5.8	4136	4136
 seq.create.minvalue	6.5.12-8.5.8	ok	ok
@@ -5273,7 +5280,7 @@ seq.create/long65:s_new	6.5.12-8.5.8	1059	ok
 seq.default.missing	6.5.12-8.5.8	ok	ok
 seq.default.type	6.5.12-8.5.8	8228	ok
 seq.drop	6.5.12-8.5.8	ok	ok
-seq.drop.information_schema	6.5.12-8.5.8	1142	1049
+seq.drop.information_schema	6.5.12-8.5.8	1142	1142
 seq.drop.missing	6.5.12-8.5.8	4139	4139
 seq.drop.onemissing	6.5.12-8.5.8	4139	4139
 seq.drop.onemissing.ifexists	6.5.12-8.5.8	ok	ok
@@ -5287,8 +5294,8 @@ seq.drop.used	6.5.12-8.5.8	ok	ok
 seq.drop/case-db:rel.s_opts	6.5.12-8.5.8	ok	ok
 seq.drop/case:rel.s_opts	6.5.12-8.5.8	ok	ok
 seq.drop/clauses-on	6.5.12-8.5.8	ok	ok
-seq.drop/missing-db:rel.s_opts	6.5.12-8.5.8	4139	1049
-seq.drop/missing-db:rel.s_opts+if-exists	6.5.12-8.5.8	ok	1049
+seq.drop/missing-db:rel.s_opts	6.5.12-8.5.8	4139	4139
+seq.drop/missing-db:rel.s_opts+if-exists	6.5.12-8.5.8	ok	ok
 seq.drop/missing:rel.s_opts+if-exists	6.5.12-8.5.8	ok	ok
 tmp.global	6.5.12-8.5.8	ok	ok
 tmp.global.fk	6.5.12-8.5.8	1215	ok
@@ -5311,7 +5318,7 @@ tmp.global.like/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 tmp.global.like/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 tmp.global.like/long64:t_new	6.5.12-8.5.8	ok	ok
 tmp.global.like/long65:t_new	6.5.12-8.5.8	1059	ok
-tmp.global.like/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+tmp.global.like/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 tmp.global.like/missing:rel	6.5.12-8.5.8	1049	1049
 tmp.global.like/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 tmp.global.options	6.5.12-8.5.8	ok	ok
@@ -5362,7 +5369,7 @@ tmp.local.like/kind:rel.t_plain=sequence	6.5.12-8.5.8	1347	1347
 tmp.local.like/kind:rel.t_plain=view	6.5.12-8.5.8	1347	1347
 tmp.local.like/long64:t_new	6.5.12-8.5.8	ok	ok
 tmp.local.like/long65:t_new	6.5.12-8.5.8	ok	ok
-tmp.local.like/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+tmp.local.like/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 tmp.local.like/missing:rel	6.5.12-8.5.8	1049	1049
 tmp.local.like/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 tmp.local.options	6.5.12-8.5.8	ok	ok
@@ -5394,7 +5401,7 @@ tt.truncate.autoinc	6.5.12-8.5.8	ok	ok
 tt.truncate.autorandom	6.5.12-8.5.8	ok	ok
 tt.truncate.cached	6.5.12-8.5.8	8242	8242
 tt.truncate.child	6.5.12-8.5.8	ok	ok
-tt.truncate.information_schema	6.5.12-8.5.8	1142	1049
+tt.truncate.information_schema	6.5.12-8.5.8	1142	1142
 tt.truncate.notable	6.5.12-8.5.8	ok	ok
 tt.truncate.opts	6.5.12-8.5.8	ok	ok
 tt.truncate.parent	6.5.12	ok	1701
@@ -5402,8 +5409,10 @@ tt.truncate.parent	7.1.6-8.5.8	1701	1701
 tt.truncate.parent.checksoff	6.5.12-8.5.8	ok	ok
 tt.truncate.parent.empty	6.5.12	ok	1701
 tt.truncate.parent.empty	7.1.6-8.5.8	1701	1701
+tt.truncate.parent.enabled	6.5.12	1701	1701
 tt.truncate.partitioned	6.5.12-8.5.8	ok	ok
 tt.truncate.self	6.5.12-8.5.8	ok	ok
+tt.truncate.sequence	6.5.12-8.5.8	1146	1146
 tt.truncate.temporary	6.5.12-8.5.8	ok	ok
 tt.truncate.unqualified	6.5.12-8.5.8	1046	1046
 tt.truncate.view	6.5.12-8.5.8	1146	1146
@@ -5414,8 +5423,7 @@ tt.truncate/kind:rel.t_plain=mixed-case	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=nonclustered	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=other-db	6.5.12-8.5.8	ok	ok
 tt.truncate/kind:rel.t_plain=partitioned	6.5.12-8.5.8	ok	ok
-tt.truncate/kind:rel.t_plain=sequence	6.5.12-8.5.8	1146	1146
-tt.truncate/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1049
+tt.truncate/missing-db:rel.t_plain	6.5.12-8.5.8	1146	1146
 tt.truncate/missing:rel.t_plain	6.5.12-8.5.8	1146	1146
 view.create	6.5.12-8.5.8	ok	ok
 view.create.algorithm.merge	6.5.12-8.5.8	ok	ok
@@ -5424,6 +5432,7 @@ view.create.algorithm.undefined	6.5.12-8.5.8	ok	ok
 view.create.algorithm.unmergeable	6.5.12-8.5.8	ok	ok
 view.create.alias.unconvertible	6.5.12-8.5.8	ok	ok
 view.create.allclauses	6.5.12-8.5.8	ok	ok
+view.create.ambiguouscolumn	6.5.12-8.5.8	1052	ok
 view.create.ansiquotes	6.5.12-8.5.8	ok	ok
 view.create.asof	6.5.12-8.5.8	1356	ok
 view.create.cast.array	6.5.12	1064	1235
@@ -5449,13 +5458,16 @@ view.create.dupcolumn	6.5.12-8.5.8	1060	1060
 view.create.exists	6.5.12-8.5.8	1050	1050
 view.create.exists.sequence	6.5.12-8.5.8	1050	1050
 view.create.expr	6.5.12-8.5.8	ok	ok
+view.create.expr.collate.enum	6.5.12-8.5.8	1235	ok
+view.create.expr.collate.othercharset	6.5.12-8.5.8	1253	ok
+view.create.expr.match	6.5.12-8.5.8	1105	1105
 view.create.forshare.nowait	6.5.12-8.5.8	ok	ok
 view.create.forupdate.oflist	6.5.12-8.1.2	1046	ok
 view.create.forupdate.oflist	8.5.8	ok	ok
 view.create.groupby.nonaggregated	6.5.12-8.5.8	ok	ok
 view.create.hint	6.5.12-8.5.8	ok	ok
 view.create.indexhint.view	6.5.12-8.5.8	1176	ok
-view.create.information_schema	6.5.12-8.5.8	1142	1049
+view.create.information_schema	6.5.12-8.5.8	1142	1142
 view.create.into	6.5.12-8.5.8	1350	1350
 view.create.invoker	6.5.12-8.5.8	ok	ok
 view.create.lockingread	6.5.12-8.5.8	ok	ok
@@ -5532,6 +5544,7 @@ view.create.table	6.5.12-8.5.8	ok	ok
 view.create.temporary	6.5.12-8.5.8	1352	ok
 view.create.toomanycolumns	6.5.12-8.5.8	1117	ok
 view.create.union	6.5.12-8.5.8	ok	ok
+view.create.union.orderby.table	6.5.12-8.5.8	1250	ok
 view.create.unqualified	6.5.12-8.5.8	1046	1046
 view.create.unqualified.table	6.5.12-8.5.8	1046	ok
 view.create.unqualified.use	6.5.12-8.5.8	ok	ok
@@ -5545,6 +5558,7 @@ view.create.window	6.5.12-8.5.8	ok	ok
 view.create.with	6.5.12-8.5.8	ok	ok
 view.create.with.recursive	6.5.12-8.5.8	ok	ok
 view.create.with.recursive.aggregate	6.5.12-8.5.8	3575	ok
+view.create.with.recursive.distinct	6.5.12-8.5.8	1235	ok
 view.create/case-db:rel.t_plain	6.5.12-8.5.8	ok	ok
 view.create/case:rel	6.5.12-8.5.8	ok	ok
 view.create/case:rel.t_plain	6.5.12-8.5.8	ok	ok
@@ -5570,12 +5584,12 @@ view.create/missing:rel.t_plain	6.5.12-8.5.8	1146	ok
 view.drop	6.5.12-8.5.8	ok	ok
 view.drop.cascade	6.5.12-8.5.8	ok	ok
 view.drop.crossdb	6.5.12-8.5.8	ok	ok
-view.drop.information_schema	6.5.12-8.5.8	1142	1049
+view.drop.information_schema	6.5.12-8.5.8	1142	1142
 view.drop.onemissing	6.5.12-8.5.8	1051	1051
 view.drop.onemissing.ifexists	6.5.12-8.5.8	ok	ok
 view.drop.onetable	6.5.12-8.5.8	1347	1347
 view.drop.restrict	6.5.12-8.5.8	ok	ok
-view.drop.system	6.5.12-8.5.8	1105	1049
+view.drop.system	6.5.12-8.5.8	1105	1105
 view.drop.table	6.5.12-8.5.8	1347	1347
 view.drop.table.ifexists	6.5.12-8.5.8	1347	1347
 view.drop.twice	6.5.12-8.5.8	1051	1051
@@ -5593,7 +5607,7 @@ view.drop/kind:rel.v_plain=nonclustered	6.5.12-8.5.8	1347	1347
 view.drop/kind:rel.v_plain=other-db	6.5.12-8.5.8	1347	1347
 view.drop/kind:rel.v_plain=partitioned	6.5.12-8.5.8	1347	1347
 view.drop/kind:rel.v_plain=sequence	6.5.12-8.5.8	1347	1347
-view.drop/missing-db:rel.v_plain	6.5.12-8.5.8	1051	1049
+view.drop/missing-db:rel.v_plain	6.5.12-8.5.8	1051	1051
 view.drop/missing-db:rel.v_plain+if-exists	6.5.12-8.5.8	ok	ok
 view.drop/missing:rel.v_plain	6.5.12-8.5.8	1051	1051
 view.drop/missing:rel.v_plain+if-exists	6.5.12-8.5.8	ok	ok

@@ -2,18 +2,17 @@ package driver
 
 import (
 	"context"
-	"database/sql"
 	"errors"
-	"fmt"
 	"sort"
 	"strings"
 
 	clickhouse "github.com/ClickHouse/clickhouse-go/v2"
 
+	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	"github.com/bytebase/omni/driver"
 )
 
-// The ClickHouse error codes the access reads and the dump answer by falling
+// The ClickHouse error codes the access reads and the sync answer by falling
 // back.
 const (
 	// unknownFunction is UNKNOWN_FUNCTION, which a release answers for a
@@ -44,7 +43,7 @@ func isAccessDenied(err error) bool { return isEngineError(err, accessDenied) }
 // one per line: its CREATE USER or CREATE ROLE, its grants as SHOW GRANTS
 // states them, and the CREATE QUOTA and CREATE SETTINGS PROFILE of every quota
 // and settings profile assigned to it by name or by ALL. A user's VALID UNTIL is
-// its ValidUntil. Row policies are a table's, so a database's dump states them.
+// its ValidUntil. Row policies are a database's, so its sync reads them.
 //
 // A login that may read system.users but not every other access entity gets the
 // users without their attributes, which is what the sync read before it read
@@ -162,7 +161,7 @@ func (d *Driver) describeAccess(ctx context.Context, users []*driver.Role) ([]*d
 	}
 	roles := make([]*driver.Role, 0, len(entities))
 	for _, e := range entities {
-		name := dumpIdentifier(e.role.Name)
+		name := chanalysis.Engine.QuoteIdentifier(e.role.Name)
 		lines, err := d.accessColumn(ctx, e.show+name+e.settings)
 		if e.settings != "" && isEngineError(err, unknownSetting) {
 			lines, err = d.accessColumn(ctx, e.show+name)
@@ -230,7 +229,7 @@ func (d *Driver) assignedAccess(ctx context.Context, kind accessKind) (map[strin
 	for _, a := range assignments {
 		statement, ok := stated[a.entity]
 		if !ok {
-			if statement, err = d.accessColumn(ctx, kind.show+dumpIdentifier(a.entity)); err != nil {
+			if statement, err = d.accessColumn(ctx, kind.show+chanalysis.Engine.QuoteIdentifier(a.entity)); err != nil {
 				return nil, err
 			}
 			stated[a.entity] = statement
@@ -260,82 +259,4 @@ func (d *Driver) accessColumn(ctx context.Context, query string) ([]string, erro
 		return nil, formatErrorWithQuery(err, query)
 	}
 	return values, nil
-}
-
-// dumpRowPolicy is one row policy a dump writes: the target its header names
-// and the statement that restores it.
-type dumpRowPolicy struct {
-	target string
-	stmt   string
-}
-
-// dumpRowPolicies reads the row policies on database's tables, and on the
-// database itself (ON db.*), as the server states them, in table and name
-// order. A row policy is an access entity: it outlives the table and the
-// database it names, so a restore meets the policy it dumped, and each
-// statement replaces it (CREATE ROW POLICY OR REPLACE). A policy's TO list names
-// users and roles, which the server a dump is restored to must have.
-//
-// A login that may not read row policies gets denied and no policies, and the
-// dump says so in a comment instead of failing, as a dump of every object but
-// the policies did not fail before.
-func dumpRowPolicies(ctx context.Context, conn *sql.Conn, database string) (policies []dumpRowPolicy, denied bool, err error) {
-	const query = `
-		SELECT
-			short_name,
-			table
-		FROM system.row_policies
-		WHERE database = ?
-		ORDER BY table, short_name`
-	rows, err := conn.QueryContext(ctx, query, database)
-	if err != nil {
-		return nil, isAccessDenied(err), deniedOr(formatErrorWithQuery(err, query))
-	}
-	var targets []string
-	for rows.Next() {
-		var name, table string
-		if err := rows.Scan(&name, &table); err != nil {
-			_ = rows.Close()
-			return nil, false, err
-		}
-		targets = append(targets, dumpIdentifier(name)+" ON "+dumpRowPolicyTable(database, table))
-	}
-	if err := rows.Err(); err != nil {
-		_ = rows.Close()
-		return nil, false, formatErrorWithQuery(err, query)
-	}
-	if err := rows.Close(); err != nil {
-		return nil, false, err
-	}
-	for _, target := range targets {
-		show := "SHOW CREATE ROW POLICY " + target
-		var stated string
-		if err := conn.QueryRowContext(ctx, show).Scan(&stated); err != nil {
-			return nil, isAccessDenied(err), deniedOr(formatErrorWithQuery(err, show))
-		}
-		rest, ok := strings.CutPrefix(stated, "CREATE ROW POLICY ")
-		if !ok {
-			return nil, false, fmt.Errorf("%s stated %q", show, stated)
-		}
-		policies = append(policies, dumpRowPolicy{target: target, stmt: "CREATE ROW POLICY OR REPLACE " + rest})
-	}
-	return policies, false, nil
-}
-
-// deniedOr is nil for ACCESS_DENIED, which a caller reports as denied, and err
-// otherwise.
-func deniedOr(err error) error {
-	if isAccessDenied(err) {
-		return nil
-	}
-	return err
-}
-
-// dumpRowPolicyTable is the ON target of a row policy: a table, or every table
-// of the database when the policy names none.
-func dumpRowPolicyTable(database, table string) string {
-	if table == "" {
-		return dumpIdentifier(database) + ".*"
-	}
-	return dumpIdentifier(database) + "." + dumpIdentifier(table)
 }

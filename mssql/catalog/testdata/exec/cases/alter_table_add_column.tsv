@@ -72,6 +72,7 @@ add.col.default.variable	ALTER TABLE ADD COLUMN	error 137			ALTER TABLE dbo.plai
 add.col.default.twice	ALTER TABLE ADD COLUMN	error 8148			ALTER TABLE dbo.plain ADD z INT DEFAULT 1 DEFAULT 2
 add.col.default.rowversion	ALTER TABLE ADD COLUMN	error 1755			ALTER TABLE dbo.plain ADD z ROWVERSION DEFAULT 1
 add.col.default.bound	ALTER TABLE ADD COLUMN	success		EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	ALTER TABLE dbo.plain ADD z dbo.tyn
+add.col.default.bound-type.own	ALTER TABLE ADD COLUMN	error 1781		EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	ALTER TABLE dbo.plain ADD z dbo.tyn DEFAULT 3
 # Identity.
 add.col.identity	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z INT IDENTITY
 add.col.identity.seed	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.plain ADD z BIGINT IDENTITY(100,-5) NOT NULL
@@ -352,3 +353,5 @@ add.col.columnstore.references	ALTER TABLE ADD COLUMN	success			ALTER TABLE dbo.
 add.col.references.columnstore	ALTER TABLE ADD COLUMN	success		ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.cci (id)
 add.col.references.system	ALTER TABLE ADD COLUMN	error 1767			ALTER TABLE dbo.empty ADD z INT REFERENCES sys.sysschobjs(id)
 add.col.references.not-enforced	ALTER TABLE ADD COLUMN	error 102			ALTER TABLE dbo.empty ADD z INT REFERENCES dbo.par(id) NOT ENFORCED
+# On a temporary table.
+add.col.table.temporary.references	ALTER TABLE ADD COLUMN	success warning 1756		CREATE TABLE #t (id INT)	ALTER TABLE #t ADD z INT REFERENCES dbo.par(id)

@@ -26,7 +26,7 @@ func mysqlError(number uint16, sqlState, message string) *gomysql.MySQLError {
 
 // TestRoutineProbeRefusals holds the predicate that reads a routine probe's
 // failure as an absent catalogue: only a refusal the server states about the
-// probe itself counts, so a failure to answer the query still fails the dump
+// probe itself counts, so a failure to answer the query still fails the sync
 // rather than dropping every function and procedure from it.
 func TestRoutineProbeRefusals(t *testing.T) {
 	canceled, cancel := context.WithCancel(context.Background())
@@ -136,26 +136,22 @@ func TestRoutineProbeRefusals(t *testing.T) {
 // A Doris kernel built without the PL/SQL grammar (SelectDB 4.0.12+, 4.1.8+ and
 // 5.0.5+, apache/doris#58700) answers a routine catalogue probe with the
 // parser's refusal instead of an empty set. No public image of such a kernel
-// exists to record from, so the dump's answer to that refusal is held here
+// exists to record from, so the sync's answer to that refusal is held here
 // against a scripted connection: the objects it can state, and none of the
 // routines.
-func TestDumpToleratesRefusedRoutineCatalogues(t *testing.T) {
+func TestSyncToleratesRefusedRoutineCatalogues(t *testing.T) {
 	refusal := mysqlError(1105, "HY000", "errCode = 2, detailMessage = \nno viable alternative at input 'SHOW FULL FUNCTIONS'(line 1, pos 42)\n")
 	db := stubDatabase(t, func(query string) ([]string, [][]sqldriver.Value, error) {
 		switch {
 		case isRoutineProbe(query):
 			return nil, nil, refusal
 		default:
-			return dumpCatalogueAnswer(query, dumpTableAnswer{name: "orders", kind: "BASE TABLE"})
+			return catalogueAnswer(query, tableAnswer{name: "orders", kind: "BASE TABLE"})
 		}
 	})
 	d := &Driver{db: db, databaseName: "omni_stripped"}
 
-	var out strings.Builder
-	if err := d.Dump(context.Background(), &out, nil); err != nil {
-		t.Fatalf("Dump: %v", err)
-	}
-	dump := out.String()
+	dump := dumpScript(t, d)
 	if !strings.Contains(dump, "CREATE TABLE `orders`") {
 		t.Errorf("the table is not in the dump:\n%s", dump)
 	}
@@ -166,11 +162,11 @@ func TestDumpToleratesRefusedRoutineCatalogues(t *testing.T) {
 	}
 }
 
-// TestDumpFailsOnARoutineProbeTheServerDidNotAnswer pins the other side of the
+// TestSyncFailsOnARoutineProbeTheServerDidNotAnswer pins the other side of the
 // rule: only the refusals above are tolerated, so a probe the server failed to
-// answer still fails the dump rather than writing a schema that silently lost
+// answer still fails the sync rather than writing a schema that silently lost
 // its routines.
-func TestDumpFailsOnARoutineProbeTheServerDidNotAnswer(t *testing.T) {
+func TestSyncFailsOnARoutineProbeTheServerDidNotAnswer(t *testing.T) {
 	tests := []struct {
 		name string
 		err  error
@@ -202,32 +198,31 @@ func TestDumpFailsOnARoutineProbeTheServerDidNotAnswer(t *testing.T) {
 				if isRoutineProbe(query) {
 					return nil, nil, test.err
 				}
-				return dumpCatalogueAnswer(query, dumpTableAnswer{name: "orders", kind: "BASE TABLE"})
+				return catalogueAnswer(query, tableAnswer{name: "orders", kind: "BASE TABLE"})
 			})
 			d := &Driver{db: db, databaseName: "omni_stripped"}
 
-			var out strings.Builder
-			if err := d.Dump(context.Background(), &out, nil); err == nil {
-				t.Fatalf("Dump: want an error, got a dump:\n%s", out.String())
+			if db, err := d.SyncDatabase(context.Background()); err == nil {
+				t.Fatalf("SyncDatabase: want an error, got %v", db)
 			}
 		})
 	}
 }
 
-// TestDumpRefusesAViewThatCallsAnOmittedFunction holds the dump to a replayable
+// TestSyncRefusesAViewThatCallsAnOmittedFunction holds the dump to a replayable
 // script: when the server refused the function catalogue, a view whose
 // definition calls one of its functions names a function the script never
 // creates, so the dump reports that instead of handing the caller a script that
 // fails to restore. The corpus's af_function_view calls alias_abs this way.
-func TestDumpRefusesAViewThatCallsAnOmittedFunction(t *testing.T) {
+func TestSyncRefusesAViewThatCallsAnOmittedFunction(t *testing.T) {
 	refusal := mysqlError(1105, "HY000", "errCode = 2, detailMessage = \nno viable alternative at input 'SHOW FULL FUNCTIONS'(line 1, pos 42)\n")
 	db := stubDatabase(t, func(query string) ([]string, [][]sqldriver.Value, error) {
 		switch {
 		case isRoutineProbe(query):
 			return nil, nil, refusal
 		default:
-			return dumpCatalogueAnswer(query, dumpTableAnswer{name: "orders", kind: "BASE TABLE"},
-				dumpTableAnswer{
+			return catalogueAnswer(query, tableAnswer{name: "orders", kind: "BASE TABLE"},
+				tableAnswer{
 					name: "af_function_view",
 					kind: "VIEW",
 					stmt: "CREATE VIEW `af_function_view`\n(k)\n AS SELECT `omni_stripped`.`alias_abs`(`internal`.`omni_stripped`.`orders`.`id`) AS `k` FROM `internal`.`omni_stripped`.`orders`",
@@ -236,30 +231,29 @@ func TestDumpRefusesAViewThatCallsAnOmittedFunction(t *testing.T) {
 	})
 	d := &Driver{db: db, databaseName: "omni_stripped"}
 
-	var out strings.Builder
-	err := d.Dump(context.Background(), &out, nil)
+	synced, err := d.SyncDatabase(context.Background())
 	if err == nil {
-		t.Fatalf("Dump: want an error, got a dump:\n%s", out.String())
+		t.Fatalf("SyncDatabase: want an error, got %v", synced)
 	}
 	for _, want := range []string{"af_function_view", "alias_abs"} {
 		if !strings.Contains(err.Error(), want) {
-			t.Errorf("Dump error %q does not name %q", err, want)
+			t.Errorf("SyncDatabase error %q does not name %q", err, want)
 		}
 	}
 }
 
-// TestDumpKeepsAViewThatCallsNoFunction pins the other side: a view that calls
+// TestSyncKeepsAViewThatCallsNoFunction pins the other side: a view that calls
 // only a built-in reads nothing the dump omits, so a refused function catalogue
 // still leaves a replayable script.
-func TestDumpKeepsAViewThatCallsNoFunction(t *testing.T) {
+func TestSyncKeepsAViewThatCallsNoFunction(t *testing.T) {
 	refusal := mysqlError(1044, "42000", "errCode = 2, detailMessage = Access denied for user 'sync' to database 'omni_stripped'")
 	db := stubDatabase(t, func(query string) ([]string, [][]sqldriver.Value, error) {
 		switch {
 		case isRoutineProbe(query):
 			return nil, nil, refusal
 		default:
-			return dumpCatalogueAnswer(query, dumpTableAnswer{name: "orders", kind: "BASE TABLE"},
-				dumpTableAnswer{
+			return catalogueAnswer(query, tableAnswer{name: "orders", kind: "BASE TABLE"},
+				tableAnswer{
 					name: "abs_view",
 					kind: "VIEW",
 					stmt: "CREATE VIEW `abs_view`\n(k)\n AS SELECT abs(`internal`.`omni_stripped`.`orders`.`id`) AS `k` FROM `internal`.`omni_stripped`.`orders`",
@@ -268,11 +262,7 @@ func TestDumpKeepsAViewThatCallsNoFunction(t *testing.T) {
 	})
 	d := &Driver{db: db, databaseName: "omni_stripped"}
 
-	var out strings.Builder
-	if err := d.Dump(context.Background(), &out, nil); err != nil {
-		t.Fatalf("Dump: %v", err)
-	}
-	dump := out.String()
+	dump := dumpScript(t, d)
 	for _, want := range []string{"CREATE TABLE `orders`", "CREATE VIEW `abs_view`"} {
 		if !strings.Contains(dump, want) {
 			t.Errorf("the dump does not carry %q:\n%s", want, dump)
@@ -280,35 +270,35 @@ func TestDumpKeepsAViewThatCallsNoFunction(t *testing.T) {
 	}
 }
 
-// isRoutineProbe reports whether a statement is one of the two probes of the
+// isRoutineProbe reports whether a statement is one of the probes of the
 // routine catalogues.
 func isRoutineProbe(query string) bool {
-	return strings.HasPrefix(query, "SHOW FULL FUNCTIONS") || strings.Contains(query, "information_schema.routines")
+	return strings.HasPrefix(query, "SHOW FULL FUNCTIONS") || strings.HasPrefix(query, "SHOW GLOBAL FULL FUNCTIONS") || strings.Contains(query, "information_schema.routines")
 }
 
-// dumpTableAnswer is one object the scripted server states for a database.
-type dumpTableAnswer struct {
+// tableAnswer is one object the scripted server states for a database.
+type tableAnswer struct {
 	name string
 	kind string
 	stmt string
 }
 
-// dumpCatalogueAnswer answers the dump's other queries for one database holding
+// catalogueAnswer answers the sync's other queries for one database holding
 // the given objects, so a routine probe is the only thing a test can break.
-func dumpCatalogueAnswer(query string, objects ...dumpTableAnswer) ([]string, [][]sqldriver.Value, error) {
+func catalogueAnswer(query string, objects ...tableAnswer) ([]string, [][]sqldriver.Value, error) {
 	switch {
-	case strings.HasPrefix(query, "SELECT SCHEMA_NAME FROM information_schema.schemata"):
+	case strings.HasPrefix(query, "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA"):
 		return []string{"SCHEMA_NAME"}, [][]sqldriver.Value{{"omni_stripped"}}, nil
-	case strings.HasPrefix(query, "SELECT current_catalog()"):
-		return []string{"current_catalog()"}, [][]sqldriver.Value{{"internal"}}, nil
+	case strings.Contains(query, "information_schema.columns"):
+		return []string{"TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "COLUMN_TYPE", "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_COMMENT", "EXTRA"}, nil, nil
 	case strings.Contains(query, "mv_infos("):
 		return []string{"Name"}, nil, nil
-	case strings.Contains(query, "information_schema.tables"):
+	case strings.Contains(query, "information_schema.TABLES"):
 		rows := make([][]sqldriver.Value, 0, len(objects))
 		for _, o := range objects {
-			rows = append(rows, []sqldriver.Value{o.name, o.kind})
+			rows = append(rows, []sqldriver.Value{o.name, o.kind, "", "", int64(0), int64(0), int64(0), int64(0), ""})
 		}
-		return []string{"TABLE_NAME", "TABLE_TYPE"}, rows, nil
+		return []string{"TABLE_NAME", "TABLE_TYPE", "ENGINE", "TABLE_COLLATION", "TABLE_ROWS", "DATA_LENGTH", "INDEX_LENGTH", "DATA_FREE", "TABLE_COMMENT"}, rows, nil
 	case strings.HasPrefix(query, "DESC "):
 		// No synchronous materialized views: the table's own index only.
 		for _, o := range objects {

@@ -8597,7 +8597,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AD59FB47__standin7' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin7' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -10825,6 +10825,1929 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2760 1 16 1 The specified schema name "a" either does not exist or you do not have permission to use it.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 4506 1 16 1 Column names in each view or function must be unique. Column name 'a' in view or function 'b' is specified more than once.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2760 1 16 1 The specified schema name "a" either does not exist or you do not have permission to use it.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 1921 3 16 1 Invalid filegroup 'b' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -19421,7 +21344,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B4FB1D0F__standin18' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin18' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -21649,6 +23572,1932 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2760 1 16 1 The specified schema name "a" either does not exist or you do not have permission to use it.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 4506 1 16 1 Column names in each view or function must be unique. Column name 'a' in view or function 'b' is specified more than once.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2760 1 16 1 The specified schema name "a" either does not exist or you do not have permission to use it.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 1921 3 16 1 Invalid filegroup 'b' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -30310,7 +34159,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BC9C3ED7__standin29' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin29' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -32544,6 +36393,1963 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 207 1 16 1 Invalid column name 'a'.
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 13510 1 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 207 1 16 1 Invalid column name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -41207,7 +47013,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A53184D8__standin41' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin41' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -43434,6 +49240,1951 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 10611 1 16 1 Filtered index 'i' cannot be created on table 'a' because the column 'a' in the filter expression is compared with a constant of higher data type precedence or of a different collation. Converting a column to the data type of a constant is not supported for filtered indexes. To resolve this error, explicitly convert the constant to the same data type and collation as the column 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 13510 1 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -52099,7 +59850,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADC6CAD9__standin55' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin55' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -54330,6 +62081,1948 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 10611 1 16 1 Filtered index 'i' cannot be created on table 'a' because the column 'a' in the filter expression is compared with a constant of higher data type precedence or of a different collation. Converting a column to the data type of a constant is not supported for filtered indexes. To resolve this error, explicitly convert the constant to the same data type and collation as the column 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 13510 1 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -62918,7 +72611,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B65C10DA__standin66' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin66' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -65122,6 +74815,1927 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 10623 1 16 1 Filtered statistics 'i' cannot be created on object 'a' because it is not a user table. Filtered statistics are only supported on user tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 10610 1 16 1 Filtered index 'i' cannot be created on object 'a' because it is not a user table. Filtered indexes are only supported on tables. If you are trying to create a filtered index on a view, consider creating an indexed view with the filter expression incorporated in the view definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -73730,7 +85344,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BEF156DB__standin74' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin74' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -75958,6 +87572,1932 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -84576,7 +98116,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A69278A3__standin81' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin81' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -86804,6 +100344,1932 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -95445,7 +110911,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#AE339A6B__standin85' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin85' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -97673,6 +113139,1935 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 219 1 16 1 The type 'a' already exists, or you do not have permission to create it.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -106261,7 +123656,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B5D4BC33__standin92' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin92' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -108465,6 +125860,1929 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'dbo.t' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'dbo.t' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -117051,7 +136369,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BE6A0234__standin96' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin96' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -119279,6 +138597,1925 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 4506 1 16 1 Column names in each view or function must be unique. Column name 'a' in view or function 'b' is specified more than once.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 1921 3 16 1 Invalid filegroup 'b' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -127790,7 +149027,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A60B23FC__standin101' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin101' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -130018,6 +151255,1925 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 101 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 7729 3 16 1 Cannot specify partition number in the create table statement as the table 'a' is not partitioned.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 4506 1 16 1 Column names in each view or function must be unique. Column name 'a' in view or function 'b' is specified more than once.
+| 37374 1 16 1 Creation of Ledger view failed due to error 3602.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 1921 3 16 1 Invalid filegroup 'b' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 14803 1 16 1 Cannot alter REMOTE_DATA_ARCHIVE option for table 'a' because REMOTE_DATA_ARCHIVE is not enabled for the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4902 1 16 1 Cannot find the object "a" because it does not exist or you do not have permissions.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 13510 2 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -138607,7 +161763,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#ADAC45C4__standin109' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin109' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -140835,6 +163991,1932 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -149441,7 +174523,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#B54D678C__standin115' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin115' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -151669,6 +176751,1932 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 208 103 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 4909 1 16 1 Cannot alter 'a' because it is not a table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 3 16 1 Invalid object name 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -160335,7 +187343,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#BCEE8954__standin123' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin123' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -162568,6 +189576,1959 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with tinyint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with tinyint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 1977 1 16 1 Could not create index 'i' on table 'a'. Only XML Index can be created on XML column 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with int
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with int
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with smallint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with datetime
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with tinyint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with tinyint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with smallint
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 206 2 16 1 Operand type clash: xml is incompatible with int
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 13510 1 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with xml
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with xml
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -
@@ -171233,7 +200194,7 @@
 > exec
 | CREATE FUNCTION b() RETURNS @b TABLE (b INT, UNIQUE (b) FILESTREAM_ON b) AS BEGIN RETURN END
 < error
-| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#A583CF55__standin130' on table '@b' with the FILESTREAM_ON clause.
+| 1727 1 16 1 proc=b Cannot create non-clustered index 'UQ__#__standin130' on table '@b' with the FILESTREAM_ON clause.
 | 1750 1 16 1 proc=b Could not create constraint or index. See previous errors.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
@@ -173466,6 +202427,1959 @@
 | SELECT 1 AS b INTO c UNION (SELECT 2 AS b INTO d)
 < error
 | 196 1 15 1 SELECT INTO must be the first query in a statement containing a UNION, INTERSECT or EXCEPT operator.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX [i] REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16, FILLFACTOR = 80)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16) SELECT 1
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 16)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (PAD_INDEX = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (IGNORE_DUP_KEY = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_NORECOMPUTE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (STATISTICS_INCREMENTAL = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = ON, ONLINE = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (RESUMABLE = OFF)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_ROW_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ALLOW_PAGE_LOCKS = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (MAXDOP = 1)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = COLUMNSTORE)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (XML_COMPRESSION = ON)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL CONSTRAINT c UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 88 16 1 The index option 'fillfactor' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 10794 0 16 1 The feature 'ON' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 12331 108 16 1 DDL statements ALTER, DROP and CREATE inside user transactions are not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL UNIQUE NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH FILLFACTOR = 80) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8, FILLFACTOR = 80)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) FILESTREAM_ON a) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8) CHECK (a > 1)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE FUNCTION f() RETURNS @a TABLE(a INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8), b INT INDEX i HASH WITH (BUCKET_COUNT = 8)) AS BEGIN RETURN END
+< error
+| 10791 1 16 1 proc=f Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 proc=f Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 1779 0 16 1 Table 'a' already has a primary key defined on it.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE NONCLUSTERED HASH (a) WITH (BUCKET_COUNT = 8)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL PRIMARY KEY NONCLUSTERED HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD b INT NOT NULL UNIQUE HASH WITH (BUCKET_COUNT = 8)
+< error
+| 2705 4 16 1 Column names in each table must be unique. Column name 'b' in table 'a' is specified more than once.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ALTER INDEX i REBUILD WITH (BUCKET_COUNT = 16)
+< error
+| 10785 3 16 1 The operation 'ALTER TABLE ALTER INDEX' is supported only with memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 41321 7 16 1 The memory optimized table 'a' with DURABILITY=SCHEMA_AND_DATA must have a primary key.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY CLUSTERED) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 12317 75 16 1 Clustered indexes, which are the default for primary keys, are not supported with memory optimized tables. Specify a NONCLUSTERED index instead.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON)) WITH (MEMORY_OPTIMIZED = ON)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+| 10794 88 16 1 The index option 'ignore_dup_key' is not supported with indexes on memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY CLUSTERED)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, PRIMARY KEY WITH (IGNORE_DUP_KEY = ON))
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD CONSTRAINT c UNIQUE
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE STATISTICS i ON a(a) WHERE (a) > 1
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, INDEX i (a) WHERE (a) > 1)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) IS NULL
+< error
+| 10619 1 16 1 Filtered index 'i' cannot be created on table 'a' because the column 'a' in the filter expression is of a CLR data type. Rewrite the filter expression so that it does not include this column.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CAST(-1 AS INT)
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > CONVERT(INT, 1, 1 + 1)
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > -(1)
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > {ts '2020-01-01 00:00:00'}
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IN (-1, (2))
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals equal to, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE (a) > 1 AND (b) > 1
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a IS DISTINCT FROM -1
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals is not, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE INDEX i ON a(a) WHERE a > TRY_CONVERT(INT, 1)
+< error
+| 403 1 16 1 Invalid operator for data type. Operator equals greater than, type equals geography.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER INDEX i ON a RESUME WITH (MAX_DURATION = 5)
+< error
+| 574 6 16 1 RESUMABLE INDEX statement cannot be used inside a user transaction.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, UNIQUE HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, UNIQUE HASH (a) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (XML_COMPRESSION = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE HASH (a) WITH (SORT_IN_TEMPDB = ON)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| SELECT 1 AS b INTO c ON a(a, b)
+< error
+| 1921 1 16 1 Invalid filegroup 'a' specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = PAGE ON PARTITIONS (@@SPID))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (DATA_COMPRESSION = NONE ON PARTITIONS (1), DATA_COMPRESSION = PAGE ON PARTITIONS (2 TO 3))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (XML_COMPRESSION = ON ON PARTITIONS (1), DATA_COMPRESSION = ROW ON PARTITIONS (2))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (XML_COMPRESSION = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_INCREMENTAL = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, PRIMARY KEY WITH FILLFACTOR = 80)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT, b INT, UNIQUE HASH (a) WITH FILLFACTOR = 80)
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD PRIMARY KEY WITH FILLFACTOR = 80
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a ADD UNIQUE NONCLUSTERED FILESTREAM_ON a
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, UNIQUE NONCLUSTERED FILESTREAM_ON a)
+< error
+| 8135 0 16 1 Table level constraint or index does not specify column list, table 'a'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b, APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c, OPERATION_TYPE_DESC_COLUMN_NAME = d), APPEND_ONLY = ON))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b, OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = a, SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (TRANSACTION_ID_COLUMN_NAME = [a b])))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (SEQUENCE_NUMBER_COLUMN_NAME = b)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_COLUMN_NAME = c)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (LEDGER_VIEW = a.b (OPERATION_TYPE_DESC_COLUMN_NAME = d)))
+< error
+| 37349 1 16 1 LEDGER = ON cannot be specified with SYSTEM_VERSIONING = OFF and APPEND_ONLY = OFF.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON, LEDGER = ON (LEDGER_VIEW = a.b))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (LEDGER = ON (APPEND_ONLY = ON), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (MEMORY_OPTIMIZED = ON, REMOTE_DATA_ARCHIVE = OFF (MIGRATION_STATE = PAUSED))
+< error
+| 10794 139 16 1 The feature 'REMOTE_DATA_ARCHIVE' is not supported with memory optimized tables.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'a'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'a'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'PRIMARY'
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) TEXTIMAGE_ON 'PRIMARY'
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON 'PRIMARY'
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) ON 'a' TEXTIMAGE_ON 'b' FILESTREAM_ON 'c' WITH (DATA_COMPRESSION = PAGE)
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) FILESTREAM_ON c TEXTIMAGE_ON b
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE TEXTIMAGE_ON a
+< error
+| 1709 1 16 1 Cannot use TEXTIMAGE_ON when a table has no text, ntext, image, varchar(max), nvarchar(max), non-FILESTREAM varbinary(max), xml or large CLR type columns.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE FILESTREAM_ON a
+< error
+| 1716 1 16 1 FILESTREAM_ON cannot be specified when a table has no FILESTREAM columns. Remove the FILESTREAM_ON clause from the statement, or add a FILESTREAM column to the table.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS NODE WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a WITH (DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) AS EDGE ON a
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a AS FILETABLE FILESTREAM_ON 'b' WITH (FILETABLE_DIRECTORY = 'a')
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = OUTBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = INBOUND))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = paused))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = NULL, MIGRATION_STATE = PAUSED))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED, FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = NULL))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = OFF (FILTER_PREDICATE = dbo.f(a)))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (MIGRATION_STATE = PAUSED), DATA_COMPRESSION = PAGE)
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = f(a), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = GETDATE(), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'GETDATE' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (REMOTE_DATA_ARCHIVE = ON (FILTER_PREDICATE = dbo.f(NULL), MIGRATION_STATE = OUTBOUND))
+< error
+| 15165 3 16 1 Could not find object 'dbo.f' or you do not have permission.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| ALTER TABLE a SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = .b))
+< error
+| 13510 1 16 1 Cannot set SYSTEM_VERSIONING to ON when SYSTEM_TIME period is not defined and the LEDGER=ON option is not specified.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 365242 DAYS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 52177 WEEKS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 12000 MONTHS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TABLE a(a INT) WITH (SYSTEM_VERSIONING = ON (HISTORY_RETENTION_PERIOD = 1000 YEARS))
+< error
+| 2714 6 16 1 There is already an object named 'a' in the database.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i UNIQUE (a) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i NONCLUSTERED (a) WHERE a IS NOT NULL)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) INCLUDE (b) WHERE a > 1)
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WHERE a > 1 WITH (BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) FILESTREAM_ON a)
+< error
+| 1727 1 16 1 Cannot create non-clustered index 'i' on table 'a' with the FILESTREAM_ON clause.
+| 1750 1 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (PAD_INDEX = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (FILLFACTOR = 80))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (STATISTICS_NORECOMPUTE = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_ROW_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (ALLOW_PAGE_LOCKS = OFF))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (DATA_COMPRESSION = PAGE))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (OPTIMIZE_FOR_SEQUENTIAL_KEY = ON))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, IGNORE_DUP_KEY = ON))
+< error
+| 1916 4 16 1 CREATE INDEX options nonunique and ignore_dup_key are mutually exclusive.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| CREATE TYPE a AS TABLE(a INT, b INT, INDEX i HASH (a) WITH (BUCKET_COUNT = 8, BUCKET_COUNT = 8))
+< error
+| 10791 1 16 1 Hash indexes are permitted only in memory optimized tables.
+| 1750 0 16 1 Could not create constraint or index. See previous errors.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) INTO a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| INSERT TOP (1) PERCENT a VALUES (1)
+< error
+| 213 1 16 1 Column name or number of supplied values does not match table definition.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (1) a SET a = 1
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with geography
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE TOP (@n) PERCENT a SET a = 1
+< error
+| 137 2 15 1 Must declare the scalar variable "@n".
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE TOP (1) FROM a
+< ok 0 -
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| UPDATE b SET a = 1 FROM a b WITH (INDEX = i)
+< error
+| 206 2 16 1 Operand type clash: int is incompatible with geography
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| DELETE b FROM a b WITH (INDEX = i)
+< error
+| 308 1 16 1 Index 'i' on table 'a' (specified in the FROM clause) does not exist.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a WITH (INDEX = i) USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY TARGET THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED AND 1 = 1 THEN DELETE WHEN MATCHED THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN MATCHED THEN DELETE WHEN MATCHED AND 1 = 1 THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE AND 1 = 1 THEN DELETE WHEN NOT MATCHED BY SOURCE THEN UPDATE SET a = 1;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED BY SOURCE THEN DELETE WHEN MATCHED THEN DELETE WHEN NOT MATCHED THEN INSERT DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) DEFAULT VALUES;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE a USING b ON 1 = 1 WHEN NOT MATCHED THEN INSERT (a) VALUES (1);
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE INTO a AS x USING b AS y ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
+> exec
+| IF @@TRANCOUNT > 0 ROLLBACK
+< ok 0 -
+> exec
+| BEGIN TRANSACTION
+< ok 0 -
+> exec
+| MERGE TOP (1) PERCENT a USING b ON 1 = 1 WHEN MATCHED THEN DELETE;
+< error
+| 208 1 16 1 Invalid object name 'b'.
 > exec
 | IF @@TRANCOUNT > 0 ROLLBACK
 < ok 0 -

@@ -38,6 +38,13 @@ type resolveOptions struct {
 	ResolveTable        tableResolver
 }
 
+// publicSchema is the schema of an unqualified name when none is selected, and
+// informationSchema holds a database's system views.
+const (
+	publicSchema      = "PUBLIC"
+	informationSchema = "INFORMATION_SCHEMA"
+)
+
 // errMixUserSystemTables reports a statement that reads user and system
 // tables together.
 var errMixUserSystemTables = analysis.ErrMixUserSystemTables
@@ -158,10 +165,15 @@ func columnsNamed(source tableSource, accept func(string) bool) []analysis.Query
 // Statements that are not queries return their QueryType and the tables they
 // access, with empty Results.
 func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.ResolvedSpan, string, error) {
-	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
-	q.schemaSelected = opts.DefaultSchema != ""
+	q := opts.extractor()
 	span, err := q.getQuerySpan(statement)
 	return span, q.use, err
+}
+
+func (opts resolveOptions) extractor() *querySpanExtractor {
+	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
+	q.schemaSelected = opts.DefaultSchema != ""
+	return q
 }
 
 // querySpanExtractor walks an omni Snowflake AST and produces a ResolvedSpan
@@ -192,8 +204,9 @@ type querySpanExtractor struct {
 	// names slice it by node Loc.
 	statementText string
 
-	// accessTables are the tables the statement names, which a condition
-	// column that cannot be resolved is matched against by name.
+	// accessTables are the tables the statement names, and its references to
+	// CTEs as if to tables, which a condition column that cannot be resolved is
+	// matched against by name.
 	accessTables analysis.ColumnSet
 	// tableColumns caches the catalog columns of accessTables.
 	tableColumns map[analysis.ColumnResource]*catalogTable
@@ -246,7 +259,7 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable t
 	if defaultSchema == "" {
 		// Fall back to the default schema `PUBLIC`.
 		// Reference: https://docs.snowflake.com/en/sql-reference/name-resolution#name-resolution-in-queries
-		defaultSchema = "PUBLIC"
+		defaultSchema = publicSchema
 	}
 	return &querySpanExtractor{
 		defaultDatbase:      defaultDatabase,
@@ -262,15 +275,51 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable t
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.statementText = statement
 
-	file, err := parser.Parse(statement)
-	if err != nil {
+	node, queryType, sources, err := q.getAccess(statement)
+	if err != nil || node == nil {
 		return nil, err
 	}
+	accessTables := tableResources(sources.tables, q.defaultDatbase, q.defaultSchema)
+	span := &analysis.ResolvedSpan{
+		Type:          queryType,
+		SourceColumns: accessTables,
+		Results:       []analysis.QuerySpanResult{},
+	}
+	if queryType != analysis.Select {
+		return span, nil
+	}
+
+	// USE, SET and UNSET are session commands that QueryTypeOf classifies as
+	// Select, but they are not query expressions and produce no result columns.
+	switch node.(type) {
+	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
+		return span, nil
+	default:
+	}
+
+	q.accessTables, _ = mergeColumnSet(accessTables, tableResources(sources.ctes, q.defaultDatbase, q.defaultSchema))
+	result, err := q.extractPseudoTableFromQueryNode(node)
+	if err != nil {
+		return nil, &resolveError{Type: queryType, SourceColumns: accessTables, Err: err}
+	}
+	span.Results = result.querySpanResult()
+	span.PredicateColumns = q.predicateColumns
+	return span, nil
+}
+
+// getAccess parses one statement and returns its node, its type and what it
+// names: the part of its span that needs no lineage. The node is nil for text
+// that holds no statement.
+func (q *querySpanExtractor) getAccess(statement string) (ast.Node, analysis.QueryType, *namedSources, error) {
+	file, err := parser.Parse(statement)
+	if err != nil {
+		return nil, 0, nil, err
+	}
 	if file == nil || len(file.Stmts) == 0 {
-		return nil, nil
+		return nil, 0, nil, nil
 	}
 	if len(file.Stmts) != 1 {
-		return nil, fmt.Errorf("expected exactly 1 statement, got %d", len(file.Stmts))
+		return nil, 0, nil, fmt.Errorf("expected exactly 1 statement, got %d", len(file.Stmts))
 	}
 
 	node := file.Stmts[0]
@@ -280,22 +329,21 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 		// statement, relative to the current database, so a USE carries only
 		// its database to the next statement. Setting PUBLIC fails in a
 		// database without it and leaves this USE's schema in place, which
-		// the span cannot tell, so such a USE is refused when no schema is
-		// selected.
-		if schema != "" && schema != "PUBLIC" && !q.schemaSelected {
-			return &analysis.ResolvedSpan{Type: analysis.QueryTypeUnknown, SourceColumns: analysis.ColumnSet{}, Results: []analysis.QuerySpanResult{}}, nil
+		// neither the span nor the access can tell, so such a USE is refused
+		// when no schema is selected.
+		if schema != "" && schema != publicSchema && !q.schemaSelected {
+			return node, analysis.QueryTypeUnknown, &namedSources{}, nil
 		}
 		q.use = database
 	}
 
-	accessTables := getAccessTables(q.defaultDatbase, q.defaultSchema, node)
-	q.accessTables = accessTables
+	sources := sourcesOf(node)
 	// We do not support simultaneous access to the system table and the user table
 	// because we do not synchronize the schema of the system table.
 	// As a result, we exclude getting query span results for accessing only the system table.
-	allSystems, mixed := isMixedQuery(accessTables, q.ignoreCaseSensitive)
+	allSystems, mixed := isMixedQuery(tableResources(sources.tables, q.defaultDatbase, q.defaultSchema), q.ignoreCaseSensitive)
 	if mixed {
-		return nil, errMixUserSystemTables
+		return nil, 0, nil, errMixUserSystemTables
 	}
 
 	queryType := QueryTypeOf(node)
@@ -304,38 +352,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	if queryType == analysis.Select && allSystems {
 		queryType = analysis.SelectInfoSchema
 	}
-
-	if queryType != analysis.Select {
-		return &analysis.ResolvedSpan{
-			Type:          queryType,
-			SourceColumns: accessTables,
-			Results:       []analysis.QuerySpanResult{},
-		}, nil
-	}
-
-	// USE, SET and UNSET are session commands that QueryTypeOf classifies as
-	// Select, but they are not query expressions and produce no result columns.
-	switch node.(type) {
-	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
-		return &analysis.ResolvedSpan{
-			Type:          queryType,
-			SourceColumns: accessTables,
-			Results:       []analysis.QuerySpanResult{},
-		}, nil
-	default:
-	}
-
-	result, err := q.extractPseudoTableFromQueryNode(node)
-	if err != nil {
-		return nil, &resolveError{Type: queryType, SourceColumns: accessTables, Err: err}
-	}
-
-	return &analysis.ResolvedSpan{
-		Type:             queryType,
-		SourceColumns:    accessTables,
-		Results:          result.querySpanResult(),
-		PredicateColumns: q.predicateColumns,
-	}, nil
+	return node, queryType, sources, nil
 }
 
 // useTarget returns the database and the schema a USE statement switches the
@@ -1379,109 +1396,6 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 	}
 
 	return analysis.QuerySpanResult{}, fmt.Errorf(`no matching column %q.%q.%q.%q`, normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
-}
-
-// getAccessTables extracts the list of resources from the SELECT statement, and
-// normalizes the object names with the NON-EMPTY currentNormalizedDatabase and
-// currentNormalizedSchema. It collects every *ast.TableRef with a table name —
-// including CTE references and subquery tables.
-//
-// It descends into a SelectStmt's parts by hand rather than trusting
-// ast.Inspect alone, so it does not depend on the generated walker's coverage.
-func getAccessTables(currentNormalizedDatabase, currentNormalizedSchema string, node ast.Node) analysis.ColumnSet {
-	resourceMap := make(analysis.ColumnSet)
-	collectAccessTables(node, currentNormalizedDatabase, currentNormalizedSchema, resourceMap)
-	return resourceMap
-}
-
-// collectAccessTables recursively records every table reference reachable from
-// node into resourceMap. It explicitly descends into the SelectStmt sub-parts
-// (WITH/targets/GROUP BY/ORDER BY/FETCH; redundant with the fixed omni walker,
-// see getAccessTables); for everything else it falls back to ast.Inspect.
-func collectAccessTables(node ast.Node, defaultDatabase, defaultSchema string, resourceMap analysis.ColumnSet) {
-	if node == nil {
-		return
-	}
-	switch n := node.(type) {
-	case *ast.File:
-		for _, stmt := range n.Stmts {
-			collectAccessTables(stmt, defaultDatabase, defaultSchema, resourceMap)
-		}
-		return
-	case *ast.SetOperationStmt:
-		collectAccessTables(n.Left, defaultDatabase, defaultSchema, resourceMap)
-		collectAccessTables(n.Right, defaultDatabase, defaultSchema, resourceMap)
-		return
-	case *ast.SelectStmt:
-		for _, cte := range n.With {
-			collectAccessTables(cte.Query, defaultDatabase, defaultSchema, resourceMap)
-		}
-		for _, item := range n.From {
-			collectAccessTables(item, defaultDatabase, defaultSchema, resourceMap)
-		}
-		for _, target := range n.Targets {
-			if target != nil {
-				collectAccessTables(target.Expr, defaultDatabase, defaultSchema, resourceMap)
-			}
-		}
-		collectAccessTables(n.Where, defaultDatabase, defaultSchema, resourceMap)
-		if n.GroupBy != nil {
-			for _, item := range n.GroupBy.Items {
-				collectAccessTables(item, defaultDatabase, defaultSchema, resourceMap)
-			}
-		}
-		collectAccessTables(n.Having, defaultDatabase, defaultSchema, resourceMap)
-		collectAccessTables(n.Qualify, defaultDatabase, defaultSchema, resourceMap)
-		for _, item := range n.OrderBy {
-			if item != nil {
-				collectAccessTables(item.Expr, defaultDatabase, defaultSchema, resourceMap)
-			}
-		}
-		return
-	case *ast.JoinExpr:
-		collectAccessTables(n.Left, defaultDatabase, defaultSchema, resourceMap)
-		collectAccessTables(n.Right, defaultDatabase, defaultSchema, resourceMap)
-		collectAccessTables(n.On, defaultDatabase, defaultSchema, resourceMap)
-		return
-	case *ast.TableRef:
-		if n.Name != nil {
-			database, schema, table := normalizeObjectName(n.Name, defaultDatabase, defaultSchema)
-			resourceMap[analysis.ColumnResource{
-				Database: database,
-				Schema:   schema,
-				Table:    table,
-			}] = true
-		}
-		if n.Subquery != nil {
-			collectAccessTables(n.Subquery, defaultDatabase, defaultSchema, resourceMap)
-		}
-		if n.FuncCall != nil {
-			collectAccessTables(n.FuncCall, defaultDatabase, defaultSchema, resourceMap)
-		}
-		return
-	case *ast.SubqueryExpr:
-		collectAccessTables(n.Query, defaultDatabase, defaultSchema, resourceMap)
-		return
-	case *ast.ExistsExpr:
-		collectAccessTables(n.Query, defaultDatabase, defaultSchema, resourceMap)
-		return
-	}
-
-	// For any other expression node, walk its children with ast.Inspect (which
-	// fully traverses non-SelectStmt sub-trees) and recurse into the
-	// query-bearing nodes it surfaces. This catches table refs nested inside
-	// arbitrary expressions (e.g. a scalar subquery inside a CASE in WHERE).
-	ast.Inspect(node, func(child ast.Node) bool {
-		if child == nil || child == node {
-			return true
-		}
-		switch child.(type) {
-		case *ast.SelectStmt, *ast.SetOperationStmt, *ast.TableRef, *ast.JoinExpr, *ast.SubqueryExpr, *ast.ExistsExpr:
-			collectAccessTables(child, defaultDatabase, defaultSchema, resourceMap)
-			return false
-		}
-		return true
-	})
 }
 
 // isMixedQuery checks whether the query accesses the user table and system table at the same time.

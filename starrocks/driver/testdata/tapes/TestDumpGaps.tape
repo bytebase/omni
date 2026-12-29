@@ -5,7 +5,7 @@
 | CREATE FUNCTION dump_gap_fn(INT) RETURNS INT PROPERTIES("type" = "Python", "file" = "file:///data/deploy/starrocks/fe/conf/fe.conf", "symbol" = "f", "input_type" = "INT")
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_gap_function
 < result
@@ -14,18 +14,57 @@
 : bytes
 | omni_dump_gap_function
 > query
-| SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? AND IFNULL(REFRESH_TYPE, '') <> 'ROLLUP' ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_function'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
 < column "TABLE_NAME" "VARCHAR"
+< column "ifnull(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "VARCHAR"
+< column "ifnull(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "ifnull(COLLATION_NAME, '')" "VARCHAR"
+< column "COLUMN_COMMENT" "VARCHAR"
+< column "EXTRA" "VARCHAR"
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_function'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
+< column "ifnull(ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_COLLATION, '')" "VARCHAR"
+< column "ifnull(TABLE_ROWS, 0)" "BIGINT"
+< column "ifnull(DATA_LENGTH, 0)" "BIGINT"
+< column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
+< column "ifnull(DATA_FREE, 0)" "BIGINT"
+< column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 > query
 | SHOW CREATE FUNCTION dump_gap_fn(INT)
 < error
@@ -43,7 +82,7 @@
 | CREATE VIEW calls_global (g) AS SELECT dump_gap_global(1)
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_gap_global_function
 < result
@@ -52,23 +91,91 @@
 : bytes
 | omni_dump_gap_global_function
 > query
-| SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? AND IFNULL(REFRESH_TYPE, '') <> 'ROLLUP' ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_global_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_global_function'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
 < column "TABLE_NAME" "VARCHAR"
+< column "ifnull(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "VARCHAR"
+< column "ifnull(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "ifnull(COLLATION_NAME, '')" "VARCHAR"
+< column "COLUMN_COMMENT" "VARCHAR"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| calls_global
+: bytes
+| g
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_global_function
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_global_function'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
+< column "ifnull(ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_COLLATION, '')" "VARCHAR"
+< column "ifnull(TABLE_ROWS, 0)" "BIGINT"
+< column "ifnull(DATA_LENGTH, 0)" "BIGINT"
+< column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
+< column "ifnull(DATA_FREE, 0)" "BIGINT"
+< column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 < row
 : bytes
 | calls_global
 : bytes
 | VIEW
+: bytes
+|
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 > query
 | SHOW CREATE VIEW `omni_dump_gap_global_function`.`calls_global`
 < result
@@ -326,7 +433,7 @@
 < error
 | 1064 HY000 Getting syntax error at line 1, column 35. Detail message: Unexpected input 'ON', the most similar input is {<EOF>, ';'}.
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_gap_rollup
 < result
@@ -335,23 +442,129 @@
 : bytes
 | omni_dump_gap_rollup
 > query
-| SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? AND IFNULL(REFRESH_TYPE, '') <> 'ROLLUP' ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_rollup
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_rollup'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
 < column "TABLE_NAME" "VARCHAR"
+< column "ifnull(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "VARCHAR"
+< column "ifnull(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "ifnull(COLLATION_NAME, '')" "VARCHAR"
+< column "COLUMN_COMMENT" "VARCHAR"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| r
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| r
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| r
+: bytes
+| d
+: int64 3
+: null
+: bytes
+| YES
+: bytes
+| datetime
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_rollup
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_rollup'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
+< column "ifnull(ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_COLLATION, '')" "VARCHAR"
+< column "ifnull(TABLE_ROWS, 0)" "BIGINT"
+< column "ifnull(DATA_LENGTH, 0)" "BIGINT"
+< column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
+< column "ifnull(DATA_FREE, 0)" "BIGINT"
+< column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 < row
 : bytes
 | r
 : bytes
 | BASE TABLE
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 > query
 | SHOW CREATE TABLE `omni_dump_gap_rollup`.`r`
 < result
@@ -522,7 +735,7 @@
 | CREATE VIEW v (k) AS SELECT k FROM t
 < ok 0 0
 > query
-| SELECT SCHEMA_NAME FROM information_schema.schemata WHERE SCHEMA_NAME = ?
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
 | omni_dump_gap_relocate
 < result
@@ -531,57 +744,163 @@
 : bytes
 | omni_dump_gap_relocate
 > query
-| SELECT TABLE_NAME FROM information_schema.materialized_views WHERE TABLE_SCHEMA = ? AND IFNULL(REFRESH_TYPE, '') <> 'ROLLUP' ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_relocate
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_relocate'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
 < result
 < column "TABLE_NAME" "VARCHAR"
+< column "ifnull(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "VARCHAR"
+< column "ifnull(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "ifnull(COLLATION_NAME, '')" "VARCHAR"
+< column "COLUMN_COMMENT" "VARCHAR"
+< column "EXTRA" "VARCHAR"
 < row
 : bytes
 | mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| v
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 > query
-| SELECT TABLE_NAME, TABLE_TYPE FROM information_schema.tables WHERE TABLE_SCHEMA = ? ORDER BY TABLE_NAME
-: string
-| omni_dump_gap_relocate
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_relocate'
+| 		ORDER BY TABLE_NAME
 < result
 < column "TABLE_NAME" "VARCHAR"
 < column "TABLE_TYPE" "VARCHAR"
+< column "ifnull(ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_COLLATION, '')" "VARCHAR"
+< column "ifnull(TABLE_ROWS, 0)" "BIGINT"
+< column "ifnull(DATA_LENGTH, 0)" "BIGINT"
+< column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
+< column "ifnull(DATA_FREE, 0)" "BIGINT"
+< column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 < row
 : bytes
 | mv
 : bytes
 | VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | t
 : bytes
 | BASE TABLE
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 < row
 : bytes
 | v
 : bytes
 | VIEW
+: bytes
+|
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
 > query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`;
 | SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`;
-| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
-< result
-< column "Materialized View" "VARCHAR"
-< column "Create Materialized View" "VARCHAR"
-< row
-: bytes
-| mv
-: bytes
-| CREATE MATERIALIZED VIEW `mv` (`k`)
-| DISTRIBUTED BY HASH(`k`) BUCKETS 1 
-| REFRESH MANUAL
-| PROPERTIES (
-| "replicated_storage" = "true",
-| "replication_num" = "1",
-| "storage_medium" = "HDD"
-| )
-| AS SELECT `t`.`k`
-| FROM `omni_dump_gap_relocate`.`t`;
+| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -615,3 +934,20 @@
 | utf8
 : bytes
 | utf8_general_ci
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| CREATE MATERIALIZED VIEW `mv` (`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1 
+| REFRESH MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `t`.`k`
+| FROM `omni_dump_gap_relocate`.`t`;

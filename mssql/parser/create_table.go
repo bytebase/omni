@@ -2,6 +2,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 
 	nodes "github.com/bytebase/omni/mssql/ast"
@@ -15,31 +16,44 @@ var (
 	distributionTypeValues = newOptionSet().withIdents("HASH", "ROUND_ROBIN", "REPLICATE")
 )
 
-// createTableOptions defines the valid option names for CREATE TABLE ... WITH (...).
-// Derived from SqlScriptDOM TSql170.g createTableOption rule.
-var createTableOptions = newOptionSet(
-	kwMEMORY_OPTIMIZED,
-	kwDISTRIBUTION,
-	kwPARTITION,
-	kwCLUSTERED,
-	kwHEAP,
-).withIdents(
-	"DATA_COMPRESSION",
-	"XML_COMPRESSION",
+// tableBodyKind is a statement that holds a table's columns, keys and
+// indexes, which SQL Server takes different ones and options of in each.
+type tableBodyKind int
+
+const (
+	createTableBody   tableBodyKind = iota // CREATE TABLE
+	alterTableAddBody                      // ALTER TABLE ... ADD
+	tableVariableBody                      // DECLARE @t TABLE and RETURNS @t TABLE
+	createTypeBody                         // CREATE TYPE ... AS TABLE
+)
+
+// enterTableBody notes that the body of kind is being parsed and returns what
+// ends it.
+func (p *Parser) enterTableBody(kind tableBodyKind) func() {
+	saved := p.tableBody
+	p.tableBody = kind
+	return func() { p.tableBody = saved }
+}
+
+// tableOptionNames are the names CREATE TABLE's WITH ( ... ) takes. The pinned
+// SQL Server refuses every other option ScriptDOM's createTableOption
+// (TSql170.g) or the reference page names: LOCK_ESCALATION, which only ALTER
+// TABLE sets, DATA_DELETION, DATA_RETENTION, LOCATION, DISTRIBUTION, HEAP,
+// CLUSTERED INDEX and PARTITION (measured, compat.tsv).
+var tableOptionNames = []string{
+	"DATA_COMPRESSION", "XML_COMPRESSION", "MEMORY_OPTIMIZED", "DURABILITY",
+	"SYSTEM_VERSIONING", "REMOTE_DATA_ARCHIVE", "LEDGER",
+}
+
+// fileTableOptionNames are the names AS FILETABLE takes beside them, which
+// SQL Server refuses on another table (Msg 33411).
+var fileTableOptionNames = []string{
 	"FILETABLE_DIRECTORY",
 	"FILETABLE_COLLATE_FILENAME",
 	"FILETABLE_PRIMARY_KEY_CONSTRAINT_NAME",
 	"FILETABLE_STREAMID_UNIQUE_CONSTRAINT_NAME",
 	"FILETABLE_FULLPATH_UNIQUE_CONSTRAINT_NAME",
-	"DURABILITY",
-	"REMOTE_DATA_ARCHIVE",
-	"SYSTEM_VERSIONING",
-	"LEDGER",
-	"LOCATION",
-	"DATA_DELETION",
-	"DATA_RETENTION",
-	"LOCK_ESCALATION",
-)
+}
 
 // parseCreateTableStmt parses a CREATE TABLE statement.
 //
@@ -57,6 +71,7 @@ var createTableOptions = newOptionSet(
 //	          [ PERIOD FOR SYSTEM_TIME ( system_start_time_column_name
 //	             , system_end_time_column_name ) ]
 //	      )
+//	    [ AS { NODE | EDGE } ]
 //	    [ ON { partition_scheme_name ( partition_column_name )
 //	           | filegroup
 //	           | "default" } ]
@@ -257,9 +272,18 @@ func tableDefHasColumn(items []nodes.Node, edge bool) bool {
 	return false
 }
 
-// parseCreateTableOptions parses what follows a CREATE TABLE body: ON
-// <filegroup>, TEXTIMAGE_ON, FILESTREAM_ON and WITH ( table_options ), and
-// ends the statement.
+// parseCreateTableOptions parses what follows a CREATE TABLE body, and ends
+// the statement:
+//
+//	[ AS { NODE | EDGE } ]
+//	[ ON { partition_scheme ( column [ ,...n ] ) | filegroup | "default" } ]
+//	[ TEXTIMAGE_ON { filegroup | "default" } ]
+//	[ FILESTREAM_ON { partition_scheme | filegroup | "default" } ]
+//	[ WITH ( <table_option> [ ,...n ] ) ]
+//
+// SQL Server takes the clauses in this order alone, but for TEXTIMAGE_ON and
+// FILESTREAM_ON, which come in either, and each once (Msg 152); ON a AS NODE
+// and WITH ( ... ) ON a are Msg 156 (measured, compat.tsv).
 func (p *Parser) parseCreateTableOptions(stmt *nodes.CreateTableStmt) (*nodes.CreateTableStmt, error) {
 	// Completion: after closing paren → ON/WITH/;
 	if p.collectMode() {
@@ -269,63 +293,41 @@ func (p *Parser) parseCreateTableOptions(stmt *nodes.CreateTableStmt) (*nodes.Cr
 		return nil, errCollecting
 	}
 
-	// ON { partition_scheme_name ( partition_column_name ) | filegroup | "default" }
+	if p.cur.Type == kwAS && !stmt.IsEdge && !stmt.IsFileTable {
+		if next := p.peekNext().Type; next == kwNODE || next == kwEDGE {
+			p.advance() // AS
+			p.advance() // NODE or EDGE
+			stmt.IsNode, stmt.IsEdge = next == kwNODE, next == kwEDGE
+		}
+	}
+
+	var err error
 	if p.cur.Type == kwON {
-		p.advance()
-		if p.isIdentLike() || p.cur.Type == kwPRIMARY {
-			name := p.cur.Str
-			p.advance()
-			if p.cur.Type == '(' {
-				// partition_scheme_name ( partition_column_name )
-				p.advance()
-				partCol, _ := p.parseIdentifier()
-				p.expect(')')
-				stmt.OnFilegroup = name + "(" + partCol + ")"
-			} else {
-				stmt.OnFilegroup = name
-			}
-		}
-	}
-
-	// TEXTIMAGE_ON filegroup
-	if p.cur.Type == kwTEXTIMAGE_ON {
-		p.advance()
-		if p.isIdentLike() || p.cur.Type == kwPRIMARY {
-			stmt.TextImageOn = p.cur.Str
-			p.advance()
-		}
-	}
-
-	// FILESTREAM_ON filegroup
-	if p.cur.Type == kwFILESTREAM_ON {
-		p.advance()
-		if p.isIdentLike() || p.cur.Type == kwPRIMARY {
-			stmt.FilestreamOn = p.cur.Str
-			p.advance()
-		}
-	}
-
-	// WITH ( table_options )
-	if p.cur.Type == kwWITH {
-		p.advance()
-		tableOpts, err := p.parseTableOptions()
-		if err != nil {
+		if stmt.OnFilegroup, err = p.parseOnFilegroup(); err != nil {
 			return nil, err
 		}
-		stmt.TableOptions = tableOpts
 	}
-
-	// AS NODE | AS EDGE (graph tables) -- can also appear after closing paren
-	if !stmt.IsNode && !stmt.IsEdge && !stmt.IsFileTable && p.cur.Type == kwAS {
-		next := p.peekNext()
-		if next.Type == kwNODE {
-			p.advance() // AS
-			p.advance() // NODE
-			stmt.IsNode = true
-		} else if next.Type == kwEDGE {
-			p.advance() // AS
-			p.advance() // EDGE
-			stmt.IsEdge = true
+	for p.cur.Type == kwTEXTIMAGE_ON || p.cur.Type == kwFILESTREAM_ON {
+		target := &stmt.TextImageOn
+		if p.cur.Type == kwFILESTREAM_ON {
+			target = &stmt.FilestreamOn
+		}
+		if *target != "" {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance()
+		name := p.cur
+		if *target, err = p.indexFilegroup(false); err != nil {
+			return nil, err
+		}
+		if *target == "" { // Msg 1038, which a key's and an index's FILESTREAM_ON '' is not
+			return nil, p.newParseError(name.Loc, "a filegroup's name is not empty")
+		}
+	}
+	if p.cur.Type == kwWITH {
+		p.advance()
+		if stmt.TableOptions, err = p.parseTableOptions(stmt.IsFileTable); err != nil {
+			return nil, err
 		}
 	}
 
@@ -333,40 +335,39 @@ func (p *Parser) parseCreateTableOptions(stmt *nodes.CreateTableStmt) (*nodes.Cr
 	return stmt, nil
 }
 
-// parseTableOptions parses ( option = value [, ...] ) for CREATE TABLE WITH clause.
+// parseTableOptions parses the ( table_option [ ,...n ] ) after CREATE
+// TABLE's WITH, each option once but the compressions, which a list may give
+// each partition its own of (createTableOption, TSql160.g:26656):
 //
 //	<table_option> ::=
-//	    DATA_COMPRESSION = { NONE | ROW | PAGE }
-//	  | XML_COMPRESSION = { ON | OFF }
-//	  | MEMORY_OPTIMIZED = ON
+//	    DATA_COMPRESSION = { NONE | ROW | PAGE } [ ON PARTITIONS ( range [ ,...n ] ) ]
+//	  | XML_COMPRESSION = { ON | OFF } [ ON PARTITIONS ( range [ ,...n ] ) ]
+//	  | MEMORY_OPTIMIZED = { ON | OFF }
 //	  | DURABILITY = { SCHEMA_ONLY | SCHEMA_AND_DATA }
-//	  | SYSTEM_VERSIONING = ON [ ( HISTORY_TABLE = schema.table
-//	      [, DATA_CONSISTENCY_CHECK = { ON | OFF } ]
-//	      [, HISTORY_RETENTION_PERIOD = { INFINITE | number { DAY | DAYS | WEEK | WEEKS
-//	                                    | MONTH | MONTHS | YEAR | YEARS } } ] ) ]
-//	  | REMOTE_DATA_ARCHIVE = { ON [ ( <table_stretch_options> ) ] | OFF ( MIGRATION_STATE = PAUSED ) }
-//	  | DATA_DELETION = ON { ( FILTER_COLUMN = column_name,
-//	      RETENTION_PERIOD = { INFINITE | number { DAY | DAYS | ... } } ) }
-//	  | LEDGER = ON [ ( <ledger_option> [ ,...n ] ) ] | OFF
-//	  | FILETABLE_DIRECTORY = <directory_name>
-//	  | FILETABLE_COLLATE_FILENAME = { <collation_name> | database_default }
-//	  | FILETABLE_PRIMARY_KEY_CONSTRAINT_NAME = <constraint_name>
-//	  | FILETABLE_STREAMID_UNIQUE_CONSTRAINT_NAME = <constraint_name>
-//	  | FILETABLE_FULLPATH_UNIQUE_CONSTRAINT_NAME = <constraint_name>
-func (p *Parser) parseTableOptions() (*nodes.List, error) {
-	if p.cur.Type != '(' {
-		return nil, nil
+//	  | SYSTEM_VERSIONING = { OFF | ON [ ( system_versioning_option [ ,...n ] ) ] }
+//	  | REMOTE_DATA_ARCHIVE [ = { ON | OFF } ] ( setting [ ,...n ] )
+//	  | LEDGER = { OFF | ON [ ( <ledger_option> [ ,...n ] ) ] }
+//	  | FILETABLE_DIRECTORY = 'directory_name'
+//	  | FILETABLE_COLLATE_FILENAME = { collation_name | database_default }
+//	  | FILETABLE_PRIMARY_KEY_CONSTRAINT_NAME = constraint_name
+//	  | FILETABLE_STREAMID_UNIQUE_CONSTRAINT_NAME = constraint_name
+//	  | FILETABLE_FULLPATH_UNIQUE_CONSTRAINT_NAME = constraint_name
+func (p *Parser) parseTableOptions(fileTable bool) (*nodes.List, error) {
+	open := p.cur.Loc
+	if _, err := p.expect('('); err != nil {
+		return nil, err
 	}
-	p.advance()
-
+	seen := map[string]bool{}
+	values := map[string]string{}
 	items, err := p.parseCommaList(')', commaListStrict, func() (nodes.Node, error) {
-		opt, err := p.parseOneTableOption()
+		opt, err := p.parseTableOption(seen, fileTable)
 		if err != nil {
 			return nil, err
 		}
-		if opt == nil {
-			return nil, p.unexpectedToken()
+		if opt.Name == "DATA_COMPRESSION" || opt.Name == "XML_COMPRESSION" {
+			delete(seen, opt.Name)
 		}
+		values[opt.Name] = opt.Value
 		return opt, nil
 	})
 	if err != nil {
@@ -375,131 +376,206 @@ func (p *Parser) parseTableOptions() (*nodes.List, error) {
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-
-	if len(items) == 0 {
-		return nil, nil
+	// SQL Server reads the list as a whole, in whatever order it is written.
+	inMemory := values["MEMORY_OPTIMIZED"] == "ON"
+	if inMemory && (values["DATA_COMPRESSION"] != "" || values["XML_COMPRESSION"] != "" || fileTable) {
+		return nil, p.newParseError(open, "a memory optimized table takes no compression and is no FileTable") // Msg 10794
+	}
+	if values["DURABILITY"] == "SCHEMA_ONLY" && !inMemory {
+		return nil, p.newParseError(open, "DURABILITY = SCHEMA_ONLY needs MEMORY_OPTIMIZED = ON") // Msg 10779
 	}
 	return &nodes.List{Items: items}, nil
 }
 
-// parseOneTableOption parses a single NAME = VALUE table option.
-func (p *Parser) parseOneTableOption() (*nodes.TableOption, error) {
-	loc := p.pos()
-	if !p.isValidOption(createTableOptions) {
-		return nil, nil
+// parseTableOption parses one option of CREATE TABLE's WITH ( ... ). seen
+// holds the names given before it.
+func (p *Parser) parseTableOption(seen map[string]bool, fileTable bool) (*nodes.TableOption, error) {
+	if p.collectMode() {
+		return nil, errCollecting
 	}
-	name := strings.ToUpper(p.cur.Str)
-	p.advance()
-
-	opt := &nodes.TableOption{
-		Name: name,
-		Loc:  nodes.Loc{Start: loc, End: -1},
-	}
-
-	// Every table option takes '=' and a value, and SQL Server refuses both
-	// `WITH (DATA_COMPRESSION)` and `WITH (FILETABLE_DIRECTORY = )` with
-	// Msg 102 (measured).
-	if p.cur.Type != '=' {
-		return nil, p.syntaxErrorAtCur()
-	}
-	p.advance()
-	if p.cur.Type == ')' || p.cur.Type == ',' || p.cur.Type == tokEOF {
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	// SYSTEM_VERSIONING = { ON | OFF } [ ( ... ) ]
-	if name == "SYSTEM_VERSIONING" {
-		if p.isValidOption(onOffOptionValues) {
-			opt.Value = strings.ToUpper(p.cur.Str)
-			p.advance()
+	opt := &nodes.TableOption{Loc: nodes.Loc{Start: p.pos(), End: -1}}
+	var err error
+	switch {
+	case p.tableWordIs("REMOTE_DATA_ARCHIVE") && p.peekNext().Type == '(':
+		// The settings alone, without a value.
+		if seen["REMOTE_DATA_ARCHIVE"] {
+			return nil, p.syntaxErrorAtCur()
 		}
-		// Optional sub-options
-		if opt.Value == "ON" && p.cur.Type == '(' {
-			p.advance()
-			for p.cur.Type != ')' && p.cur.Type != tokEOF {
-				if p.isIdentLike() {
-					subName := strings.ToUpper(p.cur.Str)
-					p.advance()
-					if p.cur.Type == '=' {
-						p.advance()
-					}
-					switch subName {
-					case "HISTORY_TABLE":
-						// schema.table - collect dotted name
-						var parts []string
-						if p.isIdentLike() {
-							parts = append(parts, p.cur.Str)
-							p.advance()
-						}
-						for p.cur.Type == '.' {
-							p.advance()
-							if p.isIdentLike() {
-								parts = append(parts, p.cur.Str)
-								p.advance()
-							}
-						}
-						if n := len(parts); n > 0 {
-							opt.HistoryTable = parts[n-1]
-							if n > 1 {
-								opt.HistorySchema = parts[n-2]
-							}
-						}
-					case "DATA_CONSISTENCY_CHECK":
-						// DATA_CONSISTENCY_CHECK = { ON | OFF }
-						if p.isValidOption(onOffOptionValues) {
-							opt.DataConsistencyCheck = strings.ToUpper(p.cur.Str)
-							p.advance()
-						}
-					case "HISTORY_RETENTION_PERIOD":
-						// Collect value tokens until comma or paren
-						var valParts []string
-						for p.cur.Type != ',' && p.cur.Type != ')' && p.cur.Type != tokEOF {
-							valParts = append(valParts, p.cur.Str)
-							p.advance()
-						}
-						opt.HistoryRetentionPeriod = strings.Join(valParts, " ")
-					default:
-						// Consume unknown sub-option value structurally (ON/OFF/identifier/number)
-						if p.cur.Type == kwON {
-							p.advance()
-						} else if p.cur.Type == kwOFF {
-							p.advance()
-						} else if p.isIdentLike() {
-							p.advance()
-						} else if p.cur.Type == tokICONST {
-							p.advance()
-						}
-					}
-				}
-				if _, ok := p.match(','); !ok {
-					break
-				}
-			}
-			p.expect(')')
+		p.advance()
+		opt.Name = "REMOTE_DATA_ARCHIVE"
+		seen[opt.Name] = true
+		opt.MigrationState, opt.FilterPredicate, err = p.parseRemoteDataArchiveSettings("", true)
+		if err != nil {
+			return nil, err
 		}
-	} else {
-		// Simple NAME = VALUE. FILETABLE_DIRECTORY is the one that takes a
-		// string (<directory_name>), which the option keeps as written,
-		// quotes and all; the constraint-name options beside it take an
-		// identifier, and the server refuses `FILETABLE_PRIMARY_KEY_
-		// CONSTRAINT_NAME = 'pk'` (measured).
-		if name == "FILETABLE_DIRECTORY" && (p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST) {
-			opt.Value = p.tokenText(p.cur)
-			p.advance()
-		} else if p.isIdentLike() {
-			opt.Value = strings.ToUpper(p.cur.Str)
-			p.advance()
-		} else if p.cur.Type == kwON {
-			opt.Value = "ON"
-			p.advance()
-		} else if p.cur.Type == kwOFF {
-			opt.Value = "OFF"
-			p.advance()
+		opt.Loc.End = p.prevEnd()
+		return opt, nil
+	case fileTable:
+		opt.Name, err = p.tableOptionName(seen, slices.Concat(tableOptionNames, fileTableOptionNames)...)
+	default:
+		opt.Name, err = p.tableOptionName(seen, tableOptionNames...)
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	switch opt.Name {
+	case "DATA_COMPRESSION", "XML_COMPRESSION":
+		if opt.Name == "DATA_COMPRESSION" {
+			// A heap or a clustered index takes no columnstore setting (Msg 10798).
+			opt.Value, err = p.tableExpectWordIn("NONE", "ROW", "PAGE")
+		} else {
+			opt.Value, err = p.tableExpectOnOff()
+		}
+		if err == nil {
+			opt.Partitions, err = p.parseOnPartitions(false)
+		}
+	case "MEMORY_OPTIMIZED":
+		opt.Value, err = p.tableExpectOnOff()
+	case "DURABILITY":
+		opt.Value, err = p.tableExpectWordIn("SCHEMA_ONLY", "SCHEMA_AND_DATA")
+	case "SYSTEM_VERSIONING":
+		if opt.Value, err = p.tableExpectOnOff(); err == nil && opt.Value == "ON" && p.cur.Type == '(' {
+			err = p.parseTableSystemVersioning(opt)
+		}
+	case "REMOTE_DATA_ARCHIVE":
+		// OFF_WITHOUT_DATA_RECOVERY is ALTER TABLE's (Msg 14912).
+		if opt.Value, err = p.tableExpectOnOff(); err == nil {
+			opt.MigrationState, opt.FilterPredicate, err = p.parseRemoteDataArchiveSettings(opt.Value, opt.Value == "ON")
+		}
+	case "LEDGER":
+		if opt.Value, err = p.tableExpectOnOff(); err == nil && opt.Value == "ON" && p.cur.Type == '(' {
+			err = p.parseTableLedger(opt)
+		}
+	case "FILETABLE_DIRECTORY":
+		// The one string among them, kept as written, quotes and all.
+		if p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST || p.cur.Str == "" {
+			return nil, p.syntaxErrorAtCur()
+		}
+		start := p.cur.Loc
+		p.advance()
+		opt.Value = p.source[start:p.prevEnd()]
+	case "FILETABLE_COLLATE_FILENAME":
+		// A collation is a bare word: [Latin1_General_CI_AS] is refused.
+		if p.isDelimited(p.cur) {
+			return nil, p.syntaxErrorAtCur()
+		}
+		fallthrough
+	default:
+		var ok bool
+		if opt.Value, ok = p.parseIdentifier(); !ok {
+			return nil, p.syntaxErrorAtCur()
 		}
 	}
-
+	if err != nil {
+		return nil, err
+	}
 	opt.Loc.End = p.prevEnd()
 	return opt, nil
+}
+
+// parseTableSystemVersioning parses the ( ... ) of SYSTEM_VERSIONING = ON into
+// opt.
+func (p *Parser) parseTableSystemVersioning(opt *nodes.TableOption) error {
+	settings, err := p.parseAlterTableSystemVersioningSuboptions()
+	if err != nil {
+		return err
+	}
+	for i := 0; i+1 < len(settings.Items); i += 2 { // each a name and its value
+		switch value := settings.Items[i+1].(type) {
+		case *nodes.List: // HISTORY_TABLE's schema and table
+			opt.HistorySchema = value.Items[0].(*nodes.String).Str
+			opt.HistoryTable = value.Items[1].(*nodes.String).Str
+		case *nodes.String:
+			if settings.Items[i].(*nodes.String).Str == "DATA_CONSISTENCY_CHECK" {
+				opt.DataConsistencyCheck = value.Str
+			} else {
+				opt.HistoryRetentionPeriod = value.Str
+			}
+		}
+	}
+	return nil
+}
+
+// parseTableLedger parses the ( ... ) of LEDGER = ON into opt:
+//
+//	LEDGER_VIEW = [ [ database. ] schema. ] view [ ( <view_option> [ ,...n ] ) ]
+//	| APPEND_ONLY = { ON | OFF }
+//	<view_option> ::= { TRANSACTION_ID_COLUMN_NAME | SEQUENCE_NUMBER_COLUMN_NAME
+//	  | OPERATION_TYPE_COLUMN_NAME | OPERATION_TYPE_DESC_COLUMN_NAME } = column
+//
+// SQL Server refuses a second LEDGER_VIEW and takes a second APPEND_ONLY,
+// which wins (measured, compat.tsv).
+func (p *Parser) parseTableLedger(opt *nodes.TableOption) error {
+	p.advance() // (
+	seen := map[string]bool{}
+	for {
+		name, err := p.tableOptionName(seen, "LEDGER_VIEW", "APPEND_ONLY")
+		if err != nil {
+			return err
+		}
+		if name == "APPEND_ONLY" {
+			delete(seen, name)
+			opt.AppendOnly, err = p.tableExpectOnOff()
+		} else {
+			opt.LedgerView, err = p.parseLedgerView()
+		}
+		if err != nil {
+			return err
+		}
+		if _, ok := p.match(','); !ok {
+			break
+		}
+	}
+	_, err := p.expect(')')
+	return err
+}
+
+// parseLedgerView parses LEDGER_VIEW's name and column names.
+func (p *Parser) parseLedgerView() (*nodes.LedgerViewDef, error) {
+	view := &nodes.LedgerViewDef{Loc: nodes.Loc{Start: p.pos(), End: -1}}
+	var err error
+	if view.Name, err = p.parseTableRef(); err != nil {
+		return nil, err
+	}
+	if view.Name == nil || view.Name.Object == "" {
+		return nil, p.syntaxErrorAtCur()
+	}
+	if view.Name.Server != "" {
+		return nil, p.newParseError(view.Loc.Start, "a ledger view's name has at most three parts") // Msg 117
+	}
+	if _, ok := p.match('('); ok {
+		seen := map[string]bool{}
+		for {
+			name, err := p.tableOptionName(seen, "TRANSACTION_ID_COLUMN_NAME", "SEQUENCE_NUMBER_COLUMN_NAME",
+				"OPERATION_TYPE_COLUMN_NAME", "OPERATION_TYPE_DESC_COLUMN_NAME")
+			if err != nil {
+				return nil, err
+			}
+			column, ok := p.parseIdentifier()
+			if !ok {
+				return nil, p.syntaxErrorAtCur()
+			}
+			switch name {
+			case "TRANSACTION_ID_COLUMN_NAME":
+				view.TransactionIDColumn = column
+			case "SEQUENCE_NUMBER_COLUMN_NAME":
+				view.SequenceNumberColumn = column
+			case "OPERATION_TYPE_COLUMN_NAME":
+				view.OperationTypeColumn = column
+			default:
+				view.OperationTypeDescColumn = column
+			}
+			if _, ok := p.match(','); !ok {
+				break
+			}
+		}
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
+		}
+	}
+	view.Loc.End = p.prevEnd()
+	return view, nil
 }
 
 // parseColumnDef parses a column definition, computed column, or column set.
@@ -720,7 +796,7 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 				return nil, p.unexpectedToken()
 			}
 			col.DefaultExpr = defExpr
-			col.WithValues = p.alterTableAddColumn && p.parseWithValues()
+			col.WithValues = p.tableBody == alterTableAddBody && p.parseWithValues()
 			continue
 		case kwINDEX:
 			idx, err := p.parseInlineColumnIndex()
@@ -1020,8 +1096,13 @@ func (p *Parser) parseIdentitySpec() (*nodes.IdentitySpec, error) {
 	return spec, nil
 }
 
-// parseColumnConstraint parses CONSTRAINT name followed by constraint type.
+// parseColumnConstraint parses CONSTRAINT name followed by constraint type. A
+// table variable's, a table type's and a function's table name no constraint
+// (ThrowSyntaxErrorIfNotCreateAlterTable; Msg 156, measured, compat.tsv).
 func (p *Parser) parseColumnConstraint() (*nodes.ConstraintDef, error) {
+	if p.tableBody == tableVariableBody || p.tableBody == createTypeBody {
+		return nil, p.syntaxErrorAtCur()
+	}
 	p.advance() // consume CONSTRAINT
 	name, ok := p.parseIdentifier()
 	if !ok {
@@ -1069,21 +1150,13 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 			return nil, err
 		}
 		cd.Type = nodes.ConstraintPrimaryKey
-		p.parseClusteredOption(cd)
-		if err := p.parseColumnConstraintColumnList(cd); err != nil {
-			return nil, err
-		}
-		if err := p.parseKeyStorage(cd); err != nil {
+		if err := p.parseKeyBody(cd); err != nil {
 			return nil, err
 		}
 	case kwUNIQUE:
 		p.advance()
 		cd.Type = nodes.ConstraintUnique
-		p.parseClusteredOption(cd)
-		if err := p.parseColumnConstraintColumnList(cd); err != nil {
-			return nil, err
-		}
-		if err := p.parseKeyStorage(cd); err != nil {
+		if err := p.parseKeyBody(cd); err != nil {
 			return nil, err
 		}
 	case kwCHECK:
@@ -1096,21 +1169,22 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 			}
 			cd.NotForReplication = true
 		}
-		if _, err := p.expect('('); err == nil {
-			// A CHECK constraint's expression is a search condition.
-			p.enterSearchCondition()
-			var exprErr error
-			cd.Expr, exprErr = p.parseExpr()
-			p.leaveSearchCondition()
-			if exprErr != nil {
-				return nil, exprErr
-			}
-			if cd.Expr == nil {
-				return nil, p.unexpectedToken()
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
+		if _, err := p.expect('('); err != nil {
+			return nil, err
+		}
+		// A CHECK constraint's expression is a search condition.
+		p.enterSearchCondition()
+		var exprErr error
+		cd.Expr, exprErr = p.parseExpr()
+		p.leaveSearchCondition()
+		if exprErr != nil {
+			return nil, exprErr
+		}
+		if cd.Expr == nil {
+			return nil, p.unexpectedToken()
+		}
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
 		}
 	case kwDEFAULT:
 		p.advance()
@@ -1123,14 +1197,14 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 		if cd.Expr == nil {
 			return nil, p.unexpectedToken()
 		}
-		cd.WithValues = p.alterTableAddColumn && p.parseWithValues()
+		cd.WithValues = p.tableBody == alterTableAddBody && p.parseWithValues()
 	case kwFOREIGN, kwREFERENCES:
 		// foreignKeyColumnConstraint (TSql160.g:29998): [ FOREIGN KEY
 		// [ ( column [ ,...n ] ) ] ] REFERENCES ..., in CREATE and ALTER TABLE
 		// only (ThrowSyntaxErrorIfNotCreateAlterTable): a table variable's,
 		// a table type's and a function's table refuse it (measured,
 		// compat.tsv).
-		if p.tableTypeBody {
+		if p.tableBody == tableVariableBody || p.tableBody == createTypeBody {
 			return nil, p.syntaxErrorAtCur()
 		}
 		cd.Type = nodes.ConstraintForeignKey
@@ -1189,44 +1263,101 @@ func (p *Parser) parseInlineConstraint(name string) (*nodes.ConstraintDef, error
 	return cd, nil
 }
 
-// parseConstraintWithOptions parses [ WITH FILLFACTOR = N | WITH ( index_options ) ] on PK/UNIQUE constraints.
-func (p *Parser) parseConstraintWithOptions(cd *nodes.ConstraintDef) {
-	if p.cur.Type != kwWITH {
-		return
+// parseKeyBody parses a PRIMARY KEY or a UNIQUE after its keywords
+// (uniqueConstraint, TSql160.g:29744), a column's and a table's alike:
+//
+//	[ CLUSTERED | NONCLUSTERED ] [ HASH ]
+//	[ ( column [ ASC | DESC ] [ ,...n ] ) ]
+//	[ WITH FILLFACTOR = n | WITH ( index_option [ ,...n ] ) ]
+//	[ ON { partition_scheme ( column [ ,...n ] ) | filegroup | "default" } ]
+//	[ FILESTREAM_ON { filegroup | partition_scheme | "NULL" } ]
+//
+// SQL Server takes the column list beside a column, as in ALTER TABLE a ADD x
+// a UNIQUE (x), where the list names the key's columns, and takes a table's
+// key without one, which fails when it runs (Msg 8135).
+//
+// A HASH key is nonclustered, a PRIMARY KEY by saying so (Msg 12317), sorts
+// no column (Msg 10794) and has a WITH, of any option (Msg 10789) (measured,
+// compat.tsv).
+func (p *Parser) parseKeyBody(cd *nodes.ConstraintDef) error {
+	p.parseClusteredOption(cd)
+	hash := p.cur.Loc
+	if p.tableWordIs("HASH") {
+		if cd.Clustered == nil && cd.Type == nodes.ConstraintPrimaryKey || cd.Clustered != nil && *cd.Clustered {
+			return p.newParseError(hash, "a hash key is nonclustered")
+		}
+		cd.Hash = true
+		p.advance()
+	}
+	if p.cur.Type == '(' {
+		var err error
+		if cd.Columns, err = p.parseIndexColumnList(); err != nil {
+			return err
+		}
+	}
+	if cd.Hash {
+		if err := p.unsortedColumnsError(cd.Columns); err != nil {
+			return err
+		}
+		if p.cur.Type != kwWITH {
+			return p.newParseError(hash, "a hash index needs its BUCKET_COUNT")
+		}
+	}
+	return p.parseKeyStorage(cd)
+}
+
+// unsortedColumnsError refuses the ASC or DESC of a HASH index's column (Msg
+// 10794), of a columnstore's (Msg 35302) and of its ORDER's (Msg 156).
+func (p *Parser) unsortedColumnsError(columns *nodes.List) error {
+	if columns == nil {
+		return nil
+	}
+	for _, item := range columns.Items {
+		if column, ok := item.(*nodes.IndexColumn); ok && column.SortDir != nodes.SortDefault {
+			return p.newParseError(column.Loc.Start, "a hash or columnstore index sorts no column")
+		}
+	}
+	return nil
+}
+
+// parseKeyOptions parses the WITH FILLFACTOR = n or WITH ( index_option
+// [ ,...n ] ) of a PRIMARY KEY or a UNIQUE, the current token being the WITH.
+// The first is a CREATE TYPE's only on a HASH key (Msg 155, measured,
+// compat.tsv).
+func (p *Parser) parseKeyOptions(cd *nodes.ConstraintDef) error {
+	p.advance() // WITH
+	rule := p.inlineIndexOptionRule(false, cd.Hash)
+	var err error
+	if p.cur.Type == '(' {
+		cd.IndexOptions, err = p.indexOptionListRule(rule)
+		return err
+	}
+	if p.cur.Type != kwFILLFACTOR || !rule.names["FILLFACTOR"] {
+		return p.syntaxErrorAtCur()
 	}
 	p.advance()
-	if p.cur.Type == '(' {
-		cd.IndexOptions, _ = p.parseAlterIndexOptions()
-	} else if p.cur.Type == kwFILLFACTOR {
-		p.advance()
-		if p.cur.Type == '=' {
-			p.advance()
-		}
-		if p.cur.Type == tokICONST {
-			cd.Fillfactor = int(p.cur.Ival)
-			p.advance()
-		}
+	if _, err := p.expect('='); err != nil {
+		return err
 	}
+	cd.Fillfactor, err = p.indexExpectFillfactor()
+	return err
 }
 
 // parseKeyStorage parses what a PRIMARY KEY or UNIQUE constraint ends with
-// (uniqueConstraintTailOpt, TSql160.g:29806):
-//
-//	[ WITH FILLFACTOR = n | WITH ( index_option [ ,...n ] ) ]
-//	[ ON { partition_scheme ( column ) | filegroup | "default" } ]
-//	[ FILESTREAM_ON { filegroup | partition_scheme | "NULL" } ]
-//
-// Without the ON, SQL Server takes no FILESTREAM_ON after WITH FILLFACTOR = n
-// nor right after a column's CLUSTERED, and takes one after WITH ( ... ), a
-// column list and NONCLUSTERED (measured, compat.tsv).
+// (uniqueConstraintTailOpt, TSql160.g:29806). Without the ON, SQL Server takes
+// no FILESTREAM_ON after WITH FILLFACTOR = n nor right after a column's
+// CLUSTERED, and takes one after WITH ( ... ), a column list and NONCLUSTERED.
+// A table type's key takes no ON (Msg 156) (measured, compat.tsv).
 func (p *Parser) parseKeyStorage(cd *nodes.ConstraintDef) error {
 	filestream := cd.Columns != nil || cd.Clustered == nil || !*cd.Clustered
+	var err error
 	if p.cur.Type == kwWITH {
 		filestream = p.peekNext().Type == '('
+		if err = p.parseKeyOptions(cd); err != nil {
+			return err
+		}
 	}
-	p.parseConstraintWithOptions(cd)
-	var err error
-	if p.cur.Type == kwON && !p.createTypeBody {
+	if p.cur.Type == kwON && p.tableBody != createTypeBody {
 		if cd.OnFilegroup, err = p.parseOnFilegroup(); err != nil {
 			return err
 		}
@@ -1240,51 +1371,31 @@ func (p *Parser) parseKeyStorage(cd *nodes.ConstraintDef) error {
 	return err
 }
 
-// parseOnFilegroup parses ON { partition_scheme(col) | filegroup | "default" }
-// after a key or SELECT ... INTO's table, the current token being the ON.
-// Both write it On filegroupOrPartitionScheme, a stringOrIdentifier
-// (TSql160.g:17224): SQL Server takes UNIQUE (a) ON 'a' and INTO a ON a(b), and
-// refuses a bare ON (measured, compat.tsv).
+// parseOnFilegroup parses ON { partition_scheme ( column [ ,...n ] ) |
+// filegroup | "default" } after a table, a key, an inline index or SELECT ...
+// INTO's table, the current token being the ON. The name is a
+// stringOrIdentifier (filegroupOrPartitionScheme, TSql160.g:17224), and not
+// empty (Msg 1038): SQL Server takes UNIQUE (a) ON 'a' and ON a(b, c), and
+// refuses a bare ON and ON PRIMARY (measured, compat.tsv).
 func (p *Parser) parseOnFilegroup() (string, error) {
 	p.advance() // consume ON
 	name := p.cur.Str
-	switch {
-	case p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST:
-		p.advance()
-		return name, nil
-	case !p.isIdentLike():
+	if name == "" || p.cur.Type != tokSCONST && p.cur.Type != tokNSCONST && !p.isIdentLike() {
 		return "", p.syntaxErrorAtCur()
 	}
 	p.advance()
 	if p.cur.Type != '(' {
 		return name, nil
 	}
-	p.advance()
-	col, ok := p.parseIdentifier()
-	if !ok {
-		return "", p.syntaxErrorAtCur()
-	}
-	if _, err := p.expect(')'); err != nil {
+	list, err := p.parseParenIdentList()
+	if err != nil {
 		return "", err
 	}
-	return name + "(" + col + ")", nil
-}
-
-// parseColumnConstraintColumnList parses the column list SQL Server also
-// takes on a PRIMARY KEY or UNIQUE constraint written beside a column, as
-// `ALTER TABLE a ADD x a UNIQUE(x)` and `ADD CONTAINED a PRIMARY KEY(a)`
-// (measured): the constraint is then a table constraint with no columns of
-// its own, and the list names them.
-func (p *Parser) parseColumnConstraintColumnList(cd *nodes.ConstraintDef) error {
-	if p.cur.Type != '(' {
-		return nil
+	var columns []string
+	for _, item := range list.Items {
+		columns = append(columns, item.(*nodes.String).Str)
 	}
-	cols, err := p.parseIndexColumnList()
-	if err != nil {
-		return err
-	}
-	cd.Columns = cols
-	return nil
+	return name + "(" + strings.Join(columns, ", ") + ")", nil
 }
 
 // parseTableConstraint parses a table-level constraint.
@@ -1307,20 +1418,12 @@ func (p *Parser) parseColumnConstraintColumnList(cd *nodes.ConstraintDef) error 
 //	        [ ON UPDATE { NO ACTION | CASCADE | SET NULL | SET DEFAULT } ]
 //	        [ NOT FOR REPLICATION ]
 //	    | CHECK [ NOT FOR REPLICATION ] ( logical_expression )
+//	    | DEFAULT constant_expression FOR column_name [ WITH VALUES ]
 //	}
+//
+// The last is ALTER TABLE's (defaultTableConstraint, TSql160.g:29670): CREATE
+// TABLE refuses it (Msg 102, measured, compat.tsv).
 func (p *Parser) parseTableConstraint() (*nodes.ConstraintDef, error) {
-	return p.parseTableConstraintFor(false)
-}
-
-// parseAlterTableAddConstraint parses a table constraint of ALTER TABLE's ADD
-// list, the one place a DEFAULT ... FOR column constraint is taken
-// (defaultTableConstraint, TSql160.g:29670): CREATE TABLE refuses it (Msg
-// 102, measured, compat.tsv).
-func (p *Parser) parseAlterTableAddConstraint() (*nodes.ConstraintDef, error) {
-	return p.parseTableConstraintFor(true)
-}
-
-func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintDef, error) {
 	loc := p.pos()
 	var name string
 
@@ -1344,31 +1447,13 @@ func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintD
 			return nil, err
 		}
 		cd.Type = nodes.ConstraintPrimaryKey
-		p.parseClusteredOption(cd)
-		if p.cur.Type != '(' {
-			return nil, p.syntaxErrorAtCur()
-		}
-		var err error
-		cd.Columns, err = p.parseIndexColumnList()
-		if err != nil {
-			return nil, err
-		}
-		if err := p.parseKeyStorage(cd); err != nil {
+		if err := p.parseKeyBody(cd); err != nil {
 			return nil, err
 		}
 	case kwUNIQUE:
 		p.advance()
 		cd.Type = nodes.ConstraintUnique
-		p.parseClusteredOption(cd)
-		if p.cur.Type != '(' {
-			return nil, p.syntaxErrorAtCur()
-		}
-		var err error
-		cd.Columns, err = p.parseIndexColumnList()
-		if err != nil {
-			return nil, err
-		}
-		if err := p.parseKeyStorage(cd); err != nil {
+		if err := p.parseKeyBody(cd); err != nil {
 			return nil, err
 		}
 	case kwCHECK:
@@ -1447,7 +1532,7 @@ func (p *Parser) parseTableConstraintFor(alterTableAdd bool) (*nodes.ConstraintD
 			cd.NotForReplication = true
 		}
 	case kwDEFAULT:
-		if !alterTableAdd {
+		if p.tableBody != alterTableAddBody {
 			return nil, p.syntaxErrorAtCur()
 		}
 		p.advance()
@@ -1623,7 +1708,8 @@ func (p *Parser) parseRefAction() nodes.ReferentialAction {
 }
 
 // parseInlineTableIndex parses an inline INDEX definition inside a CREATE
-// TABLE body and in ALTER TABLE's ADD list (tableElement's
+// TABLE body, in ALTER TABLE's ADD list, and in a table variable's, a table
+// type's and a function's returned table (tableElement's
 // inlineIndexTableDefinition, TSql160.g:28735).
 //
 // BNF: mssql/parser/bnf/create-table-transact-sql.bnf
@@ -1662,7 +1748,11 @@ func (p *Parser) parseInlineColumnIndex() (*nodes.InlineIndexDef, error) {
 
 // parseInlineIndex parses a table's or, with column set, a column's INDEX.
 // Either may name a HASH index, which is nonclustered (inlineIndexType,
-// TSql160.g:28624): INDEX ix CLUSTERED HASH is refused.
+// TSql160.g:28624): INDEX ix CLUSTERED HASH is refused. A clustered index
+// takes no filter (Msg 1900) and no INCLUDE (Msg 10601), and a COLUMNSTORE no
+// UNIQUE (Msg 35301) and no INCLUDE (Msg 35311). A table variable's and a table
+// type's is no COLUMNSTORE (Msg 35310), and a table type's names no filegroup
+// (Msg 156) (measured, compat.tsv).
 func (p *Parser) parseInlineIndex(column bool) (*nodes.InlineIndexDef, error) {
 	loc := p.pos()
 	p.advance() // consume INDEX
@@ -1684,161 +1774,100 @@ func (p *Parser) parseInlineIndex(column bool) (*nodes.InlineIndexDef, error) {
 		p.advance()
 	}
 
-	// [ CLUSTERED | NONCLUSTERED ]
-	if p.cur.Type == kwCLUSTERED {
-		v := true
-		idx.Clustered = &v
-		p.advance()
-		// CLUSTERED COLUMNSTORE [ ORDER ( col [,...n] ) ]
-		if p.cur.Type == kwCOLUMNSTORE && !column {
-			p.advance()
-			idx.Columnstore = true
-			if p.cur.Type == kwORDER {
-				p.advance()
-				if p.cur.Type != '(' {
-					return nil, p.unexpectedToken()
-				}
-				var err error
-				idx.Columns, err = p.parseIndexColumnList()
-				if err != nil {
-					return nil, err
-				}
-			}
-			goto trailingOptions
-		}
-	} else if p.cur.Type == kwNONCLUSTERED {
-		v := false
-		idx.Clustered = &v
+	// [ CLUSTERED | NONCLUSTERED ] [ HASH | COLUMNSTORE ]
+	clustered := p.cur.Type == kwCLUSTERED
+	if clustered || p.cur.Type == kwNONCLUSTERED {
+		idx.Clustered = &clustered
 		p.advance()
 	}
-
-	// [ NONCLUSTERED ] HASH
-	if p.cur.Type == kwHASH {
-		if idx.Clustered != nil && *idx.Clustered {
+	switch p.cur.Type {
+	case kwHASH:
+		if clustered {
 			return nil, p.syntaxErrorAtCur()
 		}
 		idx.Hash = true
 		p.advance()
+	case kwCOLUMNSTORE:
+		if column || idx.Unique || p.tableBody == tableVariableBody || p.tableBody == createTypeBody {
+			return nil, p.syntaxErrorAtCur()
+		}
+		idx.Columnstore = true
+		p.advance()
 	}
 
-	// [ NONCLUSTERED ] COLUMNSTORE ( column_name [,...n] ), which a column's
-	// index refuses.
-	if p.cur.Type == kwCOLUMNSTORE && column {
+	// ( column_name [ ASC | DESC ] [ ,...n ] ), which a nonclustered
+	// columnstore index requires and a clustered one writes after ORDER.
+	var err error
+	list := p.cur.Type == '('
+	if idx.Columnstore && clustered {
+		if list = p.cur.Type == kwORDER; list {
+			p.advance()
+		}
+	}
+	if (list || idx.Columnstore && !clustered) && p.cur.Type != '(' {
 		return nil, p.syntaxErrorAtCur()
 	}
-	if p.cur.Type == kwCOLUMNSTORE && !idx.Hash {
-		p.advance()
-		idx.Columnstore = true
-		if p.cur.Type != '(' {
-			return nil, p.newParseError(p.cur.Loc, "a nonclustered columnstore index takes a key list")
-		}
-		var err error
-		idx.Columns, err = p.parseIndexColumnList()
-		if err != nil {
+	if list {
+		if idx.Columns, err = p.parseIndexColumnList(); err != nil {
 			return nil, err
 		}
-		goto trailingOptions
 	}
-
-	// ( column_name [ ASC | DESC ] [ ,...n ] )
-	if p.cur.Type == '(' {
-		var err error
-		idx.Columns, err = p.parseIndexColumnList()
-		if err != nil {
+	if idx.Hash || idx.Columnstore {
+		if err := p.unsortedColumnsError(idx.Columns); err != nil {
 			return nil, err
 		}
 	}
 
-trailingOptions:
 	// [ INCLUDE ( column_name [ ,...n ] ) ]
 	if p.cur.Type == kwINCLUDE {
-		if idx.Columns == nil {
+		if idx.Columns == nil || clustered || idx.Columnstore {
 			return nil, p.unexpectedToken()
 		}
 		p.advance()
 		if p.cur.Type != '(' {
 			return nil, p.unexpectedToken()
 		}
-		var err error
-		idx.IncludeCols, err = p.parseParenIdentList()
-		if err != nil {
+		if idx.IncludeCols, err = p.parseParenIdentList(); err != nil {
 			return nil, err
 		}
 	}
 
 	// [ WHERE <filter_predicate> ]
 	if p.cur.Type == kwWHERE {
-		if idx.Clustered != nil && *idx.Clustered {
+		if clustered {
 			return nil, p.newParseError(p.cur.Loc, "a clustered index takes no filter")
 		}
 		p.advance()
-		var err error
-		idx.WhereClause, err = p.indexFilterExpression()
-		if err != nil {
+		if idx.WhereClause, err = p.indexFilterExpression(); err != nil {
 			return nil, err
 		}
 	}
 
-	// [ WITH ( <index_option> [ ,...n ] ) ]
-	if p.cur.Type == kwWITH {
-		p.advance()
-		if p.cur.Type != '(' {
-			return nil, p.unexpectedToken()
-		}
-		var err error
-		idx.Options, err = p.indexOptionListRule(inlineIndexOptionRule(idx.Columnstore, idx.Hash))
-		if err != nil {
-			return nil, err
-		}
-	}
-	// A HASH index takes a WITH list: INDEX ix HASH (a) is refused, and
-	// INDEX ix HASH (a) WITH (FILLFACTOR = 80) parses (measured, compat.tsv).
-	if idx.Hash && idx.Options == nil {
+	// [ WITH ( <index_option> [ ,...n ] ) ], which a HASH index requires:
+	// INDEX ix HASH (a) is refused, and INDEX ix HASH (a) WITH (FILLFACTOR =
+	// 80) parses.
+	if idx.Hash && p.cur.Type != kwWITH {
 		return nil, p.syntaxErrorAtCur()
 	}
-
-	// [ ON { partition_scheme_name ( column_name ) | filegroup_name | default } ]
-	// filegroupOrPartitionScheme is stringOrIdentifier (TSql160.g:17224).
-	if p.cur.Type == kwON {
+	if p.cur.Type == kwWITH {
 		p.advance()
-		switch {
-		case p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST:
-			idx.OnFilegroup = p.cur.Str
-			p.advance()
-		case p.isIdentLike():
-			fg := p.cur.Str
-			p.advance()
-			if p.cur.Type == '(' {
-				p.advance()
-				col, ok := p.parseIdentifier()
-				if !ok {
-					return nil, p.unexpectedToken()
-				}
-				if _, err := p.expect(')'); err != nil {
-					return nil, err
-				}
-				idx.OnFilegroup = fg + "(" + col + ")"
-			} else {
-				idx.OnFilegroup = fg
-			}
-		default:
-			return nil, p.unexpectedToken()
+		if idx.Options, err = p.indexOptionListRule(p.inlineIndexOptionRule(idx.Columnstore, idx.Hash)); err != nil {
+			return nil, err
+		}
+	}
+
+	// [ ON { partition_scheme_name ( column_name [ ,...n ] ) | filegroup_name | "default" } ]
+	if p.cur.Type == kwON && p.tableBody != createTypeBody {
+		if idx.OnFilegroup, err = p.parseOnFilegroup(); err != nil {
+			return nil, err
 		}
 	}
 
 	// [ FILESTREAM_ON { filestream_filegroup_name | partition_scheme_name | "NULL" } ]
-	// fileStreamOn is 'FILESTREAM_ON' stringOrIdentifier (TSql160.g:29200).
 	if p.cur.Type == kwFILESTREAM_ON {
 		p.advance()
-		switch {
-		case p.cur.Type == tokSCONST || p.cur.Type == tokNSCONST:
-			idx.FilestreamOn = p.cur.Str
-			p.advance()
-		case p.isIdentLike():
-			idx.FilestreamOn = p.cur.Str
-			p.advance()
-		default:
-			return nil, p.unexpectedToken()
+		if idx.FilestreamOn, err = p.indexFilegroup(false); err != nil {
+			return nil, err
 		}
 	}
 
@@ -2214,8 +2243,30 @@ func (p *Parser) parseCTASOption() (*nodes.TableOption, error) {
 		return opt, nil
 	}
 
-	// Fallback: parse as NAME = VALUE
-	return p.parseOneTableOption()
+	// LOCATION = name | DATA_DELETION = { ON | OFF }, which CREATE TABLE does
+	// not take elsewhere (locationOption, dataRetentionOption).
+	if p.tableWordIn("LOCATION", "DATA_DELETION") != "" {
+		opt := &nodes.TableOption{Loc: nodes.Loc{Start: loc, End: -1}}
+		var err error
+		if opt.Name, err = p.tableOptionName(nil, "LOCATION", "DATA_DELETION"); err != nil {
+			return nil, err
+		}
+		if opt.Name == "DATA_DELETION" {
+			opt.Value, err = p.tableExpectOnOff()
+		} else if name, ok := p.parseIdentifier(); ok {
+			opt.Value = name
+		} else {
+			err = p.syntaxErrorAtCur()
+		}
+		if err != nil {
+			return nil, err
+		}
+		opt.Loc.End = p.prevEnd()
+		return opt, nil
+	}
+
+	// The rest are CREATE TABLE's own (createTableOption, TSql160.g:26729).
+	return p.parseTableOption(map[string]bool{}, true)
 }
 
 // parseParenIdentList parses (ident, ident, ...).
