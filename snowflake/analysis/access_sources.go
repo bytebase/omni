@@ -1,7 +1,7 @@
 package analysis
 
 import (
-	"errors"
+	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -21,6 +21,9 @@ type namedSources struct {
 	// functions are the table functions the statement reads rows from, apart
 	// from the built-in ones that read no table.
 	functions []*ast.ObjectName
+	// selectors are the built-in table functions it reads the rows of a query
+	// or a table from that only their arguments select.
+	selectors []string
 	// unnamed says why the text does not name everything the statement reads,
 	// or is nil.
 	unnamed error
@@ -46,20 +49,29 @@ func (s *namedSources) addUnnamed(err error) {
 	}
 }
 
+// addSelector adds a built-in function that selects what it reads by its
+// arguments.
+func (s *namedSources) addSelector(name string) {
+	s.selectors = append(s.selectors, name)
+	s.addUnnamed(fmt.Errorf("%s reads what its arguments select when it runs, which its text does not name", name))
+}
+
 // resolveWrittenNames replaces each name written as IDENTIFIER('...') by the
-// one its string holds. It is an error for one that a variable or an
-// expression gives when the statement runs.
+// one its string holds. It leaves one that a variable or an expression gives
+// when the statement runs, and returns an error for the first of them.
 func (s *namedSources) resolveWrittenNames() error {
+	var unnamed error
 	for _, names := range [][]*ast.ObjectName{s.tables, s.functions} {
 		for i, name := range names {
 			written, err := writtenName(name)
 			if err != nil {
-				return err
+				unnamed = cmp.Or(unnamed, err)
+				continue
 			}
 			names[i] = written
 		}
 	}
-	return nil
+	return unnamed
 }
 
 // tableResources returns names as table-level resources, those without a
@@ -116,10 +128,6 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 		w.results = 1
 	case *ast.TableRef:
 		w.tableRef(n)
-	case *ast.FuncCallExpr:
-		if name := normalizeIdentifier(n.Name.Name); unnamedReads[name] {
-			w.sources.addUnnamed(fmt.Errorf("%s reads what its arguments select when it runs, which its text does not name", name))
-		}
 	case *ast.InsertStmt:
 		w.sources.addTable(n.Target)
 	case *ast.InsertMultiStmt:
@@ -280,12 +288,12 @@ func (w sourceWalker) tableRef(ref *ast.TableRef) {
 	}
 }
 
-// unnamedReads are the built-in functions that return the rows of a query or
-// of a table that only their arguments select. No user-defined function has
-// the name of a built-in one.
+// selectorFunctions are the built-in functions that return the rows of a query
+// or of a table that only their arguments select. An unqualified name of a
+// built-in function is that function.
 //
 // https://docs.snowflake.com/en/sql-reference/functions-table
-var unnamedReads = map[string]bool{
+var selectorFunctions = map[string]bool{
 	"CORTEX_SEARCH_BATCH":     true,
 	"CORTEX_SEARCH_DATA_SCAN": true,
 	"RESULT_SCAN":             true,
@@ -310,6 +318,8 @@ func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 	name := normalizeIdentifier(call.Name.Name)
 	switch {
 	case unqualified(&call.Name) && tablelessFunctions[name]:
+	case unqualified(&call.Name) && selectorFunctions[name]:
+		w.sources.addSelector(name)
 	case unqualified(&call.Name) && name == "VALIDATE":
 		// It returns the rows a past COPY INTO the table rejected.
 		//
@@ -320,7 +330,7 @@ func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 				return
 			}
 		}
-		w.sources.addUnnamed(errors.New("VALIDATE does not name its table"))
+		w.sources.addSelector(name)
 	default:
 		w.sources.functions = append(w.sources.functions, &call.Name)
 	}
@@ -340,6 +350,12 @@ func objectNameOf(ref *ast.ColumnRef) *ast.ObjectName {
 // whose text it keeps as an unquoted name.
 func isIdentifierCall(part ast.Ident) bool {
 	return !part.Quoted && strings.Contains(part.Name, "(")
+}
+
+// isUnnamedDatabase reports whether database is what a USE leaves of a name
+// given as IDENTIFIER(...): the text of the call.
+func isUnnamedDatabase(database string) bool {
+	return strings.HasPrefix(database, "IDENTIFIER") && strings.Contains(database, "(")
 }
 
 // writtenName returns the name that name stands for: itself, or the name in

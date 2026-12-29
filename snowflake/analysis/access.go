@@ -3,6 +3,8 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
@@ -16,17 +18,14 @@ var _ analysis.AccessResolver = Engine
 func (engine) Accesses(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.StatementAccess, error) {
 	relations := &relationLookup{catalog: request.Catalog, databases: map[string]*analysis.Lookup{}}
 	return resolveStatements(request, statements, func(database, statement string) (*analysis.StatementAccess, string, error) {
-		return resolveAccess(ctx, statement, resolveOptions{
-			DefaultDatabase:     database,
-			DefaultSchema:       request.DefaultSchema,
-			IgnoreCaseSensitive: request.IgnoreCaseSensitive,
-		}, relations)
+		return resolveAccess(ctx, statement, requestOptions(ctx, request, database), relations)
 	}, func(access *analysis.StatementAccess, database string) { access.Database = database })
 }
 
 // resolveAccess returns what one statement accesses, and the database a USE
-// statement switches the session to. A statement that reads rows its text does
-// not name the source of is refused, since no grant can be checked for them.
+// statement switches the session to. A query that reads rows its text does not
+// name the source of is refused only where its lineage does not resolve either.
+// Where it does, the access holds what the text names, as the span does.
 func resolveAccess(ctx context.Context, statement string, opts resolveOptions, relations *relationLookup) (*analysis.StatementAccess, string, error) {
 	q := opts.extractor()
 	node, queryType, sources, err := q.getAccess(statement)
@@ -36,23 +35,8 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 	if node == nil {
 		return &analysis.StatementAccess{Type: analysis.Select, Tables: analysis.ColumnSet{}}, "", nil
 	}
-	if sources.unnamed != nil {
-		return nil, "", sources.unnamed
-	}
-	switch n := node.(type) {
-	case *ast.UseStmt:
-		if n.Name != nil && n.Kind != ast.UseWarehouse && n.Kind != ast.UseRole {
-			for _, part := range n.Name.Parts() {
-				if isIdentifierCall(part) {
-					return nil, "", errors.New("the text of the statement does not say which database or schema it switches to")
-				}
-			}
-		}
-	case *ast.ResultScanStmt:
-		if holdsUse(n) {
-			return nil, "", errors.New("a USE in a result pipe switches the database of the statements after it")
-		}
-	default:
+	if err := q.unnamedSource(node, sources); err != nil && !q.resolvesLineage(node, queryType, sources) {
+		return nil, "", err
 	}
 
 	access := &analysis.StatementAccess{
@@ -71,9 +55,6 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 		running = explain.Stmt
 	}
 	searchesPublic := QueryTypeOf(running) == analysis.Select
-	if err := sources.resolveWrittenNames(); err != nil {
-		return nil, "", err
-	}
 	for _, name := range sources.tables {
 		for _, r := range relations.first(ctx, q.candidates(name, searchesPublic)) {
 			access.Tables[r] = true
@@ -88,7 +69,47 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 			delete(access.TablesBehindViews, r)
 		}
 	}
+	for _, name := range sources.selectors {
+		// It is in no schema, and no grant names it.
+		access.Unexpanded[analysis.ColumnResource{Table: name}] = true
+	}
 	return access, q.use, nil
+}
+
+// unnamedSource replaces the names of sources, which node holds, that are
+// written as IDENTIFIER('...'), and says why the text does not name everything
+// the statement reads or the database it leaves the session in, or returns nil.
+func (q *querySpanExtractor) unnamedSource(node ast.Node, sources *namedSources) error {
+	if err := sources.resolveWrittenNames(); err != nil {
+		return err
+	}
+	if sources.unnamed != nil {
+		return sources.unnamed
+	}
+	if _, ok := node.(*ast.UseStmt); !ok && holdsUse(node) {
+		return errors.New("a USE in a result pipe switches the database of the statements after it")
+	}
+	if isUnnamedDatabase(q.defaultDatbase) {
+		for _, name := range slices.Concat(sources.tables, sources.functions) {
+			if name.Database.IsEmpty() {
+				return fmt.Errorf("%s is in the database a USE %s switched to, which the text does not name", name, q.defaultDatbase)
+			}
+		}
+	}
+	return nil
+}
+
+// resolvesLineage reports whether the lineage of node, a statement of type
+// queryType, resolves. Only a query has one to resolve. A column that
+// IDENTIFIER(...) names keeps the lineage unknown, but it adds no source, so it
+// does not count here.
+func (q *querySpanExtractor) resolvesLineage(node ast.Node, queryType analysis.QueryType, sources *namedSources) bool {
+	if queryType != analysis.Select || isSessionCommand(node) {
+		return true
+	}
+	q.ignoreIdentifierColumns = true
+	_, err := q.extractLineage(node, sources)
+	return err == nil
 }
 
 // candidates returns the objects name may be, in the order they are looked up.

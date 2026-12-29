@@ -68,7 +68,9 @@ func (e accessEngine) in(database string, tables ...string) []string {
 	return names
 }
 
-// accessResolvers is every engine that states a statement's access.
+// accessResolvers is every engine that states a statement's access, but
+// Cassandra: a CQL query reads one table, and a view there has no query, so
+// cassandra/analysis has tests of its own.
 var accessResolvers = map[string]accessEngine{
 	"mysql":     {resolver: mysql.Engine},
 	"mariadb":   {resolver: mariadb.Engine},
@@ -325,7 +327,7 @@ func TestAccessesRefuse(t *testing.T) {
 		{[]string{"mssql"}, "SELECT * FROM OPENQUERY(srv, 'SELECT id FROM t')", `linked server "srv"`},
 		{[]string{"bigquery"}, "SELECT * FROM EXTERNAL_QUERY('connection', 'SELECT id FROM t')", "EXTERNAL_QUERY"},
 		{[]string{"bigquery"}, "SELECT * FROM project.elsewhere.t", "project"},
-		{[]string{"snowflake"}, "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
+		{[]string{"snowflake"}, "SELECT id FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))", "RESULT_SCAN"},
 		{[]string{"snowflake"}, "SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
 	} {
 		for _, name := range tc.engines {

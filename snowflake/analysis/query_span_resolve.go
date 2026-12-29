@@ -227,6 +227,9 @@ type querySpanExtractor struct {
 	// statement does not name. It fails the whole span, even where the error of
 	// a nested query does not.
 	untraced error
+	// ignoreIdentifierColumns reads a column that IDENTIFIER(...) names as an
+	// expression without sources, for a caller that needs no columns.
+	ignoreIdentifierColumns bool
 }
 
 // fromScope is one SELECT's FROM clause. source is the relation the clause
@@ -278,8 +281,6 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable t
 }
 
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
-	q.statementText = statement
-
 	node, queryType, sources, err := q.getAccess(statement)
 	if err != nil || node == nil {
 		return nil, err
@@ -294,16 +295,10 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 		return span, nil
 	}
 
-	// USE, SET and UNSET are session commands that QueryTypeOf classifies as
-	// Select, but they are not query expressions and produce no result columns.
-	switch node.(type) {
-	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
+	if isSessionCommand(node) {
 		return span, nil
-	default:
 	}
-
-	q.accessTables, _ = mergeColumnSet(accessTables, tableResources(sources.ctes, q.defaultDatbase, q.defaultSchema))
-	result, err := q.extractPseudoTableFromQueryNode(node)
+	result, err := q.extractLineage(node, sources)
 	if err == nil {
 		err = q.untraced
 	}
@@ -315,10 +310,30 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	return span, nil
 }
 
+// isSessionCommand reports whether node is a USE, SET or UNSET, which
+// QueryTypeOf classifies as Select, but which is not a query expression and
+// produces no result columns.
+func isSessionCommand(node ast.Node) bool {
+	switch node.(type) {
+	case *ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
+		return true
+	default:
+		return false
+	}
+}
+
+// extractLineage extracts the result columns of node, a query that names
+// sources, and its predicate columns into q.
+func (q *querySpanExtractor) extractLineage(node ast.Node, sources *namedSources) (*derivedTable, error) {
+	q.accessTables = tableResources(slices.Concat(sources.tables, sources.ctes), q.defaultDatbase, q.defaultSchema)
+	return q.extractPseudoTableFromQueryNode(node)
+}
+
 // getAccess parses one statement and returns its node, its type and what it
 // names: the part of its span that needs no lineage. The node is nil for text
 // that holds no statement.
 func (q *querySpanExtractor) getAccess(statement string) (ast.Node, analysis.QueryType, *namedSources, error) {
+	q.statementText = statement
 	file, err := parser.Parse(statement)
 	if err != nil {
 		return nil, 0, nil, err
@@ -913,7 +928,7 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 func (q *querySpanExtractor) resolveColumn(node ast.Node) (field analysis.QuerySpanResult, ok bool, err error) {
 	ref, ok := node.(*ast.ColumnRef)
 	if !ok {
-		if ref, ok = identifierColumn(node); !ok {
+		if ref, ok = identifierColumn(node); !ok || q.ignoreIdentifierColumns {
 			return analysis.QuerySpanResult{}, false, nil
 		}
 		if ref == nil {
