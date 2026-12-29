@@ -211,6 +211,40 @@ message SchemaMetadata {
   // The list of user-defined types in a schema (SQL Server CREATE TYPE): alias
   // types and table types. A column or parameter of one names the type.
   repeated UserDefinedTypeMetadata user_defined_types = 23;
+
+  // The row policies on the tables of the schema (ClickHouse CREATE ROW
+  // POLICY). A policy can name a table the database does not have, or every
+  // table, so the list is the schema's and not a table's.
+  repeated RowPolicyMetadata row_policies = 24;
+}
+
+// RowPolicyMetadata is a ClickHouse row policy: the rows of a table its users
+// and roles read.
+message RowPolicyMetadata {
+  string name = 1;
+
+  // The table the policy is on, or empty for every table of the database
+  // (ON db.*).
+  string table = 2;
+
+  // Whether the policy is AS RESTRICTIVE rather than PERMISSIVE.
+  bool restrictive = 3;
+
+  // The condition a row meets to be read, or empty for a policy that states
+  // none.
+  string using_expression = 4;
+
+  // Whether the policy applies to every user and role but except_roles (TO
+  // ALL). False for a policy that applies to roles alone.
+  bool apply_to_all = 5;
+
+  // The users and roles the policy applies to. Empty when apply_to_all is set,
+  // and for a policy that applies to nobody.
+  repeated string roles = 6;
+
+  // The users and roles a policy that applies to all leaves out (TO ALL
+  // EXCEPT).
+  repeated string except_roles = 7;
 }
 
 // UserDefinedTypeMetadata is a SQL Server user-defined type: an alias type

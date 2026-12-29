@@ -128,7 +128,7 @@
             }
           ],
           "engine": "MergeTree",
-          "createOptions": "CREATE TABLE omni_testsyncdatabase.events (`id` UInt64, `name` String COMMENT 'the event name', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `fixed` FixedString(4), `flag` Bool, `level` Enum8('info' = 1, 'warn' = 2), `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]), `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events the sync reads'",
+          "createOptions": "CREATE TABLE omni_testsyncdatabase.events\n(\n    `id` UInt64,\n    `name` String COMMENT 'the event name',\n    `at` DateTime64(3, 'UTC'),\n    `amount` Nullable(Decimal(12, 2)),\n    `tags` Array(String),\n    `attrs` Map(String, String),\n    `fixed` FixedString(4),\n    `flag` Bool,\n    `level` Enum8('info' = 1, 'warn' = 2),\n    `seen` Date DEFAULT '2026-01-02',\n    `ref` UUID DEFAULT generateUUIDv4(),\n    `price` Decimal(18, 4) DEFAULT 1.5,\n    `point` Tuple(\n        x Float64,\n        y Nullable(Float64)) DEFAULT (0, NULL),\n    `matrix` Array(Array(Nullable(Decimal(9, 3)))),\n    `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]),\n    `label` String ALIAS concat(name, '!'),\n    `doubled` UInt64 MATERIALIZED id * 2\n)\nENGINE = MergeTree\nPRIMARY KEY id\nORDER BY (id, name)\nSETTINGS index_granularity = 8192\nCOMMENT 'events the sync reads'",
           "comment": "events the sync reads",
           "sortingKeys": [
             "id",
@@ -168,7 +168,7 @@
             }
           ],
           "engine": "MergeTree",
-          "createOptions": "CREATE TABLE omni_testsyncdatabase.skipped (`url` String, `body` String, INDEX url_bloom url TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree ORDER BY url SETTINGS index_granularity = 8192",
+          "createOptions": "CREATE TABLE omni_testsyncdatabase.skipped\n(\n    `url` String,\n    `body` String,\n    INDEX url_bloom url TYPE bloom_filter GRANULARITY 4\n)\nENGINE = MergeTree\nORDER BY url\nSETTINGS index_granularity = 8192",
           "sortingKeys": [
             "url"
           ]
@@ -177,7 +177,7 @@
       "views": [
         {
           "name": "event_names",
-          "definition": "CREATE VIEW omni_testsyncdatabase.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testsyncdatabase.events",
+          "definition": "CREATE VIEW omni_testsyncdatabase.event_names\n(\n    `id` UInt64,\n    `name` String\n)\nAS SELECT\n    id,\n    name\nFROM omni_testsyncdatabase.events",
           "columns": [
             {
               "name": "id",

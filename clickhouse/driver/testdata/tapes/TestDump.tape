@@ -230,9 +230,35 @@
 > exec
 |
 |
+| -- A table under a name that sorts first whose column defaults to a dictionary's
+| -- attribute: creating it needs the dictionary.
+| CREATE TABLE a_default (
+|   id UInt64,
+|   name String DEFAULT dictGet('omni_testdump.dict', 'name', id)
+| )
+| ENGINE = MergeTree
+| ORDER BY id;
+< ok 0 -
+> exec
+|
+|
+| -- A materialized view that reads another only through IN.
+| CREATE MATERIALIZED VIEW a_in TO target AS SELECT id, name FROM src WHERE id IN z_src_mv;
+< ok 0 -
+> exec
+|
+|
+| -- A table whose engine holds a password, which the server states as [HIDDEN]
+| -- and so does the dump.
+| CREATE TABLE remote (id UInt64) ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', 'password');
+< ok 0 -
+> exec
+|
+|
 | -- Row policies: one a role reads through, a restrictive one whose name needs
-| -- backquotes and that applies to everyone but that role, and one on every table
-| -- of the database. A row policy is an access entity that outlives the database,
+| -- backquotes and that applies to everyone but that role, one on a table the
+| -- database does not have, one that states no condition and applies to nobody,
+| -- and one on every table of the database. A row policy is an access entity that outlives the database,
 | -- so the dump states each with OR REPLACE.
 | CREATE ROLE omni_dump_reader;
 < ok 0 -
@@ -249,6 +275,16 @@
 > exec
 |
 |
+| CREATE ROW POLICY absent ON not_there FOR SELECT USING id IN (SELECT id FROM src) TO ALL;
+< ok 0 -
+> exec
+|
+|
+| CREATE ROW POLICY nobody ON src;
+< ok 0 -
+> exec
+|
+|
 | CREATE ROW POLICY everything ON omni_testdump.* USING 1 TO omni_dump_reader;
 < ok 0 -
 > exec
@@ -256,27 +292,837 @@
 |
 | CREATE MATERIALIZED VIEW mv_own ENGINE = MergeTree ORDER BY id AS SELECT id FROM src; -- not restorable: TestDumpGaps
 < ok 0 -
-> exec
-| SET format_display_secrets_in_show_and_select = 1
-< ok 0 -
+> query
+|
+| 		SELECT
+| 			table_name,
+| 			column_name,
+| 			ordinal_position,
+| 			column_default,
+| 			is_nullable,
+| 			column_type,
+| 			ifNull(character_set_name, ''),
+| 			ifNull(collation_name, ''),
+| 			column_comment
+| 		FROM information_schema.columns
+| 		WHERE table_schema = $1
+| 		ORDER BY table_name, ordinal_position
+: string
+| omni_testdump
+< result
+< column "table_name" "String" "string"
+< column "column_name" "String" "string"
+< column "ordinal_position" "UInt64" "uint64"
+< column "column_default" "String" "string"
+< column "is_nullable" "String" "string"
+< column "column_type" "String" "string"
+< column "ifNull(character_set_name, '')" "String" "string"
+< column "ifNull(collation_name, '')" "String" "string"
+< column "column_comment" "String" "string"
+< row
+: string
+| .events
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| .innerXid.events
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| .inner_id.f83e233d-6083-4c06-95c1-d0f768187ced
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_after
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_after
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_default
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_default
+: string
+| name
+: uint64 2
+: string
+| dictGet('omni_testdump.dict', 'name', id)
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_dict
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_first
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_mv_dict_table
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_query_dict_table
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_top
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_top
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| dict
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| dict_table
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| line
+| break
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| mv_base
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| mv_base
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| mv_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| mv_own
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| nl
+| mv
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| nl
+| mv
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| odd-name
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| query_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| src
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| src
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| target
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| target
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v_bridge
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v_bridge
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v_names
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v_names
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| v_source
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| view_dict
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| view_dict_table
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| z_src_mv
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| z_src_mv
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+> query
+|
+| 		SELECT table, name, default_kind, default_expression
+| 		FROM system.columns
+| 		WHERE database = $1 AND default_kind IN ('ALIAS', 'MATERIALIZED')
+| 		ORDER BY table, name
+: string
+| omni_testdump
+< result
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "default_kind" "String" "string"
+< column "default_expression" "String" "string"
 > query
 |
 | 		SELECT
 | 			name,
-| 			formatQueryOrNull(create_table_query)
+| 			engine,
+| 			ifNull(total_rows, 0),
+| 			ifNull(total_bytes, 0),
+| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			comment,
+| 			sorting_key,
+| 			primary_key
 | 		FROM system.tables
-| 		WHERE database = ? AND NOT match(name, ?)
+| 		WHERE database = $1
 | 		ORDER BY name
 : string
 | omni_testdump
-: string
-| ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
-< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
+< column "engine" "String" "string"
+< column "ifNull(total_rows, 0)" "UInt64" "uint64"
+< column "ifNull(total_bytes, 0)" "UInt64" "uint64"
+< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "comment" "String" "string"
+< column "sorting_key" "String" "string"
+< column "primary_key" "String" "string"
 < row
 : string
 | .events
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.`.events`
 | (
@@ -285,9 +1131,19 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | .innerXid.events
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.`.innerXid.events`
 | (
@@ -296,9 +1152,40 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
+< row
+: string
+| .inner_id.f83e233d-6083-4c06-95c1-d0f768187ced
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.`.inner_id.f83e233d-6083-4c06-95c1-d0f768187ced`
+| (
+|     `id` UInt64
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | a_after
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.a_after TO omni_testdump.target
 | (
@@ -309,9 +1196,41 @@
 |     id,
 |     'y' AS name
 | FROM omni_testdump.`nl\nmv`
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_default
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.a_default
+| (
+|     `id` UInt64,
+|     `name` String DEFAULT dictGet('omni_testdump.dict', 'name', id)
+| )
+| ENGINE = MergeTree
+| ORDER BY id
+| SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | a_dict
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.a_dict TO omni_testdump.target
 | (
@@ -322,9 +1241,19 @@
 |     id,
 |     'z' AS name
 | FROM omni_testdump.dict_table
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | a_first
+: string
+| View
+: uint64 0
+: uint64 0
 : string
 | CREATE VIEW omni_testdump.a_first
 | (
@@ -332,27 +1261,81 @@
 | )
 | AS SELECT id
 | FROM omni_testdump.v_names
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| a_in
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdump.a_in TO omni_testdump.target
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT
+|     id,
+|     name
+| FROM omni_testdump.src
+| WHERE id IN (omni_testdump.z_src_mv)
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | a_mv_dict_table
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.a_mv_dict_table
 | (
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testdump.mv_dict')
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | a_query_dict_table
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.a_query_dict_table
 | (
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testdump.query_dict')
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | a_top
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.a_top TO omni_testdump.target
 | (
@@ -363,9 +1346,19 @@
 |     id,
 |     name
 | FROM omni_testdump.v_bridge
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE DICTIONARY omni_testdump.dict
 | (
@@ -376,19 +1369,39 @@
 | SOURCE(CLICKHOUSE(TABLE 'src'))
 | LIFETIME(MIN 0 MAX 300)
 | LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | dict_table
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.dict_table
 | (
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testdump.dict')
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | line
 | break
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.`line\nbreak`
 | (
@@ -397,9 +1410,19 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | mv_base
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.mv_base TO omni_testdump.target
 | (
@@ -410,9 +1433,19 @@
 |     id,
 |     'omni_testdump.a_top' AS name
 | FROM omni_testdump.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | mv_dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE DICTIONARY omni_testdump.mv_dict
 | (
@@ -422,9 +1455,19 @@
 | SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
 | LIFETIME(MIN 0 MAX 300)
 | LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | mv_own
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.mv_own
 | (
@@ -435,10 +1478,20 @@
 | SETTINGS index_granularity = 8192
 | AS SELECT id
 | FROM omni_testdump.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | nl
 | mv
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.`nl\nmv` TO omni_testdump.target
 | (
@@ -449,9 +1502,19 @@
 |     id,
 |     'x' AS name
 | FROM omni_testdump.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | odd-name
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.`odd-name`
 | (
@@ -460,9 +1523,19 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | query_dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE DICTIONARY omni_testdump.query_dict
 | (
@@ -472,9 +1545,38 @@
 | SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdump.z_src_mv'))
 | LIFETIME(MIN 0 MAX 300)
 | LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| remote
+: string
+| MySQL
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.remote
+| (
+|     `id` UInt64
+| )
+| ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]')
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | src
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.src
 | (
@@ -487,9 +1589,19 @@
 | ORDER BY (id, name)
 | SETTINGS index_granularity = 4096
 | COMMENT 'the source'
+: string
+| the source
+: string
+| id, name
+: string
+| id
 < row
 : string
 | target
+: string
+| MergeTree
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.target
 | (
@@ -499,9 +1611,19 @@
 | ENGINE = MergeTree
 | ORDER BY id
 | SETTINGS index_granularity = 8192
+: string
+|
+: string
+| id
+: string
+| id
 < row
 : string
 | v_bridge
+: string
+| View
+: uint64 0
+: uint64 0
 : string
 | CREATE VIEW omni_testdump.v_bridge
 | (
@@ -512,9 +1634,19 @@
 |     id,
 |     name
 | FROM omni_testdump.mv_base
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | v_names
+: string
+| View
+: uint64 0
+: uint64 0
 : string
 | CREATE VIEW omni_testdump.v_names
 | (
@@ -525,9 +1657,19 @@
 |     id,
 |     name
 | FROM omni_testdump.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | v_source
+: string
+| View
+: uint64 0
+: uint64 0
 : string
 | CREATE VIEW omni_testdump.v_source
 | (
@@ -535,9 +1677,19 @@
 | )
 | AS SELECT id
 | FROM omni_testdump.src
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | view_dict
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE DICTIONARY omni_testdump.view_dict
 | (
@@ -547,18 +1699,38 @@
 | SOURCE(CLICKHOUSE(TABLE 'v_source'))
 | LIFETIME(MIN 0 MAX 300)
 | LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | view_dict_table
+: string
+| Dictionary
+: uint64 0
+: uint64 0
 : string
 | CREATE TABLE omni_testdump.view_dict_table
 | (
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testdump.view_dict')
+: string
+|
+: string
+|
+: string
+|
 < row
 : string
 | z_src_mv
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
 : string
 | CREATE MATERIALIZED VIEW omni_testdump.z_src_mv TO omni_testdump.target
 | (
@@ -569,647 +1741,126 @@
 |     ` omni_testdump.a_mv_dict_table `.id,
 |     'm' AS name
 | FROM omni_testdump.src AS ` omni_testdump.a_mv_dict_table `
+: string
+|
+: string
+|
+: string
+|
 > query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.a_after TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'y' AS name
-| FROM omni_testdump.`nl\nmv`
+|
+| 		SELECT
+| 			table,
+| 			name,
+| 			type,
+| 			expr,
+| 			granularity
+| 		FROM system.data_skipping_indices
+| 		WHERE database = $1
+| 		ORDER BY table, name
+: string
+| omni_testdump
 < result
-< column "explain" "String" "string"
+< column "table" "String" "string"
+< column "name" "String" "string"
+< column "type" "String" "string"
+< column "expr" "String" "string"
+< column "granularity" "UInt64" "uint64"
 < row
 : string
-| CreateQuery omni_testdump a_after (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier a_after
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'y' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.nl
-< row
-: string
-| mv
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.a_dict TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'z' AS name
-| FROM omni_testdump.dict_table
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump a_dict (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier a_dict
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'z' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.dict_table
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST SELECT id FROM omni_testdump.z_src_mv
-< result
-< column "explain" "String" "string"
-< row
-: string
-| SelectWithUnionQuery (children 1)
-< row
-: string
-|  ExpressionList (children 1)
-< row
-: string
-|   SelectQuery (children 2)
-< row
-: string
-|    ExpressionList (children 1)
-< row
-: string
-|     Identifier id
-< row
-: string
-|    TablesInSelectQuery (children 1)
-< row
-: string
-|     TablesInSelectQueryElement (children 1)
-< row
-: string
-|      TableExpression (children 1)
-< row
-: string
-|       TableIdentifier omni_testdump.z_src_mv
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.a_top TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdump.v_bridge
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump a_top (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier a_top
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.v_bridge
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.mv_base TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     'omni_testdump.a_top' AS name
-| FROM omni_testdump.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump mv_base (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier mv_base
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
+| src
 : string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier id
-< row
-: string
-|      Literal 'omni_testdump.a_top' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.src
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.mv_own
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-| AS SELECT id
-| FROM omni_testdump.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump mv_own (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier mv_own
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.src
-< row
-: string
-|  ViewTargets (children 1)
-< row
-: string
-|   Storage definition (children 3)
-< row
-: string
-|    Function MergeTree
-< row
-: string
-|    Identifier id
-< row
-: string
-|    Set
-> query
-| EXPLAIN AST CREATE MATERIALIZED VIEW omni_testdump.z_src_mv TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     ` omni_testdump.a_mv_dict_table `.id,
-|     'm' AS name
-| FROM omni_testdump.src AS ` omni_testdump.a_mv_dict_table `
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump z_src_mv (children 5)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier z_src_mv
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
-: string
-|      Identifier  omni_testdump.a_mv_dict_table .id
-< row
-: string
-|      Literal 'm' (alias name)
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.src (alias  omni_testdump.a_mv_dict_table )
-< row
-: string
-|  ViewTargets
-> query
-| EXPLAIN AST CREATE VIEW omni_testdump.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
-|     id,
-|     name
-| FROM omni_testdump.mv_base
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump v_bridge (children 4)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier v_bridge
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 2)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|    ColumnDeclaration name (children 1)
-< row
-: string
-|     DataType String
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 2)
-< row
+| name_bloom
 : string
-|      Identifier id
-< row
-: string
-|      Identifier name
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
-: string
-|        TableIdentifier omni_testdump.mv_base
-> query
-| EXPLAIN AST CREATE VIEW omni_testdump.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
-| FROM omni_testdump.src
-< result
-< column "explain" "String" "string"
-< row
-: string
-| CreateQuery omni_testdump v_source (children 4)
-< row
-: string
-|  Identifier omni_testdump
-< row
-: string
-|  Identifier v_source
-< row
-: string
-|  Columns definition (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    ColumnDeclaration id (children 1)
-< row
-: string
-|     DataType UInt64
-< row
-: string
-|  SelectWithUnionQuery (children 1)
-< row
-: string
-|   ExpressionList (children 1)
-< row
-: string
-|    SelectQuery (children 2)
-< row
-: string
-|     ExpressionList (children 1)
-< row
-: string
-|      Identifier id
-< row
-: string
-|     TablesInSelectQuery (children 1)
-< row
-: string
-|      TablesInSelectQueryElement (children 1)
-< row
-: string
-|       TableExpression (children 1)
-< row
+| bloom_filter
 : string
-|        TableIdentifier omni_testdump.src
+| name
+: uint64 4
 > query
 |
 | 		SELECT
 | 			short_name,
-| 			table
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
 | 		FROM system.row_policies
-| 		WHERE database = ?
+| 		WHERE database = $1
 | 		ORDER BY table, short_name
 : string
 | omni_testdump
 < result
 < column "short_name" "String" "string"
 < column "table" "String" "string"
+< column "is_restrictive" "UInt8" "uint8"
+< column "ifNull(select_filter, '')" "String" "string"
+< column "apply_to_all" "UInt8" "uint8"
+< column "arraySort(apply_to_list)" "Array(String)" "[]string"
+< column "arraySort(apply_to_except)" "Array(String)" "[]string"
 < row
 : string
 | everything
 : string
 |
+: uint8 0
+: string
+| 1
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
+< row
+: string
+| absent
+: string
+| not_there
+: uint8 0
+: string
+| id IN (SELECT id FROM src)
+: uint8 1
+: go []string
+| []
+: go []string
+| []
+< row
+: string
+| nobody
+: string
+| src
+: uint8 0
+: string
+|
+: uint8 0
+: go []string
+| []
+: go []string
+| []
 < row
 : string
 | odd policy
 : string
 | src
+: uint8 1
+: string
+| id > 0
+: uint8 1
+: go []string
+| []
+: go []string
+| ["omni_dump_reader"]
 < row
 : string
 | tenant
 : string
 | src
-> query
-| SHOW CREATE ROW POLICY `everything` ON `omni_testdump`.*
-< result
-< column "CREATE ROW POLICY everything ON omni_testdump.*" "String" "string"
-< row
+: uint8 0
 : string
-| CREATE ROW POLICY everything ON omni_testdump.* FOR SELECT USING 1 TO omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `odd policy` ON `omni_testdump`.`src`
-< result
-< column "CREATE ROW POLICY `odd policy` ON omni_testdump.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY `odd policy` ON omni_testdump.src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader
-> query
-| SHOW CREATE ROW POLICY `tenant` ON `omni_testdump`.`src`
-< result
-< column "CREATE ROW POLICY tenant ON omni_testdump.src" "String" "string"
-< row
-: string
-| CREATE ROW POLICY tenant ON omni_testdump.src FOR SELECT USING name != '' TO omni_dump_reader
+| name != ''
+: uint8 0
+: go []string
+| ["omni_dump_reader"]
+: go []string
+| []
