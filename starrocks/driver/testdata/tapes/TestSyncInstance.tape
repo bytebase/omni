@@ -103,7 +103,15 @@
 : bytes
 | reads sync_inst_db
 > query
-| SHOW GRANTS FOR 'root'@'%'
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'sync_app'@'%';
+| SHOW GRANTS FOR 'sync_ops'@'10.0.0.%';
+| SHOW GRANTS FOR ROLE `cluster_admin`;
+| SHOW GRANTS FOR ROLE `db_admin`;
+| SHOW GRANTS FOR ROLE `public`;
+| SHOW GRANTS FOR ROLE `root`;
+| SHOW GRANTS FOR ROLE `sync_reader`;
+| SHOW GRANTS FOR ROLE `user_admin`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -114,8 +122,6 @@
 : null
 : bytes
 | GRANT 'root' TO 'root'@'%'
-> query
-| SHOW GRANTS FOR 'sync_app'@'%'
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -133,8 +139,6 @@
 | default_catalog
 : bytes
 | GRANT INSERT ON TABLE sync_inst_db.t TO USER 'sync_app'@'%'
-> query
-| SHOW GRANTS FOR 'sync_ops'@'10.0.0.%'
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -152,8 +156,6 @@
 | default_catalog
 : bytes
 | GRANT CREATE TABLE ON DATABASE sync_inst_db TO USER 'sync_ops'@'10.0.0.%'
-> query
-| SHOW GRANTS FOR ROLE `cluster_admin`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -172,8 +174,6 @@
 | default_catalog
 : bytes
 | GRANT NODE, CREATE WAREHOUSE ON SYSTEM TO ROLE 'cluster_admin'
-> query
-| SHOW GRANTS FOR ROLE `db_admin`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -259,8 +259,6 @@
 | default_catalog
 : bytes
 | GRANT ALTER, DROP, USAGE ON ALL DATABASES TO ROLE 'db_admin'
-> query
-| SHOW GRANTS FOR ROLE `public`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -272,8 +270,6 @@
 | default_catalog
 : bytes
 | GRANT SELECT ON ALL TABLES IN DATABASE information_schema TO ROLE 'public'
-> query
-| SHOW GRANTS FOR ROLE `root`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -373,8 +369,6 @@
 | default_catalog
 : bytes
 | GRANT ALTER, DROP, USAGE ON ALL DATABASES TO ROLE 'root'
-> query
-| SHOW GRANTS FOR ROLE `sync_reader`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"
@@ -386,8 +380,6 @@
 | default_catalog
 : bytes
 | GRANT SELECT ON ALL TABLES IN DATABASE sync_inst_db TO ROLE 'sync_reader'
-> query
-| SHOW GRANTS FOR ROLE `user_admin`
 < result
 < column "UserIdentity" "VARCHAR"
 < column "Catalog" "VARCHAR"

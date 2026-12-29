@@ -1,11 +1,13 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -139,10 +141,10 @@ func (d *Driver) dumpObjects(ctx context.Context) ([]*dumpObject, error) {
 		objects = append(objects, &dumpObject{kind: dumpMaterializedView, name: name})
 	}
 	objects = sortDumpObjects(objects)
+	if err := d.dumpStatements(ctx, objects); err != nil {
+		return nil, err
+	}
 	for _, o := range objects {
-		if o.stmt, err = d.dumpStatement(ctx, o.kind, o.name); err != nil {
-			return nil, err
-		}
 		if o.kind == dumpView || o.kind == dumpMaterializedView {
 			if o.reads, err = dumpDefinitionReads(o.stmt, d.databaseName); err != nil {
 				return nil, fmt.Errorf("%s %q: %w", o.kind, o.name, err)
@@ -171,39 +173,86 @@ func (d *Driver) dumpMaterializedViewNames(ctx context.Context) (map[string]bool
 	return names, rows.Err()
 }
 
-// dumpStatement returns the statement the server states for one object, without
-// its terminating semicolon. Each SHOW CREATE form returns the object's name
-// first and its statement second, and a view adds session columns after them.
-func (d *Driver) dumpStatement(ctx context.Context, kind, name string) (string, error) {
+// queryBatch is how many statements one request of queryEach holds.
+const queryBatch = 1000
+
+// queryEach runs queries, queryBatch to a request, since a dump asks about
+// every object and a sync about every account, and a round trip for each takes
+// minutes across regions. read takes the answer of queries[i].
+func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) error {
+	done := 0
+	for batch := range slices.Chunk(queries, queryBatch) {
+		rows, err := d.db.QueryContext(ctx, strings.Join(batch, ";\n"))
+		if err != nil {
+			return fmt.Errorf("%s: %w", batch[0], err)
+		}
+		for i, query := range batch {
+			if i > 0 && !rows.NextResultSet() {
+				err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
+			} else if err = read(done, rows); err == nil {
+				err = rows.Err()
+			}
+			if err != nil {
+				_ = rows.Close()
+				return fmt.Errorf("%s: %w", query, err)
+			}
+			done++
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// dumpStatements fills in the statement the server states for each object,
+// without its terminating semicolon.
+func (d *Driver) dumpStatements(ctx context.Context, objects []*dumpObject) error {
+	queries := make([]string, len(objects))
+	for i, o := range objects {
+		query, err := d.dumpStatementQuery(o.kind, o.name)
+		if err != nil {
+			return err
+		}
+		queries[i] = query
+	}
+	return d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		stmt, err := readDumpStatement(rows)
+		objects[i].stmt = stmt
+		return err
+	})
+}
+
+// dumpStatementQuery returns the SHOW CREATE form of an object's kind.
+func (d *Driver) dumpStatementQuery(kind, name string) (string, error) {
 	qualified := quoteBacktick(d.databaseName) + "." + quoteBacktick(name)
-	var query string
 	switch kind {
 	case dumpTable:
-		query = "SHOW CREATE TABLE " + qualified
+		return "SHOW CREATE TABLE " + qualified, nil
 	case dumpView:
-		query = "SHOW CREATE VIEW " + qualified
+		return "SHOW CREATE VIEW " + qualified, nil
 	case dumpMaterializedView:
-		query = "SHOW CREATE MATERIALIZED VIEW " + qualified
+		return "SHOW CREATE MATERIALIZED VIEW " + qualified, nil
 	default:
 		return "", fmt.Errorf("no definition statement for a %s", kind)
 	}
-	rows, err := d.db.QueryContext(ctx, query)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", query, err)
-	}
-	defer rows.Close()
+}
+
+// readDumpStatement reads the answer of a SHOW CREATE form: the object's name
+// first and its statement second, and a view adds session columns after them.
+func readDumpStatement(rows *sql.Rows) (string, error) {
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
 			return "", err
 		}
-		return "", fmt.Errorf("%s: no row", query)
+		return "", errors.New("no row")
 	}
 	columns, err := rows.Columns()
 	if err != nil {
 		return "", err
 	}
 	if len(columns) < 2 {
-		return "", fmt.Errorf("%s: %d columns, want the statement at 1", query, len(columns))
+		return "", fmt.Errorf("%d columns, want the statement at 1", len(columns))
 	}
 	values := make([]sql.NullString, len(columns))
 	dest := make([]any, len(columns))
@@ -211,7 +260,7 @@ func (d *Driver) dumpStatement(ctx context.Context, kind, name string) (string, 
 		dest[i] = &values[i]
 	}
 	if err := rows.Scan(dest...); err != nil {
-		return "", fmt.Errorf("%s: %w", query, err)
+		return "", err
 	}
 	return strings.TrimSuffix(strings.TrimSpace(values[1].String), ";"), nil
 }

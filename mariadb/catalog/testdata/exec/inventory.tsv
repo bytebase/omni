@@ -1,0 +1,8 @@
+# The server source whose error sites the corpus answers for (README.md,
+# "Error sites"): each site in a function a row names is one a case reaches,
+# or waivers.tsv waives it. A function whose site an answer names is in scope
+# without a row. A family brings its source. Columns: file (in the source
+# tree), functions (a regular expression the whole name matches), why it is
+# DDL's.
+sql/sql_sequence.cc	.*	CREATE, ALTER SEQUENCE
+sql/ha_sequence.cc	.*	a sequence's one row

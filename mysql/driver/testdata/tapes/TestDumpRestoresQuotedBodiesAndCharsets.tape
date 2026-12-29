@@ -689,7 +689,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -712,8 +713,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -840,14 +839,63 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_quoted_roundtrip
 : string
 | omni_sync_quoted_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_4
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_5
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_6
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_config
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/t
 > query
 | SHOW CREATE TABLE `omni_sync_quoted_roundtrip`.`t`
 < result
@@ -1681,7 +1729,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1704,8 +1753,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1832,14 +1879,63 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_quoted_roundtrip
 : string
 | omni_sync_quoted_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_4
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_5
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_6
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_config
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/t
 > query
 | SHOW CREATE TABLE `omni_sync_quoted_roundtrip`.`t`
 < result
@@ -2569,7 +2665,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2592,8 +2689,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2720,14 +2815,63 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_quoted_roundtrip
 : string
 | omni_sync_quoted_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_4
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_5
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_6
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_config
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/t
 > query
 | SHOW CREATE TABLE `omni_sync_quoted_roundtrip`.`t`
 < result
@@ -3561,7 +3705,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_bin`;
+| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3584,8 +3729,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_quoted_roundtrip`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3712,14 +3855,63 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_sync_quoted_roundtrip
 : string
 | omni_sync_quoted_roundtrip
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_4
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_5
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_6
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_config
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted
+< row
+: bytes
+| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted_cache
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p0#sp#s1
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s2
+< row
+: bytes
+| omni_sync_quoted_roundtrip/sp#p#p1#sp#s3
+< row
+: bytes
+| omni_sync_quoted_roundtrip/t
 > query
 | SHOW CREATE TABLE `omni_sync_quoted_roundtrip`.`t`
 < result

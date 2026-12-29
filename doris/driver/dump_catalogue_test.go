@@ -5,12 +5,13 @@ import (
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"fmt"
-	"io"
 	"strings"
 	"testing"
 
 	gomysql "github.com/go-sql-driver/mysql"
 	"github.com/pkg/errors"
+
+	"github.com/bytebase/omni/enginetest/stub"
 )
 
 // mysqlError is the answer the client library renders to *mysql.MySQLError. The
@@ -336,65 +337,5 @@ func dumpCatalogueAnswer(query string, objects ...dumpTableAnswer) ([]string, []
 // answer, so a test reaches a probe's failure without a server.
 func stubDatabase(t *testing.T, answer func(query string) ([]string, [][]sqldriver.Value, error)) *sql.DB {
 	t.Helper()
-	db := sql.OpenDB(stubConnector{answer: answer})
-	t.Cleanup(func() { _ = db.Close() })
-	return db
-}
-
-type stubConnector struct {
-	answer func(query string) ([]string, [][]sqldriver.Value, error)
-}
-
-func (c stubConnector) Connect(context.Context) (sqldriver.Conn, error) {
-	return &stubConn{answer: c.answer}, nil
-}
-
-func (stubConnector) Driver() sqldriver.Driver { return stubDriver{} }
-
-type stubDriver struct{}
-
-func (stubDriver) Open(string) (sqldriver.Conn, error) {
-	return nil, errors.New("stubDriver.Open is not used: the connector builds its own connection")
-}
-
-type stubConn struct {
-	answer func(query string) ([]string, [][]sqldriver.Value, error)
-}
-
-func (*stubConn) Prepare(string) (sqldriver.Stmt, error) {
-	return nil, errors.New("prepare is not supported")
-}
-func (*stubConn) Close() error { return nil }
-func (*stubConn) Begin() (sqldriver.Tx, error) {
-	return nil, errors.New("transactions are not supported")
-}
-
-// QueryContext answers both Query and QueryRow without Prepare, and renders the
-// arguments into the statement the way the driver's DSN does (interpolateParams).
-func (c *stubConn) QueryContext(_ context.Context, query string, args []sqldriver.NamedValue) (sqldriver.Rows, error) {
-	for _, arg := range args {
-		query = strings.Replace(query, "?", fmt.Sprintf("'%v'", arg.Value), 1)
-	}
-	columns, rows, err := c.answer(query)
-	if err != nil {
-		return nil, err
-	}
-	return &stubRows{columns: columns, rows: rows}, nil
-}
-
-type stubRows struct {
-	columns []string
-	rows    [][]sqldriver.Value
-	next    int
-}
-
-func (r *stubRows) Columns() []string { return r.columns }
-func (*stubRows) Close() error        { return nil }
-func (r *stubRows) Next(dest []sqldriver.Value) error {
-	if r.next >= len(r.rows) {
-		return io.EOF
-	}
-	copy(dest, r.rows[r.next])
-	r.next++
-	return nil
+	return (&stub.Server{Answer: answer}).Open(t)
 }

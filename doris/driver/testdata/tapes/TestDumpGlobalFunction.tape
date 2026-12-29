@@ -78,7 +78,8 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`
+| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`;
+| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -95,8 +96,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
-> query
-| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -147,7 +146,8 @@
 : bytes
 | {"parameter":"x","origin_function":"abs(`x`)"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -156,8 +156,6 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
-> query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -265,7 +263,8 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`
+| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`;
+| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -282,8 +281,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
-> query
-| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -334,7 +331,8 @@
 : bytes
 | {"parameter":"x","origin_function":"abs(`x`)"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -343,8 +341,6 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
-> query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -452,7 +448,8 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`
+| SHOW CREATE VIEW `omni_dump_global_function`.`calls_functions`;
+| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -469,8 +466,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
-> query
-| SHOW CREATE FUNCTION dump_local(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -510,7 +505,8 @@
 : bytes
 | {"parameter":"x, y","origin_function":"abs((`x` - `y`))"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -519,8 +515,6 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
-> query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"

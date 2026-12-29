@@ -90,13 +90,22 @@ func (d *Driver) dumpObjects(ctx context.Context, conn *sql.Conn, database strin
 	// TimeSeries table has one per role, ".inner_id.<role>.<uuid>". They are the
 	// object's storage, not objects of the database, and a dump that wrote them
 	// would make a second one beside the object's own.
-	const query = `
+	//
+	// create_table_query is SHOW CREATE TABLE's statement on one line, and
+	// formatting it gives that statement for every object in one round trip.
+	const format = `
 		SELECT
-			name
+			name,
+			%s
 		FROM system.tables
 		WHERE database = ? AND NOT match(name, ?)
 		ORDER BY name`
+	query := fmt.Sprintf(format, "formatQueryOrNull(create_table_query)")
 	rows, err := conn.QueryContext(ctx, query, database, dumpStorageTablePattern)
+	if isEngineError(err, unknownFunction) {
+		query = fmt.Sprintf(format, "CAST(NULL, 'Nullable(String)')")
+		rows, err = conn.QueryContext(ctx, query, database, dumpStorageTablePattern)
+	}
 	if err != nil {
 		return nil, formatErrorWithQuery(err, query)
 	}
@@ -104,9 +113,11 @@ func (d *Driver) dumpObjects(ctx context.Context, conn *sql.Conn, database strin
 	var objects []*dumpObject
 	for rows.Next() {
 		var o dumpObject
-		if err := rows.Scan(&o.name); err != nil {
+		var stmt sql.NullString
+		if err := rows.Scan(&o.name, &stmt); err != nil {
 			return nil, err
 		}
+		o.stmt = stmt.String
 		objects = append(objects, &o)
 	}
 	if err := rows.Err(); err != nil {
@@ -116,11 +127,13 @@ func (d *Driver) dumpObjects(ctx context.Context, conn *sql.Conn, database strin
 		return nil, err
 	}
 
-	// The statement queries go in name order, which is the order the rows
-	// arrived in, so a recording of them does not depend on a map.
 	for _, o := range objects {
-		if o.stmt, err = d.dumpStatement(ctx, conn, database, o.name); err != nil {
-			return nil, err
+		if o.stmt == "" {
+			// The release has no formatQueryOrNull, or could not format the
+			// statement.
+			if o.stmt, err = d.dumpStatement(ctx, conn, database, o.name); err != nil {
+				return nil, err
+			}
 		}
 		o.kind = dumpKind(o.stmt)
 	}
@@ -135,35 +148,47 @@ func (d *Driver) dumpObjects(ctx context.Context, conn *sql.Conn, database strin
 			definitions[o.name] = o
 		}
 	}
-	for _, o := range objects {
-		if _, ok := definitions[o.name]; !ok {
-			continue
-		}
-		if o.kind == dumpDictionaryTable {
-			o.reads = dumpDictionaryTableReads(o, database, byName)
-			if query, ok := dumpDictionarySourceQuery(o, database, byName); ok {
-				reads, err := d.dumpReads(ctx, conn, database, o.name, query, definitions)
-				if err != nil {
-					return nil, err
-				}
-				o.reads = append(o.reads, reads...)
-			}
-			continue
-		}
-		reads, err := d.dumpReads(ctx, conn, database, o.name, o.stmt, definitions)
-		if err != nil {
-			return nil, err
-		}
-		if o.kind == dumpMaterializedView {
-			reads = append(reads, dumpViewTargetReads(o.stmt, database, definitions)...)
-			sort.Strings(reads)
-		}
-		o.reads = reads
-	}
+	// A view is created without resolving what it reads, so one is read only for
+	// an object that is created by resolving that view: each read is a request.
+	var pending []*dumpObject
 	for _, o := range objects {
 		if o.kind == dumpMaterializedView || o.kind == dumpDictionaryTable {
-			o.reads = dumpExpandedReads(o, definitions)
+			pending = append(pending, o)
 		}
+	}
+	resolved := pending
+	read := make(map[string]bool, len(pending))
+	for len(pending) > 0 {
+		o := pending[0]
+		pending = pending[1:]
+		if read[o.name] {
+			continue
+		}
+		read[o.name] = true
+		statement, ok := o.stmt, true
+		if o.kind == dumpDictionaryTable {
+			o.reads = dumpDictionaryTableReads(o, database, byName)
+			statement, ok = dumpDictionarySourceQuery(o, database, byName)
+		}
+		if ok {
+			reads, err := d.dumpReads(ctx, conn, database, o.name, statement, definitions)
+			if err != nil {
+				return nil, err
+			}
+			o.reads = append(o.reads, reads...)
+		}
+		if o.kind == dumpMaterializedView {
+			o.reads = append(o.reads, dumpViewTargetReads(o.stmt, database, definitions)...)
+			sort.Strings(o.reads)
+		}
+		for _, name := range o.reads {
+			if definition := definitions[name]; definition != nil {
+				pending = append(pending, definition)
+			}
+		}
+	}
+	for _, o := range resolved {
+		o.reads = dumpExpandedReads(o, definitions)
 	}
 	return objects, nil
 }
@@ -306,6 +331,9 @@ func sortDumpObjects(objects []*dumpObject) []*dumpObject {
 // after the marker TableIdentifier, so a name inside a string literal, a column
 // or an alias is not a read, and neither is a name that merely starts another.
 func (d *Driver) dumpReads(ctx context.Context, conn *sql.Conn, database, self, statement string, definitions map[string]*dumpObject) ([]string, error) {
+	if !dumpMayRead(self, statement, definitions) {
+		return nil, nil
+	}
 	query := "EXPLAIN AST " + statement
 	rows, err := conn.QueryContext(ctx, query)
 	if err != nil {
@@ -327,6 +355,20 @@ func (d *Driver) dumpReads(ctx context.Context, conn *sql.Conn, database, self, 
 
 	return dumpASTReads(ast.String(), database, self, definitions), nil
 }
+
+// dumpMayRead reports whether statement holds the name of another definition,
+// so that only one that does costs a round trip to parse. A name a statement
+// may write escaped counts as held.
+func dumpMayRead(self, statement string, definitions map[string]*dumpObject) bool {
+	for name := range definitions {
+		if name != self && (!dumpPlainName.MatchString(name) || strings.Contains(statement, name)) {
+			return true
+		}
+	}
+	return false
+}
+
+var dumpPlainName = regexp.MustCompile(`^[0-9A-Za-z_]+$`)
 
 // dumpASTReads returns the definitions in definitions that the AST names as a
 // table, and not the statement's own object. A relation the statement writes

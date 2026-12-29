@@ -71,6 +71,9 @@ type Options struct {
 type Driver struct {
 	client       client
 	databaseName string
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // connectionURI returns the connection string the client is opened with.
@@ -186,6 +189,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	return &Driver{
 		client:       liveClient{client: client},
 		databaseName: cfg.Database,
+		parallel:     8,
 	}, nil
 }
 

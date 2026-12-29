@@ -1,0 +1,375 @@
+# MariaDB 10.7.8, lctn0: each form of sql_yacc.yy the server reduced reading a case, and the first case of each family that reached it.
+IDENT_cli: IDENT	seq.table.default
+IDENT_cli: IDENT_QUOTED	con.fk.add ct.part.datadirectory.toolong seq.create
+IDENT_sys: IDENT_cli	con.fk.add ct.part.datadirectory.toolong seq.create
+NUM_literal: NUM	con.check.add seq.table.create.check
+TEXT_STRING_sys: TEXT_STRING	ct.part.datadirectory.toolong seq.create.table.options
+_empty: %empty	seq.truncate
+add_column: ADD opt_column opt_if_not_exists_table_element	con.fk.add.inline seq.table.default.rows
+alter: ALTER SEQUENCE_SYM opt_if_exists table_ident sequence_defs stmt_end	seq.alter.restart
+alter: ALTER alter_options TABLE_SYM opt_if_exists table_ident opt_lock_wait_timeout alter_commands	con.fk.add seq.table.default.rows
+alter_algorithm_option: ALGORITHM_SYM opt_equal ident	con.fk.add.storedbase.inplace
+alter_commands: alter_list opt_partitioning	con.fk.add seq.table.default.rows
+alter_commands: partitioning	seq.altertable.partition
+alter_list: alter_list ',' alter_list_item	con.fk.add.storedbase.inplace
+alter_list: alter_list_item	con.fk.add seq.table.default.rows
+alter_list_item: ADD CONSTRAINT IF_SYM not EXISTS field_ident check_constraint	con.check.add.ifnotexists.taken
+alter_list_item: ADD constraint_def	con.check.add seq.altertable.addcheck
+alter_list_item: ADD key_def	con.fk.add seq.altertable.addindex
+alter_list_item: DROP CONSTRAINT opt_if_exists_table_element field_ident	con.any.drop.check
+alter_list_item: DROP FOREIGN KEY_SYM opt_if_exists_table_element field_ident	con.fk.drop
+alter_list_item: DROP key_or_index opt_if_exists_table_element field_ident	con.fk.drop.andindex
+alter_list_item: DROP opt_column opt_if_exists_table_element field_ident opt_restrict	con.check.drop.referencedcolumn seq.altertable.dropcolumn
+alter_list_item: MODIFY_SYM opt_column opt_if_exists_table_element field_spec opt_place	con.check.column.modify
+alter_list_item: RENAME COLUMN_SYM opt_if_exists_table_element ident TO_SYM ident	seq.altertable.renamecolumn
+alter_list_item: RENAME opt_to table_ident	seq.altertable.rename
+alter_list_item: add_column column_def opt_place	con.fk.add.inline seq.table.default.rows
+alter_list_item: alter_algorithm_option	con.fk.add.storedbase.inplace
+alter_list_item: alter_lock_option	con.fk.add/lock=none
+alter_list_item: alter_order_clause	seq.altertable.orderby
+alter_list_item: create_table_options_space_separated	seq.altertable.comment
+alter_lock_option: LOCK_SYM opt_equal ident	con.fk.add/lock=none
+alter_options: alter_options_part2	con.fk.add seq.table.default.rows
+alter_options_part2: %empty	con.fk.add seq.table.default.rows
+alter_order_clause: ORDER_SYM BY alter_order_list	seq.altertable.orderby
+alter_order_item: simple_ident_nospvar order_dir	seq.altertable.orderby
+alter_order_list: alter_order_item	seq.altertable.orderby
+asrow_attribute: not NULL_SYM opt_enable	seq.table.create
+attribute: DEFAULT column_default_expr	con.check.add.withcolumn seq.table.default
+attribute: serial_attribute	seq.table.create
+attribute_list: attribute	con.check.add.withcolumn seq.table.create
+bit_expr: mysql_concatenation_expr	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+bool: ulong_num	seq.table.default.rows.setval
+charset: CHARSET	seq.create.charset
+charset_name: ident_or_text	seq.create.charset
+charset_name_or_default: charset_name	seq.create.charset
+check_constraint: CHECK_SYM '(' expr ')'	con.check.add seq.table.create.check
+choice: ulong_num	seq.table.create
+column_def: field_spec	con.check.add.withcolumn ct.part.datadirectory.toolong seq.table.create
+column_def: field_spec opt_constraint references	con.fk.add.inline
+column_default_expr: expr_or_literal	con.check.add.withcolumn seq.table.default
+column_default_expr: virtual_column_func	seq.table.default.previous
+column_default_non_parenthesized_expr: NEXTVAL_SYM '(' table_ident ')'	con.check.add.nextval seq.table.default
+column_default_non_parenthesized_expr: NEXT_SYM VALUE_SYM FOR_SYM table_ident	seq.table.default.previous
+column_default_non_parenthesized_expr: PREVIOUS_SYM VALUE_SYM FOR_SYM table_ident	seq.table.default.previous
+column_default_non_parenthesized_expr: SETVAL_SYM '(' table_ident ',' longlong_num ')'	seq.table.default.setval
+column_default_non_parenthesized_expr: SETVAL_SYM '(' table_ident ',' longlong_num ',' bool ',' ulonglong_num ')'	seq.table.default.rows.setval
+column_default_non_parenthesized_expr: function_call_generic	con.check.add.rand
+column_default_non_parenthesized_expr: function_call_nonkeyword	con.check.add.now
+column_default_non_parenthesized_expr: literal	con.check.add seq.table.create.check
+column_default_non_parenthesized_expr: simple_ident	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+column_default_non_parenthesized_expr: variable	con.check.add.variable
+comp_op: '<'	con.check.add.twocolumns
+comp_op: '>'	con.check.add seq.table.create.check
+comp_op: LE	con.check.add.now
+constraint: CONSTRAINT opt_ident	con.fk.add
+constraint_def: opt_constraint check_constraint	con.check.add seq.table.create.check
+constraint_key_type: PRIMARY_SYM KEY_SYM	con.pk.add
+constraint_key_type: UNIQUE_SYM opt_key_or_index	con.unique.add
+create: create_or_replace INDEX_SYM opt_if_not_exists ident opt_key_algorithm_clause ON table_ident '(' key_list ')' opt_lock_wait_timeout normal_key_options opt_index_lock_algorithm	seq.index
+create: create_or_replace definer_opt TRIGGER_SYM trigger_tail	seq.trigger
+create: create_or_replace definer_opt opt_view_suid VIEW_SYM opt_if_not_exists table_ident view_list_opt AS view_select	seq.view
+create: create_or_replace opt_temporary SEQUENCE_SYM opt_if_not_exists table_ident opt_sequence opt_create_table_options	seq.create
+create: create_or_replace opt_temporary TABLE_SYM opt_if_not_exists table_ident create_body	ct.part.datadirectory.toolong seq.table.create
+create_body: create_field_list_parens opt_create_table_options opt_create_partitioning opt_create_select	ct.part.datadirectory.toolong seq.table.create
+create_body: create_like	seq.table.like
+create_body: opt_create_table_options opt_create_partitioning opt_create_select	seq.table.select
+create_field_list_parens: LEFT_PAREN_ALT field_list ')'	ct.part.datadirectory.toolong seq.table.create
+create_like: LIKE table_ident	seq.table.like
+create_or_replace: CREATE	ct.part.datadirectory.toolong seq.create
+create_or_replace: CREATE OR_SYM REPLACE	seq.create.replace.table
+create_select_query_expression: query_expression	seq.table.select
+create_table_option: COMMENT_SYM opt_equal TEXT_STRING_sys	seq.create.table.options
+create_table_option: ENGINE_SYM opt_equal ident_or_text	seq.create.table.options
+create_table_option: SEQUENCE_SYM opt_equal choice	seq.table.create
+create_table_option: default_charset	seq.create.charset
+create_table_options: create_table_option	seq.create.table.options
+create_table_options: create_table_option create_table_options	seq.create.table.options
+create_table_options_space_separated: create_table_option	seq.altertable.comment
+default_charset: opt_default charset opt_equal charset_name_or_default	seq.create.charset
+definer_opt: no_definer	seq.view
+delete_option: CASCADE	con.fk.add.cascade
+delete_option: NO_SYM ACTION	con.fk.add.updatefirst
+delete_option: RESTRICT	con.fk.add.updatefirst
+delete_option: SET DEFAULT	con.fk.add.setdefault
+delete_option: SET NULL_SYM	con.fk.add.setnull
+derived_table_list: esc_table_ref	seq.table.select
+directly_executable_statement: statement	con.fk.add ct.part.datadirectory.toolong seq.create
+drop: DROP VIEW_SYM opt_if_exists table_list opt_restrict	seq.drop.asview
+drop: DROP opt_temporary SEQUENCE_SYM opt_if_exists table_list	seq.drop
+drop: DROP opt_temporary table_or_tables opt_if_exists table_list opt_lock_wait_timeout opt_restrict	seq.drop.astable
+equal: '='	con.fk.add.storedbase.inplace ct.part.datadirectory.toolong seq.create.equals
+equal: SET_VAR	seq.create.colonequals
+esc_table_ref: table_ref	seq.table.select
+expr: expr IS NULL_SYM	con.check.add.twocolumns
+expr: expr comp_op predicate	con.check.add seq.table.create.check
+expr: expr or expr	con.check.add.twocolumns
+expr: predicate	con.check.add seq.table.create.check
+expr_list: expr	con.check.add.storedfunction
+expr_or_literal: column_default_non_parenthesized_expr	con.check.add.withcolumn seq.table.default
+field_def: %empty	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create.columns
+field_def: attribute_list	con.check.add.withcolumn seq.table.create
+field_def: opt_generated_always AS virtual_column_func vcol_opt_specifier vcol_opt_attribute	seq.table.generated
+field_ident: ident	con.fk.add ct.part.datadirectory.toolong seq.table.create
+field_length: '(' NUM ')'	seq.table.create
+field_list: field_list ',' field_list_item	seq.table.create
+field_list: field_list_item	ct.part.datadirectory.toolong seq.table.create
+field_list_item: column_def	ct.part.datadirectory.toolong seq.table.create
+field_list_item: constraint_def	seq.table.create.check
+field_list_item: key_def	seq.table.create.key
+field_options: %empty	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+field_options: UNSIGNED	seq.table.create
+field_spec: field_ident field_type_or_serial opt_check_constraint	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+field_type_all: field_type_numeric	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+field_type_numeric: int_type opt_field_length last_field_options	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+field_type_or_serial: qualified_field_type field_def	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+force_lookahead: %empty	seq.trigger
+from_clause: FROM table_reference_list	seq.table.select
+function_call_generic: IDENT_sys '(' opt_udf_expr_list ')'	con.check.add.rand
+function_call_generic: ident_cli '.' ident_cli '(' opt_expr_list ')'	con.check.add.storedfunction
+function_call_nonkeyword: NOW_SYM opt_time_precision	con.check.add.now
+have_partitioning: %empty	ct.part.datadirectory.toolong seq.altertable.partition
+ident: IDENT_sys	con.fk.add ct.part.datadirectory.toolong seq.create
+ident: keyword_ident	con.fk.add.self seq.create.engine.memory
+ident_cli: IDENT	seq.oracle.nextval
+ident_cli: IDENT_QUOTED	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+ident_cli: keyword_ident	seq.oracle.nextval
+ident_or_text: LEX_HOSTNAME	con.check.add.variable seq.trigger
+ident_or_text: ident	seq.create.table.options
+int_type: BIGINT	seq.table.create
+int_type: INT_SYM	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create.columns
+int_type: TINYINT	seq.table.create
+join_table_list: derived_table_list	seq.table.select
+key_def: key_or_index opt_if_not_exists opt_ident opt_USING_key_algorithm '(' key_list ')' normal_key_options	seq.table.create.key
+key_def: opt_constraint FOREIGN KEY_SYM opt_if_not_exists opt_ident '(' key_list ')' references	con.fk.add
+key_def: opt_constraint constraint_key_type opt_if_not_exists opt_ident opt_USING_key_algorithm '(' key_list opt_without_overlaps ')' normal_key_options	con.unique.add
+key_list: key_list ',' key_part order_dir	con.fk.add.count
+key_list: key_part order_dir	con.fk.add seq.table.create.key
+key_or_index: INDEX_SYM	con.fk.drop.andindex seq.altertable.addindex
+key_or_index: KEY_SYM	con.unique.add.indexname seq.table.create.key
+key_part: ident	con.fk.add seq.table.create.key
+key_part: ident '(' NUM ')'	con.fk.add.prefix
+keyword_ident: keyword_sp_var_and_label	con.fk.add.self seq.create.engine.memory
+keyword_sp_var_and_label: ID_SYM	con.fk.add.self
+keyword_sp_var_and_label: INCREMENT_SYM	seq.table.create
+keyword_sp_var_and_label: MEMORY_SYM	seq.create.engine.memory
+keyword_sp_var_and_label: NEXTVAL_SYM	seq.oracle.nextval
+keyword_sp_var_and_label: NONE_SYM	con.fk.add/lock=none
+last_field_options: field_options	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+literal: NUM_literal	con.check.add seq.table.create.check
+literal: TRUE_SYM	con.check.add.boolean
+longlong_num: '-' LONG_NUM	seq.create.pastint
+longlong_num: '-' NUM	seq.create.negative
+longlong_num: LONG_NUM	seq.create.cacheoverflow
+longlong_num: opt_plus NUM	seq.create.options
+mysql_concatenation_expr: simple_expr	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+no_definer: %empty	seq.view
+normal_key_options: %empty	con.unique.add seq.table.create.key
+not: NOT_SYM	con.fk.add.ifnotexists seq.create.replace.ifnotexists
+opt_USING_key_algorithm: %empty	con.unique.add seq.table.create.key
+opt_as: AS	seq.table.select
+opt_by: BY	seq.create.options
+opt_by: opt_equal	seq.create.equals
+opt_check_constraint: %empty	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+opt_check_constraint: check_constraint	con.check.column.modify
+opt_column: %empty	con.check.drop
+opt_column: COLUMN_SYM	con.fk.add.inline seq.table.default.rows
+opt_constraint: %empty	con.fk.add.partitioned seq.table.create.check
+opt_constraint: constraint	con.fk.add
+opt_create_partitioning: opt_partitioning	ct.part.datadirectory.toolong seq.table.create
+opt_create_select: %empty	ct.part.datadirectory.toolong seq.table.create
+opt_create_select: opt_duplicate opt_as create_select_query_expression opt_versioning_option	seq.table.select
+opt_create_table_options: %empty	ct.part.datadirectory.toolong seq.create
+opt_create_table_options: create_table_options	seq.create.table.options
+opt_default: %empty	con.wait/algorithm=instant
+opt_default: DEFAULT	seq.create.charset
+opt_duplicate: %empty	seq.table.select
+opt_enable: %empty	seq.table.create
+opt_equal: %empty	seq.create.options
+opt_equal: equal	con.fk.add.storedbase.inplace ct.part.datadirectory.toolong seq.create.equals
+opt_expr_list: expr_list	con.check.add.storedfunction
+opt_field_length: %empty	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create.columns
+opt_field_length: field_length	seq.table.create
+opt_for_system_time_clause: %empty	seq.table.select
+opt_from_clause: %empty	con.check.add.subquery seq.view.nextval
+opt_from_clause: from_clause	seq.table.select
+opt_generated_always: %empty	seq.table.generated
+opt_group_clause: %empty	con.check.add.subquery seq.table.select
+opt_having_clause: %empty	con.check.add.subquery seq.table.select
+opt_ident: %empty	con.fk.add
+opt_ident: field_ident	con.fk.add seq.table.create.key
+opt_if_exists: %empty	con.fk.add seq.table.default.rows
+opt_if_exists: IF_SYM EXISTS	con.fk.add/missing:rel.t_empty+if-exists seq.alter.as.missing.ifexists
+opt_if_exists_table_element: %empty	con.fk.drop seq.altertable.dropcolumn
+opt_if_exists_table_element: IF_SYM EXISTS	con.fk.drop/missing:rel.t_child.fk_child+if-exists
+opt_if_not_exists: %empty	con.fk.add ct.part.datadirectory.toolong seq.create
+opt_if_not_exists: IF_SYM not EXISTS	con.fk.add.ifnotexists seq.create.replace.ifnotexists
+opt_if_not_exists_table_element: %empty	con.fk.add.inline seq.table.default.rows
+opt_if_not_exists_table_element: IF_SYM not EXISTS	con.fk.add.inline/clauses-on
+opt_index_hints_list: %empty	seq.table.select
+opt_index_lock_algorithm: %empty	seq.index
+opt_key_algorithm_clause: %empty	seq.index
+opt_key_definition: opt_index_hints_list	seq.table.select
+opt_key_or_index: %empty	con.unique.add
+opt_key_or_index: key_or_index	con.unique.add.indexname
+opt_linear: %empty	ct.part.datadirectory.toolong seq.altertable.partition
+opt_lock_wait_timeout: %empty	con.fk.add seq.table.default.rows
+opt_lock_wait_timeout: WAIT_SYM ulong_num	con.wait
+opt_match_clause: %empty	con.fk.add
+opt_match_clause: MATCH FULL	con.fk.add.match
+opt_match_clause: MATCH PARTIAL	con.fk.add.match.partial
+opt_match_clause: MATCH SIMPLE_SYM	con.fk.add.match.simple
+opt_num_parts: %empty	ct.part.datadirectory.toolong
+opt_num_parts: PARTITIONS_SYM real_ulong_num	seq.altertable.partition
+opt_on_update_delete: %empty	con.fk.add
+opt_on_update_delete: ON DELETE_SYM delete_option	con.fk.add.setnull
+opt_on_update_delete: ON DELETE_SYM delete_option ON UPDATE_SYM delete_option	con.fk.add.cascade
+opt_on_update_delete: ON UPDATE_SYM delete_option	con.fk.add.storedbase.inplace
+opt_on_update_delete: ON UPDATE_SYM delete_option ON DELETE_SYM delete_option	con.fk.add.updatefirst
+opt_order_limit_lock: %empty	con.check.add.subquery seq.table.select
+opt_part_option: DATA_SYM DIRECTORY_SYM opt_equal TEXT_STRING_sys	ct.part.datadirectory.toolong
+opt_part_option_list: opt_part_option	ct.part.datadirectory.toolong
+opt_part_options: %empty	ct.part.datadirectory.toolong
+opt_part_options: opt_part_option_list	ct.part.datadirectory.toolong
+opt_part_values: %empty	ct.part.datadirectory.toolong
+opt_partition: PARTITION_SYM	ct.part.datadirectory.toolong
+opt_partitioning: %empty	con.fk.add seq.table.create
+opt_partitioning: partitioning	ct.part.datadirectory.toolong
+opt_place: %empty	con.fk.add.inline seq.table.default.rows
+opt_plus: %empty	con.wait seq.create.options
+opt_plus: '+'	seq.create.plus
+opt_query_expression_tail: opt_order_limit_lock	con.check.add.subquery seq.table.select
+opt_ref_list: %empty	con.fk.add.nocolumns
+opt_ref_list: '(' ref_list ')'	con.fk.add
+opt_restrict: %empty	con.check.drop.referencedcolumn seq.altertable.dropcolumn
+opt_sequence: %empty	seq.create
+opt_sequence: sequence_defs	seq.create.options
+opt_sub_part: %empty	ct.part.datadirectory.toolong seq.altertable.partition
+opt_sub_partition: %empty	ct.part.datadirectory.toolong
+opt_table_alias_clause: %empty	seq.table.select
+opt_table_sym: TABLE_SYM	seq.truncate
+opt_temporary: %empty	ct.part.datadirectory.toolong seq.create
+opt_temporary: TEMPORARY	seq.create.temporary
+opt_time_precision: '(' ')'	con.check.add.now
+opt_to: TO_SYM	seq.altertable.rename
+opt_truncate_table_storage_clause: _empty	seq.truncate
+opt_udf_expr_list: %empty	con.check.add.rand
+opt_use_partition: %empty	seq.table.select
+opt_versioning_option: %empty	seq.table.select
+opt_view_suid: %empty	seq.view
+opt_where_clause: %empty	con.check.add.subquery seq.table.select
+opt_window_clause: %empty	con.check.add.subquery seq.table.select
+opt_with: WITH	seq.create.options
+opt_with: opt_equal	seq.create.equals
+opt_without_overlaps: %empty	con.unique.add
+option_value_no_option_type: '@' ident_or_text equal expr	seq.trigger
+or: OR_SYM	con.check.add.twocolumns
+order_dir: %empty	con.fk.add seq.table.create.key
+parenthesized_expr: expr	seq.table.default.previous
+parenthesized_expr: expr ',' expr_list	con.check.add.row
+part_def_list: part_def_list ',' part_definition	ct.part.datadirectory.toolong
+part_def_list: part_definition	ct.part.datadirectory.toolong
+part_definition: opt_partition part_name opt_part_values opt_part_options opt_sub_partition	ct.part.datadirectory.toolong
+part_defs: %empty	seq.altertable.partition
+part_defs: '(' part_def_list ')'	ct.part.datadirectory.toolong
+part_func: '(' part_func_expr ')'	ct.part.datadirectory.toolong seq.altertable.partition
+part_func_expr: bit_expr	ct.part.datadirectory.toolong seq.altertable.partition
+part_name: ident	ct.part.datadirectory.toolong
+part_type_def: opt_linear HASH_SYM part_func	ct.part.datadirectory.toolong seq.altertable.partition
+partition: BY part_type_def opt_num_parts opt_sub_part part_defs	ct.part.datadirectory.toolong seq.altertable.partition
+partitioning: PARTITION_SYM have_partitioning partition	ct.part.datadirectory.toolong seq.altertable.partition
+predicate: bit_expr	con.check.add seq.table.create.check
+predicate: predicate IN_SYM subquery	con.check.add.subquery
+primary_expr: '(' parenthesized_expr ')'	con.check.add.row
+primary_expr: column_default_non_parenthesized_expr	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+qualified_field_type: field_type_all	con.fk.add.inline ct.part.datadirectory.toolong seq.table.create
+query: directly_executable_statement END_OF_INPUT	con.fk.add ct.part.datadirectory.toolong seq.create
+query_expression: query_expression_no_with_clause	seq.table.select
+query_expression_body: query_simple	con.check.add.subquery seq.table.select
+query_expression_body_ext: query_expression_body opt_query_expression_tail	con.check.add.subquery seq.table.select
+query_expression_body_ext_parens: '(' query_expression_body_ext ')'	con.check.add.subquery
+query_expression_no_with_clause: query_expression_body_ext	seq.table.select
+query_simple: simple_table	con.check.add.subquery seq.table.select
+query_specification: query_specification_start opt_from_clause opt_where_clause opt_group_clause opt_having_clause opt_window_clause	con.check.add.subquery seq.table.select
+query_specification_start: SELECT_SYM select_options select_item_list	con.check.add.subquery seq.table.select
+real_ulong_num: NUM	seq.altertable.partition
+ref_list: ident	con.fk.add
+ref_list: ref_list ',' ident	con.fk.add.composite
+references: REFERENCES table_ident opt_ref_list opt_match_clause opt_on_update_delete	con.fk.add
+remember_end: %empty	con.check.add.subquery seq.view.nextval
+remember_name: %empty	con.check.add.subquery seq.view.nextval
+rename: RENAME table_or_tables opt_if_exists table_to_table_list	seq.rename
+select_alias: %empty	con.check.add.subquery
+select_alias: AS ident	seq.view.nextval
+select_item: remember_name expr remember_end select_alias	con.check.add.subquery seq.view.nextval
+select_item_list: '*'	seq.table.select
+select_item_list: select_item	con.check.add.subquery seq.view.nextval
+select_options: %empty	con.check.add.subquery seq.table.select
+sequence_def: CACHE_SYM opt_equal longlong_num	seq.create.options
+sequence_def: CYCLE_SYM	seq.create.options
+sequence_def: INCREMENT_SYM opt_by longlong_num	seq.create.options
+sequence_def: MAXVALUE_SYM opt_equal longlong_num	seq.create.options
+sequence_def: MINVALUE_SYM opt_equal longlong_num	seq.create.options
+sequence_def: NOCACHE_SYM	seq.create.nooptions
+sequence_def: NOCYCLE_SYM	seq.create.equals
+sequence_def: NOMAXVALUE_SYM	seq.create.nominvalue
+sequence_def: NOMINVALUE_SYM	seq.create.nominvalue
+sequence_def: NO_SYM MAXVALUE_SYM	seq.create.nooptions
+sequence_def: NO_SYM MINVALUE_SYM	seq.create.nooptions
+sequence_def: RESTART_SYM	seq.alter.restart.bare
+sequence_def: RESTART_SYM opt_with longlong_num	seq.create.restart
+sequence_def: START_SYM opt_with longlong_num	seq.create.options
+sequence_defs: sequence_def	seq.create.options
+sequence_defs: sequence_defs sequence_def	seq.create.options
+serial_attribute: asrow_attribute	seq.table.create
+set: SET set_param	seq.trigger
+set_param: option_value_no_option_type	seq.trigger
+simple_expr: '-' simple_expr	con.check.add.second.noname
+simple_expr: string_factor_expr	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+simple_ident: ident_cli	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+simple_ident: ident_cli '.' ident_cli	con.check.add.missingtable
+simple_ident: ident_cli '.' ident_cli '.' ident_cli	seq.oracle.nextval
+simple_ident_nospvar: ident	seq.altertable.orderby
+simple_table: query_specification	con.check.add.subquery seq.table.select
+sp_name: ident '.' ident	seq.trigger
+sp_proc_stmt: sp_proc_stmt_statement	seq.trigger
+sp_proc_stmt_statement: sp_statement	seq.trigger
+sp_statement: statement	seq.trigger
+statement: verb_clause	con.fk.add ct.part.datadirectory.toolong seq.create
+stmt_end: %empty	seq.alter.restart
+string_factor_expr: primary_expr	con.check.add ct.part.datadirectory.toolong seq.table.create.check
+subquery: query_expression_body_ext_parens	con.check.add.subquery
+table_factor: table_primary_ident_opt_parens	seq.table.select
+table_ident: ident	seq.create.nodatabase
+table_ident: ident '.' ident	con.fk.add ct.part.datadirectory.toolong seq.create
+table_list: table_list ',' table_name	seq.drop.two
+table_list: table_name	seq.drop
+table_name: table_ident	seq.truncate
+table_or_tables: TABLE_SYM	seq.rename
+table_primary_ident: table_ident opt_use_partition opt_for_system_time_clause opt_table_alias_clause opt_key_definition	seq.table.select
+table_primary_ident_opt_parens: table_primary_ident	seq.table.select
+table_ref: table_factor	seq.table.select
+table_reference_list: join_table_list	seq.table.select
+table_to_table: table_ident opt_lock_wait_timeout TO_SYM table_ident	seq.rename
+table_to_table_list: table_to_table	seq.rename
+trg_action_time: BEFORE_SYM	seq.trigger
+trg_event: INSERT	seq.trigger
+trigger_follows_precedes_clause: %empty	seq.trigger
+trigger_tail: remember_name opt_if_not_exists sp_name trg_action_time trg_event ON remember_name table_ident FOR_SYM remember_name EACH_SYM ROW_SYM trigger_follows_precedes_clause sp_proc_stmt force_lookahead	seq.trigger
+truncate: TRUNCATE_SYM opt_table_sym table_name opt_lock_wait_timeout opt_truncate_table_storage_clause	seq.truncate
+ulong_num: opt_plus NUM	con.wait seq.table.create
+ulonglong_num: opt_plus NUM	seq.table.default.rows.setval
+variable: '@' variable_aux	con.check.add.variable
+variable_aux: ident_or_text	con.check.add.variable
+vcol_opt_attribute: %empty	seq.table.generated
+vcol_opt_specifier: %empty	seq.table.generated
+verb_clause: alter	con.fk.add seq.table.default.rows
+verb_clause: create	ct.part.datadirectory.toolong seq.create
+verb_clause: drop	seq.drop
+verb_clause: rename	seq.rename
+verb_clause: set	seq.trigger
+verb_clause: truncate	seq.truncate
+view_check_option: %empty	seq.view
+view_list_opt: %empty	seq.view
+view_select: query_expression view_check_option	seq.view
+virtual_column_func: '(' parenthesized_expr ')'	seq.table.default.previous

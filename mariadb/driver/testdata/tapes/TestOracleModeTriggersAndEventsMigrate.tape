@@ -317,7 +317,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -341,8 +342,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -409,7 +408,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -433,8 +433,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1054,7 +1052,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1078,8 +1077,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1889,7 +1886,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1913,8 +1911,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1981,7 +1977,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2005,8 +2002,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2626,7 +2621,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2650,8 +2646,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3281,7 +3275,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3305,8 +3300,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oracle_programs`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3373,7 +3366,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_new`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3397,8 +3391,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4018,7 +4010,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4042,8 +4035,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5110,7 +5101,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5134,8 +5126,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `omni_oracle_programs`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

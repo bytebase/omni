@@ -795,7 +795,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -808,8 +809,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1866,7 +1865,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1879,8 +1879,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3589,7 +3587,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3602,8 +3601,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4604,7 +4601,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4617,8 +4615,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5675,7 +5671,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5688,8 +5685,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7398,7 +7393,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`hist`;
+| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -7411,8 +7407,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_versioning_roundtrip`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

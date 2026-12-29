@@ -162,6 +162,9 @@ type Options struct {
 type Driver struct {
 	db           *sql.DB
 	databaseName string
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -180,10 +183,11 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Driver{
-		db:           sql.OpenDB(gosnowflake.NewConnector(gosnowflake.SnowflakeDriver{}, *config)),
-		databaseName: cfg.Database,
-	}, nil
+	const parallel = 5
+	db := sql.OpenDB(gosnowflake.NewConnector(gosnowflake.SnowflakeDriver{}, *config))
+	// Each connection is a login, so those of a parallel read are kept.
+	db.SetMaxIdleConns(parallel)
+	return &Driver{db: db, databaseName: cfg.Database, parallel: parallel}, nil
 }
 
 // snowConfig is the gosnowflake configuration Open connects with.

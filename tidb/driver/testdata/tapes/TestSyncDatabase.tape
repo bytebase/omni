@@ -770,7 +770,9 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -785,8 +787,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -801,8 +801,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -1278,7 +1276,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
+| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_shard`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1303,8 +1304,6 @@
 |   KEY `idx_bio_prefix` (`bio`(32)),
 |   KEY `idx_expr` ((lower(`status`)))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1320,8 +1319,6 @@
 | PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT 'first',
 |  PARTITION `p_high` VALUES LESS THAN (MAXVALUE) COMMENT 'last')
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1338,8 +1335,6 @@
 | (PARTITION `p10` VALUES LESS THAN (10) COMMENT 'first tenth',
 |  PARTITION `p2` VALUES LESS THAN (20),
 |  PARTITION `p1` VALUES LESS THAN (30))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

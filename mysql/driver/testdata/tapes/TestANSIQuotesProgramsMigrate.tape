@@ -386,7 +386,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -410,8 +411,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -478,7 +477,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -502,8 +502,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -708,7 +706,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -730,8 +730,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -753,8 +751,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -880,14 +876,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -1530,7 +1533,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1552,8 +1557,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1575,8 +1578,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1702,14 +1703,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -2431,7 +2439,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2455,8 +2464,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2523,7 +2530,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2547,8 +2555,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2753,7 +2759,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2775,8 +2783,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2798,8 +2804,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2925,14 +2929,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -3575,7 +3586,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3597,8 +3610,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3620,8 +3631,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3747,14 +3756,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -4320,7 +4336,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4344,8 +4361,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4412,7 +4427,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4436,8 +4452,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4642,7 +4656,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4664,8 +4680,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4687,8 +4701,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4814,14 +4826,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -5464,7 +5483,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5486,8 +5507,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5509,8 +5528,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5636,14 +5653,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -6209,7 +6233,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6233,8 +6258,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6301,7 +6324,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6325,8 +6349,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6531,7 +6553,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6553,8 +6577,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6576,8 +6598,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6703,14 +6723,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -7353,7 +7380,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7375,8 +7404,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7398,8 +7425,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7525,14 +7550,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -7853,14 +7885,15 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
 > query
 |
 | 		SELECT
@@ -8683,7 +8716,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8705,8 +8740,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8728,8 +8761,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8855,14 +8886,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -9269,7 +9307,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9293,8 +9332,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9361,7 +9398,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9385,8 +9423,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9591,7 +9627,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9613,8 +9651,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9636,8 +9672,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9763,14 +9797,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -10413,7 +10454,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10435,8 +10478,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10458,8 +10499,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10585,14 +10624,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -11314,7 +11360,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11338,8 +11385,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11406,7 +11451,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11430,8 +11476,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11636,7 +11680,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11658,8 +11704,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11681,8 +11725,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11808,14 +11850,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -12458,7 +12507,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12480,8 +12531,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12503,8 +12552,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12630,14 +12677,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -13203,7 +13257,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13227,8 +13282,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13295,7 +13348,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13319,8 +13373,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13525,7 +13577,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13547,8 +13601,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13570,8 +13622,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13697,14 +13747,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -14347,7 +14404,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14369,8 +14428,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14392,8 +14449,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14519,14 +14574,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -15092,7 +15154,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15116,8 +15179,6 @@
 | utf8mb4_0900_ai_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_ansi_quotes_programs`.`tr_new`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15184,7 +15245,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_ansi`;
+| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15208,8 +15270,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `omni_ansi_quotes_programs`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15414,7 +15474,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15436,8 +15498,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15459,8 +15519,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -15586,14 +15644,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -16236,7 +16301,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16258,8 +16325,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16281,8 +16346,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -16408,14 +16471,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT
@@ -16736,14 +16806,15 @@
 < column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
 > query
 |
 | 		SELECT
@@ -17566,7 +17637,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`;
+| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17588,8 +17661,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_gone`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17611,8 +17682,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_ansi_quotes_programs`.`p_switch`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17738,14 +17807,21 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_ansi_quotes_programs
 : string
 | omni_ansi_quotes_programs
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_ansi_quotes_programs/t
+< row
+: bytes
+| omni_ansi_quotes_programs/t2
 > query
 |
 | 		SELECT

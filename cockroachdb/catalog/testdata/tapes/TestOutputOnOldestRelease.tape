@@ -1158,13 +1158,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -1699,8 +1707,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -1716,7 +1723,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -2859,13 +2865,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -3400,8 +3414,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -3417,7 +3430,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -4591,13 +4603,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -5132,8 +5152,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -5149,7 +5168,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -6344,13 +6362,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -6885,8 +6911,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -6902,7 +6927,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -8084,13 +8108,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -8625,8 +8657,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -8642,7 +8673,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -9827,13 +9857,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -10367,8 +10405,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -10384,7 +10421,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -11572,13 +11608,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -12113,8 +12157,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -12130,7 +12173,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -13305,13 +13347,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -13846,8 +13896,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -13863,7 +13912,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -15065,13 +15113,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -15606,8 +15662,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -15623,7 +15678,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -16837,13 +16891,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -17378,8 +17440,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -17395,7 +17456,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -18630,13 +18690,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -19171,8 +19239,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -19188,7 +19255,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -20415,13 +20481,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -20956,8 +21030,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -20973,7 +21046,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -22203,13 +22275,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -22743,8 +22823,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -22760,7 +22839,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -23993,13 +24071,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -24534,8 +24620,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -24551,7 +24636,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -25771,13 +25855,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -26312,8 +26404,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -26329,7 +26420,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -27571,13 +27661,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -28112,8 +28210,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -28129,7 +28226,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -28941,13 +29037,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -29648,8 +29752,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -29665,7 +29768,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -30729,13 +30831,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -31421,8 +31531,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -31438,7 +31547,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -32662,13 +32770,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -33354,8 +33470,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -33371,7 +33486,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -34616,13 +34730,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -35308,8 +35430,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -35325,7 +35446,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -36712,13 +36832,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -37404,8 +37532,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -37421,7 +37548,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -38808,13 +38934,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -39500,8 +39634,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -39517,7 +39650,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -40778,13 +40910,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -41470,8 +41610,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -41487,7 +41626,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -42867,13 +43005,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -43559,8 +43705,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -43576,7 +43721,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -44828,13 +44972,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -45520,8 +45672,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -45537,7 +45688,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -46556,13 +46706,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -46883,8 +47041,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -46900,7 +47057,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -47940,13 +48096,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -48267,8 +48431,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -48284,7 +48447,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -49858,13 +50020,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -50185,8 +50355,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -50202,7 +50371,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -51776,13 +51944,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -52103,8 +52279,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -52120,7 +52295,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -53694,13 +53868,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -54021,8 +54203,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -54038,7 +54219,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -55605,13 +55785,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -55932,8 +56120,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -55949,7 +56136,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -56996,13 +57182,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -57323,8 +57517,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -57340,7 +57533,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -58384,19 +58576,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -58408,6 +58610,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -58422,6 +58626,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -58435,6 +58641,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -58453,6 +58661,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -58465,6 +58675,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10 INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -58475,6 +58687,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -58861,8 +59082,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -58878,7 +59098,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -58900,8 +59119,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -58923,8 +59140,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -58946,8 +59161,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -58969,8 +59182,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -58992,8 +59203,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -59015,8 +59224,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -60359,19 +60566,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -60383,6 +60600,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -60397,6 +60616,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -60410,6 +60631,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -60428,6 +60651,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -60440,6 +60665,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (START WITH 10 INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -60450,6 +60677,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -60836,8 +61072,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -60853,7 +61088,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -60875,8 +61109,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -60898,8 +61130,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -60921,8 +61151,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -60944,8 +61172,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -60967,8 +61193,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -60990,8 +61214,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -62376,19 +62598,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -62400,6 +62632,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -62414,6 +62648,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -62427,6 +62663,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -62445,6 +62683,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -62457,6 +62697,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -62467,6 +62709,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -62853,8 +63104,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -62870,7 +63120,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -62892,8 +63141,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -62915,8 +63162,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -62938,8 +63183,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -62961,8 +63204,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -62984,8 +63225,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -63007,8 +63246,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -64414,19 +64651,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -64438,6 +64685,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -64452,6 +64701,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -64465,6 +64716,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -64483,6 +64736,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -64495,6 +64750,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -64505,6 +64762,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -64891,8 +65157,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -64908,7 +65173,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -64930,8 +65194,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -64953,8 +65215,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -64976,8 +65236,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -64999,8 +65257,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -65022,8 +65278,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -65045,8 +65299,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -66458,19 +66710,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -66482,6 +66744,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -66496,6 +66760,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -66509,6 +66775,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -66527,6 +66795,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -66539,6 +66809,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -66549,6 +66821,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -66935,8 +67216,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -66952,7 +67232,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -66974,8 +67253,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -66997,8 +67274,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -67020,8 +67295,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -67043,8 +67316,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -67066,8 +67337,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -67089,8 +67358,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -68505,19 +68772,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -68529,6 +68806,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -68543,6 +68822,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -68556,6 +68837,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -68574,6 +68857,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -68586,6 +68871,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -68596,6 +68883,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -68982,8 +69278,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -68999,7 +69294,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -69021,8 +69315,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -69044,8 +69336,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -69067,8 +69357,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -69090,8 +69378,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -69113,8 +69399,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -69136,8 +69420,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -70536,19 +70818,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -70560,6 +70852,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -70574,6 +70868,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -70587,6 +70883,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -70605,6 +70903,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -70617,6 +70917,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -70627,6 +70929,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -71013,8 +71324,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -71030,7 +71340,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -71052,8 +71361,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -71075,8 +71382,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -71098,8 +71403,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -71121,8 +71424,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -71144,8 +71445,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -71167,8 +71466,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -72573,19 +72870,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -72597,6 +72904,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -72611,6 +72920,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -72624,6 +72935,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -72642,6 +72955,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -72654,6 +72969,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -72664,6 +72981,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -73050,8 +73376,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -73067,7 +73392,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -73089,8 +73413,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -73112,8 +73434,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -73135,8 +73455,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -73158,8 +73476,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -73181,8 +73497,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -73204,8 +73518,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -74618,19 +74930,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -74642,6 +74964,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -74656,6 +74980,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -74669,6 +74995,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -74687,6 +75015,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -74699,6 +75029,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -74709,6 +75041,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -75095,8 +75436,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -75112,7 +75452,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -75134,8 +75473,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -75157,8 +75494,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -75180,8 +75515,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -75203,8 +75536,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -75226,8 +75557,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -75249,8 +75578,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -76670,19 +76997,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -76694,6 +77031,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -76708,6 +77047,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -76721,6 +77062,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -76739,6 +77082,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -76751,6 +77096,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -76761,6 +77108,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -77147,8 +77503,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -77164,7 +77519,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -77186,8 +77540,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -77209,8 +77561,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -77232,8 +77582,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -77255,8 +77603,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -77278,8 +77624,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -77301,8 +77645,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -78743,19 +79085,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -78767,6 +79119,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -78781,6 +79135,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -78794,6 +79150,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -78812,6 +79170,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -78824,6 +79184,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -78834,6 +79196,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -79220,8 +79591,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -79237,7 +79607,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -79259,8 +79628,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -79282,8 +79649,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -79305,8 +79670,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -79328,8 +79691,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -79351,8 +79712,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -79374,8 +79733,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -80822,19 +81179,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -80846,6 +81213,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -80860,6 +81229,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -80873,6 +81244,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -80891,6 +81264,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -80903,6 +81278,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -80913,6 +81290,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -81299,8 +81685,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -81316,7 +81701,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -81338,8 +81722,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -81361,8 +81743,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -81384,8 +81764,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -81407,8 +81785,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -81430,8 +81806,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -81453,8 +81827,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -82904,19 +83276,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -82928,6 +83310,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -82942,6 +83326,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -82955,6 +83341,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -82973,6 +83361,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -82985,6 +83375,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -82995,6 +83387,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -83381,8 +83782,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -83398,7 +83798,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -83420,8 +83819,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -83443,8 +83840,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -83466,8 +83861,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -83489,8 +83882,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -83512,8 +83903,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -83535,8 +83924,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -84970,19 +85357,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -84994,6 +85391,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -85008,6 +85407,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -85021,6 +85422,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -85039,6 +85442,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -85051,6 +85456,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -85061,6 +85468,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -85447,8 +85863,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -85464,7 +85879,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -85486,8 +85900,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -85509,8 +85921,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -85532,8 +85942,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -85555,8 +85963,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -85578,8 +85984,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -85601,8 +86005,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -87042,19 +87444,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -87066,6 +87478,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -87080,6 +87494,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -87093,6 +87509,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -87111,6 +87529,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -87123,6 +87543,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -87133,6 +87555,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -87519,8 +87950,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -87536,7 +87966,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -87558,8 +87987,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -87581,8 +88008,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -87604,8 +88029,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -87627,8 +88050,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -87650,8 +88071,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -87673,8 +88092,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -89122,19 +89539,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_ident
 : string
 | a_on_update
+: string
+| table
 : string
 | CREATE TABLE fid_ident.a_on_update (
 | 	id INT8 NOT NULL,
@@ -89146,6 +89573,8 @@
 | fid_ident
 : string
 | key_alone
+: string
+| table
 : string
 | CREATE TABLE fid_ident.key_alone (
 | 	rowid INT8 NOT VISIBLE NOT NULL DEFAULT unique_rowid(),
@@ -89160,6 +89589,8 @@
 : string
 | keyless
 : string
+| table
+: string
 | CREATE TABLE fid_ident.keyless (
 | 	a INT8 NULL,
 | 	b STRING NULL,
@@ -89173,6 +89604,8 @@
 | fid_ident
 : string
 | late
+: string
+| table
 : string
 | CREATE TABLE fid_ident.late (
 | 	id INT8 NOT NULL,
@@ -89191,6 +89624,8 @@
 : string
 | named_one
 : string
+| table
+: string
 | CREATE TABLE fid_ident.named_one (
 | 	id INT8 NOT NULL,
 | 	v INT8 NULL,
@@ -89203,6 +89638,8 @@
 : string
 | tickets
 : string
+| table
+: string
 | CREATE TABLE fid_ident.tickets (
 | 	id INT8 NOT NULL GENERATED ALWAYS AS IDENTITY (INCREMENT BY 5 MINVALUE 10 MAXVALUE 1000 CACHE 20),
 | 	seat INT4 NOT NULL GENERATED BY DEFAULT AS IDENTITY,
@@ -89213,6 +89650,15 @@
 | 	FAMILY hot (id, seat, down, note),
 | 	FAMILY cold (body)
 | )
+< row
+: string
+| fid_ident
+: string
+| tickets_id_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -89599,8 +90045,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -89616,7 +90061,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_ident
@@ -89638,8 +90082,6 @@
 | tickets
 : string
 | seat
-: string
-| CREATE SEQUENCE fid_ident.seat_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -89661,8 +90103,6 @@
 | self_ref
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.self_ref_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -89684,8 +90124,6 @@
 | swap
 : string
 | b
-: string
-| CREATE SEQUENCE fid_ident.swap_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -89707,8 +90145,6 @@
 | swap
 : string
 | a
-: string
-| CREATE SEQUENCE fid_ident.swap_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_ident
@@ -89730,8 +90166,6 @@
 | tickets
 : string
 | down
-: string
-| CREATE SEQUENCE fid_ident.tickets_down_seq AS INT2 MINVALUE -32768 MAXVALUE -1 INCREMENT -2 START -1
 < row
 : string
 | fid_ident
@@ -89753,8 +90187,6 @@
 | tickets
 : string
 | id
-: string
-| CREATE SEQUENCE fid_ident.tickets_id_seq MINVALUE 10 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 20
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -90257,19 +90689,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -90282,6 +90724,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -90571,8 +91015,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -90588,7 +91031,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -91308,19 +91750,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -91333,6 +91785,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -91622,8 +92076,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -91639,7 +92092,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -92383,19 +92835,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -92408,6 +92870,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -92697,8 +93161,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -92714,7 +93177,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -93479,19 +93941,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -93504,6 +93976,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -93793,8 +94267,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -93810,7 +94283,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -94568,19 +95040,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -94593,6 +95075,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -94882,8 +95366,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -94899,7 +95382,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -95657,19 +96139,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -95682,6 +96174,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -95971,8 +96465,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -95988,7 +96481,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -96746,19 +97238,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -96771,6 +97273,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -97060,8 +97564,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -97077,7 +97580,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -97828,19 +98330,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -97853,6 +98365,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -98142,8 +98656,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -98159,7 +98672,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -98931,19 +99443,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -98956,6 +99478,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -99245,8 +99769,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -99262,7 +99785,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -100041,19 +100563,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -100066,6 +100598,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -100355,8 +100889,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -100372,7 +100905,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -101172,19 +101704,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -101197,6 +101739,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -101486,8 +102030,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -101503,7 +102046,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -102296,19 +102838,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -102321,6 +102873,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -102610,8 +103164,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -102627,7 +103180,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -103420,19 +103972,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -103445,6 +104007,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -103734,8 +104298,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -103751,7 +104314,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -104544,19 +105106,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -104569,6 +105141,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -104858,8 +105432,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -104875,7 +105448,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -105661,19 +106233,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -105686,6 +106268,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -105975,8 +106559,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -105992,7 +106575,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -106799,19 +107381,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_store
 : string
 | expiring
+: string
+| table
 : string
 | CREATE TABLE fid_store.expiring (
 | 	id INT8 NOT NULL,
@@ -106824,6 +107416,8 @@
 | fid_store
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_store.touched (
 | 	id INT8 NOT NULL,
@@ -107113,8 +107707,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -107130,7 +107723,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -108333,14 +108925,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -109088,8 +109697,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -109105,7 +109713,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -109125,8 +109732,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -109146,8 +109751,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -109169,8 +109772,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -110535,14 +111136,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -111263,8 +111881,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -111280,7 +111897,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -111300,8 +111916,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -111321,8 +111935,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -111344,8 +111956,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -112756,14 +113366,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -113462,8 +114089,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -113479,7 +114105,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -113499,8 +114124,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -113520,8 +114143,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -113543,8 +114164,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -114976,14 +115595,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -115682,8 +116318,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -115699,7 +116334,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -115719,8 +116353,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -115740,8 +116372,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -115763,8 +116393,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -117240,14 +117868,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -117946,8 +118591,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -117963,7 +118607,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -117983,8 +118626,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -118004,8 +118645,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -118027,8 +118666,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -119533,14 +120170,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -120239,8 +120893,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -120256,7 +120909,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -120276,8 +120928,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -120297,8 +120947,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -120320,8 +120968,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -121754,14 +122400,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -122460,8 +123123,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -122477,7 +123139,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -122497,8 +123158,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -122518,8 +123177,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -122541,8 +123198,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -124011,14 +124666,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -124717,8 +125389,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -124734,7 +125405,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -124754,8 +125424,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -124775,8 +125443,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -124798,8 +125464,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -126238,14 +126902,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -126944,8 +127625,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -126961,7 +127641,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -126981,8 +127660,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -127002,8 +127679,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -127025,8 +127700,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -128338,14 +129011,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -128863,8 +129553,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -128880,7 +129569,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -128900,8 +129588,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -128921,8 +129607,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -128944,8 +129628,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -130278,14 +130960,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -130803,8 +131502,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -130820,7 +131518,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -130840,8 +131537,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -130861,8 +131556,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -130884,8 +131577,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -132501,14 +133192,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -133026,8 +133734,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -133043,7 +133750,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -133063,8 +133769,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -133084,8 +133788,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -133107,8 +133809,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -134750,14 +135450,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -135275,8 +135992,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -135292,7 +136008,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -135312,8 +136027,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -135333,8 +136046,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -135356,8 +136067,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -136832,14 +137541,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -137357,8 +138083,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -137374,7 +138099,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -137394,8 +138118,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -137415,8 +138137,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -137438,8 +138158,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -139048,14 +139766,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -139573,8 +140308,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -139590,7 +140324,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -139610,8 +140343,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -139631,8 +140362,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -139654,8 +140383,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -140995,14 +141722,31 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_routines
+: string
+| counter
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -141520,8 +142264,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -141537,7 +142280,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_routines
@@ -141557,8 +142299,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.counter AS INT8 MINVALUE -100 MAXVALUE 1000 INCREMENT 5 START 10 CACHE 3
 < row
 : string
 | fid_routines
@@ -141578,8 +142318,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_routines.plain AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_routines
@@ -141601,8 +142339,6 @@
 | tickets
 : string
 | n
-: string
-| CREATE SEQUENCE fid_routines.ticket_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -142362,19 +143098,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -142390,6 +143136,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -142402,6 +143150,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -142419,6 +143169,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -142695,8 +143454,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -142712,7 +143470,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -142734,8 +143491,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -142757,8 +143512,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -142780,8 +143533,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -142803,8 +143554,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -144117,19 +144866,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -144145,6 +144904,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -144157,6 +144918,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -144174,6 +144937,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -144450,8 +145222,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -144467,7 +145238,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -144489,8 +145259,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -144512,8 +145280,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers AS INT4 MINVALUE 1 MAXVALUE 2147483647 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -144535,8 +145301,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -144558,8 +145322,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -145752,19 +146514,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | refill
+: string
+| table
 : string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
@@ -145778,6 +146550,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -146088,8 +146862,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -146105,7 +146878,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -146127,8 +146899,6 @@
 | owner_gone
 : string
 | id
-: string
-| CREATE SEQUENCE fid_i.owner_gone_id_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -146150,8 +146920,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -146173,8 +146941,6 @@
 | t
 : string
 | b
-: string
-| CREATE SEQUENCE fid_i.t_b_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 5
 < row
 : string
 | fid_i
@@ -146196,8 +146962,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.t_d_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -147601,19 +148365,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -147629,6 +148403,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -147641,6 +148417,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -147658,6 +148436,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -147934,8 +148721,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -147951,7 +148737,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -147973,8 +148758,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -147996,8 +148779,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -148019,8 +148800,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -148042,8 +148821,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -149419,19 +150196,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -149447,6 +150234,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -149459,6 +150248,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -149476,6 +150267,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -149752,8 +150552,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -149769,7 +150568,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -149791,8 +150589,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -149814,8 +150610,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -149837,8 +150631,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -149860,8 +150652,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -151244,19 +152034,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -151272,6 +152072,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -151284,6 +152086,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -151301,6 +152105,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -151577,8 +152390,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -151594,7 +152406,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -151616,8 +152427,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -151639,8 +152448,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -151662,8 +152469,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -151685,8 +152490,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -153076,19 +153879,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -153104,6 +153917,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -153116,6 +153931,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -153133,6 +153950,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -153409,8 +154235,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -153426,7 +154251,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -153448,8 +154272,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -153471,8 +154293,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -153494,8 +154314,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -153517,8 +154335,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -154915,19 +155731,29 @@
 : null
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_i
 : string
 | plain
+: string
+| table
 : string
 | CREATE TABLE fid_i.plain (
 | 	id INT8 NOT NULL,
@@ -154943,6 +155769,8 @@
 : string
 | refill
 : string
+| table
+: string
 | CREATE TABLE fid_i.refill (
 | 	id INT8 NOT NULL,
 | 	y2 STRING NULL,
@@ -154955,6 +155783,8 @@
 | fid_i
 : string
 | t
+: string
+| table
 : string
 | CREATE TABLE fid_i.t (
 | 	id INT8 NOT NULL,
@@ -154972,6 +155802,15 @@
 | 	FAMILY f2 (x, z),
 | 	FAMILY f3 (w, v)
 | )
+< row
+: string
+| fid_i
+: string
+| t_a_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -155248,8 +156087,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -155265,7 +156103,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_i
@@ -155287,8 +156124,6 @@
 | t
 : string
 | d
-: string
-| CREATE SEQUENCE fid_i.d_numbers MINVALUE 0 MAXVALUE 9223372036854775807 INCREMENT 1 START 0
 < row
 : string
 | fid_i
@@ -155310,8 +156145,6 @@
 | plain
 : string
 | n
-: string
-| CREATE SEQUENCE fid_i.plain_numbers MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_i
@@ -155333,8 +156166,6 @@
 | t
 : string
 | a
-: string
-| CREATE SEQUENCE fid_i.t_a_seq MINVALUE 1 MAXVALUE 500 INCREMENT 3 START 1 CACHE 10
 < row
 : string
 | fid_i
@@ -155356,8 +156187,6 @@
 | t
 : string
 | c
-: string
-| CREATE SEQUENCE fid_i.t_c_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -156351,19 +157180,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -156377,6 +157216,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -156863,8 +157704,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -156880,7 +157720,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -156900,8 +157739,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -156921,8 +157758,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -158497,19 +159332,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -158523,6 +159368,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -159009,8 +159856,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -159026,7 +159872,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -159046,8 +159891,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -159067,8 +159910,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -160060,19 +160901,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -160357,8 +161208,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -160374,7 +161224,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -160394,8 +161243,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -162094,19 +162941,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -162120,6 +162977,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -162606,8 +163465,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -162623,7 +163481,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -162643,8 +163500,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -162664,8 +163519,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -164336,19 +165189,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -164362,6 +165225,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -164848,8 +165713,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -164865,7 +165729,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -164885,8 +165748,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -164906,8 +165767,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -166585,19 +167444,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -166611,6 +167480,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -167097,8 +167968,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -167114,7 +167984,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -167134,8 +168003,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -167155,8 +168022,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -168841,19 +169706,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -168867,6 +169742,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -169353,8 +170230,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -169370,7 +170246,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -169390,8 +170265,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -169411,8 +170284,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -171104,19 +171975,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_s
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_s.touched (
 | 	id INT8 NOT NULL,
@@ -171130,6 +172011,8 @@
 | fid_s
 : string
 | ttl_new
+: string
+| table
 : string
 | CREATE TABLE fid_s.ttl_new (
 | 	id INT8 NOT NULL,
@@ -171616,8 +172499,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -171633,7 +172515,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_s
@@ -171653,8 +172534,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.m_seq AS INT8 MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 100
 < row
 : string
 | fid_s
@@ -171674,8 +172553,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_s.n_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -172433,19 +173310,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -172458,6 +173345,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -172468,6 +173357,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -172481,6 +173372,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -172491,6 +173384,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -172869,8 +173764,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -172886,7 +173780,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -174127,19 +175020,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -174152,6 +175055,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -174162,6 +175067,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -174175,6 +175082,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -174185,6 +175094,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -174563,8 +175474,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -174580,7 +175490,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -175765,19 +176674,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | change_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
@@ -175790,6 +176709,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -175800,6 +176721,8 @@
 | fid_o
 : string
 | drop_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.drop_ttl (
 | 	id INT8 NOT NULL,
@@ -175812,6 +176735,8 @@
 : string
 | switch_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.switch_ttl (
 | 	id INT8 NOT NULL,
 | 	expires TIMESTAMPTZ NOT NULL,
@@ -175823,6 +176748,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -176178,8 +177105,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -176195,7 +177121,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -177518,19 +178443,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -177543,6 +178478,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -177553,6 +178490,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -177566,6 +178505,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -177576,6 +178517,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -177954,8 +178897,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -177971,7 +178913,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -179266,19 +180207,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -179291,6 +180242,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -179301,6 +180254,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -179314,6 +180269,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -179324,6 +180281,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -179702,8 +180661,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -179719,7 +180677,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -181021,19 +181978,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -181046,6 +182013,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -181056,6 +182025,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -181069,6 +182040,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -181079,6 +182052,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -181457,8 +182432,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -181474,7 +182448,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -182783,19 +183756,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -182808,6 +183791,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -182818,6 +183803,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -182831,6 +183818,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -182841,6 +183830,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -183219,8 +184210,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -183236,7 +184226,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -184552,19 +185541,29 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 < row
 : string
 | fid_o
 : string
 | add_ttl
+: string
+| table
 : string
 | CREATE TABLE fid_o.add_ttl (
 | 	id INT8 NOT NULL,
@@ -184577,6 +185576,8 @@
 : string
 | change_ttl
 : string
+| table
+: string
 | CREATE TABLE fid_o.change_ttl (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '5 days':::INTERVAL,
@@ -184587,6 +185588,8 @@
 | fid_o
 : string
 | created
+: string
+| table
 : string
 | CREATE TABLE fid_o.created (
 | 	id INT8 NOT NULL,
@@ -184600,6 +185603,8 @@
 : string
 | drop_batch
 : string
+| table
+: string
 | CREATE TABLE fid_o.drop_batch (
 | 	id INT8 NOT NULL,
 | 	crdb_internal_expiration TIMESTAMPTZ NOT VISIBLE NOT NULL DEFAULT current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL ON UPDATE current_timestamp():::TIMESTAMPTZ + '3 days':::INTERVAL,
@@ -184610,6 +185615,8 @@
 | fid_o
 : string
 | touched
+: string
+| table
 : string
 | CREATE TABLE fid_o.touched (
 | 	id INT8 NOT NULL,
@@ -184988,8 +185995,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -185005,7 +186011,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -186571,14 +187576,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -187362,8 +188393,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -187379,7 +188409,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -187399,8 +188428,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -187420,8 +188447,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -187443,8 +188468,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -187464,8 +188487,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -189572,14 +190593,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -190362,8 +191409,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -190379,7 +191425,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -190399,8 +191444,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -190420,8 +191463,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -190443,8 +191484,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -190464,8 +191503,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -192722,14 +193759,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
+< row
+: string
+| fid_m
+: string
+| reset_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -193485,8 +194548,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -193502,7 +194564,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -193522,8 +194583,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
 < row
 : string
 | fid_m
@@ -193545,8 +194604,6 @@
 | gone_owner
 : string
 | n
-: string
-| CREATE SEQUENCE fid_m.gone_owner_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -193566,8 +194623,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 10
 < row
 : string
 | fid_m
@@ -193589,8 +194644,6 @@
 | owners
 : string
 | a
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -193610,8 +194663,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 4
 < row
 : string
 | fid_m
@@ -193631,8 +194682,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.sk_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -193652,8 +194701,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ticket_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -196066,14 +197113,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -196856,8 +197929,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -196873,7 +197945,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -196893,8 +197964,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -196914,8 +197983,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -196937,8 +198004,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -196958,8 +198023,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -199364,14 +200427,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -200154,8 +201243,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -200171,7 +201259,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -200191,8 +201278,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -200212,8 +201297,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -200235,8 +201318,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -200256,8 +201337,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -202669,14 +203748,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -203459,8 +204564,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -203476,7 +204580,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -203496,8 +204599,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -203517,8 +204618,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -203540,8 +204639,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -203561,8 +204658,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -205985,14 +207080,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -206758,8 +207879,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -206775,7 +207895,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -206795,8 +207914,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -206816,8 +207933,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -206839,8 +207954,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -206860,8 +207973,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -209291,14 +210402,40 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
+< row
+: string
+| fid_m
+: string
+| cached_seq
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
+< row
+: string
+| fid_m
+: string
+| ids
+: string
+| sequence
+: string
+| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 > query
 |
 | SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
@@ -210064,8 +211201,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -210081,7 +211217,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_m
@@ -210101,8 +211236,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.cached_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 CACHE 8
 < row
 : string
 | fid_m
@@ -210122,8 +211255,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.ids MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 2 START 10 CACHE 4
 < row
 : string
 | fid_m
@@ -210145,8 +211276,6 @@
 | owners
 : string
 | b
-: string
-| CREATE SEQUENCE fid_m.owned_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 < row
 : string
 | fid_m
@@ -210166,8 +211295,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_m.reset_seq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -211702,13 +212829,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -212742,8 +213877,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -212759,7 +213893,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -214606,13 +215739,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -215609,8 +216750,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -215626,7 +216766,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -217479,13 +218618,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -218533,8 +219680,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -218550,7 +219696,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 < row
 : string
 | fid_v
@@ -218570,8 +219715,6 @@
 | NO
 : null
 : null
-: string
-| CREATE SEQUENCE fid_v.pseq MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -220762,13 +221905,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -221765,8 +222916,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -221782,7 +222932,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -224015,13 +225164,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -225018,8 +226175,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -225035,7 +226191,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -227275,13 +228430,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -228278,8 +229441,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -228295,7 +229457,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -230628,13 +231789,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -231434,8 +232603,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -231451,7 +232619,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
@@ -233791,13 +234958,21 @@
 |
 > query
 |
-| SELECT schema_name, descriptor_name, create_nofks
-| FROM crdb_internal.create_statements
-| WHERE database_name = current_database() AND descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| SELECT schema_name, descriptor_name, descriptor_type, CASE descriptor_type WHEN 'sequence' THEN create_statement ELSE create_nofks END
+| FROM (
+| 	SELECT c.oid::INT8 AS id
+| 	FROM pg_catalog.pg_class c
+| 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+| 	WHERE c.relkind IN ('r', 'S', 'v', 'm') AND n.nspname NOT IN ('crdb_internal','information_schema','pg_catalog','pg_extension')
+| ) own
+| INNER LOOKUP JOIN crdb_internal.create_statements ON descriptor_id = own.id
+| WHERE descriptor_type = 'table' AND (create_nofks LIKE '%ON UPDATE%' OR create_nofks LIKE '%FAMILY%')
+| 	OR descriptor_type = 'sequence' AND create_statement LIKE '% CACHE %'
 | ORDER BY schema_name, descriptor_name;
 < result
 < column "schema_name" "TEXT"
 < column "descriptor_name" "TEXT"
+< column "descriptor_type" "TEXT"
 < column "create_nofks" "TEXT"
 > query
 |
@@ -234597,8 +235772,7 @@
 | 			(SELECT t.relname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_class t ON t.oid = d.refobjid
 | 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
 | 			(SELECT a.attname FROM pg_catalog.pg_depend d JOIN pg_catalog.pg_attribute a ON a.attrelid = d.refobjid AND a.attnum = d.refobjsubid
-| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1),
-| 			(SELECT cs.create_statement FROM crdb_internal.create_statements cs WHERE cs.descriptor_id = c.oid::INT8)
+| 				WHERE d.objid = c.oid AND d.deptype = 'a' AND d.refobjsubid > 0 LIMIT 1)
 | 		FROM information_schema.sequences s
 | 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 | 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
@@ -234614,7 +235788,6 @@
 < column "cycle_option" "TEXT"
 < column "relname" "NAME"
 < column "attname" "NAME"
-< column "create_statement" "TEXT"
 > query
 |
 | SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d

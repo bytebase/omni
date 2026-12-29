@@ -2487,7 +2487,13 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_audit`
+| SHOW CREATE VIEW `omni50`.`v_audit`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2502,8 +2508,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2518,8 +2522,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2534,8 +2536,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2550,8 +2550,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2566,8 +2564,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -2582,8 +2578,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -3534,7 +3528,22 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`audit_log`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`new_codes`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3566,8 +3575,6 @@
 |   KEY `idx_phone` (`phone`),
 |   KEY `idx_ratio` (`ratio`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts, changed'
-> query
-| SHOW CREATE TABLE `omni50`.`audit_log`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3583,8 +3590,6 @@
 |   KEY `idx_audit_account` (`account_id`),
 |   CONSTRAINT `fk_audit_account` FOREIGN KEY (`account_id`) REFERENCES `accounts` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='created'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3602,8 +3607,6 @@
 |   PARTITION `p2021` VALUES LESS THAN ("2022-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3619,8 +3622,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3633,8 +3634,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=200 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3649,8 +3648,6 @@
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */,
 |   KEY `idx_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3664,8 +3661,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 6
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3679,8 +3674,6 @@
 |   `w` varchar(5) DEFAULT 'x',
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3697,8 +3690,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a changed \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3715,8 +3706,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3734,8 +3723,6 @@
 |   PARTITION `p1` VALUES LESS THAN (30),
 |   PARTITION `p40` VALUES LESS THAN (40)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`new_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3748,8 +3735,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3762,8 +3747,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=5 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3777,8 +3760,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3792,8 +3773,6 @@
 |   `w` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6346,7 +6325,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6361,8 +6347,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6377,8 +6361,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6393,8 +6375,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6409,8 +6389,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6425,8 +6403,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6441,8 +6417,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -6457,8 +6431,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -7354,7 +7326,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7385,8 +7371,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   KEY `idx_ratio` (`ratio`) /*!80000 INVISIBLE */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7403,8 +7387,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7420,8 +7402,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7434,8 +7414,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7449,8 +7427,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7464,8 +7440,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7478,8 +7452,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7491,8 +7463,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7509,8 +7479,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7527,8 +7495,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7546,8 +7512,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7560,8 +7524,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7575,8 +7537,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7589,8 +7549,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -10238,7 +10196,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10253,8 +10218,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10269,8 +10232,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10285,8 +10246,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10301,8 +10260,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10317,8 +10274,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10333,8 +10288,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -10349,8 +10302,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -11246,7 +11197,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11277,8 +11242,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11295,8 +11258,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11312,8 +11273,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11326,8 +11285,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11341,8 +11298,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11356,8 +11311,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11370,8 +11323,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11383,8 +11334,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11401,8 +11350,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11419,8 +11366,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11438,8 +11383,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11452,8 +11395,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11467,8 +11408,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11481,8 +11420,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -14146,7 +14083,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14161,8 +14105,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14177,8 +14119,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14193,8 +14133,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14209,8 +14147,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14225,8 +14161,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14241,8 +14175,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -14257,8 +14189,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -15154,7 +15084,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15185,8 +15129,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15203,8 +15145,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15220,8 +15160,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15234,8 +15172,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15249,8 +15185,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15264,8 +15198,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15278,8 +15210,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15291,8 +15221,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15309,8 +15237,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15327,8 +15253,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15346,8 +15270,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15360,8 +15282,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15375,8 +15295,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15389,8 +15307,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -18057,7 +17973,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18072,8 +17995,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18088,8 +18009,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18104,8 +18023,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18120,8 +18037,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18136,8 +18051,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18152,8 +18065,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -18168,8 +18079,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -19065,7 +18974,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19096,8 +19019,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19114,8 +19035,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19131,8 +19050,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19145,8 +19062,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19160,8 +19075,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19175,8 +19088,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19189,8 +19100,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19202,8 +19111,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19220,8 +19127,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19238,8 +19143,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19257,8 +19160,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19271,8 +19172,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19286,8 +19185,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19300,8 +19197,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -21904,7 +21799,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21919,8 +21821,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21935,8 +21835,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21951,8 +21849,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21967,8 +21863,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21983,8 +21877,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -21999,8 +21891,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -22015,8 +21905,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -22879,7 +22767,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22910,8 +22812,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22928,8 +22828,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22945,8 +22843,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22959,8 +22855,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22974,8 +22868,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22989,8 +22881,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23003,8 +22893,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23016,8 +22904,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23034,8 +22920,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23052,8 +22936,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23071,8 +22953,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23085,8 +22965,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23100,8 +22978,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23114,8 +22990,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25651,7 +25525,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25666,8 +25547,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25682,8 +25561,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25698,8 +25575,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25714,8 +25589,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25730,8 +25603,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25746,8 +25617,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -25762,8 +25631,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -26659,7 +26526,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26690,8 +26571,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26708,8 +26587,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26725,8 +26602,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26739,8 +26614,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26754,8 +26627,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26769,8 +26640,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26783,8 +26652,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26796,8 +26663,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26814,8 +26679,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26832,8 +26695,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26851,8 +26712,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26865,8 +26724,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26880,8 +26737,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26894,8 +26749,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29476,7 +29329,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29491,8 +29351,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29507,8 +29365,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29523,8 +29379,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29539,8 +29393,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29555,8 +29407,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29571,8 +29421,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -29587,8 +29435,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -30484,7 +30330,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30515,8 +30375,6 @@
 |   KEY `idx_status_created` (`status`,`created_at`),
 |   UNIQUE KEY `uk_email` (`email`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30533,8 +30391,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30550,8 +30406,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30564,8 +30418,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30579,8 +30431,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30594,8 +30444,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30608,8 +30456,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30621,8 +30467,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30639,8 +30483,6 @@
 |   `n` int(10) unsigned DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30657,8 +30499,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30676,8 +30516,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30690,8 +30528,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30705,8 +30541,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30719,8 +30553,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -33576,7 +33408,13 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_audit`
+| SHOW CREATE VIEW `omni50`.`v_audit`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33591,8 +33429,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33607,8 +33443,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33623,8 +33457,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33639,8 +33471,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33655,8 +33485,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -33671,8 +33499,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -34569,7 +34395,22 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`audit_log`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`new_codes`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34601,8 +34442,6 @@
 |   KEY `idx_phone` (`phone`),
 |   KEY `idx_ratio` (`ratio`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts, changed'
-> query
-| SHOW CREATE TABLE `omni50`.`audit_log`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34617,8 +34456,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   KEY `idx_audit_account` (`account_id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='created'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34635,8 +34472,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34652,8 +34487,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34666,8 +34499,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=200 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34682,8 +34513,6 @@
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */,
 |   KEY `idx_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34697,8 +34526,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34712,8 +34539,6 @@
 |   `w` varchar(5) DEFAULT 'x',
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34730,8 +34555,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a changed \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34748,8 +34571,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34767,8 +34588,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`new_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34781,8 +34600,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34795,8 +34612,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=5 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34810,8 +34625,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34825,8 +34638,6 @@
 |   `w` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -37689,7 +37500,13 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_audit`
+| SHOW CREATE VIEW `omni50`.`v_audit`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37704,8 +37521,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37720,8 +37535,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37736,8 +37549,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37752,8 +37563,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37768,8 +37577,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -37784,8 +37591,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -38682,7 +38487,22 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`audit_log`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`new_codes`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38714,8 +38534,6 @@
 |   KEY `idx_phone` (`phone`),
 |   KEY `idx_ratio` (`ratio`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts, changed'
-> query
-| SHOW CREATE TABLE `omni50`.`audit_log`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38730,8 +38548,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   KEY `idx_audit_account` (`account_id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='created'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38748,8 +38564,6 @@
 |   PARTITION `p2020` VALUES LESS THAN ("2021-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38765,8 +38579,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38779,8 +38591,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=200 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38795,8 +38605,6 @@
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */,
 |   KEY `idx_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38810,8 +38618,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38825,8 +38631,6 @@
 |   `w` varchar(5) DEFAULT 'x',
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38843,8 +38647,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a changed \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38861,8 +38663,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38880,8 +38680,6 @@
 |   PARTITION `p2` VALUES LESS THAN (20),
 |   PARTITION `p1` VALUES LESS THAN (30)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`new_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38894,8 +38692,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38908,8 +38704,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=5 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38923,8 +38717,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -38938,8 +38730,6 @@
 |   `w` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41624,7 +41414,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41639,8 +41436,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41655,8 +41450,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41671,8 +41464,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41687,8 +41478,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41703,8 +41492,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41719,8 +41506,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -41735,8 +41520,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -42686,7 +42469,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42717,8 +42514,6 @@
 |   KEY `idx_ratio` (`ratio`) /*!80000 INVISIBLE */,
 |   KEY `idx_status_created` (`status`,`created_at`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42736,8 +42531,6 @@
 |   PARTITION `p2021` VALUES LESS THAN ("2022-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42753,8 +42546,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42767,8 +42558,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42782,8 +42571,6 @@
 |   `v` bigint(20) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42797,8 +42584,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 6
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42811,8 +42596,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42824,8 +42607,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42842,8 +42623,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42860,8 +42639,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42879,8 +42656,6 @@
 |   PARTITION `p1` VALUES LESS THAN (30),
 |   PARTITION `p40` VALUES LESS THAN (40)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42893,8 +42668,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42908,8 +42681,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42922,8 +42693,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -45604,7 +45373,14 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni50`.`v_cascaded`
+| SHOW CREATE VIEW `omni50`.`v_cascaded`;
+| SHOW CREATE VIEW `omni50`.`v_checked`;
+| SHOW CREATE VIEW `omni50`.`v_event_counts`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols`;
+| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni50`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni50`.`v_ranked`;
+| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45619,8 +45395,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_checked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45635,8 +45409,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_event_counts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45651,8 +45423,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45667,8 +45437,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45683,8 +45451,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_open_accounts`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45699,8 +45465,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_ranked`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -45715,8 +45479,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni50`.`v_union`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -46666,7 +46428,21 @@
 : bytes
 | NONCLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`accounts`
+| SHOW CREATE TABLE `omni50`.`accounts`;
+| SHOW CREATE TABLE `omni50`.`by_day`;
+| SHOW CREATE TABLE `omni50`.`by_year`;
+| SHOW CREATE TABLE `omni50`.`cached_ids`;
+| SHOW CREATE TABLE `omni50`.`clustered_codes`;
+| SHOW CREATE TABLE `omni50`.`hashed`;
+| SHOW CREATE TABLE `omni50`.`implicit_codes`;
+| SHOW CREATE TABLE `omni50`.`keyless`;
+| SHOW CREATE TABLE `omni50`.`latin_notes`;
+| SHOW CREATE TABLE `omni50`.`metrics_range`;
+| SHOW CREATE TABLE `omni50`.`metrics_shard`;
+| SHOW CREATE TABLE `omni50`.`nonclustered_ids`;
+| SHOW CREATE TABLE `omni50`.`plain_ids`;
+| SHOW CREATE TABLE `omni50`.`random_ids`;
+| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46697,8 +46473,6 @@
 |   KEY `idx_ratio` (`ratio`) /*!80000 INVISIBLE */,
 |   KEY `idx_status_created` (`status`,`created_at`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin COMMENT='customer accounts'
-> query
-| SHOW CREATE TABLE `omni50`.`by_day`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46716,8 +46490,6 @@
 |   PARTITION `p2021` VALUES LESS THAN ("2022-01-01"),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`by_year`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46733,8 +46505,6 @@
 |   PARTITION `p2019` VALUES LESS THAN (2020),
 |   PARTITION `pmax` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`cached_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46747,8 +46517,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![auto_id_cache] AUTO_ID_CACHE=100 */
-> query
-| SHOW CREATE TABLE `omni50`.`clustered_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46762,8 +46530,6 @@
 |   `v` bigint(20) DEFAULT NULL,
 |   PRIMARY KEY (`code`,`region`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`hashed`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46777,8 +46543,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY HASH( `id` )
 | PARTITIONS 6
-> query
-| SHOW CREATE TABLE `omni50`.`implicit_codes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46791,8 +46555,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`code`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`keyless`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46804,8 +46566,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   `b` varchar(10) CHARACTER SET latin1 COLLATE latin1_bin DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=3 */
-> query
-| SHOW CREATE TABLE `omni50`.`latin_notes`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46822,8 +46582,6 @@
 |   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_range`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46840,8 +46598,6 @@
 |   PARTITION `p_low` VALUES LESS THAN (100),
 |   PARTITION `p_high` VALUES LESS THAN (MAXVALUE)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`metrics_shard`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46859,8 +46615,6 @@
 |   PARTITION `p1` VALUES LESS THAN (30),
 |   PARTITION `p40` VALUES LESS THAN (40)
 | )
-> query
-| SHOW CREATE TABLE `omni50`.`nonclustered_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46873,8 +46627,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin/*!90000 SHARD_ROW_ID_BITS=4 PRE_SPLIT_REGIONS=2 */
-> query
-| SHOW CREATE TABLE `omni50`.`plain_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46888,8 +46640,6 @@
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */,
 |   UNIQUE KEY `uk_v` (`v`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`random_ids`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46902,8 +46652,6 @@
 |   `v` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`sharded_events`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -53887,7 +53635,8 @@
 : bytes
 | CLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`b_child`
+| SHOW CREATE TABLE `omni50`.`b_child`;
+| SHOW CREATE TABLE `omni50`.`b_parent`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -53900,8 +53649,6 @@
 |   `parent` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`b_parent`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54418,7 +54165,8 @@
 : bytes
 | CLUSTERED
 > query
-| SHOW CREATE TABLE `omni50`.`b_source`
+| SHOW CREATE TABLE `omni50`.`b_source`;
+| SHOW CREATE TABLE `omni50`.`b_target`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54431,8 +54179,6 @@
 |   `target` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni50`.`b_target`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

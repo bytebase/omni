@@ -398,3 +398,73 @@ func TestViewQueryAndExpressionValidation(t *testing.T) {
 		}
 	})
 }
+
+// TestViewReadsDroppedDatabase holds a view's body that reads a database the
+// session dropped to mysql:8.0.46: CREATE VIEW, ALTER VIEW and CREATE TABLE
+// ... AS SELECT over it answer 1049, and a view that read it is invalid,
+// through a view that reads that one too. A
+// database the catalog never held may be one it was not loaded with, so a
+// body reading one is not refused.
+func TestViewReadsDroppedDatabase(t *testing.T) {
+	c := New()
+	mustExec(t, c, "CREATE DATABASE rel; CREATE DATABASE other; USE other;")
+	mustExec(t, c, "CREATE TABLE rel.t (a INT, b INT); CREATE TABLE other.t (a INT);")
+	mustExec(t, c, "CREATE VIEW v_cross AS SELECT a, b FROM rel.t;")
+	mustExec(t, c, "CREATE VIEW v_mixed AS SELECT o.a FROM other.t o JOIN rel.t r ON o.a = r.a;")
+	mustExec(t, c, "CREATE VIEW v_on_view AS SELECT a FROM other.v_cross;")
+	mustExec(t, c, "CREATE VIEW v_never AS SELECT a FROM never_held.t;")
+	mustExec(t, c, "DROP DATABASE rel;")
+
+	db := c.GetDatabase("other")
+	for _, name := range []string{"v_cross", "v_mixed", "v_on_view"} {
+		if c.viewValid(db, db.Views[name]) {
+			t.Errorf("%s reads the dropped database rel and is still valid", name)
+		}
+	}
+	if !c.viewValid(db, db.Views["v_never"]) {
+		t.Error("v_never reads a database the catalog never held and is invalid")
+	}
+	for _, sql := range []string{
+		"CREATE VIEW v1 AS SELECT a FROM rel.t",
+		"CREATE VIEW v2 AS SELECT a FROM other.t WHERE EXISTS (SELECT 1 FROM rel.t)",
+		"ALTER VIEW v_never AS SELECT a FROM rel.t",
+		"CREATE TABLE z AS SELECT a FROM rel.t",
+		"CREATE TABLE z2 (a INT) AS SELECT a FROM rel.t",
+	} {
+		results, err := c.Exec(sql, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := results[0].Error; !isCatalogError(got, ErrUnknownDatabase) {
+			t.Errorf("%s: got %v, want error %d", sql, got, ErrUnknownDatabase)
+		}
+	}
+
+	// A temporary table outlives its database, and the session still reads
+	// it (mysql:8.0.46).
+	mustExec(t, c, "CREATE DATABASE tmpdb; CREATE TEMPORARY TABLE tmpdb.t (a INT); CREATE TABLE tmpdb.p (a INT); DROP DATABASE tmpdb;")
+	mustExec(t, c, "CREATE TABLE z AS SELECT a FROM tmpdb.t; CREATE TABLE z2 (a INT) AS SELECT a FROM tmpdb.t;")
+	results, err := c.Exec("CREATE TABLE z3 AS SELECT a FROM tmpdb.p", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := results[0].Error; !isCatalogError(got, ErrUnknownDatabase) {
+		t.Errorf("CREATE TABLE z3 over a dropped table: got %v, want error %d", got, ErrUnknownDatabase)
+	}
+
+	// Created again, the database is one the session holds: a missing table
+	// of it is 1146.
+	mustExec(t, c, "CREATE DATABASE rel;")
+	results, err = c.Exec("CREATE VIEW v3 AS SELECT a FROM rel.t", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := results[0].Error; !isCatalogError(got, ErrNoSuchTable) {
+		t.Errorf("after CREATE DATABASE rel: got %v, want error %d", got, ErrNoSuchTable)
+	}
+}
+
+func isCatalogError(err error, code int) bool {
+	var ce *Error
+	return errors.As(err, &ce) && ce.Code == code
+}

@@ -4826,6 +4826,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -4842,19 +4855,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -7073,6 +7073,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -7089,19 +7102,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -8672,6 +8672,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -8688,19 +8701,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -9632,6 +9632,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -9648,19 +9661,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -11094,7 +11094,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -11109,8 +11110,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13310,7 +13309,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13325,8 +13325,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -14896,7 +14894,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -14911,8 +14910,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15861,7 +15858,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15876,8 +15874,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17338,7 +17334,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -17371,8 +17368,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -19039,7 +19034,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -19072,8 +19068,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -20260,7 +20254,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -20293,8 +20288,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -20854,7 +20847,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -20887,8 +20881,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -25226,7 +25218,8 @@
 : bytes
 | select `omni_oldest_migrations`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_migrations`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_migrations`.`sales` group by `omni_oldest_migrations`.`sales`.`product_name` order by sum(`omni_oldest_migrations`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -25241,8 +25234,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -26364,7 +26355,8 @@
 : bytes
 | select `omni_oldest_migrations`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_migrations`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_migrations`.`sales` group by `omni_oldest_migrations`.`sales`.`product_name` order by sum(`omni_oldest_migrations`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -26379,8 +26371,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -27087,7 +27077,8 @@
 : bytes
 | select `omni_oldest_migrations`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_migrations`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_migrations`.`sales` group by `omni_oldest_migrations`.`sales`.`product_name` order by sum(`omni_oldest_migrations`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -27102,8 +27093,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28234,7 +28223,8 @@
 : bytes
 | select `omni_oldest_migrations`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_migrations`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_migrations`.`sales` group by `omni_oldest_migrations`.`sales`.`product_name` order by sum(`omni_oldest_migrations`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28249,8 +28239,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -49965,7 +49953,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -49995,8 +49985,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -50026,8 +50014,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52046,7 +52032,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52076,8 +52064,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52107,8 +52093,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53518,7 +53502,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53545,8 +53531,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53573,8 +53557,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -54381,7 +54363,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -54408,8 +54392,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -54436,8 +54418,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -62826,6 +62806,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -62842,19 +62835,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -64425,6 +64405,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -64441,19 +64434,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -65385,6 +65365,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -65401,19 +65394,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -66993,6 +66973,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -67009,19 +67002,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -69112,7 +69092,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -69127,8 +69108,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70698,7 +70677,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -70713,8 +70693,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71663,7 +71641,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71678,8 +71657,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -73258,7 +73235,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_migrations`.`products` `p` left join `omni_oldest_migrations`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -73273,8 +73251,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -75506,7 +75482,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -75539,8 +75516,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -76727,7 +76702,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -76760,8 +76736,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77321,7 +77295,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77354,8 +77329,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78528,7 +78501,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78561,8 +78535,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -97683,7 +97655,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -97713,8 +97687,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -97744,8 +97716,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99155,7 +99125,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99182,8 +99154,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99210,8 +99180,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -100018,7 +99986,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -100045,8 +100015,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -100073,8 +100041,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101490,7 +101456,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101520,8 +101488,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -101551,8 +101517,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -145002,7 +144966,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -145016,8 +144983,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -145031,8 +144996,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -145048,8 +145011,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -146302,7 +146263,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -146316,8 +146280,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -146331,8 +146293,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -146348,8 +146308,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -148079,7 +148037,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -148093,8 +148054,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -148108,8 +148067,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -148125,8 +148082,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -152574,7 +152529,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_migrations`.`v2` union all select `omni_oldest_migrations`.`base`.`id` AS `id` from `omni_oldest_migrations`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -152589,8 +152546,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -152605,8 +152560,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -153655,7 +153608,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_migrations`.`v2` union all select `omni_oldest_migrations`.`base`.`id` AS `id` from `omni_oldest_migrations`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -153670,8 +153625,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -153686,8 +153639,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154275,7 +154226,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_migrations`.`v2` union all select `omni_oldest_migrations`.`base`.`id` AS `id` from `omni_oldest_migrations`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154290,8 +154243,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -154306,8 +154257,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -155365,7 +155314,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_migrations`.`v2` union all select `omni_oldest_migrations`.`base`.`id` AS `id` from `omni_oldest_migrations`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -155380,8 +155331,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -155396,8 +155345,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -156979,7 +156926,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -157001,8 +156950,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -157025,8 +156972,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -157853,7 +157798,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -157875,8 +157822,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -157899,8 +157844,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -158372,7 +158315,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -158394,8 +158339,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -158418,8 +158361,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -159255,7 +159196,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -159277,8 +159220,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -159301,8 +159242,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_migrations`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -181541,7 +181480,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_migrations`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -181556,8 +181496,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -182657,7 +182595,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_migrations`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -182672,8 +182611,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -183273,7 +183210,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_migrations`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -183288,8 +183226,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184398,7 +184334,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_migrations`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -184413,8 +184350,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -194458,11 +194393,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -194471,11 +194406,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -195332,7 +195267,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_migrations`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -195347,8 +195284,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -195363,8 +195298,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -195448,11 +195381,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -195461,11 +195394,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -196145,11 +196078,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -196158,11 +196091,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -196782,11 +196715,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -196795,11 +196728,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -197656,7 +197589,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_migrations`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -197671,8 +197606,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -197687,8 +197620,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -197772,11 +197703,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -197785,11 +197716,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -198478,11 +198409,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -198491,11 +198422,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -199343,7 +199274,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_migrations`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199358,8 +199291,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199374,8 +199305,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_migrations`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -199459,11 +199388,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -199472,11 +199401,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -200833,6 +200762,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -200853,19 +200795,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -202706,6 +202635,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -202726,19 +202668,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -204051,6 +203980,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -204071,19 +204013,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -204877,6 +204806,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -204897,19 +204839,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -241977,7 +241906,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -241992,8 +241923,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -242008,8 +241937,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -243514,7 +243441,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -243529,8 +243458,6 @@
 : int64 1
 : uint64 1000
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -243545,8 +243472,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -244497,7 +244422,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -244512,8 +244439,6 @@
 : int64 1
 : uint64 1000
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -244528,8 +244453,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -246043,7 +245966,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -246058,8 +245983,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -246074,8 +245997,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_migrations`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -265228,7 +265149,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -265241,8 +265163,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -266890,7 +266810,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -266903,8 +266824,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -267896,7 +267815,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -267909,8 +267829,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -269567,7 +269485,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`
+| SHOW CREATE TABLE `omni_oldest_migrations`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -269580,8 +269499,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_migrations`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -281002,6 +280919,29 @@
 : bytes
 | CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
 | AS BEGIN RETURN a + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -281060,29 +281000,6 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
 |
 | 		SELECT
 | 			TABLES.TABLE_NAME,
@@ -281469,7 +281386,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -281492,8 +281410,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -281933,7 +281849,31 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`
+| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -281956,8 +281896,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -281998,29 +281936,6 @@
 | CREATE DEFINER="root"@"%" PACKAGE BODY "pkg" AS
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -282414,7 +282329,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -282437,8 +282353,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -282865,6 +282779,29 @@
 : bytes
 | CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
 | AS BEGIN RETURN a + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -282923,29 +282860,6 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PROCEDURE `omni_oldest_migrations`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
 |
 | 		SELECT
 | 			TABLES.TABLE_NAME,
@@ -283323,7 +283237,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283346,8 +283261,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_migrations`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283733,7 +283646,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283757,8 +283671,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283825,7 +283737,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -283849,8 +283762,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -284440,7 +284351,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -284464,8 +284376,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -284996,7 +284906,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -285020,8 +284931,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -285088,7 +284997,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -285112,8 +285022,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -285703,7 +285611,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -285727,8 +285636,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286268,7 +286175,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286292,8 +286200,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_migrations`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286360,7 +286266,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286384,8 +286291,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286966,7 +286871,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -286990,8 +286896,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_migrations`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

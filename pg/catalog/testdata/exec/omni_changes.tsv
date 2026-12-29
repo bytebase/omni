@@ -430,6 +430,12 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_a_seq  typowner = role owner_a
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_c_seq  typowner = role owner_a
+at.owner_to.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
@@ -467,6 +473,7 @@ cext.create	12-18	pg	+ pg_depend  function ext.word_similarity_commutator_op(pg_
 cext.create	12-18	pg	+ pg_depend  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
+cext.create	12-18	pg	+ pg_description  extension pg_trgm
 cext.create	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
@@ -559,6 +566,19 @@ cext.create.cascade	16-18	pg	+ pg_depend  function ext.longitude(ext.earth) → 
 cext.create.cascade	16-18	pg	+ pg_depend  function ext.sec_to_gc(double precision) → function ext.earth() (n)
 cext.create.cascade	12-18	pg	+ pg_depend  type ext.earth → function ext.cube_out(ext.cube) (n)
 cext.create.cascade	14-18	pg	+ pg_depend  type ext.earth → function ext.cube_send(ext.cube) (n)
+cext.create.cascade	12-18	pg	+ pg_description  extension cube
+cext.create.cascade	12-18	pg	+ pg_description  extension earthdistance
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_cmp(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_contained(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_contains(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_eq(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_ge(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_gt(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_le(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_lt(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_ne(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  function ext.cube_overlap(ext.cube,ext.cube)
+cext.create.cascade	12-18	pg	+ pg_description  type ext.cube
 cext.create.cascade	12-13	pg	+ pg_extension  extension cube  extversion = 1.4
 cext.create.cascade	14-18	pg	+ pg_extension  extension cube  extversion = 1.5
 cext.create.cascade	12-15	pg	+ pg_extension  extension earthdistance  extversion = 1.1
@@ -609,6 +629,7 @@ cext.create.default_schema	12-18	pg	+ pg_depend  function public.word_similarity
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema public (n)
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.default_schema	12-18	pg	+ pg_depend  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema public (n)
+cext.create.default_schema	12-18	pg	+ pg_description  extension pg_trgm
 cext.create.default_schema	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create.default_schema	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create.default_schema	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
@@ -633,6 +654,7 @@ cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_commu
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.update_path	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
+cext.create.update_path	12-18	pg	+ pg_description  extension pg_trgm
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
 cext.create.update_path	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
@@ -658,6 +680,7 @@ cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_comm
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create.with_version	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
+cext.create.with_version	12-18	pg	+ pg_description  extension pg_trgm
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.gin_trgm_triconsistent(pg_catalog.internal,smallint,pg_catalog.text,integer,pg_catalog.internal,pg_catalog.internal,pg_catalog.internal)
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.gtrgm_distance(pg_catalog.internal,pg_catalog.text,smallint,pg_catalog.oid,pg_catalog.internal)
 cext.create.with_version	12-18	pg	+ pg_proc  function ext.set_limit(real)  proparallel = u
@@ -679,6 +702,7 @@ cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.word_similarity_commut
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create/clauses_on	12-18	pg	+ pg_depend  function ext.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema ext (n)
+cext.create/clauses_on	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/clauses_on	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/clauses_on	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/clauses_on	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
@@ -699,6 +723,7 @@ cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.stri
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create/system:ext=pg_catalog	12-18	pg	+ pg_depend  function pg_catalog.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
+cext.create/system:ext=pg_catalog	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/system:ext=pg_catalog	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/system:ext=pg_catalog	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/system:ext=pg_catalog	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
@@ -726,6 +751,7 @@ cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.word_similar
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text) → schema public (n)
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → extension pg_trgm (e)
 cext.create/system:ext=public	12-18	pg	+ pg_depend  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text) → schema public (n)
+cext.create/system:ext=public	12-18	pg	+ pg_description  extension pg_trgm
 cext.create/system:ext=public	12	pg	+ pg_extension  extension pg_trgm  extversion = 1.4
 cext.create/system:ext=public	13	pg	+ pg_extension  extension pg_trgm  extversion = 1.5
 cext.create/system:ext=public	14-18	pg	+ pg_extension  extension pg_trgm  extversion = 1.6
@@ -737,6 +763,13 @@ cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_si
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.strict_word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_commutator_op(pg_catalog.text,pg_catalog.text)
 cext.create/system:ext=public	12-18	pg	+ pg_proc  function public.word_similarity_dist_commutator_op(pg_catalog.text,pg_catalog.text)
+cmt.column/system:rel.t_plain.a=ctid	12-18	pg	+ pg_description  table column rel.t_plain.ctid
+cmt.extension	12-18	pg	+ pg_description  extension tablefunc
+cmt.language	12-18	pg	+ pg_description  language lang_pm_plain
+cmt.language.procedural	12-18	pg	+ pg_description  language lang_pm_plain
+cmt.rule.view_return	12-18	pg	+ pg_description  rule "_RETURN" on rel.v_plain
+cmt.table/nameres:rel.t_plain=catalog_pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
+cmt.table/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_description  table pg_catalog.pg_class
 csch.create.elements	12-13	pg	+ pg_depend  type sch_pm_elements.seq_pm_element → sequence sch_pm_elements.seq_pm_element (i)
 csch.create.elements	12-13	pg	+ pg_type  type sch_pm_elements.seq_pm_element
 csch.create.elements_owned	12-13	pg	+ pg_depend  type sch_pm_elements_owned.seq_pm_owned → sequence sch_pm_elements_owned.seq_pm_owned (i)
@@ -996,6 +1029,9 @@ dom.create.over_composite	12-18	omni	+ pg_type  type ty.d_dm_new[]  typalign = i
 dom.create.over_composite	12-18	pg	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → composite type column ty.ty_comp.a (n)
 dom.create.over_composite	12-18	pg	+ pg_type  type ty.d_dm_new[]  typalign = d
 dom.create.over_domain	12-18	omni	+ pg_depend  domain constraint d_dm_new_check on ty.d_dm_new → type ty.d_dm_checked (n)
+dr.drop_extension	12-18	pg	- pg_description  extension tablefunc
+dr.drop_extension.dependent_cascade	12-18	pg	- pg_description  extension tablefunc
+dr.drop_extension/clauses_on	12-18	pg	- pg_description  extension tablefunc
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -1006,6 +1042,7 @@ dr.drop_function.cascade_extension_member	12-18	omni	- pg_depend  function ext.h
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstore_options(pg_catalog.internal)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_function.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
+dr.drop_function.cascade_extension_member	12-18	pg	- pg_description  extension hstore
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → extension hstore (e)
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_depend  function ext.ghstore_options(pg_catalog.internal) → schema ext (n)
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstore_hash_extended(ext.hstore,bigint) → extension hstore (e)
@@ -1016,6 +1053,8 @@ dr.drop_schema.cascade_extension_member	12-18	omni	- pg_depend  function ext.hst
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstore_options(pg_catalog.internal)
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_schema.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
+dr.drop_schema.cascade_extension_member	12-18	pg	- pg_description  extension hstore
+dr.drop_schema/system:sch_pm_plain=public	12-18	pg	- pg_description  schema public
 dr.drop_sequence	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
 dr.drop_sequence	12-13	pg	- pg_type  type rel.seq_plain
 dr.drop_sequence.default_cascade	12-13	pg	- pg_depend  type rel.seq_plain → sequence rel.seq_plain (i)
@@ -1036,6 +1075,7 @@ dr.drop_table.cascade_extension_member	12-18	omni	- pg_depend  function ext.hsto
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstore_options(pg_catalog.internal)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_table.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
+dr.drop_table.cascade_extension_member	12-18	pg	- pg_description  extension hstore
 dr.drop_table.owned_sequence	12-13	pg	- pg_depend  type rel.t_dr_serial_a_seq → sequence rel.t_dr_serial_a_seq (i)
 dr.drop_table.owned_sequence	12-13	pg	- pg_depend  type rel.t_dr_serial_b_seq → sequence rel.t_dr_serial_b_seq (i)
 dr.drop_table.owned_sequence	12-13	pg	- pg_type  type rel.t_dr_serial_a_seq
@@ -1052,6 +1092,7 @@ dr.drop_type.cascade_extension_member	12-18	omni	- pg_depend  function ext.hstor
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_proc  function ext.ghstore_options(pg_catalog.internal)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_hash_extended(ext.hstore,bigint)
 dr.drop_type.cascade_extension_member	12-18	omni	- pg_proc  function ext.hstore_subscript_handler(pg_catalog.internal)
+dr.drop_type.cascade_extension_member	12-18	pg	- pg_description  extension hstore
 dr.drop_type/kind:ty.e_plain=ty.r_plain	12-13	omni	- pg_depend  type ty.r_plain_multirange → schema ty (n)
 dr.drop_type/kind:ty.e_plain=ty.r_plain	12-13	omni	- pg_depend  type ty.r_plain_multirange → type ty.r_plain (i)
 dr.drop_type/kind:ty.e_plain=ty.r_plain	12-13	omni	- pg_depend  type ty.r_plain_multirange[] → type ty.r_plain_multirange (i)
@@ -1148,6 +1189,31 @@ ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column
 ix.create_index.whole_row	14-18	pg	+ pg_depend  index rel.ix_new → type rel.t_ix_types (n)
 odep.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
 odep.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	+ pg_shdepend  schema pg_catalog → role owner_a (o)
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspowner = role owner_a
+own.schema/system:sch_pm_plain=public	15-18	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=public	12-14	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=UC/owner_a}
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	+ pg_shdepend  type integer → role owner_a (o)
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typowner = role owner_a
+pol.create.public_and_role	12-18	omni	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [role owner_a, -]
+pol.create.public_and_role	12-18	omni	+ pg_shdepend  policy p_tr_new on rel.t_plain → role owner_a (r)
+pol.create.public_and_role	12-18	pg	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [-]
 pol.create.subquery	12-18	omni	+ pg_depend  policy p_tr_new on rel.t_plain → table rel.t_tr_log (n)
 pol.create.subquery	12-18	pg	+ pg_depend  policy p_tr_new on rel.t_plain → table column rel.t_tr_log.a (n)
 range.create	12-13	omni	+ pg_depend  type ty.r_tb_new_multirange → schema ty (n)

@@ -1,0 +1,2370 @@
+# sequence: what each setup changed from the baseline before its cases ran, on each target. Recorded by mariadb/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER TABLE rel.t_plain ADD INDEX k_x (a)
+-- 10.7.8/lctn0 11.8.10/lctn0
+changes: 5 rows
+~ columns  rel.t_plain.a
+      COLUMN_KEY:  → MUL
++ innodb_fields  rel/t_plain.k_x.0
+      NAME = a
++ innodb_indexes  rel/t_plain.k_x
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 1
+      TYPE = 0
+~ show create table  rel.t_plain
+      text: CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci → CREATE TABLE `t_plain` (
+          `a` int(11) DEFAULT NULL,
+          `b` int(11) DEFAULT NULL,
+          `c` varchar(20) DEFAULT NULL,
+          `d` text DEFAULT NULL,
+          KEY `k_x` (`a`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ statistics  rel.t_plain.k_x.1
+      COLLATION = A
+      COLUMN_NAME = a
+      COMMENT = 
+      IGNORED = NO
+      INDEX_COMMENT = 
+      INDEX_TYPE = BTREE
+      NON_UNIQUE = 1
+      NULLABLE = YES
+      PACKED = ∅
+      SUB_PART = ∅
+
+== setup
+   setup: CREATE SEQUENCE rel.s_two MAXVALUE 2
+-- 10.7.8/lctn0
+changes: 22 rows
++ columns  rel.s_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = How many cycles have been done
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 0 if no cycles are allowed, 1 if the sequence should begin a new cycle when maximum_value is passed
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = increment value
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = start value when sequences is created or value if RESTART is used
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/s_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/s_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/s_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/s_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/s_two
+      FLAG = 12321
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/s_two
+      FILENAME = ./rel/s_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ sequence row  rel.s_two
+      cache_size = 1000
+      cycle_count = 0
+      cycle_option = 0
+      increment = 1
+      maximum_value = 2
+      minimum_value = 1
+      next_not_cached_value = 1
+      start_value = 1
++ show create sequence  rel.s_two
+      text = CREATE SEQUENCE `s_two` start with 1 minvalue 1 maxvalue 2 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TEMPORARY = N
+-- 11.8.10/lctn0
+changes: 23 rows
++ columns  rel.s_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = How many cycles have been done
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 0 if no cycles are allowed, 1 if the sequence should begin a new cycle when maximum_value is passed
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = increment value
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.s_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = start value when sequences is created or value if RESTART is used
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/s_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/s_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/s_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/s_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/s_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/s_two
+      FLAG = 12321
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/s_two
+      FILENAME = ./rel/s_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ sequence row  rel.s_two
+      cache_size = 1000
+      cycle_count = 0
+      cycle_option = 0
+      increment = 1
+      maximum_value = 2
+      minimum_value = 1
+      next_not_cached_value = 1
+      start_value = 1
++ sequences  rel.s_two
+      CYCLE_OPTION = 0
+      DATA_TYPE = bigint
+      INCREMENT = 1
+      MAXIMUM_VALUE = 2
+      MINIMUM_VALUE = 1
+      NUMERIC_PRECISION = 64
+      NUMERIC_PRECISION_RADIX = 2
+      NUMERIC_SCALE = 0
+      START_VALUE = 1
++ show create sequence  rel.s_two
+      text = CREATE SEQUENCE `s_two` start with 1 minvalue 1 maxvalue 2 increment by 1 cache 1000 nocycle ENGINE=InnoDB
++ tables  rel.s_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Fixed
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = SEQUENCE
+      TEMPORARY = N
+
+== setup
+   setup: CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL)
+-- 10.7.8/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+-- 11.8.10/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+
+== setup
+   setup: CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0)
+-- 10.7.8/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+-- 11.8.10/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+
+== setup
+   setup: CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0), (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0)
+-- 10.7.8/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+-- 11.8.10/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+
+== setup
+   setup: CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 5, 1, 1, 1, 1000, 0, 0)
+-- 10.7.8/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+-- 11.8.10/lctn0
+changes: 21 rows
++ columns  rel.t_two.cache_size
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21) unsigned
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 20
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 6
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_count
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 8
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.cycle_option
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = tinyint(1) unsigned
+      DATA_TYPE = tinyint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 3
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 7
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.increment
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 5
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.maximum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 3
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.minimum_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 2
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.next_not_cached_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 1
+      PRIVILEGES = select,insert,update,references
++ columns  rel.t_two.start_value
+      CHARACTER_MAXIMUM_LENGTH = ∅
+      CHARACTER_OCTET_LENGTH = ∅
+      CHARACTER_SET_NAME = ∅
+      COLLATION_NAME = ∅
+      COLUMN_COMMENT = 
+      COLUMN_DEFAULT = ∅
+      COLUMN_KEY = 
+      COLUMN_TYPE = bigint(21)
+      DATA_TYPE = bigint
+      DATETIME_PRECISION = ∅
+      EXTRA = 
+      GENERATION_EXPRESSION = ∅
+      IS_GENERATED = NEVER
+      IS_NULLABLE = NO
+      IS_SYSTEM_TIME_PERIOD_END = NO
+      IS_SYSTEM_TIME_PERIOD_START = NO
+      NUMERIC_PRECISION = 19
+      NUMERIC_SCALE = 0
+      ORDINAL_POSITION = 4
+      PRIVILEGES = select,insert,update,references
++ innodb_columns  rel/t_two.cache_size.5
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1800
++ innodb_columns  rel/t_two.cycle_count.7
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.cycle_option.6
+      LEN = 1
+      MTYPE = 6
+      PRTYPE = 1793
++ innodb_columns  rel/t_two.increment.4
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.maximum_value.2
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.minimum_value.1
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.next_not_cached_value.0
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_columns  rel/t_two.start_value.3
+      LEN = 8
+      MTYPE = 6
+      PRTYPE = 1288
++ innodb_indexes  rel/t_two.GEN_CLUST_INDEX
+      MERGE_THRESHOLD = 50
+      N_FIELDS = 0
+      TYPE = 1
++ innodb_tables  rel/t_two
+      FLAG = 33
+      N_COLS = 11
+      ROW_FORMAT = Dynamic
+      SPACE_TYPE = Single
+      ZIP_PAGE_SIZE = 0
++ innodb_tablespaces  rel/t_two
+      FILENAME = ./rel/t_two.ibd
+      FLAG = 21
+      PAGE_SIZE = 16384
+      ROW_FORMAT = ∅
++ show create table  rel.t_two
+      text = CREATE TABLE `t_two` (
+          `next_not_cached_value` bigint(21) NOT NULL,
+          `minimum_value` bigint(21) NOT NULL,
+          `maximum_value` bigint(21) NOT NULL,
+          `start_value` bigint(21) NOT NULL,
+          `increment` bigint(21) NOT NULL,
+          `cache_size` bigint(21) unsigned NOT NULL,
+          `cycle_option` tinyint(1) unsigned NOT NULL,
+          `cycle_count` bigint(21) NOT NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
++ tables  rel.t_two
+      AUTO_INCREMENT = ∅
+      CREATE_OPTIONS = 
+      ENGINE = InnoDB
+      ROW_FORMAT = Dynamic
+      TABLE_COLLATION = utf8mb4_general_ci
+      TABLE_COMMENT = 
+      TABLE_TYPE = BASE TABLE
+      TEMPORARY = N
+
+== setup
+   setup: CREATE TEMPORARY SEQUENCE rel.s_tmp
+-- 10.7.8/lctn0 11.8.10/lctn0
+changes: none
+
+== setup
+   setup: DO NEXTVAL(rel.s_opts)
+-- 10.7.8/lctn0 11.8.10/lctn0
+changes: 1 rows
+~ sequence row  rel.s_opts
+      next_not_cached_value: 5 → 25
+
+== setup
+   setup: SET SESSION sql_mode = 'ORACLE'
+-- 10.7.8/lctn0 11.8.10/lctn0
+changes: none

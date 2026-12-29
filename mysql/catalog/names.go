@@ -49,6 +49,14 @@ func (c *Catalog) SetLowerCaseTableNames(n int) {
 			c.orphanedTemporary[key][c.relationKey(tbl.Name)] = tbl
 		}
 	}
+	dropped := c.droppedDatabases
+	c.droppedDatabases = nil
+	for _, name := range dropped {
+		if c.droppedDatabases == nil {
+			c.droppedDatabases = make(map[string]string)
+		}
+		c.droppedDatabases[c.databaseKey(name)] = name
+	}
 }
 
 // LowerCaseTableNames returns the lower_case_table_names the catalog follows.

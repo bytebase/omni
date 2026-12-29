@@ -121,6 +121,9 @@ type Driver struct {
 	db           *sql.DB
 	databaseName string
 	datashare    bool
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -143,10 +146,14 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	if err != nil {
 		return nil, err
 	}
+	const parallel = 5
+	db := stdlib.OpenDB(*connConfig)
+	db.SetMaxIdleConns(parallel)
 	return &Driver{
-		db:           stdlib.OpenDB(*connConfig),
+		db:           db,
 		databaseName: connConfig.Database,
 		datashare:    opts.Datashare,
+		parallel:     parallel,
 	}, nil
 }
 

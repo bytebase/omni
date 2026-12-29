@@ -611,7 +611,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_options_roundtrip`.`t_chk`
+| SHOW CREATE TABLE `omni_options_roundtrip`.`t_chk`;
+| SHOW CREATE TABLE `omni_options_roundtrip`.`t_ttl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -631,8 +632,6 @@
 |   CONSTRAINT `chk_ne` CHECK ((`x` < 10)) /*!80016 NOT ENFORCED */,
 |   CONSTRAINT `chk_and` CHECK ((`x` > 0 and `x` != 5))
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_options_roundtrip`.`t_ttl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1309,7 +1308,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_options_roundtrip`.`t_chk`
+| SHOW CREATE TABLE `omni_options_roundtrip`.`t_chk`;
+| SHOW CREATE TABLE `omni_options_roundtrip`.`t_ttl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1329,8 +1329,6 @@
 |   CONSTRAINT `chk_enf` CHECK ((`x` > 0)),
 |   CONSTRAINT `chk_ne` CHECK ((`x` < 10)) /*!80016 NOT ENFORCED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `omni_options_roundtrip`.`t_ttl`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
