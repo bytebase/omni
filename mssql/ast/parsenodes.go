@@ -3080,7 +3080,7 @@ type TableSampleClause struct {
 //
 //	<table_hint> ::=
 //	{ NOEXPAND
-//	  | INDEX ( <index_value> [ , ...n ] ) | INDEX = ( <index_value> )
+//	  | INDEX ( <index_value> [ , ...n ] ) | INDEX = <index_value>
 //	  | FORCESEEK [ ( <index_value> ( <index_column_name> [ , ... ] ) ) ]
 //	  | FORCESCAN
 //	  | HOLDLOCK

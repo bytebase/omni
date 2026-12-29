@@ -2,6 +2,8 @@
 package parser
 
 import (
+	"reflect"
+
 	nodes "github.com/bytebase/omni/mssql/ast"
 )
 
@@ -37,7 +39,7 @@ func (p *Parser) parseMergeStmt() (*nodes.MergeStmt, error) {
 
 	// Optional TOP
 	if p.cur.Type == kwTOP {
-		top, err := p.parseTopClause()
+		top, err := p.parseTopClause(true)
 		if err != nil {
 			return nil, err
 		}
@@ -151,9 +153,15 @@ func (p *Parser) parseMergeStmt() (*nodes.MergeStmt, error) {
 		if err != nil {
 			return nil, err
 		}
-		if wc != nil {
-			whenClauses = append(whenClauses, wc)
+		// Each kind of clause takes each action once (Msg 10714, measured,
+		// compat.tsv).
+		for _, item := range whenClauses {
+			given := item.(*nodes.MergeWhenClause)
+			if given.Matched == wc.Matched && given.ByTarget == wc.ByTarget && reflect.TypeOf(given.Action) == reflect.TypeOf(wc.Action) {
+				return nil, p.newParseError(nodes.NodeLoc(wc.Action).Start, "a MERGE repeats an action for rows matched alike")
+			}
 		}
+		whenClauses = append(whenClauses, wc)
 	}
 	// SQL Server requires at least one WHEN clause.
 	if len(whenClauses) == 0 {
@@ -226,29 +234,20 @@ func (p *Parser) parseMergeWhenClause() (*nodes.MergeWhenClause, error) {
 		Loc: nodes.Loc{Start: loc, End: -1},
 	}
 
-	if p.cur.Type == kwNOT {
-		p.advance() // consume NOT
-		// MATCHED [BY TARGET] or MATCHED BY SOURCE
-		if p.cur.Type == kwMATCHED {
+	_, not := p.match(kwNOT)
+	if _, err := p.expect(kwMATCHED); err != nil {
+		return nil, err
+	}
+	wc.Matched = !not
+	if not {
+		wc.ByTarget = true // NOT MATCHED alone is BY TARGET
+		if _, ok := p.match(kwBY); ok {
+			wc.ByTarget = p.cur.Type == kwTARGET
+			if !wc.ByTarget && p.cur.Type != kwSOURCE {
+				return nil, p.syntaxErrorAtCur()
+			}
 			p.advance()
 		}
-		wc.Matched = false
-
-		// BY TARGET or BY SOURCE
-		if _, ok := p.match(kwBY); ok {
-			if p.cur.Type == kwTARGET {
-				p.advance()
-				wc.ByTarget = true
-			} else if p.cur.Type == kwSOURCE {
-				p.advance()
-				wc.ByTarget = false
-			}
-		} else {
-			wc.ByTarget = true // default NOT MATCHED means BY TARGET
-		}
-	} else if p.cur.Type == kwMATCHED {
-		p.advance()
-		wc.Matched = true
 	}
 
 	// Optional AND condition
@@ -259,11 +258,15 @@ func (p *Parser) parseMergeWhenClause() (*nodes.MergeWhenClause, error) {
 		if err != nil {
 			return nil, err
 		}
+		if cond == nil {
+			return nil, p.unexpectedToken()
+		}
 		wc.Condition = cond
 	}
 
-	// THEN
-	p.match(kwTHEN)
+	if _, err := p.expect(kwTHEN); err != nil {
+		return nil, err
+	}
 
 	// Completion: after THEN → action keywords based on match type
 	if p.collectMode() {
@@ -278,12 +281,16 @@ func (p *Parser) parseMergeWhenClause() (*nodes.MergeWhenClause, error) {
 		return nil, errCollecting
 	}
 
-	// Action: UPDATE SET, DELETE, or INSERT
+	// Action: INSERT for a source row without a target row, UPDATE SET or
+	// DELETE for the others (Msg 10710 and 10711, measured, compat.tsv).
+	inserts := !wc.Matched && wc.ByTarget
 	switch {
-	case p.cur.Type == kwUPDATE:
+	case p.cur.Type == kwUPDATE && !inserts:
 		actionLoc := p.pos()
 		p.advance() // consume UPDATE
-		p.match(kwSET)
+		if _, err := p.expect(kwSET); err != nil {
+			return nil, err
+		}
 		setList, err := p.parseSetClauseList()
 		if err != nil {
 			return nil, err
@@ -292,18 +299,20 @@ func (p *Parser) parseMergeWhenClause() (*nodes.MergeWhenClause, error) {
 			SetClause: setList,
 			Loc:       nodes.Loc{Start: actionLoc, End: p.prevEnd()},
 		}
-	case p.cur.Type == kwDELETE:
+	case p.cur.Type == kwDELETE && !inserts:
 		delLoc := p.pos()
 		p.advance() // consume DELETE
 		wc.Action = &nodes.MergeDeleteAction{
 			Loc: nodes.Loc{Start: delLoc, End: p.prevEnd()},
 		}
-	case p.cur.Type == kwINSERT:
+	case p.cur.Type == kwINSERT && inserts:
 		action, err := p.parseMergeInsertAction()
 		if err != nil {
 			return nil, err
 		}
 		wc.Action = action
+	default:
+		return nil, p.syntaxErrorAtCur()
 	}
 
 	wc.Loc.End = p.prevEnd()
@@ -336,23 +345,27 @@ func (p *Parser) parseMergeInsertAction() (*nodes.MergeInsertAction, error) {
 		action.Cols = &nodes.List{Items: cols}
 	}
 
-	// DEFAULT VALUES or VALUES (...)
-	if p.cur.Type == kwDEFAULT {
-		p.advance() // consume DEFAULT
-		if p.cur.Type == kwVALUES {
-			p.advance() // consume VALUES
+	// DEFAULT VALUES or VALUES (...), one of which SQL Server requires: INSERT
+	// and INSERT (a) alone are Msg 102 (measured, compat.tsv).
+	if _, ok := p.match(kwDEFAULT); ok {
+		if _, err := p.expect(kwVALUES); err != nil {
+			return nil, err
 		}
 		action.DefaultValues = true
-	} else if _, ok := p.match(kwVALUES); ok {
-		if _, err := p.expect('('); err == nil {
-			vals, err := p.parseExprList()
-			if err != nil {
-				return nil, err
-			}
-			action.Values = vals
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
+	} else {
+		if _, err := p.expect(kwVALUES); err != nil {
+			return nil, err
+		}
+		if _, err := p.expect('('); err != nil {
+			return nil, err
+		}
+		vals, err := p.parseExprList()
+		if err != nil {
+			return nil, err
+		}
+		action.Values = vals
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
 		}
 	}
 

@@ -10023,7 +10023,7 @@ func TestParseTableHints(t *testing.T) {
 
 	// INDEX hint with = syntax
 	t.Run("table_hints_index_eq", func(t *testing.T) {
-		sql := "SELECT * FROM t1 WITH (INDEX = (idx1))"
+		sql := "SELECT * FROM t1 WITH (INDEX = idx1)"
 		result := ParseAndCheck(t, sql)
 		stmt := result.Items[0].(*ast.SelectStmt)
 		ref := stmt.FromClause.Items[0].(*ast.TableRef)
