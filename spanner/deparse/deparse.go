@@ -147,6 +147,10 @@ func (w *writer) writeForeignKeys(schemas []*metadatapb.SchemaMetadata) error {
 func (w *writer) writeInOrder(objects []*object) {
 	byKey := make(map[string]*object, len(objects))
 	for _, o := range objects {
+		if o.kind == kindFunction {
+			byKey[o.key+callSuffix] = o
+			continue
+		}
 		for _, name := range append([]string{o.key}, o.synonyms...) {
 			byKey[name] = o
 		}
@@ -197,6 +201,10 @@ type object struct {
 // objectKey identifies an object. The objects of a schema share their names, and
 // Spanner ignores the case of one.
 func objectKey(schema, name string) string { return strings.ToLower(schema + "." + name) }
+
+// callSuffix ends the key of a function that is called. A built-in function can
+// have the name of a view or table.
+const callSuffix = "()"
 
 // schemaObjects lists the objects of the schemas by kind.
 func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
@@ -306,9 +314,11 @@ func references(statement string) []string {
 		for i, token := range tokens {
 			name := strings.Trim(statement[token.Loc.Start:token.Loc.End], "`")
 			add(name)
+			add(name + callSuffix)
 			if i >= 2 && statement[tokens[i-1].Loc.Start:tokens[i-1].Loc.End] == "." {
 				schema := statement[tokens[i-2].Loc.Start:tokens[i-2].Loc.End]
 				add(strings.Trim(schema, "`"), name)
+				add(strings.Trim(schema, "`"), name+callSuffix)
 			}
 		}
 		return keys
@@ -345,7 +355,11 @@ func (v *referenceVisitor) Visit(node ast.Node) ast.Visitor {
 	case *ast.CallArg:
 		v.addTable(n.Path)
 	case *ast.FuncCall:
-		v.addPath(n.Name)
+		if n.Name != nil {
+			parts := slices.Clone(n.Name.Parts)
+			parts[len(parts)-1] += callSuffix
+			v.add(parts...)
+		}
 	case *ast.SequenceArg:
 		v.addPath(n.Path)
 	case *ast.GraphTableQuery:

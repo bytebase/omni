@@ -178,6 +178,17 @@ func TestCTENames(t *testing.T) {
 	}}}}))
 }
 
+// TestCallNames does not take a call for the view it shares a name with.
+func TestCallNames(t *testing.T) {
+	require.Equal(t, script(
+		"CREATE VIEW A SQL SECURITY INVOKER AS SELECT ABS(-1) AS X",
+		"CREATE VIEW Abs SQL SECURITY INVOKER AS SELECT a.X FROM A a",
+	), render(t, &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Views: []*metadatapb.ViewMetadata{
+		{Name: "A", Definition: "SELECT ABS(-1) AS X"},
+		{Name: "Abs", Definition: "SELECT a.X FROM A a"},
+	}}}}))
+}
+
 // TestGraphReferences reads the graph each form of a graph query names.
 func TestGraphReferences(t *testing.T) {
 	for _, query := range []string{
@@ -196,7 +207,9 @@ func TestGraphReferences(t *testing.T) {
 // TestReferences reads names from a statement the parser refuses by its tokens.
 func TestReferences(t *testing.T) {
 	require.Subset(t, references("SELECT 1 FROM FROM `s`.`T` u"), []string{".t", "s.t", ".u"})
-	require.ElementsMatch(t, []string{"s.t", ".f"}, references("SELECT F(x) FROM s.T"))
+	require.ElementsMatch(t, []string{"s.t", ".f()"}, references("SELECT F(x) FROM s.T"))
+	require.Subset(t, references("SELECT s.F(x) FROM FROM T"), []string{"s.f()", ".t"})
+	require.Equal(t, []string{"s.f()"}, references("SELECT s.F(1)"))
 }
 
 func TestQuoteIdentifier(t *testing.T) {
