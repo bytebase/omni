@@ -432,7 +432,7 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 		return leftMeta, true
 	}
 
-	combinedType := combineSetOpColumnTypes(leftMeta.colType, leftMeta.expr, rightMeta.colType, rightMeta.expr, false)
+	combinedType := combineSetOpColumnTypes(setOpEnumType(leftMeta.colType), leftMeta.expr, setOpEnumType(rightMeta.colType), rightMeta.expr, false)
 	// An integer literal is a BIGINT to a set operation, which takes Item_int's
 	// data type (Item_type_holder, sql/item.cc): mysql:8.0.46 makes a bigint
 	// of `SELECT 1 UNION SELECT 2`, of `SELECT a UNION SELECT 1` over an INT a,
@@ -461,6 +461,13 @@ func resolveQueryTargetMetaWith(c *Catalog, db *Database, q *Query, idx int, wid
 			cs, cl = leftMeta.charset, leftMeta.collation
 		default:
 			cs, cl = combineSetOpCollation(db, leftMeta.charset, leftMeta.collation, rightMeta.charset, rightMeta.collation)
+		}
+		// A string of the binary character set is a binary string, which
+		// only an ENUM or a SET column of it gives here: mysql:8.0.46 types a
+		// set operation of an ENUM CHARACTER SET binary column varbinary.
+		if strings.EqualFold(cs, "binary") {
+			combinedType = binaryStringType(combinedType)
+			cs, cl = "", ""
 		}
 	}
 	return viewTargetMeta{
@@ -667,6 +674,49 @@ type parsedSetOpType struct {
 	scale    int
 	unsigned bool
 	isChar   bool
+}
+
+// setOpEnumType is the type a set operation reads an ENUM or a SET column
+// as, a VARCHAR as long as the longest value the column holds: an ENUM's
+// longest member, all of a SET's members joined by commas
+// (Item_aggregate_type::join_types, sql/item.cc). mysql:8.0.46 types
+// `SELECT e FROM s UNION SELECT e FROM s` over ENUM('abc','d') varchar(3) and
+// over SET('x','yy') varchar(4). Any other type is colType.
+func setOpEnumType(colType string) string {
+	base := strings.ToLower(strings.TrimSpace(colType))
+	isSet := strings.HasPrefix(base, "set(")
+	if !isSet && !strings.HasPrefix(base, "enum(") {
+		return colType
+	}
+	members := enumMembersFromColumnType(colType)
+	width := 0
+	for _, m := range members {
+		if n := utf8.RuneCountInString(m); isSet {
+			width += n
+		} else {
+			width = max(width, n)
+		}
+	}
+	if isSet && len(members) > 1 {
+		width += len(members) - 1
+	}
+	return fmt.Sprintf("varchar(%d)", width)
+}
+
+// binaryStringType is the binary string type of a character string type of
+// the binary character set: char(n) is binary(n), varchar(n) varbinary(n),
+// and a TEXT the BLOB of its size.
+func binaryStringType(colType string) string {
+	p := parseSetOpColType(colType)
+	switch {
+	case p.cat == "string" && p.isChar:
+		return fmt.Sprintf("binary(%d)", p.width)
+	case p.cat == "string":
+		return fmt.Sprintf("varbinary(%d)", p.width)
+	case p.cat == "text":
+		return strings.Replace(strings.ToLower(p.raw), "text", "blob", 1)
+	}
+	return colType
 }
 
 func isStringColumnType(colType string) bool {

@@ -130,7 +130,12 @@ func (c *Catalog) selectTableColumns(db *Database, stmt *nodes.CreateTableStmt, 
 		if sc.direct {
 			cs, coll = sc.source.Charset, sc.source.Collation
 		}
-		if cs != "" && !strings.EqualFold(cs, "binary") && (!eqFoldStr(cs, charset) || coll != "" && !eqFoldStr(coll, collation)) {
+		// A character column of the binary character set reads as a binary
+		// type, which carries it, but an ENUM or a SET keeps CHARACTER SET
+		// binary, as mysql:8.0.46 keeps it on a column it reads directly or
+		// through a view or a derived table.
+		keepsBinary := eqFoldStr(typeName.Name, "enum") || eqFoldStr(typeName.Name, "set")
+		if cs != "" && (keepsBinary || !strings.EqualFold(cs, "binary")) && (!eqFoldStr(cs, charset) || coll != "" && !eqFoldStr(coll, collation)) {
 			typeName.Charset = cs
 			typeName.Collate = coll
 		}

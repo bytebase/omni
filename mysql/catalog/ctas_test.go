@@ -421,3 +421,66 @@ func TestCreateTableSelectReadsTheSession(t *testing.T) {
 		})
 	}
 }
+
+// TestSetOperationEnumColumns holds the columns of ENUM and SET columns to
+// what mysql:8.0.46 stored and reported for the same statements. A column a
+// CREATE TABLE ... SELECT reads keeps CHARACTER SET binary, which a binary
+// ENUM's members are compared by; a set operation reads an ENUM or a SET as a
+// VARCHAR as long as its longest value, and a binary one as a VARBINARY, in a
+// table and in a view alike.
+func TestSetOperationEnumColumns(t *testing.T) {
+	c := New()
+	results, err := c.Exec(`CREATE DATABASE p; USE p;
+		CREATE TABLE s (e ENUM('a','A') CHARACTER SET binary, f SET('x','X') CHARACTER SET binary, k ENUM('abc','d'), m SET('x','yy'), n ENUM('a','b') NOT NULL, w VARCHAR(5));
+		CREATE TABLE t1 AS SELECT e, f FROM s;
+		CREATE TABLE t2 (k INT) SELECT e FROM s;
+		CREATE TABLE t3 AS SELECT e FROM s UNION SELECT e FROM s;
+		CREATE TABLE t4 AS SELECT k, m, n FROM s UNION SELECT k, m, n FROM s;
+		CREATE TABLE t5 AS SELECT e FROM s INTERSECT SELECT e FROM s;
+		CREATE TABLE t6 AS SELECT k FROM s UNION ALL SELECT 'zzzz';
+		CREATE VIEW v1 AS SELECT e FROM s UNION SELECT e FROM s;
+		CREATE VIEW v2 AS SELECT k, m, n FROM s UNION SELECT k, m, n FROM s;
+		CREATE VIEW v3 AS SELECT k FROM s UNION SELECT w FROM s;`, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, r := range results {
+		if r.Error != nil {
+			t.Fatalf("%s: %v", r.SQL, r.Error)
+		}
+	}
+	for table, want := range map[string][]string{
+		"t1": {"`e` enum('a','A') CHARACTER SET binary COLLATE binary DEFAULT NULL", "`f` set('x','X') CHARACTER SET binary COLLATE binary DEFAULT NULL"},
+		"t2": {"`k` int DEFAULT NULL", "`e` enum('a','A') CHARACTER SET binary COLLATE binary DEFAULT NULL"},
+		"t3": {"`e` varbinary(1) DEFAULT NULL"},
+		"t4": {"`k` varchar(3) DEFAULT NULL", "`m` varchar(4) DEFAULT NULL", "`n` varchar(1) NOT NULL DEFAULT ''"},
+		"t5": {"`e` varbinary(1) DEFAULT NULL"},
+		"t6": {"`k` varchar(4) DEFAULT NULL"},
+	} {
+		show := c.ShowCreateTable("p", table)
+		lines := strings.Split(show, "\n")
+		if len(lines) < 2 {
+			t.Fatalf("%s: no table", table)
+		}
+		var cols []string
+		for _, l := range lines[1 : len(lines)-1] {
+			cols = append(cols, strings.TrimSuffix(strings.TrimSpace(l), ","))
+		}
+		if strings.Join(cols, "\n") != strings.Join(want, "\n") {
+			t.Errorf("%s:\n%s\nwant the lines:\n%s", table, show, strings.Join(want, "\n"))
+		}
+	}
+	got := map[string]string{}
+	for _, v := range c.DatabaseMetadata("p").GetSchemas()[0].GetViews() {
+		for _, col := range v.GetColumns() {
+			got[v.Name+"."+col.Name] = col.Type + " " + col.CharacterSet
+		}
+	}
+	for k, w := range map[string]string{
+		"v1.e": "varbinary(1) ", "v2.k": "varchar(3) utf8mb4", "v2.m": "varchar(4) utf8mb4", "v2.n": "varchar(1) utf8mb4", "v3.k": "varchar(5) utf8mb4",
+	} {
+		if got[k] != w {
+			t.Errorf("%s: got %q, want %q", k, got[k], w)
+		}
+	}
+}
