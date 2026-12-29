@@ -392,6 +392,44 @@ func (n *namer) sequenceClassValues(seq *Sequence) map[string]string {
 	}
 }
 
+// sequenceRowTypeValues are the pg_type row's values of a sequence's row
+// type, which it has before 14: a composite type of no array, owned as the
+// sequence is.
+//
+// pg: src/backend/catalog/heap.c (REL_13_23) — AddNewRelationType
+func (n *namer) sequenceRowTypeValues(seq *Sequence) map[string]string {
+	return map[string]string{
+		"typname":        seq.Name,
+		"typnamespace":   n.schemaRef(seq.Schema),
+		"typtype":        "c",
+		"typcategory":    "C",
+		"typlen":         "-1",
+		"typbyval":       "false",
+		"typalign":       "d",
+		"typstorage":     "x",
+		"typdelim":       ",",
+		"typelem":        "-",
+		"typarray":       "-",
+		"typrelid":       n.relRef(seq.OID),
+		"typinput":       n.procRef(n.builtinProc("record_in", 3)),
+		"typoutput":      n.procRef(n.builtinProc("record_out", 1)),
+		"typreceive":     n.procRef(n.builtinProc("record_recv", 3)),
+		"typsend":        n.procRef(n.builtinProc("record_send", 1)),
+		"typmodin":       "-",
+		"typmodout":      "-",
+		"typanalyze":     "-",
+		"typbasetype":    "-",
+		"typtypmod":      "-1",
+		"typndims":       "0",
+		"typnotnull":     "false",
+		"typcollation":   "-",
+		"typisdefined":   "true",
+		"typispreferred": "false",
+		"typowner":       ownerRef(seq.OwnerName),
+		"typacl":         "∅",
+	}
+}
+
 // sequenceRowTypeRef is a sequence's row type, which it has before 14.
 func (n *namer) sequenceRowTypeRef(seq *Sequence) string {
 	if n.c.Version() >= 14 {
