@@ -55,6 +55,9 @@ let c := ''D.S.T''''s''; delete from S.T; return 1; end'`,
 let c := ''D.S.T''''s''; delete from D.S.T; return 1; end'`))
 	require.Equal(t, `create procedure S.P() returns int as $$ select * from S.T $$`,
 		render(`create or replace procedure D.S.P() returns int as $$ select * from D.S.T $$`))
+	// A name can be the word of the clause.
+	require.Equal(t, `create procedure S.LANGUAGE(LANGUAGE int) returns table (LANGUAGE int) language sql as 'select * from S.T'`,
+		render(`create or replace procedure D.S.LANGUAGE(LANGUAGE int) returns table (LANGUAGE int) language sql as 'select * from D.S.T'`))
 	// Another language's text is not SQL, whatever it holds.
 	const python = `procedure S.P() returns int language python handler='run' as 'session.sql("select * from D.S.T")'`
 	require.Equal(t, "create "+python, render("create or replace "+strings.Replace(python, " S.P", " D.S.P", 1)))

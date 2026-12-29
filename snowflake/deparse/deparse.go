@@ -489,10 +489,19 @@ func qualified(schema, name string) string {
 	return QuoteIdentifier(schema) + "." + QuoteIdentifier(name)
 }
 
-// inSQL reports whether a routine is written in SQL, the default language.
+// inSQL reports whether a routine is written in SQL, the default language. Its
+// LANGUAGE clause follows the list of its arguments; the names before and in the
+// list can be that word too.
 func inSQL(tokens []token) bool {
+	depth, listed := 0, false
 	for i, t := range tokens {
-		if t.is("LANGUAGE") {
+		switch {
+		case t.text == "(":
+			depth++
+		case t.text == ")":
+			depth--
+			listed = true
+		case listed && depth == 0 && t.is("LANGUAGE") && !word(tokens, i-1, "."):
 			return word(tokens, i+1, "SQL")
 		}
 	}

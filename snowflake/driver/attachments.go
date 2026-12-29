@@ -2,12 +2,15 @@ package driver
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/deparse"
+	"github.com/bytebase/omni/snowflake/parser"
 )
 
 // target is an object a tag or a policy can be set on.
@@ -210,6 +213,11 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+			if kind.list == "MASKING POLICIES" {
+				if err := s.bindColumns(ctx, relations, rows); err != nil {
+					return err
+				}
+			}
 			for _, r := range rows {
 				if err := s.attachPolicy(relations, tags, kind.set, kind.columns, r); err != nil {
 					return err
@@ -221,6 +229,74 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// bindColumns completes the rows of POLICY_REFERENCES for masking policies with
+// the columns each policy reads, which only the statement of the table or view
+// is sure to state.
+func (s *databaseSync) bindColumns(ctx context.Context, relations map[tableKey]target, rows []row) error {
+	statements := map[tableKey]*string{}
+	var objects []definedObject
+	for _, r := range rows {
+		key := tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}
+		t, ok := relations[key]
+		if !ok || r["ref_database_name"] != s.databaseName || r["ref_column_name"] == "" || statements[key] != nil {
+			continue
+		}
+		statements[key] = new(string)
+		// GET_DDL reads a view as a table too.
+		objects = append(objects, definedObject{kind: "TABLE", name: t.name, definition: statements[key]})
+	}
+	if err := s.getDDL(ctx, objects); err != nil {
+		return err
+	}
+	for _, r := range rows {
+		statement := statements[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}]
+		if r["ref_column_name"] == "" || statement == nil {
+			continue
+		}
+		if columns := maskingColumns(*statement)[r["ref_column_name"]]; len(columns) > 0 {
+			list, err := json.Marshal(columns)
+			if err != nil {
+				return err
+			}
+			r["ref_arg_column_names"] = string(list)
+		}
+	}
+	return nil
+}
+
+// maskingColumns returns the columns the masking policy of each column reads, by
+// the column's name, as the CREATE of a table or view states them. There are
+// none in a statement the parser does not read, such as one that hides a policy
+// the role may not apply.
+func maskingColumns(stmt string) map[string][]string {
+	masked := map[string][]string{}
+	add := func(column ast.Ident, using []ast.Ident) {
+		for _, name := range using {
+			masked[column.Normalize()] = append(masked[column.Normalize()], name.Normalize())
+		}
+	}
+	file, err := parser.Parse(stmt)
+	if err != nil || len(file.Stmts) != 1 {
+		return nil
+	}
+	var columns []*ast.ViewColumn
+	switch stmt := file.Stmts[0].(type) {
+	case *ast.CreateTableStmt:
+		for _, column := range stmt.Columns {
+			add(column.Name, column.MaskingUsing)
+		}
+	case *ast.CreateViewStmt:
+		columns = slices.Concat(stmt.Columns, stmt.ViewCols)
+	case *ast.CreateMaterializedViewStmt:
+		columns = slices.Concat(stmt.Columns, stmt.ViewCols)
+	default:
+	}
+	for _, column := range columns {
+		add(column.Name, column.MaskingUsing)
+	}
+	return masked
 }
 
 // attachPolicy attaches the policy a row of POLICY_REFERENCES states to the
@@ -259,7 +335,7 @@ func setPolicy(set, clause string, r row) (string, error) {
 	if len(columns) == 0 || clause == "" {
 		return set, nil
 	}
-	if r["ref_column_name"] != "" {
+	if r["ref_column_name"] != "" && columns[0] != r["ref_column_name"] {
 		// The column the policy masks is its first argument.
 		columns = append([]string{r["ref_column_name"]}, columns...)
 	}

@@ -64,6 +64,7 @@ func TestSetPolicy(t *testing.T) {
 	}{
 		{0, references("A", ""), `SET MASKING POLICY GOV."s".P`},
 		{0, references("A", `[ "B", "c d" ]`), `SET MASKING POLICY GOV."s".P USING (A, B, "c d")`},
+		{0, references("A", `["A","B"]`), `SET MASKING POLICY GOV."s".P USING (A, B)`},
 		{1, references("A", ""), `SET PROJECTION POLICY GOV."s".P`},
 		{2, references("", `[ "A", "B" ]`), `ADD ROW ACCESS POLICY GOV."s".P ON (A, B)`},
 		{3, references("", ""), `SET AGGREGATION POLICY GOV."s".P`},
@@ -95,6 +96,19 @@ func TestAttachPolicy(t *testing.T) {
 	}
 	require.Equal(t, []string{`SET D.S."ROWS"`}, table)
 	require.Equal(t, []string{"SET D.S.MASK"}, tag)
+}
+
+func TestMaskingColumns(t *testing.T) {
+	want := map[string][]string{"EMAIL": {"EMAIL", "v s"}}
+	for _, stmt := range []string{
+		`create or replace TABLE D.S.T (EMAIL VARCHAR(10) WITH MASKING POLICY D.S.P USING (EMAIL, "v s"), "v s" VARCHAR(10), A INT WITH MASKING POLICY D.S.Q);`,
+		`create or replace view D.S.V(EMAIL WITH MASKING POLICY D.S.P USING (EMAIL, "v s"), "v s", A WITH MASKING POLICY D.S.Q) as select * from D.S.T;`,
+		`create or replace materialized view D.S.V(EMAIL WITH MASKING POLICY D.S.P USING (EMAIL, "v s"), "v s") as select EMAIL, "v s" from D.S.T;`,
+	} {
+		require.Equal(t, want, maskingColumns(stmt), stmt)
+	}
+	require.Empty(t, maskingColumns("create or replace TABLE D.S.T (EMAIL VARCHAR(10) WITH MASKING POLICY #UNKNOWN_POLICY);"))
+	require.Empty(t, maskingColumns(""))
 }
 
 func TestCheckConstraints(t *testing.T) {
