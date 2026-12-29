@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/mariadb/parser"
+	"github.com/bytebase/omni/mariadb/resultlimit"
 )
 
 func TestRewriteResultLimit(t *testing.T) {
@@ -215,7 +216,7 @@ func TestRewriteResultLimit(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		got, err := rewriteResultLimit(tc.stmt, tc.count)
+		got, err := resultlimit.Rewrite(tc.stmt, tc.count)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 	}
@@ -256,7 +257,7 @@ func TestRewriteResultLimitErrors(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		got, err := rewriteResultLimit(tc.stmt, tc.count)
+		got, err := resultlimit.Rewrite(tc.stmt, tc.count)
 		if tc.wantErr {
 			require.Error(t, err, tc.stmt)
 			continue
@@ -267,7 +268,7 @@ func TestRewriteResultLimitErrors(t *testing.T) {
 }
 
 func TestRewriteResultLimitUnicodeBeforeInto(t *testing.T) {
-	got, err := rewriteResultLimit("SELECT 'ı' FROM t INTO OUTFILE '/tmp/a';", 10)
+	got, err := resultlimit.Rewrite("SELECT 'ı' FROM t INTO OUTFILE '/tmp/a';", 10)
 	require.NoError(t, err)
 	require.Equal(t, "SELECT 'ı' FROM t LIMIT 10 INTO OUTFILE '/tmp/a';", got)
 }
@@ -278,7 +279,7 @@ func TestRewriteResultLimitMariaDBForms(t *testing.T) {
 		{"SELECT a FROM (SELECT b FROM u LIMIT 50) x PROCEDURE ANALYSE(10, 2000);", "SELECT a FROM (SELECT b FROM u LIMIT 50) x LIMIT 10 PROCEDURE ANALYSE(10, 2000);"},
 		{"SELECT a FROM t LIMIT 50 PROCEDURE ANALYSE()", "SELECT a FROM t LIMIT 10 PROCEDURE ANALYSE()"},
 	} {
-		got, err := rewriteResultLimit(tc.stmt, 10)
+		got, err := resultlimit.Rewrite(tc.stmt, 10)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 	}
@@ -288,7 +289,7 @@ func TestRewriteResultLimitMariaDBForms(t *testing.T) {
 		"SELECT a FROM t ORDER BY a FETCH FIRST 50 ROWS WITH TIES",
 		"SELECT a FROM t ORDER BY a FETCH FIRST 5 ROWS WITH TIES",
 	} {
-		_, err := rewriteResultLimit(stmt, 10)
+		_, err := resultlimit.Rewrite(stmt, 10)
 		require.Error(t, err, stmt)
 	}
 }
@@ -313,7 +314,7 @@ func TestRewriteResultLimitBeforeLockingClauseAndInto(t *testing.T) {
 		{"SELECT a FROM t2 UNION SELECT a INTO @x FROM t ORDER BY a", "SELECT a FROM t2 UNION SELECT a INTO @x FROM t ORDER BY a LIMIT 10"},
 	}
 	for _, tc := range testCases {
-		got, err := rewriteResultLimit(tc.stmt, 10)
+		got, err := resultlimit.Rewrite(tc.stmt, 10)
 		require.NoError(t, err, tc.stmt)
 		require.Equal(t, tc.want, got, tc.stmt)
 		_, err = parser.Parse(got)
