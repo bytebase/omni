@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytebase/omni/enginetest"
 	enginecorpus "github.com/bytebase/omni/enginetest/ddlcorpus"
+	"github.com/bytebase/omni/enginetest/grammar"
 	"github.com/bytebase/omni/tidb/internal/ddlcorpus"
 	"github.com/bytebase/omni/tidb/internal/testcontainer"
 )
@@ -72,6 +73,14 @@ func TestDDLCorpus(t *testing.T) {
 			}
 		}
 		for _, p := range enginecorpus.CheckCases(c, old) {
+			t.Error(p)
+		}
+		checkDDLForms(t)
+		itests, err := enginecorpus.LoadVendorTests(filepath.Join(ddlCorpus, "itests.tsv"), ddlcorpus.ITestVerdicts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, p := range enginecorpus.CheckVendorTests("itests.tsv", itests, c, old) {
 			t.Error(p)
 		}
 		checkDifferences(t, old, *updateDifferences)
@@ -199,6 +208,42 @@ func checkDifferences(t *testing.T, answers *enginecorpus.Answers, write bool) {
 	}
 	if b, err := os.ReadFile(path); err != nil || string(b) != text {
 		t.Errorf("%s does not hold the differences the answers show; run go test ./tidb/catalog -run '^TestDDLCorpus$' -update-differences and read the change", path)
+	}
+}
+
+// checkDDLForms holds each release's recorded forms to its parser.y and to
+// grammar.tsv's scope (enginecorpus.CheckForms). grammar.tsv's rows are held
+// to the grammars once every release has forms.
+func checkDDLForms(t *testing.T) {
+	scope, err := enginecorpus.LoadScope(ddlCorpus)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var used []map[string]bool
+	for _, tg := range ddlcorpus.Targets {
+		text := enginecorpus.ReadTargetFile(ddlCorpus, "forms", tg.String())
+		if text == "" {
+			continue // the release has no answers, which fails above
+		}
+		source := ddlcorpus.Grammar(tg.Release)
+		src, err := os.ReadFile(enginetest.Fetched(t, tidbSources, source))
+		if err != nil {
+			t.Fatal(err)
+		}
+		g, err := grammar.ReadBisonRules(string(src))
+		if err != nil {
+			t.Fatalf("%s: %v", source, err)
+		}
+		forms, u := scope.Forms(g)
+		for _, p := range enginecorpus.CheckForms("TiDB "+tg.Release.String(), forms, enginecorpus.ParseForms(text), enginecorpus.GrammarHas(g)) {
+			t.Error(p)
+		}
+		used = append(used, u)
+	}
+	if len(used) == len(ddlcorpus.Targets) {
+		for _, p := range enginecorpus.UnusedScope(scope, used...) {
+			t.Error(p)
+		}
 	}
 }
 

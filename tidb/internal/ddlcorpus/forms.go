@@ -273,6 +273,10 @@ func extract(tarball, dir, to string) error {
 	if err != nil {
 		return err
 	}
+	prefix := dir + "/"
+	if dir == "" {
+		prefix = ""
+	}
 	found := false
 	for t := tar.NewReader(z); ; {
 		h, err := t.Next()
@@ -283,7 +287,7 @@ func extract(tarball, dir, to string) error {
 			return err
 		}
 		_, name, _ := strings.Cut(h.Name, "/")
-		rel, ok := strings.CutPrefix(name, dir+"/")
+		rel, ok := strings.CutPrefix(name, prefix)
 		if !ok || h.Typeflag != tar.TypeReg {
 			continue
 		}

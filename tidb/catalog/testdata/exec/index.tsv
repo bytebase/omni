@@ -3164,6 +3164,7 @@ ci.create.expr.escape	1210 A	1210 A	1210 A	1210 A	1210 A
 ci.create.expr.multivalued	1064 A	ok B	ok B	ok B	ok C
 ci.create.expr.multivalued.twoparts		1235 A	1235 A	1235 A	1235 A
 ci.create.fulltext	8200 A	8200 A	8200 A	8200 A	8200 B
+ci.create.generated.overflow	ok A	ok A	ok A	1441 B	1441 B
 ci.create.global.notpartitioned					8200 A
 ci.create.hypo			ok A	ok A	ok A
 ci.create.infoschema	1142 A	1142 A	1142 A	1142 A	1142 A
@@ -4110,6 +4111,7 @@ ct.part.columns.listlength	1653 A	1653 A	1653 A	1653 A	1653 A
 ct.part.columns.missing	1488 A	1488 A	1488 A	1488 A	1488 B
 ct.part.columns.null	1064 A	1064 A	1064 A	1566 B	1566 B
 ct.part.columns.order	1493 A	1493 A	1493 A	1493 A	1493 B
+ct.part.columns.time.number	1690 A	1690 A	1690 A	1690 A	1690 A
 ct.part.columns.valuetype	1654 A	1654 A	1654 A	1654 A	1654 B
 ct.part.comment.toolong	1793 A	1793 A	1793 A	1793 A	1793 B
 ct.part.definition.options	ok A	ok A	ok A	ok A	ok B
@@ -4118,7 +4120,10 @@ ct.part.expr.constant	1486 A	1486 A	1486 A	1486 A	1486 A
 ct.part.expr.dayofweek	1486 A	1486 A	1486 A	1486 A	1486 A
 ct.part.expr.decimal	1491 A	1491 A	1491 A	1491 A	1491 A
 ct.part.expr.missingcolumn	1054 A	1054 A	1054 A	1054 A	1054 A
+ct.part.expr.missingcolumn.bare	1054 A	1054 A	1054 A	1054 A	1054 A
 ct.part.expr.timestamp	1486 A	1486 A	1486 A	1486 A	1486 A
+ct.part.expr.timestamp.abs	1486 A	1486 A	1486 A	1486 A	1486 A
+ct.part.expr.timestamp.plus	1486 A	1486 A	1486 A	1486 A	1486 A
 ct.part.fk	ok A	1506 B	1506 B	1506 B	1506 B
 ct.part.func.ascii	1564 A	1564 A	1564 A	1564 A	1564 A
 ct.part.hash	ok A	ok A	ok A	ok A	ok B
@@ -4729,6 +4734,7 @@ db.drop.information_schema	1044 A	1044 A	1044 A	1044 A	1044 A
 db.drop.missing	1008 A	1008 A	1008 A	1008 A	1008 B
 db.drop.referenced	ok A	3730 B	3730 B	3730 B	3730 B
 db.drop.referenced.checksoff	ok A	ok A	ok A	ok A	ok A
+db.drop.referenced.enabled	3730 A				
 db.drop.referenced.within	ok A	ok B	ok B	ok B	ok B
 db.drop.schema	ok A	ok A	ok A	ok A	ok A
 db.drop.sequence	ok A	ok A	ok A	ok A	ok A
@@ -4902,8 +4908,10 @@ tt.truncate.opts	ok A	ok A	ok A	ok A	ok B
 tt.truncate.parent	ok A	1701 B	1701 B	1701 B	1701 C
 tt.truncate.parent.checksoff	ok A	ok A	ok A	ok A	ok A
 tt.truncate.parent.empty	ok A	1701 B	1701 B	1701 B	1701 C
+tt.truncate.parent.enabled	1701 A				
 tt.truncate.partitioned	ok A	ok A	ok A	ok A	ok A
 tt.truncate.self	ok A	ok A	ok A	ok A	ok A
+tt.truncate.sequence	1146 A	1146 A	1146 A	1146 A	1146 A
 tt.truncate.temporary	ok A	ok A	ok A	ok A	ok A
 tt.truncate.unqualified	1046 A	1046 A	1046 A	1046 A	1046 A
 tt.truncate.view	1146 A	1146 A	1146 A	1146 A	1146 A
@@ -4914,7 +4922,6 @@ tt.truncate/kind:rel.t_plain=mixed-case	ok A	ok A	ok A	ok A	ok A
 tt.truncate/kind:rel.t_plain=nonclustered	ok A	ok A	ok A	ok A	ok A
 tt.truncate/kind:rel.t_plain=other-db	ok A	ok A	ok A	ok A	ok A
 tt.truncate/kind:rel.t_plain=partitioned	ok A	ok A	ok A	ok A	ok A
-tt.truncate/kind:rel.t_plain=sequence	1146 A	1146 A	1146 A	1146 A	1146 A
 tt.truncate/missing-db:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
 tt.truncate/missing:rel.t_plain	1146 A	1146 A	1146 A	1146 A	1146 A
 pol.alter	ok A	ok A	ok A	ok A	ok A
@@ -5100,6 +5107,7 @@ view.create.algorithm.undefined	ok A	ok A	ok A	ok A	ok B
 view.create.algorithm.unmergeable	ok A	ok A	ok A	ok A	ok B
 view.create.alias.unconvertible	ok A	ok A	ok B	ok B	ok C
 view.create.allclauses	ok A	ok A	ok A	ok A	ok B
+view.create.ambiguouscolumn	1052 A	1052 A	1052 A	1052 A	1052 A
 view.create.ansiquotes	ok A	ok A	ok A	ok A	ok B
 view.create.asof	1356 A	1356 A	1356 A	1356 A	1356 A
 view.create.cast.array	1064 A	1235 B	1235 B	1235 B	1235 B
@@ -5124,6 +5132,9 @@ view.create.dupcolumn	1060 A	1060 A	1060 A	1060 A	1060 B
 view.create.exists	1050 A	1050 A	1050 A	1050 A	1050 B
 view.create.exists.sequence	1050 A	1050 A	1050 A	1050 A	1050 B
 view.create.expr	ok A	ok A	ok B	ok B	ok C
+view.create.expr.collate.enum	1235 A	1235 A	1235 A	1235 A	1235 A
+view.create.expr.collate.othercharset	1253 A	1253 A	1253 A	1253 A	1253 A
+view.create.expr.match	1105 A	1105 A	1105 A	1105 A	1105 A
 view.create.forshare.nowait	ok A	ok A	ok A	ok A	ok B
 view.create.forupdate.oflist	1046 A	1046 A	1046 A	1046 A	ok B
 view.create.groupby.nonaggregated	ok A	ok A	ok A	ok A	ok B
@@ -5199,6 +5210,7 @@ view.create.table	ok A	ok A	ok A	ok A	ok B
 view.create.temporary	1352 A	1352 A	1352 A	1352 A	1352 A
 view.create.toomanycolumns	1117 A	1117 A	1117 A	1117 A	1117 B
 view.create.union	ok A	ok A	ok A	ok A	ok B
+view.create.union.orderby.table	1250 A	1250 A	1250 A	1250 A	1250 A
 view.create.unqualified	1046 A	1046 A	1046 A	1046 A	1046 A
 view.create.unqualified.table	1046 A	1046 A	1046 A	1046 A	1046 A
 view.create.unqualified.use	ok A	ok A	ok A	ok A	ok B
@@ -5208,6 +5220,7 @@ view.create.window	ok A	ok A	ok A	ok A	ok B
 view.create.with	ok A	ok A	ok A	ok A	ok B
 view.create.with.recursive	ok A	ok A	ok A	ok A	ok B
 view.create.with.recursive.aggregate	3575 A	3575 A	3575 A	3575 A	3575 A
+view.create.with.recursive.distinct	1235 A	1235 A	1235 A	1235 A	1235 A
 view.create/case-db:rel.t_plain	ok A	ok A	ok A	ok A	ok B
 view.create/case:rel	ok A	ok A	ok A	ok A	ok B
 view.create/case:rel.t_plain	ok A	ok A	ok A	ok A	ok B
