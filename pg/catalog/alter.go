@@ -1288,6 +1288,23 @@ func (c *Catalog) runAlterTableCmd(schema *Schema, rel *Relation, relName string
 		if err := recurseFrom(rel, beforeCons); err != nil {
 			return err
 		}
+		// The foreign keys an ADD COLUMN made reach the partitions once each
+		// has the column, as clones.
+		// pg: src/backend/commands/tablecmds.c — addFkRecurseReferencing
+		if subtype == nodes.AT_AddColumn && rel.RelKind == 'p' {
+			for _, fk := range c.consByRel[rel.OID][min(beforeCons, len(c.consByRel[rel.OID])):] {
+				if fk.Type != ConstraintFK {
+					continue
+				}
+				for _, childOID := range c.findPartitionChildRelations(rel.OID) {
+					if child := c.relationByOID[childOID]; child != nil {
+						if err := c.cloneForeignKeyToPartition(rel, fk, child); err != nil {
+							return err
+						}
+					}
+				}
+			}
+		}
 	}
 	return nil
 }
@@ -2187,6 +2204,14 @@ func (c *Catalog) execAlterTableCmd(schema *Schema, rel *Relation, relName strin
 					continue
 				}
 				con.Inherited = true
+			}
+			// A foreign key is the table's alone: no inheritance child takes
+			// it, and a partition takes a clone of the parent's
+			// (runAlterTableCmd).
+			// pg: src/backend/parser/parse_utilcmd.c — transformAlterTableStmt (fkconstraints)
+			// pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, addFkRecurseReferencing
+			if recursing && con.Type == ConstraintFK {
+				continue
 			}
 			if err := c.addConstraint(schema, rel, con); err != nil {
 				c.deferImplicitNotNull = false

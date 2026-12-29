@@ -31,24 +31,6 @@ afunc.support/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	omni	+ pg_depend  sequence rel.seq_plain → table rel.t_plain (a)
 aseq.alter_sequence.owned_by/system:rel.t_plain.a=ctid	12-18	pg	+ pg_depend  sequence rel.seq_plain → table column rel.t_plain.ctid (a)
 at.add_column.deferrable_unique	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_plain → table constraint t_plain_c_key on rel.t_plain (i)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_constraint  table constraint dep_child_q_fkey on rel.dep_child
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.dep_child.q (a)
-at.add_column.foreign_key/dependent:rel.t_plain:child	12-18	omni	+ pg_depend  table constraint dep_child_q_fkey on rel.dep_child → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_constraint  table constraint t_inh_child_q_fkey on rel.t_inh_child
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_inh_parent	12-18	omni	+ pg_depend  table constraint t_inh_child_q_fkey on rel.t_inh_child → table column rel.t_inh_child.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_constraint  table constraint t_partition_q_fkey on rel.t_partition
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	omni	+ pg_depend  table constraint t_partition_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_constraint  table constraint t_partitioned_q_fkey on rel.t_partition
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → index rel.t_fk_target_a_key (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_fk_target.a (n)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table column rel.t_partition.q (a)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table constraint t_partitioned_q_fkey on rel.t_partitioned (P)
-at.add_column.foreign_key/kind:rel.t_plain=rel.t_partitioned	12-18	pg	+ pg_depend  table constraint t_partitioned_q_fkey on rel.t_partition → table rel.t_partition (S)
 at.add_constraint.exclude_expression	12-18	omni	+ pg_class  index rel.ex_new  relnatts = 0
 at.add_constraint.exclude_expression	12-18	omni	+ pg_constraint  table constraint ex_new on rel.t_plain  conkey = ∅
 at.add_constraint.exclude_expression	12-18	omni	+ pg_index  index rel.ex_new  indkey = 
