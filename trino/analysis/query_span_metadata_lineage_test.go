@@ -48,7 +48,7 @@ func lineageAuditSpan(t *testing.T, sql string) *analysis.ResolvedSpan {
 		ListDatabases:       lister,
 	}
 	extractor := newResolver("catalog1", "public", gCtx)
-	span, err := extractor.getQuerySpan(sql)
+	span, err := extractor.checkedSpan(t, sql)
 	require.NoError(t, err)
 	return span
 }

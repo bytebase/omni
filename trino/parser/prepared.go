@@ -33,13 +33,10 @@ import (
 //
 // Boundary decision (recorded as flagged-by-design in the migration divergence
 // ledger, following the doris/snowflake/expressions B1 precedent): the inner
-// `statement` of PREPARE is captured as RAW TEXT, not a parsed AST sub-tree.
-// The omni statement-layer parsers (parser-select/ddl/dml) are not all merged
-// when this node lands, and even once they are, an embedded statement stays a
-// placeholder analogous to a SubqueryExpr — a later consumer (analysis,
-// deparse) re-parses the RawText if it needs structure. We still require the
-// inner statement to be non-empty so `PREPARE x FROM` (which Trino rejects as a
-// syntax error) is rejected here too.
+// `statement` of PREPARE is captured as RAW TEXT, analogous to a SubqueryExpr,
+// with the tree its validation built beside it (PrepareStmt.Statement). We
+// still require the inner statement to be non-empty so `PREPARE x FROM` (which
+// Trino rejects as a syntax error) is rejected here too.
 //
 // The implementation is adjudicated against the live Trino 481 oracle.
 
@@ -54,7 +51,19 @@ type PrepareStmt struct {
 	Name *ast.Identifier
 	Body string
 	ast.Loc
+
+	statement ast.Node
 }
+
+// Statement returns the prepared statement as the parse of the PREPARE read it,
+// with locations in the parser's input, or nil when the body holds comments
+// alone. Use it rather than parsing Body again: parsing the body at every level
+// of n nested PREPAREs costs O(n²).
+//
+// It is no exported field, so that treeHeight and Inspect stay out of it: each
+// body's height was measured when the body was parsed, and measuring the bodies
+// inside it again at every level costs O(n²) too.
+func (s *PrepareStmt) Statement() ast.Node { return s.statement }
 
 // DeallocateStmt is a DEALLOCATE PREPARE <name>.
 type DeallocateStmt struct {
@@ -154,7 +163,7 @@ func (p *Parser) parsePrepareStmt() (ast.Node, error) {
 	// inner statement FORM is recognized (its concrete parser is a later DAG
 	// node) — that counts as syntactically valid here, and the check tightens
 	// automatically as those parsers land.
-	hard := p.parsePrepareBody(trimStart, trimStart+len(body))
+	statement, hard := p.parsePrepareBody(trimStart, trimStart+len(body))
 	p.skipToEOF()
 	if hard != nil {
 		if hard.Message == nestingTooDeep {
@@ -176,6 +185,8 @@ func (p *Parser) parsePrepareStmt() (ast.Node, error) {
 		Name: name,
 		Body: body,
 		Loc:  ast.Loc{Start: prepareTok.Loc.Start, End: bodyEnd},
+
+		statement: statement,
 	}, nil
 }
 
@@ -190,8 +201,8 @@ func isStubError(msg string) bool {
 }
 
 // parsePrepareBody parses the PREPARE body spanning [start, end), absolute
-// offsets, and returns the first of its errors that is not a stub error, or
-// nil when it has none. It reads the body as parsing its text on its own did:
+// offsets, and returns its statement, and the first of its errors that is not a
+// stub error, or nil when it has none. It reads the body as parsing its text on its own did:
 // in strict mode, from the PREPARE's nesting depth, with the lexer input
 // ending at end; and the body's errors are the ones that parse reported, in
 // its order: the statement's error, or its first leftover token, or the
@@ -207,7 +218,7 @@ func isStubError(msg string) bool {
 // body's lexer, its input cut at end while the body is parsed (the trim
 // cannot end that body inside a token, as the text it is cut from ends in
 // no space); the parser is left at the first token from end on.
-func (p *Parser) parsePrepareBody(start, end int) *ParseError {
+func (p *Parser) parsePrepareBody(start, end int) (ast.Node, *ParseError) {
 	lexer := p.lexer
 	savedStrict := p.strictTrailing
 	rawMark := len(p.rawQueries)
@@ -252,7 +263,7 @@ func (p *Parser) parsePrepareBody(start, end int) *ParseError {
 	if p.cur.Kind == tokEOF {
 		// The trimmed body holds comments only: the parse of its text found
 		// no statement, and no error.
-		return nil
+		return nil, nil
 	}
 	p.strictTrailing = true
 
@@ -272,6 +283,7 @@ func (p *Parser) parsePrepareBody(start, end int) *ParseError {
 		if !isStubError(pe.Message) {
 			hard = pe
 		}
+		node = nil
 	case p.cur.Kind != tokEOF:
 		hard = p.syntaxErrorAtCur()
 	default:
@@ -285,7 +297,7 @@ func (p *Parser) parsePrepareBody(start, end int) *ParseError {
 	// Lex the rest of the body: its lex errors are the enclosing body's too.
 	p.skipToEOF()
 	if hard != nil {
-		return hard
+		return nil, hard
 	}
 	// No error but a stub's: the first lex error of the body is the first
 	// one left.
@@ -294,9 +306,9 @@ func (p *Parser) parsePrepareBody(start, end int) *ParseError {
 	i := sort.Search(len(errs), func(i int) bool { return errs[i].Loc.Start+bl.baseOffset >= start })
 	if i < len(errs) {
 		le := errs[i]
-		return &ParseError{Position: le.Loc.Start + bl.baseOffset, End: le.Loc.End + bl.baseOffset, Message: le.Msg}
+		return nil, &ParseError{Position: le.Loc.Start + bl.baseOffset, End: le.Loc.End + bl.baseOffset, Message: le.Msg}
 	}
-	return nil
+	return node, nil
 }
 
 // prepareBodyEnd returns where the PREPARE body starting at p.cur ends before

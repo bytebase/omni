@@ -86,24 +86,8 @@ func treeHeight(root any, limit int) int {
 		depth int
 	}
 	var stack []level
-	// push recurses only through the containers a field's type nests, never
-	// down the tree.
-	var push func(v reflect.Value, depth int)
-	push = func(v reflect.Value, depth int) {
-		for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
-			if v.IsNil() {
-				return
-			}
-			v = v.Elem()
-		}
-		switch {
-		case v.Kind() == reflect.Slice || v.Kind() == reflect.Array:
-			for j := 0; j < v.Len(); j++ {
-				push(v.Index(j), depth)
-			}
-		case v.Kind() == reflect.Struct && isTreeNode(v.Type()):
-			stack = append(stack, level{v, depth})
-		}
+	push := func(v reflect.Value, depth int) {
+		eachTreeNode(v, func(node reflect.Value) { stack = append(stack, level{node, depth}) })
 	}
 	height := 0
 	push(reflect.ValueOf(root), 1)
@@ -121,6 +105,27 @@ func treeHeight(root any, limit int) int {
 		}
 	}
 	return height
+}
+
+// eachTreeNode calls visit for each node struct v holds without another node
+// between: v itself, or those behind its pointers, interfaces and slices. It
+// recurses only through the containers a field's type nests, never down the
+// tree.
+func eachTreeNode(v reflect.Value, visit func(node reflect.Value)) {
+	for v.Kind() == reflect.Interface || v.Kind() == reflect.Pointer {
+		if v.IsNil() {
+			return
+		}
+		v = v.Elem()
+	}
+	switch {
+	case v.Kind() == reflect.Slice || v.Kind() == reflect.Array:
+		for i := 0; i < v.Len(); i++ {
+			eachTreeNode(v.Index(i), visit)
+		}
+	case v.Kind() == reflect.Struct && isTreeNode(v.Type()):
+		visit(v)
+	}
 }
 
 var (
