@@ -1,11 +1,13 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -236,20 +238,18 @@ func (d *Driver) dumpObjects(ctx context.Context, catalog string) ([]*dumpObject
 	objects = sortDumpObjects(objects)
 	defined := objects[:0]
 	globalCalls := make(map[string]bool)
+	if err := d.dumpStatements(ctx, objects); err != nil {
+		return nil, err
+	}
 	for _, o := range objects {
-		stmt, err := d.dumpStatement(ctx, o.kind, o.name, o.table)
-		if errors.Is(err, errNoStatement) && o.kind == dumpSyncMaterializedView {
+		if o.stmt == "" && o.kind == dumpSyncMaterializedView {
 			// A rollup index is listed like a synchronous materialized view, and
 			// no statement states its definition; TestDumpGaps records the gap.
 			continue
 		}
-		if err != nil {
-			return nil, err
-		}
-		o.stmt = stmt
 		if o.kind == dumpView || o.kind == dumpMaterializedView {
 			var calls []string
-			if o.reads, calls, err = dumpDefinitionReads(stmt, catalog, d.databaseName); err != nil {
+			if o.reads, calls, err = dumpDefinitionReads(o.stmt, catalog, d.databaseName); err != nil {
 				return nil, fmt.Errorf("%s %q: %w", o.kind, o.name, err)
 			}
 			if functionsRefused != nil && len(calls) > 0 {
@@ -302,14 +302,15 @@ func (d *Driver) dumpGlobalFunctions(ctx context.Context, calls map[string]bool)
 		if !calls[functionSignatureName(signature)] || strings.Contains(signature, "...") {
 			continue
 		}
-		stmt, err := d.dumpStatement(ctx, dumpGlobalFunction, signature, "")
-		if err != nil {
-			return nil, err
+		objects = append(objects, &dumpObject{kind: dumpGlobalFunction, name: signature})
+	}
+	if err := d.dumpStatements(ctx, objects); err != nil {
+		return nil, err
+	}
+	for _, o := range objects {
+		if o.stmt, err = globalFunctionIfNotExists(o.stmt); err != nil {
+			return nil, fmt.Errorf("global function %s: %w", o.name, err)
 		}
-		if stmt, err = globalFunctionIfNotExists(stmt); err != nil {
-			return nil, fmt.Errorf("global function %s: %w", signature, err)
-		}
-		objects = append(objects, &dumpObject{kind: dumpGlobalFunction, name: signature, stmt: stmt})
 	}
 	return objects, nil
 }
@@ -344,10 +345,6 @@ func functionSignatureName(signature string) string {
 	name, _, _ := strings.Cut(signature, "(")
 	return strings.ToLower(strings.TrimSpace(name))
 }
-
-// errNoStatement reports a form the server answers no row for, which a
-// synchronous materialized view's index can be.
-var errNoStatement = errors.New("no statement")
 
 // The client error numbers of the refusals Doris states about a statement that
 // reads a routine catalogue: 1044 is the database, 1142 the object it names and
@@ -444,12 +441,16 @@ func (d *Driver) dumpMaterializedViewNames(ctx context.Context) (map[string]bool
 // given tables, each scoped to its base table. The table is the one that reads
 // them back: SHOW CREATE MATERIALIZED VIEW takes the view's name and its table.
 func (d *Driver) dumpSyncMaterializedViews(ctx context.Context, tables []string) ([]*dumpObject, error) {
+	queries := make([]string, len(tables))
+	for i, table := range tables {
+		queries[i] = fmt.Sprintf(dumpTableIndexesQuery, quoteBacktick(d.databaseName), quoteBacktick(table))
+	}
 	var objects []*dumpObject
-	for _, table := range tables {
-		query := fmt.Sprintf(dumpTableIndexesQuery, quoteBacktick(d.databaseName), quoteBacktick(table))
-		names, err := dumpIndexNames(ctx, d.db, query)
+	err := d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		table := tables[i]
+		names, err := readIndexNames(rows)
 		if err != nil {
-			return nil, err
+			return err
 		}
 		for _, name := range names {
 			// The table's own index is the base index; every other index is a
@@ -459,20 +460,14 @@ func (d *Driver) dumpSyncMaterializedViews(ctx context.Context, tables []string)
 			}
 			objects = append(objects, &dumpObject{kind: dumpSyncMaterializedView, name: name, table: table})
 		}
-	}
-	return objects, nil
+		return nil
+	})
+	return objects, err
 }
 
-// dumpIndexNames returns the first column of a description of a table's
+// readIndexNames returns the first column of a description of a table's
 // indexes: the index name, repeated for each column it holds.
-func dumpIndexNames(ctx context.Context, q interface {
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}, query string) ([]string, error) {
-	rows, err := q.QueryContext(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %w", query, err)
-	}
-	defer rows.Close()
+func readIndexNames(rows *sql.Rows) ([]string, error) {
 	columns, err := rows.Columns()
 	if err != nil {
 		return nil, err
@@ -550,53 +545,106 @@ func (d *Driver) dumpProcedureNames(ctx context.Context) ([]string, error) {
 	return names, rows.Err()
 }
 
-// dumpStatement returns the statement the server states for one object, without
-// its terminating semicolon. Each SHOW CREATE form returns the object's name
-// first and its statement second, followed by session columns a view adds.
-func (d *Driver) dumpStatement(ctx context.Context, kind, name, table string) (string, error) {
+// queryBatch is how many statements one request of queryEach holds.
+const queryBatch = 1000
+
+// queryEach runs queries, queryBatch to a request, since a dump asks about
+// every object and a round trip for each takes minutes across regions. read
+// takes the answer of queries[i].
+func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) error {
+	done := 0
+	for batch := range slices.Chunk(queries, queryBatch) {
+		rows, err := d.db.QueryContext(ctx, strings.Join(batch, ";\n"))
+		if err != nil {
+			return fmt.Errorf("%s: %w", batch[0], err)
+		}
+		for i, query := range batch {
+			if i > 0 && !rows.NextResultSet() {
+				err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
+			} else if err = read(done, rows); err == nil {
+				err = rows.Err()
+			}
+			if err != nil {
+				_ = rows.Close()
+				return fmt.Errorf("%s: %w", query, err)
+			}
+			done++
+		}
+		if err := rows.Close(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// dumpStatements fills in the statement the server states for each object,
+// without its terminating semicolon. It stays empty for a synchronous
+// materialized view the server answers no row for.
+func (d *Driver) dumpStatements(ctx context.Context, objects []*dumpObject) error {
+	queries := make([]string, len(objects))
+	for i, o := range objects {
+		query, err := d.dumpStatementQuery(o.kind, o.name, o.table)
+		if err != nil {
+			return err
+		}
+		queries[i] = query
+	}
+	return d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		stmt, err := readDumpStatement(rows, objects[i].kind)
+		objects[i].stmt = stmt
+		return err
+	})
+}
+
+// dumpStatementQuery returns the SHOW CREATE form of an object's kind.
+func (d *Driver) dumpStatementQuery(kind, name, table string) (string, error) {
 	qualified := quoteBacktick(d.databaseName) + "." + quoteBacktick(name)
-	var query string
-	statementColumn := 1
 	switch kind {
 	case dumpTable:
-		query = "SHOW CREATE TABLE " + qualified
+		return "SHOW CREATE TABLE " + qualified, nil
 	case dumpSyncMaterializedView:
 		// The view is scoped to its base table, which the statement names.
-		query = "SHOW CREATE MATERIALIZED VIEW " + quoteBacktick(name) + " ON " + quoteBacktick(d.databaseName) + "." + quoteBacktick(table)
-		// TableName, ViewName, CreateStmt.
-		statementColumn = 2
+		return "SHOW CREATE MATERIALIZED VIEW " + quoteBacktick(name) + " ON " + quoteBacktick(d.databaseName) + "." + quoteBacktick(table), nil
 	case dumpFunction:
 		// A signature is the server's own rendering; a variadic one is left out
 		// of the object list, so it never reaches this query.
-		query = "SHOW CREATE FUNCTION " + name
+		return "SHOW CREATE FUNCTION " + name, nil
 	case dumpGlobalFunction:
-		query = "SHOW CREATE GLOBAL FUNCTION " + name
+		return "SHOW CREATE GLOBAL FUNCTION " + name, nil
 	case dumpView:
-		query = "SHOW CREATE VIEW " + qualified
+		return "SHOW CREATE VIEW " + qualified, nil
 	case dumpMaterializedView:
-		query = "SHOW CREATE MATERIALIZED VIEW " + qualified
+		return "SHOW CREATE MATERIALIZED VIEW " + qualified, nil
 	case dumpProcedure:
-		query = "SHOW CREATE PROCEDURE " + qualified
+		return "SHOW CREATE PROCEDURE " + qualified, nil
 	default:
 		return "", fmt.Errorf("no definition statement for a %s", kind)
 	}
-	rows, err := d.db.QueryContext(ctx, query)
-	if err != nil {
-		return "", fmt.Errorf("%s: %w", query, err)
+}
+
+// readDumpStatement reads the answer of a SHOW CREATE form: the object's name
+// first and its statement second, followed by session columns a view adds.
+func readDumpStatement(rows *sql.Rows, kind string) (string, error) {
+	statementColumn := 1
+	if kind == dumpSyncMaterializedView {
+		// TableName, ViewName, CreateStmt.
+		statementColumn = 2
 	}
-	defer rows.Close()
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
 			return "", err
 		}
-		return "", fmt.Errorf("%s: %w", query, errNoStatement)
+		if kind == dumpSyncMaterializedView {
+			return "", nil
+		}
+		return "", errors.New("no statement")
 	}
 	columns, err := rows.Columns()
 	if err != nil {
 		return "", err
 	}
 	if len(columns) <= statementColumn {
-		return "", fmt.Errorf("%s: %d columns, want the statement at %d", query, len(columns), statementColumn)
+		return "", fmt.Errorf("%d columns, want the statement at %d", len(columns), statementColumn)
 	}
 	values := make([]sql.NullString, len(columns))
 	dest := make([]any, len(columns))
@@ -604,13 +652,13 @@ func (d *Driver) dumpStatement(ctx context.Context, kind, name, table string) (s
 		dest[i] = &values[i]
 	}
 	if err := rows.Scan(dest...); err != nil {
-		return "", fmt.Errorf("%s: %w", query, err)
+		return "", err
 	}
 	stmt := strings.TrimSuffix(strings.TrimSpace(values[statementColumn].String), ";")
 	if kind == dumpFunction || kind == dumpGlobalFunction {
 		source, err := aliasFunctionSource(stmt)
 		if err != nil {
-			return "", fmt.Errorf("%s: %w", query, err)
+			return "", err
 		}
 		return source, nil
 	}

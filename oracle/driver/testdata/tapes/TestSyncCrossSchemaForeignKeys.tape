@@ -561,44 +561,9 @@
 | 			TABLE_NAME,
 | 			CONSTRAINT_NAME,
 | 			COLUMN_NAME
-| 		FROM
-| 			SYS.ALL_CONS_COLUMNS
-| 		WHERE
-| 			OWNER = 'OMNI_OTHER'
+| 		FROM SYS.ALL_CONS_COLUMNS
+| 		WHERE OWNER = 'OMNI_OTHER'
 | 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, POSITION
-< result
-< column "TABLE_NAME" "NCHAR" "string"
-< column "CONSTRAINT_NAME" "NCHAR" "string"
-< column "COLUMN_NAME" "NCHAR" "string"
-< row
-: string
-| R
-: string
-| R_PK
-: string
-| ID
-< row
-: string
-| R
-: string
-| R_PK
-: string
-| PART
-< row
-: string
-| R
-: string
-| SYS_C9000007
-: string
-| ID
-< row
-: string
-| R
-: string
-| SYS_C9000008
-: string
-| PART
-> query ^
 < result
 < column "TABLE_NAME" "NCHAR" "string"
 < column "CONSTRAINT_NAME" "NCHAR" "string"

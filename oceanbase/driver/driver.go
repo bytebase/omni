@@ -8,11 +8,13 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"regexp"
 	"slices"
@@ -89,7 +91,8 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 }
 
 // OpenDB returns a driver for database over db, such as a test's recorded
-// connection, which stays the caller's to close.
+// connection, which stays the caller's to close. Its connections must take
+// several statements in a request (multiStatements).
 func OpenDB(db *sql.DB, database string) *Driver {
 	return &Driver{db: db, databaseName: database}
 }
@@ -277,6 +280,92 @@ func syncSession[T any](ctx context.Context, d *Driver, read func(*Driver, conte
 	return v, err
 }
 
+// maxBatch is how many statements one request of queryEach holds.
+const maxBatch = 1000
+
+// queryEach runs queries, maxBatch to a request, since a sync asks about every
+// table and a round trip for each takes minutes across regions. read takes the
+// answer of queries[i]. An error ends the run, and done is the index of the
+// query it is about.
+func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) (done int, err error) {
+	for done < len(queries) {
+		batch := queries[done:min(done+maxBatch, len(queries))]
+		n, err := d.queryBatch(ctx, batch, func(i int, rows *sql.Rows) error { return read(done+i, rows) })
+		done += n
+		// ob_query_timeout covers a whole request, so a query that ran out of
+		// time behind others runs again at the head of the next one.
+		if err != nil && (n == 0 || !isQueryTimeout(err)) {
+			return done, err
+		}
+	}
+	return done, nil
+}
+
+// queryBatch runs queries as one request and returns how many of them read took
+// the answer of.
+func (d *Driver) queryBatch(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) (int, error) {
+	rows, err := d.q.QueryContext(ctx, strings.Join(queries, ";\n"))
+	if err != nil {
+		return 0, fmt.Errorf("failed to execute query %q: %w", queries[0], err)
+	}
+	defer rows.Close()
+	for i, query := range queries {
+		if i > 0 && !rows.NextResultSet() {
+			err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
+		} else if err = read(i, rows); err == nil {
+			err = rows.Err()
+		}
+		if err != nil {
+			return i, fmt.Errorf("failed to execute query %q: %w", query, err)
+		}
+	}
+	return len(queries), rows.Close()
+}
+
+// isQueryTimeout reports whether OceanBase stopped a request at
+// ob_query_timeout.
+func isQueryTimeout(err error) bool {
+	var mysqlErr *gomysql.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 4012
+}
+
+// showCreate hands use the statement SHOW CREATE states for each named object
+// of the database, or "" when it states none.
+func (d *Driver) showCreate(ctx context.Context, kind string, names []string, use func(i int, statement string)) error {
+	column := "Create " + kind
+	if kind == "TRIGGER" {
+		column = "SQL Original Statement"
+	}
+	queries := make([]string, len(names))
+	for i, name := range names {
+		queries[i] = fmt.Sprintf("SHOW CREATE %s %s.%s", kind, quoteBacktick(d.databaseName), quoteBacktick(name))
+	}
+	_, err := d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
+		columns, err := rows.Columns()
+		if err != nil {
+			return err
+		}
+		at := slices.IndexFunc(columns, func(c string) bool { return strings.EqualFold(c, column) })
+		if at < 0 {
+			return fmt.Errorf("failed to find column %s", column)
+		}
+		var statement sql.NullString
+		dest := make([]any, len(columns))
+		for j := range dest {
+			dest[j] = new(any)
+		}
+		dest[at] = &statement
+		for rows.Next() {
+			if err := rows.Scan(dest...); err != nil {
+				return err
+			}
+		}
+		use(i, statement.String)
+		return nil
+	})
+	return err
+}
+
 // Ping reaches the server.
 func (d *Driver) Ping(ctx context.Context) error {
 	return d.db.PingContext(ctx)
@@ -327,17 +416,25 @@ func (d *Driver) getInstanceRoles(ctx context.Context) []*driver.Role {
 		}
 	}
 
+	queries := make([]string, len(users))
+	for i, u := range users {
+		queries[i] = "SHOW GRANTS FOR " + u.quoted
+	}
 	var roles []*driver.Role
-	for _, u := range users {
-		grants, err := d.getGrantFromUser(ctx, u.quoted)
-		if err != nil {
-			continue
-		}
-		attr := strings.Join(grants, "\n")
-		roles = append(roles, &driver.Role{
-			Name:      u.display,
-			Attribute: &attr,
+	// An account whose grants cannot be read is left out, and the run resumes
+	// after it.
+	for next := 0; next < len(users); next++ {
+		first := next
+		done, _ := d.queryEach(ctx, queries[first:], func(i int, rows *sql.Rows) error {
+			grants, err := scanGrants(rows)
+			if err != nil {
+				return err
+			}
+			attr := strings.Join(grants, "\n")
+			roles = append(roles, &driver.Role{Name: users[first+i].display, Attribute: &attr})
+			return nil
 		})
+		next += done
 	}
 	return roles
 }
@@ -354,26 +451,16 @@ func formatAccount(user, host string) accountRef {
 	}
 }
 
-func (d *Driver) getGrantFromUser(ctx context.Context, quotedAccount string) ([]string, error) {
-	query := "SHOW GRANTS FOR " + quotedAccount
-	rows, err := d.q.QueryContext(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query grants for %s: %w", quotedAccount, err)
-	}
-	defer rows.Close()
-
+func scanGrants(rows *sql.Rows) ([]string, error) {
 	grants := []string{}
 	for rows.Next() {
 		var grant string
 		if err := rows.Scan(&grant); err != nil {
-			return nil, fmt.Errorf("failed to scan grants for %s: %w", quotedAccount, err)
+			return nil, err
 		}
 		grants = append(grants, grant)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to iterate grants for %s: %w", quotedAccount, err)
-	}
-	return grants, nil
+	return grants, rows.Err()
 }
 
 func (d *Driver) getUsersFromUserAttributes(ctx context.Context) ([]accountRef, error) {

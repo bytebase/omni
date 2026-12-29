@@ -290,7 +290,7 @@ func judgeTiDB(t *testing.T, base string, c walkCase, lenient bool) (found, reje
 		t.Fatal(err)
 	}
 
-	catalog := testcontainer.Open(t)
+	catalog := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	mustExec(t, catalog, "SET SESSION group_concat_max_len = 16777216")
 	schema := walkSync(t, catalog)
 

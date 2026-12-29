@@ -184,11 +184,14 @@ func newCorpusCatalog(cfg execConfig, fixture []enginecorpus.FixtureFile) *Catal
 // newCorpusSession is an empty catalog of cfg's version and
 // lower_case_table_names, in the session the recording ran its statements in:
 // its client connects with collation utf8mb4_general_ci, which a string
-// literal takes (the answers' COLLATION_CONNECTION).
+// literal takes (the answers' COLLATION_CONNECTION), and as root from another
+// host, root@%, the definer every answer records for an object made without
+// one or with CURRENT_USER.
 func newCorpusSession(cfg execConfig) *Catalog {
 	c := New()
 	c.SetVersion(cfg.version)
 	c.SetLowerCaseTableNames(cfg.lowerCaseTableNames)
+	c.SetCurrentUser("root", "%")
 	if _, err := c.Exec("SET NAMES utf8mb4 COLLATE utf8mb4_general_ci", nil); err != nil {
 		panic(err)
 	}

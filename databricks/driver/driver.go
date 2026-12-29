@@ -152,6 +152,9 @@ type Driver struct {
 	catalog     string
 	// storage reads the results the service leaves in cloud storage.
 	storage *storage
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -179,6 +182,7 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		warehouseID: warehouseID,
 		catalog:     cfg.Database,
 		storage:     newStorage(cfg),
+		parallel:    8,
 	}, nil
 }
 

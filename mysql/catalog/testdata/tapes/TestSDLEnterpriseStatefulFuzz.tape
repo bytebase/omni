@@ -11906,7 +11906,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -11921,8 +11922,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -14981,14 +14980,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result
@@ -25582,7 +25732,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -25597,8 +25748,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -28657,14 +28806,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result
@@ -39292,7 +39592,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -39307,8 +39608,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -42367,16 +42666,201 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -42392,8 +42876,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -53065,7 +53547,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -53080,8 +53563,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -56140,16 +56621,201 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -56165,8 +56831,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -66881,7 +67545,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -66896,8 +67561,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -69982,14 +70645,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result
@@ -80614,7 +81443,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -80629,8 +81459,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83715,14 +84543,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result
@@ -94418,7 +95412,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94433,8 +95429,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -94449,8 +95443,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97584,14 +98576,162 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 |
 | 		SELECT
@@ -108089,7 +109229,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -108104,8 +109245,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -111017,14 +112156,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -121682,7 +122945,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -121697,8 +122962,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -121713,8 +122976,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124848,14 +126109,162 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 |
 | 		SELECT
@@ -135550,7 +136959,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135565,8 +136976,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135581,8 +136990,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -137726,7 +139133,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -137745,8 +139153,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -138796,14 +140202,171 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p0
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p1
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p2
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p3
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 |
 | 		SELECT
@@ -149484,7 +151047,9 @@
 : bytes
 | select `entsdl_sf_6`.`role`.`roleid` AS `roleid` from `entsdl_sf_6`.`role`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -149499,8 +151064,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -149515,8 +151078,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_sf_r4_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -151660,7 +153221,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_6`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -151679,8 +153241,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_6`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -152730,14 +154290,171 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p0
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p1
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p2
+< row
+: bytes
+| entsdl_sf_6/changelog#p#p3
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 |
 | 		SELECT
@@ -164636,7 +166353,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -164651,8 +166369,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -167685,14 +169401,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
 < result
@@ -178269,7 +180136,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -178284,8 +180152,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -181318,14 +183184,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
 < result
@@ -191953,7 +193970,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -191968,8 +193986,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -194925,16 +196941,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194950,8 +197142,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -205527,7 +207717,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -205542,8 +207733,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -208455,14 +210644,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -219052,7 +221365,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -219067,8 +221381,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -222024,16 +224336,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -222049,8 +224537,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -232749,7 +235235,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -232764,8 +235251,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -235721,16 +238206,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -235746,8 +238407,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -246433,7 +249092,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -246448,8 +249108,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -249405,16 +252063,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -249430,8 +252264,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -260192,7 +263024,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -260207,8 +263040,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -263190,16 +266021,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -263215,8 +266222,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -273960,7 +276965,8 @@
 : bytes
 | select `entsdl_sf_7`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_7`.`hosts`.`host` AS `host` from `entsdl_sf_7`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -273975,8 +276981,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -276958,16 +279962,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -276983,8 +280163,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -287777,7 +290955,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287792,8 +290972,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287808,8 +290986,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -290788,16 +293964,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -290813,8 +294165,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -301586,7 +304936,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -301601,8 +304953,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -301617,8 +304967,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -304597,16 +307945,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -304622,8 +308146,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -315514,7 +319036,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -315529,8 +319053,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -315545,8 +319067,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -318606,16 +322126,269 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p0
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p1
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p2
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318631,8 +322404,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318712,8 +322483,6 @@
 |   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
 |   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -318754,8 +322523,6 @@
 |   UNIQUE KEY `media_type_1` (`name`),
 |   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -329555,7 +333322,9 @@
 : bytes
 | select `entsdl_sf_7`.`ent_sf_chk`.`id` AS `id` from `entsdl_sf_7`.`ent_sf_chk`
 > query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -329570,8 +333339,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -329586,8 +333353,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_7`.`ent_sf_r4_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -332647,16 +336412,269 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_7
 : string
 | entsdl_sf_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_7/changelog
+< row
+: bytes
+| entsdl_sf_7/connector
+< row
+: bytes
+| entsdl_sf_7/connector_tag
+< row
+: bytes
+| entsdl_sf_7/dchecks
+< row
+: bytes
+| entsdl_sf_7/drules
+< row
+: bytes
+| entsdl_sf_7/ent_fz_part
+< row
+: bytes
+| entsdl_sf_7/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_7/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_7/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_7/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_7/ent_sf_text
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p0
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p1
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p2
+< row
+: bytes
+| entsdl_sf_7/ent_sf_vis#p#p3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cbb_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_1
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_2
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_3
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_4
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_5
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_6
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_being_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_config
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_deleted
+< row
+: bytes
+| entsdl_sf_7/fts_0000000000000cc7_deleted_cache
+< row
+: bytes
+| entsdl_sf_7/host_rtdata
+< row
+: bytes
+| entsdl_sf_7/hosts
+< row
+: bytes
+| entsdl_sf_7/hosts_groups
+< row
+: bytes
+| entsdl_sf_7/hstgrp
+< row
+: bytes
+| entsdl_sf_7/httpstep
+< row
+: bytes
+| entsdl_sf_7/httpstep_field
+< row
+: bytes
+| entsdl_sf_7/httpstepitem
+< row
+: bytes
+| entsdl_sf_7/httptest
+< row
+: bytes
+| entsdl_sf_7/httptest_field
+< row
+: bytes
+| entsdl_sf_7/httptestitem
+< row
+: bytes
+| entsdl_sf_7/interface
+< row
+: bytes
+| entsdl_sf_7/item_preproc
+< row
+: bytes
+| entsdl_sf_7/item_tag
+< row
+: bytes
+| entsdl_sf_7/items
+< row
+: bytes
+| entsdl_sf_7/maintenances
+< row
+: bytes
+| entsdl_sf_7/media
+< row
+: bytes
+| entsdl_sf_7/media_type
+< row
+: bytes
+| entsdl_sf_7/proxy
+< row
+: bytes
+| entsdl_sf_7/proxy_group
+< row
+: bytes
+| entsdl_sf_7/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_7/role
+< row
+: bytes
+| entsdl_sf_7/token
+< row
+: bytes
+| entsdl_sf_7/users
+< row
+: bytes
+| entsdl_sf_7/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_7`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`items`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`;
+| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332672,8 +336690,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332753,8 +336769,6 @@
 |   CONSTRAINT `c_items_4` FOREIGN KEY (`interfaceid`) REFERENCES `interface` (`interfaceid`),
 |   CONSTRAINT `c_items_5` FOREIGN KEY (`master_itemid`) REFERENCES `items` (`itemid`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`media_type`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -332795,8 +336809,6 @@
 |   UNIQUE KEY `media_type_1` (`name`),
 |   FULLTEXT KEY `ent_sf_r5_ft3` (`timeout`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_7`.`users`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -344731,7 +348743,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -344746,8 +348759,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -347780,14 +351791,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -358364,7 +362526,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -358379,8 +362542,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -361413,14 +365574,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -372014,7 +376326,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -372029,8 +376342,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -375080,14 +379391,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -385664,7 +390126,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -385679,8 +390142,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -388730,14 +393191,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -399230,7 +403842,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -399245,8 +403858,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -402132,14 +406743,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -412715,7 +417450,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -412730,8 +417466,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -415704,14 +420438,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -426283,7 +431159,8 @@
 : bytes
 | select `entsdl_sf_8`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_8`.`hosts`.`host` AS `host` from `entsdl_sf_8`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -426298,8 +431175,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -429272,14 +434147,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -439944,7 +444961,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -439959,8 +444978,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -439975,8 +444992,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -442972,14 +447987,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -453619,7 +458776,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -453634,8 +458793,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -453650,8 +458807,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -456647,14 +461802,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -467294,7 +472591,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -467309,8 +472608,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -467325,8 +472622,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -470373,14 +475668,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -481002,7 +486448,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -481017,8 +486465,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -481033,8 +486479,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -484081,14 +489525,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
 < result
@@ -494594,7 +500189,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -494609,8 +500205,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -497496,14 +503090,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -508125,7 +513843,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -508140,8 +513860,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -508156,8 +513874,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -511178,16 +516894,201 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -511203,8 +517104,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -521905,7 +527804,9 @@
 : bytes
 | select `entsdl_sf_8`.`ent_sf_geo`.`id` AS `id` from `entsdl_sf_8`.`ent_sf_geo`
 > query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -521920,8 +527821,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -521936,8 +527835,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_8`.`ent_sf_r3_v4`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -524958,16 +530855,201 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_8
 : string
 | entsdl_sf_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_8/changelog
+< row
+: bytes
+| entsdl_sf_8/connector
+< row
+: bytes
+| entsdl_sf_8/connector_tag
+< row
+: bytes
+| entsdl_sf_8/dchecks
+< row
+: bytes
+| entsdl_sf_8/drules
+< row
+: bytes
+| entsdl_sf_8/ent_fz_part
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_8/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_8/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_8/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_8/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_8/ent_sf_text
+< row
+: bytes
+| entsdl_sf_8/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_1
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_2
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_3
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_4
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_5
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_6
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_being_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_config
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_deleted
+< row
+: bytes
+| entsdl_sf_8/fts_0000000000000d33_deleted_cache
+< row
+: bytes
+| entsdl_sf_8/host_rtdata
+< row
+: bytes
+| entsdl_sf_8/hosts
+< row
+: bytes
+| entsdl_sf_8/hosts_groups
+< row
+: bytes
+| entsdl_sf_8/hstgrp
+< row
+: bytes
+| entsdl_sf_8/httpstep
+< row
+: bytes
+| entsdl_sf_8/httpstep_field
+< row
+: bytes
+| entsdl_sf_8/httpstepitem
+< row
+: bytes
+| entsdl_sf_8/httptest
+< row
+: bytes
+| entsdl_sf_8/httptest_field
+< row
+: bytes
+| entsdl_sf_8/httptestitem
+< row
+: bytes
+| entsdl_sf_8/interface
+< row
+: bytes
+| entsdl_sf_8/item_preproc
+< row
+: bytes
+| entsdl_sf_8/item_tag
+< row
+: bytes
+| entsdl_sf_8/items
+< row
+: bytes
+| entsdl_sf_8/maintenances
+< row
+: bytes
+| entsdl_sf_8/media
+< row
+: bytes
+| entsdl_sf_8/media_type
+< row
+: bytes
+| entsdl_sf_8/proxy
+< row
+: bytes
+| entsdl_sf_8/proxy_group
+< row
+: bytes
+| entsdl_sf_8/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_8/role
+< row
+: bytes
+| entsdl_sf_8/token
+< row
+: bytes
+| entsdl_sf_8/users
+< row
+: bytes
+| entsdl_sf_8/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_8`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -524983,8 +531065,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_8`.`items`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -536962,7 +543042,8 @@
 : bytes
 | select `entsdl_sf_9`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_9`.`hosts`.`host` AS `host` from `entsdl_sf_9`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -536977,8 +543058,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -540011,14 +546090,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_text`
 < result
@@ -550595,7 +556825,8 @@
 : bytes
 | select `entsdl_sf_9`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_9`.`hosts`.`host` AS `host` from `entsdl_sf_9`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -550610,8 +556841,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_9`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -553644,14 +559873,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_text`
 < result
@@ -566245,7 +572625,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -566261,8 +572642,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -567267,14 +573646,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 |
 | 		SELECT
@@ -579833,7 +586354,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -579849,8 +586371,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_9`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -580855,14 +587375,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 |
 | 		SELECT
@@ -594370,14 +601032,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 |
 | 		SELECT
@@ -607835,14 +614630,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 |
 | 		SELECT
@@ -621346,14 +628274,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -634887,14 +641981,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -648433,14 +655693,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -661965,14 +669391,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -675531,14 +683123,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -686077,7 +693835,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -686092,8 +693851,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -688996,14 +696753,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -702483,14 +710364,180 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_9
 : string
 | entsdl_sf_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_9/changelog
+< row
+: bytes
+| entsdl_sf_9/connector
+< row
+: bytes
+| entsdl_sf_9/connector_tag
+< row
+: bytes
+| entsdl_sf_9/dchecks
+< row
+: bytes
+| entsdl_sf_9/drules
+< row
+: bytes
+| entsdl_sf_9/ent_fz_part
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_9/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_9/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_9/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_9/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_9/ent_sf_text
+< row
+: bytes
+| entsdl_sf_9/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_config
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted
+< row
+: bytes
+| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+< row
+: bytes
+| entsdl_sf_9/host_rtdata
+< row
+: bytes
+| entsdl_sf_9/hosts
+< row
+: bytes
+| entsdl_sf_9/hosts_groups
+< row
+: bytes
+| entsdl_sf_9/hstgrp
+< row
+: bytes
+| entsdl_sf_9/httpstep
+< row
+: bytes
+| entsdl_sf_9/httpstep_field
+< row
+: bytes
+| entsdl_sf_9/httpstepitem
+< row
+: bytes
+| entsdl_sf_9/httptest
+< row
+: bytes
+| entsdl_sf_9/httptest_field
+< row
+: bytes
+| entsdl_sf_9/httptestitem
+< row
+: bytes
+| entsdl_sf_9/interface
+< row
+: bytes
+| entsdl_sf_9/item_preproc
+< row
+: bytes
+| entsdl_sf_9/item_tag
+< row
+: bytes
+| entsdl_sf_9/items
+< row
+: bytes
+| entsdl_sf_9/maintenances
+< row
+: bytes
+| entsdl_sf_9/media
+< row
+: bytes
+| entsdl_sf_9/media_type
+< row
+: bytes
+| entsdl_sf_9/proxy
+< row
+: bytes
+| entsdl_sf_9/proxy_group
+< row
+: bytes
+| entsdl_sf_9/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_9/role
+< row
+: bytes
+| entsdl_sf_9/token
+< row
+: bytes
+| entsdl_sf_9/users
+< row
+: bytes
+| entsdl_sf_9/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_9`.`hosts`
 < result
@@ -714443,7 +722490,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -714458,8 +722506,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -717492,14 +725538,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -728076,7 +736273,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -728091,8 +736289,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -731125,14 +739321,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -741774,7 +750121,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -741789,8 +750137,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -744785,14 +753131,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -755409,7 +763906,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -755424,8 +763922,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -758420,14 +766916,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -769029,7 +777676,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -769044,8 +777692,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -772040,14 +780686,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -782549,7 +791346,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -782564,8 +791362,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -785468,14 +794264,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 |
 | 		SELECT
@@ -796039,7 +804959,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -796054,8 +804975,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -799050,14 +807969,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -809632,7 +818702,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -809647,8 +818718,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -812527,14 +821596,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -823092,7 +832303,8 @@
 : bytes
 | select `entsdl_sf_10`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_10`.`hosts`.`host` AS `host` from `entsdl_sf_10`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -823107,8 +832319,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_10`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -825987,14 +835197,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -839384,14 +848736,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -852764,14 +862258,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -866116,14 +875752,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -879437,14 +889215,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_10
 : string
 | entsdl_sf_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_10/changelog
+< row
+: bytes
+| entsdl_sf_10/connector
+< row
+: bytes
+| entsdl_sf_10/connector_tag
+< row
+: bytes
+| entsdl_sf_10/dchecks
+< row
+: bytes
+| entsdl_sf_10/drules
+< row
+: bytes
+| entsdl_sf_10/ent_fz_part
+< row
+: bytes
+| entsdl_sf_10/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_10/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_10/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_10/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_10/ent_sf_text
+< row
+: bytes
+| entsdl_sf_10/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_config
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted
+< row
+: bytes
+| entsdl_sf_10/fts_0000000000000def_deleted_cache
+< row
+: bytes
+| entsdl_sf_10/host_rtdata
+< row
+: bytes
+| entsdl_sf_10/hosts
+< row
+: bytes
+| entsdl_sf_10/hosts_groups
+< row
+: bytes
+| entsdl_sf_10/hstgrp
+< row
+: bytes
+| entsdl_sf_10/httpstep
+< row
+: bytes
+| entsdl_sf_10/httpstep_field
+< row
+: bytes
+| entsdl_sf_10/httpstepitem
+< row
+: bytes
+| entsdl_sf_10/httptest
+< row
+: bytes
+| entsdl_sf_10/httptest_field
+< row
+: bytes
+| entsdl_sf_10/httptestitem
+< row
+: bytes
+| entsdl_sf_10/interface
+< row
+: bytes
+| entsdl_sf_10/item_preproc
+< row
+: bytes
+| entsdl_sf_10/item_tag
+< row
+: bytes
+| entsdl_sf_10/items
+< row
+: bytes
+| entsdl_sf_10/maintenances
+< row
+: bytes
+| entsdl_sf_10/media
+< row
+: bytes
+| entsdl_sf_10/media_type
+< row
+: bytes
+| entsdl_sf_10/proxy
+< row
+: bytes
+| entsdl_sf_10/proxy_group
+< row
+: bytes
+| entsdl_sf_10/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_10/role
+< row
+: bytes
+| entsdl_sf_10/token
+< row
+: bytes
+| entsdl_sf_10/users
+< row
+: bytes
+| entsdl_sf_10/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_10`.`ent_sf_text`
 < result
@@ -891369,7 +901289,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -891384,8 +901305,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -894418,14 +904337,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -905002,7 +915072,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -905017,8 +915088,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -908051,14 +918120,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -918639,7 +928859,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -918654,8 +928875,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -921670,14 +931889,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -932245,7 +942615,8 @@
 : bytes
 | select `entsdl_sf_11`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_11`.`hosts`.`host` AS `host` from `entsdl_sf_11`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -932260,8 +942631,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_11`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -935276,14 +945645,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -948788,14 +959308,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -962283,14 +972954,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -972867,7 +983689,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -972882,8 +983705,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -975916,14 +986737,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -990846,14 +1001818,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -1004417,14 +1015540,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -1018027,14 +1029301,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -1031624,14 +1043049,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_11`.`ent_sf_text`
 < result
@@ -1045151,14 +1056727,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 |
 | 		SELECT
@@ -1058636,14 +1070336,138 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_11
 : string
 | entsdl_sf_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_11/changelog
+< row
+: bytes
+| entsdl_sf_11/connector
+< row
+: bytes
+| entsdl_sf_11/connector_tag
+< row
+: bytes
+| entsdl_sf_11/dchecks
+< row
+: bytes
+| entsdl_sf_11/drules
+< row
+: bytes
+| entsdl_sf_11/ent_fz_part
+< row
+: bytes
+| entsdl_sf_11/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_11/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_11/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_11/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_11/ent_sf_text
+< row
+: bytes
+| entsdl_sf_11/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_config
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted
+< row
+: bytes
+| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+< row
+: bytes
+| entsdl_sf_11/host_rtdata
+< row
+: bytes
+| entsdl_sf_11/hosts
+< row
+: bytes
+| entsdl_sf_11/hosts_groups
+< row
+: bytes
+| entsdl_sf_11/hstgrp
+< row
+: bytes
+| entsdl_sf_11/httpstep
+< row
+: bytes
+| entsdl_sf_11/httpstep_field
+< row
+: bytes
+| entsdl_sf_11/httpstepitem
+< row
+: bytes
+| entsdl_sf_11/httptest
+< row
+: bytes
+| entsdl_sf_11/httptest_field
+< row
+: bytes
+| entsdl_sf_11/httptestitem
+< row
+: bytes
+| entsdl_sf_11/interface
+< row
+: bytes
+| entsdl_sf_11/item_preproc
+< row
+: bytes
+| entsdl_sf_11/item_tag
+< row
+: bytes
+| entsdl_sf_11/items
+< row
+: bytes
+| entsdl_sf_11/maintenances
+< row
+: bytes
+| entsdl_sf_11/media
+< row
+: bytes
+| entsdl_sf_11/media_type
+< row
+: bytes
+| entsdl_sf_11/proxy
+< row
+: bytes
+| entsdl_sf_11/proxy_group
+< row
+: bytes
+| entsdl_sf_11/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_11/role
+< row
+: bytes
+| entsdl_sf_11/token
+< row
+: bytes
+| entsdl_sf_11/users
+< row
+: bytes
+| entsdl_sf_11/valuemap
 > query
 |
 | 		SELECT
@@ -1069212,7 +1081036,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1069227,8 +1081052,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1072261,14 +1084084,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1084175,7 +1096149,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1084190,8 +1096165,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1087224,14 +1099197,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1097808,7 +1109932,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1097823,8 +1109948,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1100857,14 +1112980,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1111524,7 +1123798,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1111539,8 +1123814,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1114573,14 +1126846,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1125219,7 +1137643,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1125234,8 +1137659,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1128268,14 +1140691,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1138953,7 +1151527,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1138968,8 +1151543,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1141942,14 +1154515,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1152602,7 +1165317,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1152617,8 +1165333,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1155591,14 +1168305,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1166200,7 +1179056,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1166215,8 +1179072,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1169249,14 +1182104,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1179963,7 +1192969,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1179978,8 +1192985,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1182926,14 +1195931,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1193640,7 +1206787,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1193655,8 +1206803,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1196603,14 +1209749,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1207351,7 +1220639,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1207366,8 +1220655,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1209424,7 +1222711,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1209446,8 +1222734,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1210378,14 +1223664,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1221100,7 +1234528,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1221115,8 +1234544,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1223173,7 +1236600,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1223195,8 +1236623,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1224127,14 +1237553,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1234910,7 +1248478,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1234925,8 +1248494,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1236961,7 +1250528,8 @@
 : bytes
 |
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1236983,8 +1250551,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1237915,14 +1251481,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1248677,7 +1262385,8 @@
 : bytes
 | select `entsdl_sf_12`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_12`.`hosts`.`host` AS `host`,`entsdl_sf_12`.`hosts`.`status` AS `status` from `entsdl_sf_12`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1248692,8 +1262401,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_12`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1250728,7 +1264435,8 @@
 : bytes
 |
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1250750,8 +1264458,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_12`.`ent_sf_r4_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1251682,14 +1265388,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_12
 : string
 | entsdl_sf_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_12/changelog
+< row
+: bytes
+| entsdl_sf_12/connector
+< row
+: bytes
+| entsdl_sf_12/connector_tag
+< row
+: bytes
+| entsdl_sf_12/dchecks
+< row
+: bytes
+| entsdl_sf_12/drules
+< row
+: bytes
+| entsdl_sf_12/ent_fz_part
+< row
+: bytes
+| entsdl_sf_12/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_12/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_12/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_12/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_12/ent_sf_text
+< row
+: bytes
+| entsdl_sf_12/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_config
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted
+< row
+: bytes
+| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+< row
+: bytes
+| entsdl_sf_12/host_rtdata
+< row
+: bytes
+| entsdl_sf_12/hosts
+< row
+: bytes
+| entsdl_sf_12/hosts_groups
+< row
+: bytes
+| entsdl_sf_12/hstgrp
+< row
+: bytes
+| entsdl_sf_12/httpstep
+< row
+: bytes
+| entsdl_sf_12/httpstep_field
+< row
+: bytes
+| entsdl_sf_12/httpstepitem
+< row
+: bytes
+| entsdl_sf_12/httptest
+< row
+: bytes
+| entsdl_sf_12/httptest_field
+< row
+: bytes
+| entsdl_sf_12/httptestitem
+< row
+: bytes
+| entsdl_sf_12/interface
+< row
+: bytes
+| entsdl_sf_12/item_preproc
+< row
+: bytes
+| entsdl_sf_12/item_tag
+< row
+: bytes
+| entsdl_sf_12/items
+< row
+: bytes
+| entsdl_sf_12/maintenances
+< row
+: bytes
+| entsdl_sf_12/media
+< row
+: bytes
+| entsdl_sf_12/media_type
+< row
+: bytes
+| entsdl_sf_12/proxy
+< row
+: bytes
+| entsdl_sf_12/proxy_group
+< row
+: bytes
+| entsdl_sf_12/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_12/role
+< row
+: bytes
+| entsdl_sf_12/token
+< row
+: bytes
+| entsdl_sf_12/users
+< row
+: bytes
+| entsdl_sf_12/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_12`.`ent_sf_text`
 < result
@@ -1262341,7 +1276189,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1262356,8 +1276205,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1264449,7 +1278296,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1264465,8 +1278313,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1265493,14 +1279339,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1276117,7 +1290123,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1276132,8 +1290139,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1278225,7 +1292230,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1278241,8 +1292247,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1279269,14 +1293273,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1289914,7 +1304078,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1289929,8 +1304094,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1292039,7 +1306202,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1292055,8 +1306219,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1293083,14 +1307245,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1303708,7 +1318030,8 @@
 : bytes
 | select `entsdl_sf_2`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_2`.`hosts`.`host` AS `host` from `entsdl_sf_2`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1303723,8 +1318046,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1305833,7 +1320154,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1305849,8 +1320171,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_chk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1306877,14 +1321197,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1317483,7 +1331963,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1317498,8 +1331979,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1320532,14 +1335011,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -1331201,7 +1345831,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1331216,8 +1345848,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1331232,8 +1345862,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1334332,14 +1348960,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1345002,7 +1359781,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1345017,8 +1359798,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1345033,8 +1359812,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1348133,14 +1362910,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1358819,7 +1373747,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1358834,8 +1373764,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1358850,8 +1373778,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1361847,14 +1376773,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1372508,7 +1387576,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1372523,8 +1387593,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1372539,8 +1387607,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1375536,14 +1390602,156 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
 < result
@@ -1386227,7 +1401435,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1386242,8 +1401452,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1386258,8 +1401466,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1389229,16 +1404435,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1389255,8 +1404637,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1399962,7 +1415342,9 @@
 : bytes
 | select `entsdl_sf_2`.`ent_sf_gen`.`id` AS `id` from `entsdl_sf_2`.`ent_sf_gen`
 > query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1399977,8 +1415359,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1399993,8 +1415373,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_2`.`ent_sf_r3_v0`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1402964,16 +1418342,192 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_2
 : string
 | entsdl_sf_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_2/changelog
+< row
+: bytes
+| entsdl_sf_2/connector
+< row
+: bytes
+| entsdl_sf_2/connector_tag
+< row
+: bytes
+| entsdl_sf_2/dchecks
+< row
+: bytes
+| entsdl_sf_2/drules
+< row
+: bytes
+| entsdl_sf_2/ent_fz_part
+< row
+: bytes
+| entsdl_sf_2/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_2/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_2/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_2/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_2/ent_sf_text
+< row
+: bytes
+| entsdl_sf_2/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_1
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_2
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_3
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_4
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_5
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_6
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_being_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_config
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_deleted
+< row
+: bytes
+| entsdl_sf_2/fts_0000000000000ac3_deleted_cache
+< row
+: bytes
+| entsdl_sf_2/host_rtdata
+< row
+: bytes
+| entsdl_sf_2/hosts
+< row
+: bytes
+| entsdl_sf_2/hosts_groups
+< row
+: bytes
+| entsdl_sf_2/hstgrp
+< row
+: bytes
+| entsdl_sf_2/httpstep
+< row
+: bytes
+| entsdl_sf_2/httpstep_field
+< row
+: bytes
+| entsdl_sf_2/httpstepitem
+< row
+: bytes
+| entsdl_sf_2/httptest
+< row
+: bytes
+| entsdl_sf_2/httptest_field
+< row
+: bytes
+| entsdl_sf_2/httptestitem
+< row
+: bytes
+| entsdl_sf_2/interface
+< row
+: bytes
+| entsdl_sf_2/item_preproc
+< row
+: bytes
+| entsdl_sf_2/item_tag
+< row
+: bytes
+| entsdl_sf_2/items
+< row
+: bytes
+| entsdl_sf_2/maintenances
+< row
+: bytes
+| entsdl_sf_2/media
+< row
+: bytes
+| entsdl_sf_2/media_type
+< row
+: bytes
+| entsdl_sf_2/proxy
+< row
+: bytes
+| entsdl_sf_2/proxy_group
+< row
+: bytes
+| entsdl_sf_2/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_2/role
+< row
+: bytes
+| entsdl_sf_2/token
+< row
+: bytes
+| entsdl_sf_2/users
+< row
+: bytes
+| entsdl_sf_2/valuemap
 > query
-| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`
+| SHOW CREATE TABLE `entsdl_sf_2`.`ent_sf_text`;
+| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1402990,8 +1418544,6 @@
 |   PRIMARY KEY (`id`),
 |   FULLTEXT KEY `ent_sf_ft_seed` (`body`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE TABLE `entsdl_sf_2`.`hosts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1414961,7 +1430513,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1414976,8 +1430529,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1418010,14 +1433561,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1428594,7 +1444296,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1428609,8 +1444312,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1431643,14 +1447344,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1442262,7 +1458114,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1442277,8 +1458130,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1445337,14 +1461188,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1455939,7 +1471941,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1455954,8 +1471957,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1459014,14 +1475015,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1469655,7 +1485807,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1469670,8 +1485823,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1472730,14 +1488881,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1483354,7 +1499656,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1483369,8 +1499672,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1486429,14 +1502730,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1497122,7 +1513574,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1497137,8 +1513590,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1499272,7 +1515723,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499295,8 +1515747,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499320,7 +1515770,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1499342,8 +1515793,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1500274,14 +1516723,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1510858,7 +1527458,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1510873,8 +1527474,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1513881,14 +1530480,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -1524550,7 +1541300,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1524565,8 +1541316,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1526700,7 +1543449,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526723,8 +1543473,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526748,7 +1543496,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1526770,8 +1543519,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1527702,14 +1544449,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1538341,7 +1555239,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1538356,8 +1555255,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1540465,7 +1557362,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540488,8 +1557386,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540513,7 +1557409,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1540535,8 +1557432,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1541467,14 +1558362,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1552077,7 +1569123,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1552092,8 +1569139,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1554201,7 +1571246,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554224,8 +1571270,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554249,7 +1571293,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1554271,8 +1571316,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1555203,14 +1572246,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1565821,7 +1583015,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1565836,8 +1583031,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1567903,7 +1585096,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1567922,8 +1585116,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1568025,7 +1585217,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568048,8 +1585241,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568073,7 +1585264,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1568095,8 +1585287,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1569027,14 +1586217,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p0
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p1
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p2
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p3
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1579623,7 +1596973,8 @@
 : bytes
 | select `entsdl_sf_3`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_3`.`hosts`.`host` AS `host` from `entsdl_sf_3`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1579638,8 +1596989,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_3`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1581705,7 +1599054,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`
+| SHOW CREATE TABLE `entsdl_sf_3`.`changelog`;
+| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1581724,8 +1599074,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`changelogid`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_3`.`ent_fz_part`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1581827,7 +1599175,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_fz_fn1`;
+| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581850,8 +1599199,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_sf_3`.`ent_sf_r3_fn2`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581875,7 +1599222,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1581897,8 +1599245,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_3`.`ent_sf_r3_pr1`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1582829,14 +1600175,174 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_3
 : string
 | entsdl_sf_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p0
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p1
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p2
+< row
+: bytes
+| entsdl_sf_3/changelog#p#p3
+< row
+: bytes
+| entsdl_sf_3/connector
+< row
+: bytes
+| entsdl_sf_3/connector_tag
+< row
+: bytes
+| entsdl_sf_3/dchecks
+< row
+: bytes
+| entsdl_sf_3/drules
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_3/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_3/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_3/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_3/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_3/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_3/ent_sf_text
+< row
+: bytes
+| entsdl_sf_3/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_config
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted
+< row
+: bytes
+| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+< row
+: bytes
+| entsdl_sf_3/host_rtdata
+< row
+: bytes
+| entsdl_sf_3/hosts
+< row
+: bytes
+| entsdl_sf_3/hosts_groups
+< row
+: bytes
+| entsdl_sf_3/hstgrp
+< row
+: bytes
+| entsdl_sf_3/httpstep
+< row
+: bytes
+| entsdl_sf_3/httpstep_field
+< row
+: bytes
+| entsdl_sf_3/httpstepitem
+< row
+: bytes
+| entsdl_sf_3/httptest
+< row
+: bytes
+| entsdl_sf_3/httptest_field
+< row
+: bytes
+| entsdl_sf_3/httptestitem
+< row
+: bytes
+| entsdl_sf_3/interface
+< row
+: bytes
+| entsdl_sf_3/item_preproc
+< row
+: bytes
+| entsdl_sf_3/item_tag
+< row
+: bytes
+| entsdl_sf_3/items
+< row
+: bytes
+| entsdl_sf_3/maintenances
+< row
+: bytes
+| entsdl_sf_3/media
+< row
+: bytes
+| entsdl_sf_3/media_type
+< row
+: bytes
+| entsdl_sf_3/proxy
+< row
+: bytes
+| entsdl_sf_3/proxy_group
+< row
+: bytes
+| entsdl_sf_3/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_3/role
+< row
+: bytes
+| entsdl_sf_3/token
+< row
+: bytes
+| entsdl_sf_3/users
+< row
+: bytes
+| entsdl_sf_3/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_3`.`ent_sf_text`
 < result
@@ -1594752,7 +1612258,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1594767,8 +1612274,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1597801,14 +1615306,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
 < result
@@ -1608385,7 +1626041,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1608400,8 +1626057,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1611408,14 +1629063,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -1621992,7 +1639798,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1622007,8 +1639814,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1625041,14 +1642846,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
 < result
@@ -1635690,7 +1653646,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1635705,8 +1653662,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1638765,14 +1656720,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
 < result
@@ -1649393,7 +1667499,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1649408,8 +1667515,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1652468,14 +1670573,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_4`.`ent_sf_text`
 < result
@@ -1663069,7 +1681325,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1663084,8 +1681341,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1666144,14 +1684399,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1676715,7 +1695103,8 @@
 : bytes
 | select `entsdl_sf_4`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_4`.`hosts`.`host` AS `host` from `entsdl_sf_4`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1676730,8 +1695119,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1679790,14 +1698177,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1690462,7 +1708982,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690477,8 +1708999,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690493,8 +1709013,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1693602,14 +1712120,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1704249,7 +1722900,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1704264,8 +1722917,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1704280,8 +1722931,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1707389,14 +1726038,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1718110,7 +1736892,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1718125,8 +1736909,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1718141,8 +1736923,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1721250,14 +1740030,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1731941,7 +1750854,9 @@
 : bytes
 | select `entsdl_sf_4`.`media`.`mediaid` AS `mediaid` from `entsdl_sf_4`.`media`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1731956,8 +1750871,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1731972,8 +1750885,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1735081,14 +1753992,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1745887,7 +1764931,10 @@
 : bytes
 | select `entsdl_sf_4`.`hstgrp`.`groupid` AS `groupid` from `entsdl_sf_4`.`hstgrp`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745902,8 +1764949,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745918,8 +1764963,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1745934,8 +1764977,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1748104,7 +1767145,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1748126,8 +1767168,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1749104,14 +1768144,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1759880,7 +1779053,10 @@
 : bytes
 | select `entsdl_sf_4`.`hstgrp`.`groupid` AS `groupid` from `entsdl_sf_4`.`hstgrp`
 > query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`;
+| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759895,8 +1779071,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759911,8 +1779085,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r3_v1`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1759927,8 +1779099,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_4`.`ent_sf_r5_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1762097,7 +1781267,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_fz_pr1`;
+| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1762119,8 +1781290,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_sf_4`.`ent_sf_r5_pr3`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1763097,14 +1782266,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_4
 : string
 | entsdl_sf_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_4/changelog
+< row
+: bytes
+| entsdl_sf_4/connector
+< row
+: bytes
+| entsdl_sf_4/connector_tag
+< row
+: bytes
+| entsdl_sf_4/dchecks
+< row
+: bytes
+| entsdl_sf_4/drules
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_4/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_4/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_4/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_4/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_4/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_4/ent_sf_text
+< row
+: bytes
+| entsdl_sf_4/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_config
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted
+< row
+: bytes
+| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+< row
+: bytes
+| entsdl_sf_4/host_rtdata
+< row
+: bytes
+| entsdl_sf_4/hosts
+< row
+: bytes
+| entsdl_sf_4/hosts_groups
+< row
+: bytes
+| entsdl_sf_4/hstgrp
+< row
+: bytes
+| entsdl_sf_4/httpstep
+< row
+: bytes
+| entsdl_sf_4/httpstep_field
+< row
+: bytes
+| entsdl_sf_4/httpstepitem
+< row
+: bytes
+| entsdl_sf_4/httptest
+< row
+: bytes
+| entsdl_sf_4/httptest_field
+< row
+: bytes
+| entsdl_sf_4/httptestitem
+< row
+: bytes
+| entsdl_sf_4/interface
+< row
+: bytes
+| entsdl_sf_4/item_preproc
+< row
+: bytes
+| entsdl_sf_4/item_tag
+< row
+: bytes
+| entsdl_sf_4/items
+< row
+: bytes
+| entsdl_sf_4/maintenances
+< row
+: bytes
+| entsdl_sf_4/media
+< row
+: bytes
+| entsdl_sf_4/media_type
+< row
+: bytes
+| entsdl_sf_4/proxy
+< row
+: bytes
+| entsdl_sf_4/proxy_group
+< row
+: bytes
+| entsdl_sf_4/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_4/role
+< row
+: bytes
+| entsdl_sf_4/token
+< row
+: bytes
+| entsdl_sf_4/users
+< row
+: bytes
+| entsdl_sf_4/valuemap
 > query
 |
 | 		SELECT
@@ -1775003,7 +1794305,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1775018,8 +1794321,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1778052,14 +1797353,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_1
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_2
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_3
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_4
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_5
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_6
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
@@ -1788636,7 +1808088,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1788651,8 +1808104,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1791685,14 +1811136,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_1
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_2
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_3
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_4
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_5
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_6
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
@@ -1802229,7 +1821831,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1802244,8 +1821847,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1805234,14 +1824835,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -1815826,7 +1835578,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1815841,8 +1835594,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1818857,14 +1838608,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1829411,7 +1849295,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1829426,8 +1849311,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1832442,14 +1852325,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1843008,7 +1863024,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1843023,8 +1863040,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1846073,14 +1866088,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1856618,7 +1876766,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1856633,8 +1876782,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1859683,14 +1879830,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1870264,7 +1890544,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1870279,8 +1890560,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1873329,14 +1893608,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1883897,7 +1904309,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1883912,8 +1904325,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1886962,14 +1907373,147 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_config
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted
+< row
+: bytes
+| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1897507,7 +1918051,8 @@
 : bytes
 | select `entsdl_sf_1`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_1`.`hosts`.`host` AS `host` from `entsdl_sf_1`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1897522,8 +1918067,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_1`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1900512,14 +1921055,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_1
 : string
 | entsdl_sf_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_1/changelog
+< row
+: bytes
+| entsdl_sf_1/connector
+< row
+: bytes
+| entsdl_sf_1/connector_tag
+< row
+: bytes
+| entsdl_sf_1/dchecks
+< row
+: bytes
+| entsdl_sf_1/drules
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_1/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_1/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_1/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_1/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_1/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_1/ent_sf_text
+< row
+: bytes
+| entsdl_sf_1/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_config
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted
+< row
+: bytes
+| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+< row
+: bytes
+| entsdl_sf_1/host_rtdata
+< row
+: bytes
+| entsdl_sf_1/hosts
+< row
+: bytes
+| entsdl_sf_1/hosts_groups
+< row
+: bytes
+| entsdl_sf_1/hstgrp
+< row
+: bytes
+| entsdl_sf_1/httpstep
+< row
+: bytes
+| entsdl_sf_1/httpstep_field
+< row
+: bytes
+| entsdl_sf_1/httpstepitem
+< row
+: bytes
+| entsdl_sf_1/httptest
+< row
+: bytes
+| entsdl_sf_1/httptest_field
+< row
+: bytes
+| entsdl_sf_1/httptestitem
+< row
+: bytes
+| entsdl_sf_1/interface
+< row
+: bytes
+| entsdl_sf_1/item_preproc
+< row
+: bytes
+| entsdl_sf_1/item_tag
+< row
+: bytes
+| entsdl_sf_1/items
+< row
+: bytes
+| entsdl_sf_1/maintenances
+< row
+: bytes
+| entsdl_sf_1/media
+< row
+: bytes
+| entsdl_sf_1/media_type
+< row
+: bytes
+| entsdl_sf_1/proxy
+< row
+: bytes
+| entsdl_sf_1/proxy_group
+< row
+: bytes
+| entsdl_sf_1/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_1/role
+< row
+: bytes
+| entsdl_sf_1/token
+< row
+: bytes
+| entsdl_sf_1/users
+< row
+: bytes
+| entsdl_sf_1/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_1`.`ent_sf_text`
 < result
@@ -1911097,7 +1931791,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1911112,8 +1931807,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1913195,7 +1933888,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1913211,8 +1933905,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1914240,14 +1934932,141 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1924808,7 +1945627,8 @@
 : bytes
 | select `entsdl_sf_5`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_5`.`hosts`.`host` AS `host`,`entsdl_sf_5`.`hosts`.`status` AS `status` from `entsdl_sf_5`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1924823,8 +1945643,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_5`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1926906,7 +1947724,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1926922,8 +1947741,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1927951,14 +1948768,141 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1940553,7 +1961497,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1940569,8 +1961514,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1941575,14 +1962518,141 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1954152,7 +1975222,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_fz_part`;
+| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1954168,8 +1975239,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `entsdl_sf_5`.`ent_sf_text`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1955174,14 +1976243,141 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_5
 : string
 | entsdl_sf_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_5/changelog
+< row
+: bytes
+| entsdl_sf_5/connector
+< row
+: bytes
+| entsdl_sf_5/connector_tag
+< row
+: bytes
+| entsdl_sf_5/dchecks
+< row
+: bytes
+| entsdl_sf_5/drules
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_5/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_5/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_5/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p0
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p1
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p2
+< row
+: bytes
+| entsdl_sf_5/ent_sf_text#p#p3
+< row
+: bytes
+| entsdl_sf_5/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_5/host_rtdata
+< row
+: bytes
+| entsdl_sf_5/hosts
+< row
+: bytes
+| entsdl_sf_5/hosts_groups
+< row
+: bytes
+| entsdl_sf_5/hstgrp
+< row
+: bytes
+| entsdl_sf_5/httpstep
+< row
+: bytes
+| entsdl_sf_5/httpstep_field
+< row
+: bytes
+| entsdl_sf_5/httpstepitem
+< row
+: bytes
+| entsdl_sf_5/httptest
+< row
+: bytes
+| entsdl_sf_5/httptest_field
+< row
+: bytes
+| entsdl_sf_5/httptestitem
+< row
+: bytes
+| entsdl_sf_5/interface
+< row
+: bytes
+| entsdl_sf_5/item_preproc
+< row
+: bytes
+| entsdl_sf_5/item_tag
+< row
+: bytes
+| entsdl_sf_5/items
+< row
+: bytes
+| entsdl_sf_5/maintenances
+< row
+: bytes
+| entsdl_sf_5/media
+< row
+: bytes
+| entsdl_sf_5/media_type
+< row
+: bytes
+| entsdl_sf_5/proxy
+< row
+: bytes
+| entsdl_sf_5/proxy_group
+< row
+: bytes
+| entsdl_sf_5/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_5/role
+< row
+: bytes
+| entsdl_sf_5/token
+< row
+: bytes
+| entsdl_sf_5/users
+< row
+: bytes
+| entsdl_sf_5/valuemap
 > query
 |
 | 		SELECT
@@ -1967080,7 +1988276,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1967095,8 +1988292,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1970129,14 +1991324,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result
@@ -1980713,7 +2002059,8 @@
 : bytes
 | select `entsdl_sf_6`.`hosts`.`hostid` AS `hostid`,`entsdl_sf_6`.`hosts`.`host` AS `host` from `entsdl_sf_6`.`hosts`
 > query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v1`;
+| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1980728,8 +2002075,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_sf_6`.`ent_fz_v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1983762,14 +2005107,165 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_sf_6
 : string
 | entsdl_sf_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_sf_6/changelog
+< row
+: bytes
+| entsdl_sf_6/connector
+< row
+: bytes
+| entsdl_sf_6/connector_tag
+< row
+: bytes
+| entsdl_sf_6/dchecks
+< row
+: bytes
+| entsdl_sf_6/drules
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p0
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p1
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p2
+< row
+: bytes
+| entsdl_sf_6/ent_fz_part#p#p3
+< row
+: bytes
+| entsdl_sf_6/ent_sf_chk
+< row
+: bytes
+| entsdl_sf_6/ent_sf_enum
+< row
+: bytes
+| entsdl_sf_6/ent_sf_gen
+< row
+: bytes
+| entsdl_sf_6/ent_sf_geo
+< row
+: bytes
+| entsdl_sf_6/ent_sf_text
+< row
+: bytes
+| entsdl_sf_6/ent_sf_vis
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_config
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted
+< row
+: bytes
+| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+< row
+: bytes
+| entsdl_sf_6/host_rtdata
+< row
+: bytes
+| entsdl_sf_6/hosts
+< row
+: bytes
+| entsdl_sf_6/hosts_groups
+< row
+: bytes
+| entsdl_sf_6/hstgrp
+< row
+: bytes
+| entsdl_sf_6/httpstep
+< row
+: bytes
+| entsdl_sf_6/httpstep_field
+< row
+: bytes
+| entsdl_sf_6/httpstepitem
+< row
+: bytes
+| entsdl_sf_6/httptest
+< row
+: bytes
+| entsdl_sf_6/httptest_field
+< row
+: bytes
+| entsdl_sf_6/httptestitem
+< row
+: bytes
+| entsdl_sf_6/interface
+< row
+: bytes
+| entsdl_sf_6/item_preproc
+< row
+: bytes
+| entsdl_sf_6/item_tag
+< row
+: bytes
+| entsdl_sf_6/items
+< row
+: bytes
+| entsdl_sf_6/maintenances
+< row
+: bytes
+| entsdl_sf_6/media
+< row
+: bytes
+| entsdl_sf_6/media_type
+< row
+: bytes
+| entsdl_sf_6/proxy
+< row
+: bytes
+| entsdl_sf_6/proxy_group
+< row
+: bytes
+| entsdl_sf_6/proxy_rtdata
+< row
+: bytes
+| entsdl_sf_6/role
+< row
+: bytes
+| entsdl_sf_6/token
+< row
+: bytes
+| entsdl_sf_6/users
+< row
+: bytes
+| entsdl_sf_6/valuemap
 > query
 | SHOW CREATE TABLE `entsdl_sf_6`.`ent_sf_text`
 < result

@@ -678,7 +678,7 @@ func judgeOceanBase(t *testing.T, base string, c walkCase, lenient bool) (found,
 		t.Fatal(err)
 	}
 
-	catalog := testcontainer.Open(t)
+	catalog := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	mustExec(t, catalog, "SET SESSION group_concat_max_len = 16777216")
 	schema := oceanBaseSync(t, catalog, c.unread)
 	if c.staleEvent != "" && !slices.ContainsFunc(schema.Schemas[0].Events, func(e *metadata.EventMetadata) bool { return e.Name == c.staleEvent }) {

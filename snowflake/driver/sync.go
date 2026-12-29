@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -362,14 +363,16 @@ func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[stri
 		return nil, fmt.Errorf("failed to execute query %q: %w", streamQuery, err)
 	}
 
+	var objects []definedObject
 	for schemaName, streams := range streamMap {
 		for _, stream := range streams {
-			definition, err := d.getObjectDefinition(ctx, "STREAM", database, schemaName, stream.Name)
-			if err != nil {
-				return nil, err
-			}
-			stream.Definition = definition
+			objects = append(objects, definedObject{schema: schemaName, name: stream.Name, definition: &stream.Definition})
 		}
+	}
+	if err := d.getObjectDefinitions(ctx, "STREAM", database, objects); err != nil {
+		return nil, err
+	}
+	for _, streams := range streamMap {
 		slices.SortFunc(streams, func(a, b *metadatapb.StreamMetadata) int {
 			return strings.Compare(a.Name, b.Name)
 		})
@@ -476,14 +479,16 @@ func (d *Driver) getTaskSchema(ctx context.Context, database string) (map[string
 		return nil, fmt.Errorf("failed to execute query %q: %w", taskQuery, err)
 	}
 
+	var objects []definedObject
 	for schemaName, tasks := range taskMap {
 		for _, task := range tasks {
-			definition, err := d.getObjectDefinition(ctx, "TASK", database, schemaName, task.Name)
-			if err != nil {
-				return nil, err
-			}
-			task.Definition = definition
+			objects = append(objects, definedObject{schema: schemaName, name: task.Name, definition: &task.Definition})
 		}
+	}
+	if err := d.getObjectDefinitions(ctx, "TASK", database, objects); err != nil {
+		return nil, err
+	}
+	for _, tasks := range taskMap {
 		slices.SortFunc(tasks, func(a, b *metadatapb.TaskMetadata) int {
 			return strings.Compare(a.Name, b.Name)
 		})
@@ -503,15 +508,47 @@ func taskStateOf(state string) metadatapb.TaskMetadata_State {
 	}
 }
 
-// getObjectDefinition reads the DDL the server states for one object.
-func (d *Driver) getObjectDefinition(ctx context.Context, objectType, database, schema, name string) (string, error) {
-	qualified := fmt.Sprintf("%s.%s.%s", quoteIdent(database), quoteIdent(schema), quoteIdent(name))
-	query := fmt.Sprintf("SELECT GET_DDL(%s, %s, TRUE)", sqlLiteral(objectType), sqlLiteral(qualified))
-	var definition string
-	if err := d.db.QueryRowContext(ctx, query).Scan(&definition); err != nil {
-		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
+// definedObject is an object whose DDL getObjectDefinitions reads into definition.
+type definedObject struct {
+	schema, name string
+	definition   *string
+}
+
+// definitionsPerRead is how many objects' DDL one query asks for.
+const definitionsPerRead = 100
+
+// getObjectDefinitions reads the DDL the server states for each object, many in
+// one query. A query one object fails is asked again an object at a time.
+func (d *Driver) getObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
+	slices.SortFunc(objects, func(a, b definedObject) int {
+		return cmp.Or(strings.Compare(a.schema, b.schema), strings.Compare(a.name, b.name))
+	})
+	batches := slices.Collect(slices.Chunk(objects, definitionsPerRead))
+	return driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
+		if d.readObjectDefinitions(ctx, objectType, database, batches[i]) == nil {
+			return nil
+		}
+		for _, object := range batches[i] {
+			if err := d.readObjectDefinitions(ctx, objectType, database, []definedObject{object}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (d *Driver) readObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
+	calls, definitions := make([]string, len(objects)), make([]any, len(objects))
+	for i, object := range objects {
+		qualified := fmt.Sprintf("%s.%s.%s", quoteIdent(database), quoteIdent(object.schema), quoteIdent(object.name))
+		calls[i] = fmt.Sprintf("GET_DDL(%s, %s, TRUE)", sqlLiteral(objectType), sqlLiteral(qualified))
+		definitions[i] = object.definition
 	}
-	return definition, nil
+	query := "SELECT " + strings.Join(calls, ", ")
+	if err := d.db.QueryRowContext(ctx, query).Scan(definitions...); err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
+	}
+	return nil
 }
 
 // ArrayString scans the JSON array of strings a SHOW TASKS answer writes a

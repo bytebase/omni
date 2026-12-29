@@ -1186,7 +1186,8 @@
 : bytes
 | select `sdl_rw_employees_1`.`dept_emp`.`emp_no` AS `emp_no`,max(`sdl_rw_employees_1`.`dept_emp`.`from_date`) AS `from_date`,max(`sdl_rw_employees_1`.`dept_emp`.`to_date`) AS `to_date` from `sdl_rw_employees_1`.`dept_emp` group by `sdl_rw_employees_1`.`dept_emp`.`emp_no`
 > query
-| SHOW CREATE VIEW `sdl_rw_employees_1`.`current_dept_emp`
+| SHOW CREATE VIEW `sdl_rw_employees_1`.`current_dept_emp`;
+| SHOW CREATE VIEW `sdl_rw_employees_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1201,8 +1202,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_rw_employees_1`.`dept_emp_latest_date`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1734,14 +1733,33 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_rw_employees_1
 : string
 | sdl_rw_employees_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_rw_employees_1/departments
+< row
+: bytes
+| sdl_rw_employees_1/dept_emp
+< row
+: bytes
+| sdl_rw_employees_1/dept_manager
+< row
+: bytes
+| sdl_rw_employees_1/employees
+< row
+: bytes
+| sdl_rw_employees_1/salaries
+< row
+: bytes
+| sdl_rw_employees_1/titles
 > query
 |
 | 		SELECT
@@ -6417,14 +6435,69 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_rw_roundcube_2
 : string
 | sdl_rw_roundcube_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_rw_roundcube_2/cache
+< row
+: bytes
+| sdl_rw_roundcube_2/cache_index
+< row
+: bytes
+| sdl_rw_roundcube_2/cache_messages
+< row
+: bytes
+| sdl_rw_roundcube_2/cache_shared
+< row
+: bytes
+| sdl_rw_roundcube_2/cache_thread
+< row
+: bytes
+| sdl_rw_roundcube_2/collected_addresses
+< row
+: bytes
+| sdl_rw_roundcube_2/contactgroupmembers
+< row
+: bytes
+| sdl_rw_roundcube_2/contactgroups
+< row
+: bytes
+| sdl_rw_roundcube_2/contacts
+< row
+: bytes
+| sdl_rw_roundcube_2/dictionary
+< row
+: bytes
+| sdl_rw_roundcube_2/filestore
+< row
+: bytes
+| sdl_rw_roundcube_2/identities
+< row
+: bytes
+| sdl_rw_roundcube_2/responses
+< row
+: bytes
+| sdl_rw_roundcube_2/searches
+< row
+: bytes
+| sdl_rw_roundcube_2/session
+< row
+: bytes
+| sdl_rw_roundcube_2/system
+< row
+: bytes
+| sdl_rw_roundcube_2/uploads
+< row
+: bytes
+| sdl_rw_roundcube_2/users
 > query
 |
 | 		SELECT

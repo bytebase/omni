@@ -443,7 +443,10 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -466,8 +469,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -491,8 +492,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -516,8 +515,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -541,7 +538,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -564,8 +563,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -588,8 +585,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1284,7 +1279,10 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1307,8 +1305,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1332,8 +1328,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1357,8 +1351,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1382,7 +1374,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1405,8 +1399,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1429,8 +1421,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1887,7 +1877,9 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1910,8 +1902,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1935,8 +1925,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1960,7 +1948,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1983,8 +1972,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2530,7 +2517,9 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2553,8 +2542,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2578,8 +2565,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2603,7 +2588,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2626,8 +2612,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3147,7 +3131,10 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3170,8 +3157,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3195,8 +3180,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3220,8 +3203,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3245,7 +3226,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3268,8 +3251,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3292,8 +3273,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3988,7 +3967,10 @@
 : bytes
 |
 > query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`;
+| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4011,8 +3993,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4036,8 +4016,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4061,8 +4039,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_roundtrip`.`spec_only`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4086,7 +4062,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`esc`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4109,8 +4087,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`native`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4133,8 +4109,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_roundtrip`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

@@ -6,10 +6,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
+	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -115,13 +117,13 @@ func (d *Driver) dumpObjects(ctx context.Context, database string) ([]*dumpObjec
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]*dumpObject, 0, len(names))
-	for _, name := range names {
-		object, err := d.dumpObject(ctx, database, name)
-		if err != nil {
-			return nil, err
-		}
-		objects = append(objects, object)
+	objects := make([]*dumpObject, len(names))
+	if err := driver.ForEach(ctx, len(names), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		objects[i], err = d.dumpObject(ctx, database, names[i])
+		return err
+	}); err != nil {
+		return nil, err
 	}
 
 	// Creating a view resolves its query, so each view is read for the views it
@@ -132,9 +134,10 @@ func (d *Driver) dumpObjects(ctx context.Context, database string) ([]*dumpObjec
 	for _, o := range objects {
 		all[o.name] = true
 	}
-	for _, o := range objects {
+	if err := driver.ForEach(ctx, len(objects), d.parallel, func(ctx context.Context, i int) error {
+		o := objects[i]
 		if o.kind != dumpView {
-			continue
+			return nil
 		}
 		reads, err := d.dumpReads(ctx, database, o.name, all)
 		if err != nil {
@@ -143,11 +146,14 @@ func (d *Driver) dumpObjects(ctx context.Context, database string) ([]*dumpObjec
 			// ordered by name like any definition the server cannot place. A
 			// call that was cancelled or timed out is not that view.
 			if ctx.Err() != nil {
-				return nil, err
+				return err
 			}
-			continue
+			return nil
 		}
 		o.reads = reads
+		return nil
+	}); err != nil {
+		return nil, err
 	}
 	return objects, nil
 }
@@ -885,23 +891,22 @@ func (d *Driver) dumpPartitions(ctx context.Context, database, name string, tabl
 		return nil, fmt.Errorf("%s: %w", query, err)
 	}
 
-	var stmts []string
-	for _, partition := range names {
-		spec, ok := dumpPartitionSpec(partition)
+	stmts := make([][]string, len(names))
+	if err := driver.ForEach(ctx, len(names), d.parallel, func(ctx context.Context, i int) error {
+		spec, ok := dumpPartitionSpec(names[i])
 		if !ok {
-			continue
+			return nil
 		}
 		location, storage, err := d.dumpPartition(ctx, database, name, spec)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		partStmts, err := dumpPartitionStatements(database, name, partition, spec, location, table, storage)
-		if err != nil {
-			return nil, err
-		}
-		stmts = append(stmts, partStmts...)
+		stmts[i], err = dumpPartitionStatements(database, name, names[i], spec, location, table, storage)
+		return err
+	}); err != nil {
+		return nil, err
 	}
-	return stmts, nil
+	return slices.Concat(stmts...), nil
 }
 
 // dumpPartitionStatements states one partition where it lives, followed by any

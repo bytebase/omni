@@ -11391,14 +11391,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -21777,14 +21856,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -32163,14 +32318,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -42549,14 +42780,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -52935,14 +53242,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -64269,14 +64652,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -74646,14 +75105,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -82932,7 +83467,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -82947,8 +83483,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -85121,14 +85655,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -95584,14 +96194,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -103861,7 +104550,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -103876,8 +104566,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -106050,14 +106738,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -114327,7 +115091,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -114342,8 +115107,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -116516,14 +117279,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -124825,7 +125664,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -124840,8 +125680,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -127014,14 +127852,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -135314,7 +136228,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -135329,8 +136244,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -137503,14 +138416,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -145803,7 +146792,8 @@
 : bytes
 | select `entsdl_a1_9`.`users`.`userid` AS `userid`,`entsdl_a1_9`.`users`.`username` AS `username`,`entsdl_a1_9`.`users`.`name` AS `name` from `entsdl_a1_9`.`users`
 > query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_crud_v`;
+| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -145818,8 +146808,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `entsdl_a1_9`.`ent_v_users`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -147992,14 +148980,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -158378,14 +159442,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_9
 : string
 | entsdl_a1_9
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_9/changelog
+< row
+: bytes
+| entsdl_a1_9/connector
+< row
+: bytes
+| entsdl_a1_9/connector_tag
+< row
+: bytes
+| entsdl_a1_9/dchecks
+< row
+: bytes
+| entsdl_a1_9/drules
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_9/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_9/ent_ranked
+< row
+: bytes
+| entsdl_a1_9/host_rtdata
+< row
+: bytes
+| entsdl_a1_9/hosts
+< row
+: bytes
+| entsdl_a1_9/hosts_groups
+< row
+: bytes
+| entsdl_a1_9/hstgrp
+< row
+: bytes
+| entsdl_a1_9/interface
+< row
+: bytes
+| entsdl_a1_9/item_preproc
+< row
+: bytes
+| entsdl_a1_9/item_tag
+< row
+: bytes
+| entsdl_a1_9/items
+< row
+: bytes
+| entsdl_a1_9/maintenances
+< row
+: bytes
+| entsdl_a1_9/media
+< row
+: bytes
+| entsdl_a1_9/media_type
+< row
+: bytes
+| entsdl_a1_9/proxy
+< row
+: bytes
+| entsdl_a1_9/proxy_group
+< row
+: bytes
+| entsdl_a1_9/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_9/role
+< row
+: bytes
+| entsdl_a1_9/users
+< row
+: bytes
+| entsdl_a1_9/valuemap
 > query
 |
 | 		SELECT
@@ -169712,14 +170852,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -180098,14 +181314,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -189845,7 +191137,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -189868,8 +191161,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -190525,14 +191816,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -200261,7 +201628,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200284,8 +201652,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -200941,14 +202307,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -210677,7 +212119,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -210700,8 +212143,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -211357,14 +212798,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -221108,7 +222625,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -221131,8 +222649,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -221788,14 +223304,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -231524,7 +233116,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -231547,8 +233140,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -232204,14 +233795,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -241940,7 +243607,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_crud_f`;
+| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -241963,8 +243631,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `entsdl_a1_10`.`ent_f_host_count`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -242620,14 +244286,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -253006,14 +254748,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -263383,14 +265201,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_10
 : string
 | entsdl_a1_10
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_10/changelog
+< row
+: bytes
+| entsdl_a1_10/connector
+< row
+: bytes
+| entsdl_a1_10/connector_tag
+< row
+: bytes
+| entsdl_a1_10/dchecks
+< row
+: bytes
+| entsdl_a1_10/drules
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_10/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_10/ent_ranked
+< row
+: bytes
+| entsdl_a1_10/host_rtdata
+< row
+: bytes
+| entsdl_a1_10/hosts
+< row
+: bytes
+| entsdl_a1_10/hosts_groups
+< row
+: bytes
+| entsdl_a1_10/hstgrp
+< row
+: bytes
+| entsdl_a1_10/interface
+< row
+: bytes
+| entsdl_a1_10/item_preproc
+< row
+: bytes
+| entsdl_a1_10/item_tag
+< row
+: bytes
+| entsdl_a1_10/items
+< row
+: bytes
+| entsdl_a1_10/maintenances
+< row
+: bytes
+| entsdl_a1_10/media
+< row
+: bytes
+| entsdl_a1_10/media_type
+< row
+: bytes
+| entsdl_a1_10/proxy
+< row
+: bytes
+| entsdl_a1_10/proxy_group
+< row
+: bytes
+| entsdl_a1_10/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_10/role
+< row
+: bytes
+| entsdl_a1_10/users
+< row
+: bytes
+| entsdl_a1_10/valuemap
 > query
 |
 | 		SELECT
@@ -274717,14 +276611,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -285094,14 +287064,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -294864,7 +296910,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -294886,8 +296933,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -295519,14 +297564,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -305279,7 +307400,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -305301,8 +307423,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -305934,14 +308054,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -315694,7 +317890,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -315716,8 +317913,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -316349,14 +318544,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -326123,7 +328394,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -326145,8 +328417,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -326778,14 +329048,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -337495,7 +339841,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -337517,8 +339864,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -338150,14 +340495,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -347910,7 +350331,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_crud_p`;
+| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -347932,8 +350354,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `entsdl_a1_11`.`ent_p_touch_user`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -348565,14 +350985,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -358951,14 +361447,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_11
 : string
 | entsdl_a1_11
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_11/changelog
+< row
+: bytes
+| entsdl_a1_11/connector
+< row
+: bytes
+| entsdl_a1_11/connector_tag
+< row
+: bytes
+| entsdl_a1_11/dchecks
+< row
+: bytes
+| entsdl_a1_11/drules
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_11/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_11/ent_ranked
+< row
+: bytes
+| entsdl_a1_11/host_rtdata
+< row
+: bytes
+| entsdl_a1_11/hosts
+< row
+: bytes
+| entsdl_a1_11/hosts_groups
+< row
+: bytes
+| entsdl_a1_11/hstgrp
+< row
+: bytes
+| entsdl_a1_11/interface
+< row
+: bytes
+| entsdl_a1_11/item_preproc
+< row
+: bytes
+| entsdl_a1_11/item_tag
+< row
+: bytes
+| entsdl_a1_11/items
+< row
+: bytes
+| entsdl_a1_11/maintenances
+< row
+: bytes
+| entsdl_a1_11/media
+< row
+: bytes
+| entsdl_a1_11/media_type
+< row
+: bytes
+| entsdl_a1_11/proxy
+< row
+: bytes
+| entsdl_a1_11/proxy_group
+< row
+: bytes
+| entsdl_a1_11/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_11/role
+< row
+: bytes
+| entsdl_a1_11/users
+< row
+: bytes
+| entsdl_a1_11/valuemap
 > query
 |
 | 		SELECT
@@ -370285,14 +372857,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -380662,14 +383310,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -391065,14 +393789,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -401459,14 +404259,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -411836,14 +414712,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -422230,14 +425182,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -432637,14 +435665,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -443031,14 +446135,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -453425,14 +456605,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -463811,14 +467067,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_12
 : string
 | entsdl_a1_12
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_12/changelog
+< row
+: bytes
+| entsdl_a1_12/connector
+< row
+: bytes
+| entsdl_a1_12/connector_tag
+< row
+: bytes
+| entsdl_a1_12/dchecks
+< row
+: bytes
+| entsdl_a1_12/drules
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_12/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_12/ent_ranked
+< row
+: bytes
+| entsdl_a1_12/host_rtdata
+< row
+: bytes
+| entsdl_a1_12/hosts
+< row
+: bytes
+| entsdl_a1_12/hosts_groups
+< row
+: bytes
+| entsdl_a1_12/hstgrp
+< row
+: bytes
+| entsdl_a1_12/interface
+< row
+: bytes
+| entsdl_a1_12/item_preproc
+< row
+: bytes
+| entsdl_a1_12/item_tag
+< row
+: bytes
+| entsdl_a1_12/items
+< row
+: bytes
+| entsdl_a1_12/maintenances
+< row
+: bytes
+| entsdl_a1_12/media
+< row
+: bytes
+| entsdl_a1_12/media_type
+< row
+: bytes
+| entsdl_a1_12/proxy
+< row
+: bytes
+| entsdl_a1_12/proxy_group
+< row
+: bytes
+| entsdl_a1_12/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_12/role
+< row
+: bytes
+| entsdl_a1_12/users
+< row
+: bytes
+| entsdl_a1_12/valuemap
 > query
 |
 | 		SELECT
@@ -475145,14 +478477,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -485522,14 +488930,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -495899,14 +499383,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -504815,7 +508375,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -504839,8 +508400,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -506321,14 +509880,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -515228,7 +518863,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -515252,8 +518888,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -516734,14 +520368,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -525641,7 +529351,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -525665,8 +529376,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -527147,14 +530856,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -536063,7 +539848,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -536087,8 +539873,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -537569,14 +541353,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -546476,7 +550336,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -546500,8 +550361,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -547982,14 +551841,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -556889,7 +560824,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_crud_ev`;
+| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -556913,8 +560849,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE EVENT `entsdl_a1_13`.`ent_ev_hk`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -558395,14 +562329,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -568781,14 +572791,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_13
 : string
 | entsdl_a1_13
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_13/changelog
+< row
+: bytes
+| entsdl_a1_13/connector
+< row
+: bytes
+| entsdl_a1_13/connector_tag
+< row
+: bytes
+| entsdl_a1_13/dchecks
+< row
+: bytes
+| entsdl_a1_13/drules
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_13/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_13/ent_ranked
+< row
+: bytes
+| entsdl_a1_13/host_rtdata
+< row
+: bytes
+| entsdl_a1_13/hosts
+< row
+: bytes
+| entsdl_a1_13/hosts_groups
+< row
+: bytes
+| entsdl_a1_13/hstgrp
+< row
+: bytes
+| entsdl_a1_13/interface
+< row
+: bytes
+| entsdl_a1_13/item_preproc
+< row
+: bytes
+| entsdl_a1_13/item_tag
+< row
+: bytes
+| entsdl_a1_13/items
+< row
+: bytes
+| entsdl_a1_13/maintenances
+< row
+: bytes
+| entsdl_a1_13/media
+< row
+: bytes
+| entsdl_a1_13/media_type
+< row
+: bytes
+| entsdl_a1_13/proxy
+< row
+: bytes
+| entsdl_a1_13/proxy_group
+< row
+: bytes
+| entsdl_a1_13/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_13/role
+< row
+: bytes
+| entsdl_a1_13/users
+< row
+: bytes
+| entsdl_a1_13/valuemap
 > query
 |
 | 		SELECT
@@ -580124,14 +584210,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -590501,14 +594663,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -600907,14 +605145,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -611301,14 +615618,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -621695,14 +626091,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -632083,14 +636558,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p01
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -642460,14 +647011,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p01
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -652859,14 +657486,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -663236,14 +667939,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p01
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p2
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -673606,14 +678385,87 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_14
 : string
 | entsdl_a1_14
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_14/changelog
+< row
+: bytes
+| entsdl_a1_14/connector
+< row
+: bytes
+| entsdl_a1_14/connector_tag
+< row
+: bytes
+| entsdl_a1_14/dchecks
+< row
+: bytes
+| entsdl_a1_14/drules
+< row
+: bytes
+| entsdl_a1_14/ent_part_log#p#p01
+< row
+: bytes
+| entsdl_a1_14/ent_ranked
+< row
+: bytes
+| entsdl_a1_14/host_rtdata
+< row
+: bytes
+| entsdl_a1_14/hosts
+< row
+: bytes
+| entsdl_a1_14/hosts_groups
+< row
+: bytes
+| entsdl_a1_14/hstgrp
+< row
+: bytes
+| entsdl_a1_14/interface
+< row
+: bytes
+| entsdl_a1_14/item_preproc
+< row
+: bytes
+| entsdl_a1_14/item_tag
+< row
+: bytes
+| entsdl_a1_14/items
+< row
+: bytes
+| entsdl_a1_14/maintenances
+< row
+: bytes
+| entsdl_a1_14/media
+< row
+: bytes
+| entsdl_a1_14/media_type
+< row
+: bytes
+| entsdl_a1_14/proxy
+< row
+: bytes
+| entsdl_a1_14/proxy_group
+< row
+: bytes
+| entsdl_a1_14/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_14/role
+< row
+: bytes
+| entsdl_a1_14/users
+< row
+: bytes
+| entsdl_a1_14/valuemap
 > query
 |
 | 		SELECT
@@ -684005,14 +688857,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -694382,14 +699310,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -704781,14 +709785,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -715189,14 +720269,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -725588,14 +730744,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -735987,14 +741219,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -746373,14 +751681,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_2
 : string
 | entsdl_a1_2
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_2/changelog
+< row
+: bytes
+| entsdl_a1_2/connector
+< row
+: bytes
+| entsdl_a1_2/connector_tag
+< row
+: bytes
+| entsdl_a1_2/dchecks
+< row
+: bytes
+| entsdl_a1_2/drules
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_2/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_2/ent_ranked
+< row
+: bytes
+| entsdl_a1_2/host_rtdata
+< row
+: bytes
+| entsdl_a1_2/hosts
+< row
+: bytes
+| entsdl_a1_2/hosts_groups
+< row
+: bytes
+| entsdl_a1_2/hstgrp
+< row
+: bytes
+| entsdl_a1_2/interface
+< row
+: bytes
+| entsdl_a1_2/item_preproc
+< row
+: bytes
+| entsdl_a1_2/item_tag
+< row
+: bytes
+| entsdl_a1_2/items
+< row
+: bytes
+| entsdl_a1_2/maintenances
+< row
+: bytes
+| entsdl_a1_2/media
+< row
+: bytes
+| entsdl_a1_2/media_type
+< row
+: bytes
+| entsdl_a1_2/proxy
+< row
+: bytes
+| entsdl_a1_2/proxy_group
+< row
+: bytes
+| entsdl_a1_2/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_2/role
+< row
+: bytes
+| entsdl_a1_2/users
+< row
+: bytes
+| entsdl_a1_2/valuemap
 > query
 |
 | 		SELECT
@@ -757707,14 +763091,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -768084,14 +773544,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -778461,14 +783997,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -788865,14 +794477,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -799260,14 +804948,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -809655,14 +815419,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -820081,14 +825921,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -830494,14 +836410,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -840907,14 +846899,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -851293,14 +857361,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_3
 : string
 | entsdl_a1_3
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_3/changelog
+< row
+: bytes
+| entsdl_a1_3/connector
+< row
+: bytes
+| entsdl_a1_3/connector_tag
+< row
+: bytes
+| entsdl_a1_3/dchecks
+< row
+: bytes
+| entsdl_a1_3/drules
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_3/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_3/ent_ranked
+< row
+: bytes
+| entsdl_a1_3/host_rtdata
+< row
+: bytes
+| entsdl_a1_3/hosts
+< row
+: bytes
+| entsdl_a1_3/hosts_groups
+< row
+: bytes
+| entsdl_a1_3/hstgrp
+< row
+: bytes
+| entsdl_a1_3/interface
+< row
+: bytes
+| entsdl_a1_3/item_preproc
+< row
+: bytes
+| entsdl_a1_3/item_tag
+< row
+: bytes
+| entsdl_a1_3/items
+< row
+: bytes
+| entsdl_a1_3/maintenances
+< row
+: bytes
+| entsdl_a1_3/media
+< row
+: bytes
+| entsdl_a1_3/media_type
+< row
+: bytes
+| entsdl_a1_3/proxy
+< row
+: bytes
+| entsdl_a1_3/proxy_group
+< row
+: bytes
+| entsdl_a1_3/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_3/role
+< row
+: bytes
+| entsdl_a1_3/users
+< row
+: bytes
+| entsdl_a1_3/valuemap
 > query
 |
 | 		SELECT
@@ -862640,14 +868784,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -873017,14 +879237,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -883421,14 +889717,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -893816,14 +900188,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -904211,14 +910659,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -914637,14 +921161,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -925050,14 +931650,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -935513,14 +942189,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -945926,14 +952681,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -956312,14 +963143,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_4
 : string
 | entsdl_a1_4
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_4/changelog
+< row
+: bytes
+| entsdl_a1_4/connector
+< row
+: bytes
+| entsdl_a1_4/connector_tag
+< row
+: bytes
+| entsdl_a1_4/dchecks
+< row
+: bytes
+| entsdl_a1_4/drules
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_4/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_4/ent_ranked
+< row
+: bytes
+| entsdl_a1_4/host_rtdata
+< row
+: bytes
+| entsdl_a1_4/hosts
+< row
+: bytes
+| entsdl_a1_4/hosts_groups
+< row
+: bytes
+| entsdl_a1_4/hstgrp
+< row
+: bytes
+| entsdl_a1_4/interface
+< row
+: bytes
+| entsdl_a1_4/item_preproc
+< row
+: bytes
+| entsdl_a1_4/item_tag
+< row
+: bytes
+| entsdl_a1_4/items
+< row
+: bytes
+| entsdl_a1_4/maintenances
+< row
+: bytes
+| entsdl_a1_4/media
+< row
+: bytes
+| entsdl_a1_4/media_type
+< row
+: bytes
+| entsdl_a1_4/proxy
+< row
+: bytes
+| entsdl_a1_4/proxy_group
+< row
+: bytes
+| entsdl_a1_4/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_4/role
+< row
+: bytes
+| entsdl_a1_4/users
+< row
+: bytes
+| entsdl_a1_4/valuemap
 > query
 |
 | 		SELECT
@@ -967646,14 +974553,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -978023,14 +985006,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -988427,14 +995486,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -998822,14 +1005957,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1009217,14 +1016428,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1019680,14 +1026967,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -1030088,14 +1037454,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1040483,14 +1047925,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1050878,14 +1058396,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1061264,14 +1068858,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_5
 : string
 | entsdl_a1_5
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_5/changelog
+< row
+: bytes
+| entsdl_a1_5/connector
+< row
+: bytes
+| entsdl_a1_5/connector_tag
+< row
+: bytes
+| entsdl_a1_5/dchecks
+< row
+: bytes
+| entsdl_a1_5/drules
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_5/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_5/ent_ranked
+< row
+: bytes
+| entsdl_a1_5/host_rtdata
+< row
+: bytes
+| entsdl_a1_5/hosts
+< row
+: bytes
+| entsdl_a1_5/hosts_groups
+< row
+: bytes
+| entsdl_a1_5/hstgrp
+< row
+: bytes
+| entsdl_a1_5/interface
+< row
+: bytes
+| entsdl_a1_5/item_preproc
+< row
+: bytes
+| entsdl_a1_5/item_tag
+< row
+: bytes
+| entsdl_a1_5/items
+< row
+: bytes
+| entsdl_a1_5/maintenances
+< row
+: bytes
+| entsdl_a1_5/media
+< row
+: bytes
+| entsdl_a1_5/media_type
+< row
+: bytes
+| entsdl_a1_5/proxy
+< row
+: bytes
+| entsdl_a1_5/proxy_group
+< row
+: bytes
+| entsdl_a1_5/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_5/role
+< row
+: bytes
+| entsdl_a1_5/users
+< row
+: bytes
+| entsdl_a1_5/valuemap
 > query
 |
 | 		SELECT
@@ -1072598,14 +1080268,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1082975,14 +1090721,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1093447,14 +1101269,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -1103860,14 +1111761,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1114273,14 +1122250,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1124686,14 +1132739,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1135112,14 +1143241,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1145525,14 +1153730,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1155938,14 +1164219,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1166324,14 +1174681,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_6
 : string
 | entsdl_a1_6
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_6/changelog
+< row
+: bytes
+| entsdl_a1_6/connector
+< row
+: bytes
+| entsdl_a1_6/connector_tag
+< row
+: bytes
+| entsdl_a1_6/dchecks
+< row
+: bytes
+| entsdl_a1_6/drules
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_6/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_6/ent_ranked
+< row
+: bytes
+| entsdl_a1_6/host_rtdata
+< row
+: bytes
+| entsdl_a1_6/hosts
+< row
+: bytes
+| entsdl_a1_6/hosts_groups
+< row
+: bytes
+| entsdl_a1_6/hstgrp
+< row
+: bytes
+| entsdl_a1_6/interface
+< row
+: bytes
+| entsdl_a1_6/item_preproc
+< row
+: bytes
+| entsdl_a1_6/item_tag
+< row
+: bytes
+| entsdl_a1_6/items
+< row
+: bytes
+| entsdl_a1_6/maintenances
+< row
+: bytes
+| entsdl_a1_6/media
+< row
+: bytes
+| entsdl_a1_6/media_type
+< row
+: bytes
+| entsdl_a1_6/proxy
+< row
+: bytes
+| entsdl_a1_6/proxy_group
+< row
+: bytes
+| entsdl_a1_6/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_6/role
+< row
+: bytes
+| entsdl_a1_6/users
+< row
+: bytes
+| entsdl_a1_6/valuemap
 > query
 |
 | 		SELECT
@@ -1177667,14 +1186100,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1188044,14 +1196553,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1198474,14 +1207059,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1208895,14 +1217556,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1219316,14 +1228053,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1229750,14 +1238563,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1240171,14 +1249060,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1250592,14 +1259557,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1261055,14 +1270096,93 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_1
 : string
 | entsdl_a1_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_1/changelog
+< row
+: bytes
+| entsdl_a1_1/connector
+< row
+: bytes
+| entsdl_a1_1/connector_tag
+< row
+: bytes
+| entsdl_a1_1/dchecks
+< row
+: bytes
+| entsdl_a1_1/drules
+< row
+: bytes
+| entsdl_a1_1/ent_crud_t
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_1/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_1/ent_ranked
+< row
+: bytes
+| entsdl_a1_1/host_rtdata
+< row
+: bytes
+| entsdl_a1_1/hosts
+< row
+: bytes
+| entsdl_a1_1/hosts_groups
+< row
+: bytes
+| entsdl_a1_1/hstgrp
+< row
+: bytes
+| entsdl_a1_1/interface
+< row
+: bytes
+| entsdl_a1_1/item_preproc
+< row
+: bytes
+| entsdl_a1_1/item_tag
+< row
+: bytes
+| entsdl_a1_1/items
+< row
+: bytes
+| entsdl_a1_1/maintenances
+< row
+: bytes
+| entsdl_a1_1/media
+< row
+: bytes
+| entsdl_a1_1/media_type
+< row
+: bytes
+| entsdl_a1_1/proxy
+< row
+: bytes
+| entsdl_a1_1/proxy_group
+< row
+: bytes
+| entsdl_a1_1/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_1/role
+< row
+: bytes
+| entsdl_a1_1/users
+< row
+: bytes
+| entsdl_a1_1/valuemap
 > query
 |
 | 		SELECT
@@ -1271459,14 +1280579,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_7
 : string
 | entsdl_a1_7
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_7/changelog
+< row
+: bytes
+| entsdl_a1_7/connector
+< row
+: bytes
+| entsdl_a1_7/connector_tag
+< row
+: bytes
+| entsdl_a1_7/dchecks
+< row
+: bytes
+| entsdl_a1_7/drules
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_7/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_7/ent_ranked
+< row
+: bytes
+| entsdl_a1_7/host_rtdata
+< row
+: bytes
+| entsdl_a1_7/hosts
+< row
+: bytes
+| entsdl_a1_7/hosts_groups
+< row
+: bytes
+| entsdl_a1_7/hstgrp
+< row
+: bytes
+| entsdl_a1_7/interface
+< row
+: bytes
+| entsdl_a1_7/item_preproc
+< row
+: bytes
+| entsdl_a1_7/item_tag
+< row
+: bytes
+| entsdl_a1_7/items
+< row
+: bytes
+| entsdl_a1_7/maintenances
+< row
+: bytes
+| entsdl_a1_7/media
+< row
+: bytes
+| entsdl_a1_7/media_type
+< row
+: bytes
+| entsdl_a1_7/proxy
+< row
+: bytes
+| entsdl_a1_7/proxy_group
+< row
+: bytes
+| entsdl_a1_7/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_7/role
+< row
+: bytes
+| entsdl_a1_7/users
+< row
+: bytes
+| entsdl_a1_7/valuemap
 > query
 |
 | 		SELECT
@@ -1282793,14 +1291989,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -1293170,14 +1302442,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -1303565,14 +1312913,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -1313951,14 +1323375,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT
@@ -1324337,14 +1333837,90 @@
 | utf8mb4
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| entsdl_a1_8
 : string
 | entsdl_a1_8
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| entsdl_a1_8/changelog
+< row
+: bytes
+| entsdl_a1_8/connector
+< row
+: bytes
+| entsdl_a1_8/connector_tag
+< row
+: bytes
+| entsdl_a1_8/dchecks
+< row
+: bytes
+| entsdl_a1_8/drules
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p0
+< row
+: bytes
+| entsdl_a1_8/ent_part_log#p#p1
+< row
+: bytes
+| entsdl_a1_8/ent_ranked
+< row
+: bytes
+| entsdl_a1_8/host_rtdata
+< row
+: bytes
+| entsdl_a1_8/hosts
+< row
+: bytes
+| entsdl_a1_8/hosts_groups
+< row
+: bytes
+| entsdl_a1_8/hstgrp
+< row
+: bytes
+| entsdl_a1_8/interface
+< row
+: bytes
+| entsdl_a1_8/item_preproc
+< row
+: bytes
+| entsdl_a1_8/item_tag
+< row
+: bytes
+| entsdl_a1_8/items
+< row
+: bytes
+| entsdl_a1_8/maintenances
+< row
+: bytes
+| entsdl_a1_8/media
+< row
+: bytes
+| entsdl_a1_8/media_type
+< row
+: bytes
+| entsdl_a1_8/proxy
+< row
+: bytes
+| entsdl_a1_8/proxy_group
+< row
+: bytes
+| entsdl_a1_8/proxy_rtdata
+< row
+: bytes
+| entsdl_a1_8/role
+< row
+: bytes
+| entsdl_a1_8/users
+< row
+: bytes
+| entsdl_a1_8/valuemap
 > query
 |
 | 		SELECT

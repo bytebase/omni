@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"encoding/json"
 	"errors"
 	"flag"
@@ -17,6 +18,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/stub"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -384,5 +386,24 @@ func TestSyncIgnoresSessionSQLMode(t *testing.T) {
 				t.Errorf("sync left the session sql_mode %q, want %q", after, mode)
 			}
 		})
+	}
+}
+
+// TestSequenceAttributesResume holds the read of the sequences to go on after
+// one the server refuses.
+func TestSequenceAttributesResume(t *testing.T) {
+	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+		if strings.HasSuffix(query, "`s1`") {
+			return nil, nil, errors.New("refused")
+		}
+		return []string{"start_value", "minimum_value", "maximum_value", "increment", "cache_size", "cycle_option"}, [][]sqldriver.Value{{"1", "1", "9", "1", "0", int64(0)}}, nil
+	}}
+	d := &Driver{q: server.Open(t)}
+	sequences := []*metadatapb.SequenceMetadata{{Name: "s0"}, {Name: "s1"}, {Name: "s2"}}
+	if err := d.readMariaDBSequenceAttributes(context.Background(), "app", sequences); err != nil {
+		t.Fatal(err)
+	}
+	if sequences[0].MaxValue != "9" || sequences[1].MaxValue != "" || sequences[2].MaxValue != "9" {
+		t.Errorf("sequences = %v, want attributes on s0 and s2 alone", sequences)
 	}
 }

@@ -36,7 +36,8 @@
 > query
 |
 | 		SELECT
-| 			name
+| 			name,
+| 			formatQueryOrNull(create_table_query)
 | 		FROM system.tables
 | 		WHERE database = ? AND NOT match(name, ?)
 | 		ORDER BY name
@@ -46,14 +47,10 @@
 | ^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
 < result
 < column "name" "String" "string"
+< column "formatQueryOrNull(create_table_query)" "Nullable(String)" "*string"
 < row
 : string
 | t
-> query
-| SHOW CREATE TABLE `omni_testdumprowpoliciesdenied`.`t`
-< result
-< column "statement" "String" "string"
-< row
 : string
 | CREATE TABLE omni_testdumprowpoliciesdenied.t
 | (

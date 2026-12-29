@@ -349,7 +349,8 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -364,8 +365,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -704,7 +703,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`rc`;
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -717,8 +718,6 @@
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY KEY (`id`) PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -732,8 +731,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY RANGE COLUMNS(`a`,`b`)
 | (PARTITION `p0` VALUES LESS THAN (1,2))
-> query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1184,7 +1181,8 @@
 : bytes
 | CASCADED
 > query
-| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -1199,8 +1197,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_dump_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR"
 < column "Create View" "VARCHAR"
@@ -1539,7 +1535,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`rc`;
+| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1552,8 +1550,6 @@
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY KEY (`id`) PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -1567,8 +1563,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | PARTITION BY RANGE COLUMNS(`a`,`b`)
 | (PARTITION `p0` VALUES LESS THAN (1,2))
-> query
-| SHOW CREATE TABLE `omni_dump_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

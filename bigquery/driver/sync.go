@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"sort"
+	"strconv"
 
 	"cloud.google.com/go/bigquery"
 
@@ -256,7 +257,7 @@ func (d *Driver) viewDefinitions(ctx context.Context) (map[string]string, error)
 // relations reads every table and view of the dataset, ordered by name: a table
 // with its columns, comment, row count and data size, and a view with its
 // columns, comment and definition. Table IDs are sorted before reading each
-// one's metadata so metadata requests happen in deterministic name order.
+// one's metadata so the answer is in name order.
 func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb.ColumnMetadata, views map[string]string) (*metadatapb.SchemaMetadata, error) {
 	tableIDs, err := d.client.ListTables(ctx, d.databaseName)
 	if err != nil {
@@ -264,11 +265,24 @@ func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb
 	}
 	sort.Strings(tableIDs)
 	schema := &metadatapb.SchemaMetadata{}
-	for _, tableID := range tableIDs {
-		metadata, err := d.client.TableMetadata(ctx, d.databaseName, tableID)
-		if err != nil {
-			return nil, err
+	var bulk map[string]*bigquery.TableMetadata
+	if len(tableIDs) >= bulkTables {
+		// A caller that may not run it still may read each table.
+		bulk, _ = d.tablesMetadata(ctx)
+	}
+	tables := make([]*bigquery.TableMetadata, len(tableIDs))
+	if err := driver.ForEach(ctx, len(tableIDs), d.parallel, func(ctx context.Context, i int) error {
+		if tables[i] = bulk[tableIDs[i]]; tables[i] != nil {
+			return nil
 		}
+		var err error
+		tables[i], err = d.client.TableMetadata(ctx, d.databaseName, tableIDs[i])
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	for i, tableID := range tableIDs {
+		metadata := tables[i]
 		if definition, ok := views[tableID]; ok {
 			schema.Views = append(schema.Views, &metadatapb.ViewMetadata{
 				Name:       tableID,
@@ -287,6 +301,70 @@ func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb
 		})
 	}
 	return schema, nil
+}
+
+// bulkTables is the number of tables from which one query for all their metadata
+// is worth its cost: a query is a job, which is slower than a few requests and
+// is billed.
+const bulkTables = 50
+
+// tablesMetadata reads the comment, row count and data size of every table in
+// the dataset in one query, keyed by table name. A table it cannot state is left
+// out, for the caller to read by itself.
+func (d *Driver) tablesMetadata(ctx context.Context) (map[string]*bigquery.TableMetadata, error) {
+	dataset := quoteIdentifier(d.databaseName)
+	it, err := d.client.Read(ctx, d.databaseName, fmt.Sprintf(`
+		SELECT
+			t.table_id,
+			t.row_count,
+			t.size_bytes,
+			o.option_value
+		FROM %s.__TABLES__ t
+		LEFT JOIN %s.INFORMATION_SCHEMA.TABLE_OPTIONS o
+			ON o.table_name = t.table_id AND o.option_name = 'description';`, dataset, dataset))
+	if err != nil {
+		return nil, err
+	}
+	tables := make(map[string]*bigquery.TableMetadata)
+	for {
+		values, err := it.Next()
+		if errors.Is(err, io.EOF) {
+			return tables, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if name, table, ok := decodeTableMetadata(values); ok {
+			tables[name] = table
+		}
+	}
+}
+
+// decodeTableMetadata reads a row of tablesMetadata, whose last value is the
+// description as a string literal, or nil. It reports false for a row it cannot
+// read exactly.
+func decodeTableMetadata(values []bigquery.Value) (string, *bigquery.TableMetadata, bool) {
+	if len(values) != 4 {
+		return "", nil, false
+	}
+	name, nameOK := values[0].(string)
+	rows, rowsOK := values[1].(int64)
+	size, sizeOK := values[2].(int64)
+	if !nameOK || !rowsOK || !sizeOK {
+		return "", nil, false
+	}
+	table := &bigquery.TableMetadata{NumRows: uint64(rows), NumBytes: size}
+	if values[3] != nil {
+		literal, ok := values[3].(string)
+		if !ok {
+			return "", nil, false
+		}
+		var err error
+		if table.Description, err = strconv.Unquote(literal); err != nil {
+			return "", nil, false
+		}
+	}
+	return name, table, true
 }
 
 // quoteIdentifier quotes name as a BigQuery path expression, which is what a

@@ -432,7 +432,8 @@
 : bytes
 | NONE
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -447,8 +448,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -959,7 +958,9 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -974,8 +975,6 @@
 |  partition by key(`id`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -991,8 +990,6 @@
 | subpartition `p0`,
 | subpartition `p1`)
 | (partition `p0` values less than (1,2))
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1428,7 +1425,8 @@
 : bytes
 | NONE
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1443,8 +1441,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1955,7 +1951,9 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1970,8 +1968,6 @@
 |  partition by key(`id`)
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1987,8 +1983,6 @@
 | subpartition `p0`,
 | subpartition `p1`)
 | (partition `p0` values less than (1,2))
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

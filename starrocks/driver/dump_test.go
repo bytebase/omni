@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"database/sql"
+	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
 	"os"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/enginetest/stub"
 	"github.com/bytebase/omni/starrocks/internal/testcontainer"
 )
 
@@ -719,4 +721,37 @@ func dumpObjectNames(objects []*dumpObject) []string {
 		names = append(names, o.name)
 	}
 	return names
+}
+
+// TestDumpStatementRequests holds a dump to one request for each queryBatch of
+// its objects, and an error to the statement it is about.
+func TestDumpStatementRequests(t *testing.T) {
+	refused := ""
+	server := &stub.Server{Answer: func(query string) ([]string, [][]sqldriver.Value, error) {
+		if query == refused {
+			return nil, nil, errors.New("refused")
+		}
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query}}, nil
+	}}
+	d := &Driver{db: server.Open(t), databaseName: "app"}
+	objects := make([]*dumpObject, 2*queryBatch+1)
+	for i := range objects {
+		objects[i] = &dumpObject{kind: dumpTable, name: fmt.Sprintf("t%d", i)}
+	}
+	if err := d.dumpStatements(context.Background(), objects); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range objects {
+		if want := "SHOW CREATE TABLE `app`.`" + o.name + "`"; o.stmt != want {
+			t.Fatalf("%s is stated as %q, want %q", o.name, o.stmt, want)
+		}
+	}
+	if len(server.Requests) != 3 {
+		t.Errorf("%d requests, want 3", len(server.Requests))
+	}
+
+	refused = "SHOW CREATE TABLE `app`.`t1500`"
+	if err := d.dumpStatements(context.Background(), objects); err == nil || !strings.Contains(err.Error(), refused) {
+		t.Errorf("error %v, want one naming %s", err, refused)
+	}
 }

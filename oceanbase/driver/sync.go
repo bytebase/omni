@@ -486,14 +486,12 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	_ = viewRows.Close()
 
-	for _, viewName := range viewNames {
-		def, err := d.reconcileViewDefinition(ctx, d.databaseName, viewName)
-		if err != nil {
-			return nil, err
+	if err := d.showCreate(ctx, "VIEW", viewNames, func(i int, createView string) {
+		if def, err := getViewDefFromCreateView(createView); err == nil && def != "" {
+			viewMap[viewNames[i]].Definition = def
 		}
-		if def != "" {
-			viewMap[viewName].Definition = def
-		}
+	}); err != nil {
+		return nil, err
 	}
 
 	triggerMap, err := d.getTriggerList(ctx, d.databaseName)
@@ -615,15 +613,15 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 
 	// An external table's location, pattern and format are in its own DDL,
 	// which information_schema does not carry.
-	for _, externalTable := range schemaMetadata.ExternalTables {
-		location, pattern, autoRefresh, format, err := d.getExternalTableFacts(ctx, d.databaseName, externalTable.Name)
-		if err != nil {
-			return nil, err
-		}
-		externalTable.Location = location
-		externalTable.Pattern = pattern
-		externalTable.AutoRefresh = autoRefresh
-		externalTable.Format = format
+	externalNames := make([]string, len(schemaMetadata.ExternalTables))
+	for i, externalTable := range schemaMetadata.ExternalTables {
+		externalNames[i] = externalTable.Name
+	}
+	if err := d.showCreate(ctx, "TABLE", externalNames, func(i int, createTable string) {
+		t := schemaMetadata.ExternalTables[i]
+		t.Location, t.Pattern, t.AutoRefresh, t.Format = externalTableFacts(createTable)
+	}); err != nil {
+		return nil, err
 	}
 
 	materializedViews, containerTables, err := d.listMaterializedViews(ctx, d.databaseName, schemaMetadata.Tables)
@@ -647,7 +645,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			table.HasMaterializedViewLog = proto.Bool(hasMVLog[table.Name])
 		}
 	}
-	if err := d.reconcileTablesFromShowCreate(ctx, d.databaseName, schemaMetadata.Tables); err != nil {
+	if err := d.reconcileTablesFromShowCreate(ctx, schemaMetadata.Tables); err != nil {
 		return nil, err
 	}
 
@@ -1226,15 +1224,13 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 
 	var functions []*metadatapb.FunctionMetadata
 	var procedures []*metadatapb.ProcedureMetadata
+	var functionNames, procedureNames []string
+	var functionRows []routineRow
 	for _, r := range rawRoutines {
 		if strings.EqualFold(r.routineType, "PROCEDURE") {
-			def, err := d.getCreateProcedureStmt(ctx, databaseName, r.name, r.comment)
-			if err != nil {
-				return nil, nil, err
-			}
+			procedureNames = append(procedureNames, r.name)
 			procedures = append(procedures, &metadatapb.ProcedureMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -1242,14 +1238,10 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				Comment:             r.comment,
 			})
 		} else {
-			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.comment)
-			if err != nil {
-				return nil, nil, err
-			}
-			def = withReturnsCharset(def, r.returnCharset, r.returnCollation, r.collationConn)
+			functionNames = append(functionNames, r.name)
+			functionRows = append(functionRows, r)
 			functions = append(functions, &metadatapb.FunctionMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -1258,22 +1250,33 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			})
 		}
 	}
+	if err := d.showCreate(ctx, "FUNCTION", functionNames, func(i int, f string) {
+		r := functionRows[i]
+		f = routineDefinition(f, " FUNCTION ", r.comment)
+		functions[i].Definition = withReturnsCharset(f, r.returnCharset, r.returnCollation, r.collationConn)
+	}); err != nil {
+		return nil, nil, err
+	}
+	if err := d.showCreate(ctx, "PROCEDURE", procedureNames, func(i int, p string) {
+		procedures[i].Definition = routineDefinition(p, " PROCEDURE ", procedures[i].Comment)
+	}); err != nil {
+		return nil, nil, err
+	}
 	return functions, procedures, nil
 }
 
-// getCreateFunctionStmt reads a function's definition from SHOW CREATE FUNCTION, whose
-// COMMENT OceanBase prints unescaped, so the comment is written again from comment, the
-// routine's information_schema.ROUTINES row.
-func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, comment string) (string, error) {
-	f, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE FUNCTION %s.%s", quoteBacktick(databaseName), quoteBacktick(functionName)), "Create Function")
-	if err != nil || f == "" {
-		return "", err
+// routineDefinition is a routine's SHOW CREATE statement without its DEFINER.
+// OceanBase prints the COMMENT unescaped there, so it is written again from
+// comment, the routine's information_schema.ROUTINES row.
+func routineDefinition(statement, kind, comment string) string {
+	if statement == "" {
+		return ""
 	}
-	f = catalog.RoutineReadbackWithComment(f, comment)
-	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
-		f = "CREATE" + f[idx:]
+	statement = catalog.RoutineReadbackWithComment(statement, comment)
+	if idx := strings.Index(statement, kind); idx >= 0 {
+		return "CREATE" + statement[idx:]
 	}
-	return f, nil
+	return statement
 }
 
 // withReturnsCharset states a function's return charset and collation in its
@@ -1296,80 +1299,6 @@ func withReturnsCharset(def, charset, collation, collationConnection string) str
 	}
 	end := stmt.Returns.Loc.End
 	return def[:end] + " CHARSET " + charset + " COLLATE " + collation + def[end:]
-}
-
-// getCreateProcedureStmt is getCreateFunctionStmt for a procedure.
-func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName, comment string) (string, error) {
-	p, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE PROCEDURE %s.%s", quoteBacktick(databaseName), quoteBacktick(procName)), "Create Procedure")
-	if err != nil || p == "" {
-		return "", err
-	}
-	p = catalog.RoutineReadbackWithComment(p, comment)
-	if idx := strings.Index(p, " PROCEDURE "); idx >= 0 {
-		p = "CREATE" + p[idx:]
-	}
-	return p, nil
-}
-
-func (d *Driver) showCreateColumn(ctx context.Context, query, colName string) (string, error) {
-	rows, err := d.q.QueryContext(ctx, query)
-	if err != nil {
-		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	defer rows.Close()
-
-	columns, err := rows.Columns()
-	if err != nil {
-		return "", err
-	}
-	defIdx := -1
-	for i, c := range columns {
-		if strings.EqualFold(c, colName) {
-			defIdx = i
-			break
-		}
-	}
-	if defIdx == -1 {
-		return "", fmt.Errorf("failed to find column %s", colName)
-	}
-
-	var val sql.NullString
-	for rows.Next() {
-		dests := make([]any, len(columns))
-		for i := range columns {
-			if i == defIdx {
-				dests[i] = &val
-			} else {
-				dests[i] = new(sql.NullString)
-			}
-		}
-		if err := rows.Scan(dests...); err != nil {
-			return "", err
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
-	}
-	if val.Valid {
-		return val.String, nil
-	}
-	return "", nil
-}
-
-func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName, viewName string) (string, error) {
-	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(viewName))
-	var viewCol, createStmt, csClient, collConn sql.NullString
-	if err := d.q.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", nil
-		}
-		return "", fmt.Errorf("failed to scan row for query: %s: %w", query, err)
-	}
-	def, err := getViewDefFromCreateView(createStmt.String)
-	if err != nil {
-		return "", nil
-	}
-	return def, nil
 }
 
 func getViewDefFromCreateView(createView string) (string, error) {
@@ -1764,18 +1693,6 @@ func unquoteMySQLString(s string) string {
 	return string(result)
 }
 
-// getExternalTableFacts reads the location and FORMAT clause SHOW CREATE TABLE
-// states for an external table.
-func (d *Driver) getExternalTableFacts(ctx context.Context, database, table string) (location, pattern, autoRefresh, format string, err error) {
-	var tableName, ddl string
-	query := "SHOW CREATE TABLE " + quoteBacktick(database) + "." + quoteBacktick(table)
-	if err := d.q.QueryRowContext(ctx, query).Scan(&tableName, &ddl); err != nil {
-		return "", "", "", "", fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	location, pattern, autoRefresh, format = externalTableFacts(ddl)
-	return location, pattern, autoRefresh, format, nil
-}
-
 // externalTableFacts reads LOCATION and FORMAT from the CREATE EXTERNAL TABLE
 // statement SHOW CREATE TABLE states. Both are top-level clauses, after the
 // column list, so the scan skips quoted text and parenthesized expressions.
@@ -2008,23 +1925,20 @@ func normalizeExternalFormat(format string) string {
 // <index>_index_snapshot_data_table), none of which a restore can create. So an
 // index SHOW CREATE TABLE does not name is dropped, and a VECTOR KEY takes its
 // column and WITH (...) parameters from there.
-func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata) error {
-	for _, t := range tables {
-		query := "SHOW CREATE TABLE " + quoteBacktick(databaseName) + "." + quoteBacktick(t.Name)
-		var name, createTable string
-		if err := d.q.QueryRowContext(ctx, query).Scan(&name, &createTable); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				continue
-			}
-			return fmt.Errorf("failed to execute query %q: %w", query, err)
-		}
+func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, tables []*metadatapb.TableMetadata) error {
+	names := make([]string, len(tables))
+	for i, t := range tables {
+		names[i] = t.Name
+	}
+	return d.showCreate(ctx, "TABLE", names, func(i int, createTable string) {
+		t := tables[i]
 		list, err := oceanbaseparser.Parse(createTable)
 		if err != nil || list == nil || len(list.Items) != 1 {
-			continue
+			return
 		}
 		stmt, ok := list.Items[0].(*oceanbaseast.CreateTableStmt)
 		if !ok {
-			continue
+			return
 		}
 		t.ColumnGroups = strings.Join(strings.Fields(stmt.ColumnGroup), " ")
 		t.CreateOptions = createOptionsFromShowCreate(stmt.Options)
@@ -2033,8 +1947,7 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 			reconcileSubpartitionTemplate(t, stmt.Partitions.SubPartTemplate)
 		}
 		reconcileIndexesFromShowCreate(t, stmt.Constraints)
-	}
-	return nil
+	})
 }
 
 // createOptionsFromShowCreate returns the ROW_FORMAT, COMPRESSION and storage

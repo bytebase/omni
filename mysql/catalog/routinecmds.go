@@ -48,11 +48,7 @@ func (c *Catalog) createRoutine(stmt *nodes.CreateFunctionStmt) error {
 		returns = formatReturnType(stmt.Returns, db.Charset)
 	}
 
-	// MySQL always sets a definer. Default to `root`@`%` when not specified.
-	definer := stmt.Definer
-	if definer == "" {
-		definer = "`root`@`%`"
-	}
+	definer := c.definer(stmt.Definer)
 
 	// Build characteristics.
 	chars := make(map[string]string)

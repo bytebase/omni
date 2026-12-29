@@ -31,7 +31,9 @@ import (
 	sqldriver "database/sql/driver"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -67,6 +69,9 @@ type Driver struct {
 	// Config.Database names none: the account's own.
 	schemaMu   sync.Mutex
 	schemaName string
+	// syncConnector opens the session SyncDatabase reads the dictionary on, or
+	// is nil to read it on db.
+	syncConnector sqldriver.Connector
 }
 
 // nextStatementID returns the next EXPLAIN PLAN statement ID. Bytebase picks a
@@ -82,6 +87,12 @@ const (
 	dialTimeoutOption      = "CONNECTION TIMEOUT"
 	dialTimeoutOptionAlias = "CONNECT TIMEOUT"
 	programOption          = "PROGRAM"
+	prefetchOption         = "PREFETCH_ROWS"
+	// syncPrefetchRows is how many rows one round trip of a sync fetches. By
+	// default the client fits the columns' declared widths in 128 KB, which for
+	// the dictionary's VARCHAR2(4000) columns is a few rows at a time. A caller's
+	// own query keeps that bound on the memory a fetch takes.
+	syncPrefetchRows = "1000"
 	// defaultDialTimeoutSeconds bounds the wait for one address to accept a
 	// connection, DNS lookup included, so an unreachable address fails over in
 	// seconds. It does not limit how long a statement runs.
@@ -183,22 +194,27 @@ func Open(ctx context.Context, cfg omnidriver.Config) (*Driver, error) {
 	if urlHost == "" {
 		urlHost = "localhost"
 	}
-	dsn := goora.BuildUrl(
-		urlHost, port, service, cfg.User, cfg.Password,
-		connectionOptions(cfg.Params, cfg.ApplicationName, tlsConfig != nil),
-	)
+	options := connectionOptions(cfg.Params, cfg.ApplicationName, tlsConfig != nil)
 	d := &Driver{
 		databaseName:  cfg.Database,
 		serviceName:   service,
 		engineVersion: cfg.EngineVersion,
 	}
-	d.db = sql.OpenDB(connector{
+	connect := connector{
 		drv:           goora.NewDriver(),
-		dsn:           dsn,
+		dsn:           goora.BuildUrl(urlHost, port, service, cfg.User, cfg.Password, options),
 		tlsConfig:     tlsConfig,
 		dial:          dialFunc(cfg.Dial),
 		currentSchema: cfg.Database,
-	})
+	}
+	d.db = sql.OpenDB(connect)
+	if !slices.ContainsFunc(slices.Collect(maps.Keys(options)), func(option string) bool {
+		return strings.EqualFold(option, prefetchOption)
+	}) {
+		options[prefetchOption] = syncPrefetchRows
+		connect.dsn = goora.BuildUrl(urlHost, port, service, cfg.User, cfg.Password, options)
+		d.syncConnector = connect
+	}
 	if cfg.Database != "" {
 		if err := d.db.PingContext(ctx); err != nil {
 			_ = d.db.Close()

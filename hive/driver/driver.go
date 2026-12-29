@@ -80,6 +80,9 @@ var (
 type Driver struct {
 	db           *sql.DB
 	databaseName string
+	// parallel is how many objects a sync or dump asks the server about at a
+	// time; zero is one, which a recording's order of requests needs.
+	parallel int
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query
@@ -109,10 +112,11 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 	}
 	db := sql.OpenDB(connector)
 	// HiveServer2 does not serve many concurrent connections well.
-	db.SetMaxOpenConns(5)
-	db.SetMaxIdleConns(2)
+	const parallel = 5
+	db.SetMaxOpenConns(parallel)
+	db.SetMaxIdleConns(parallel)
 	db.SetConnMaxLifetime(0)
-	return &Driver{db: db, databaseName: cfg.Database}, nil
+	return &Driver{db: db, databaseName: cfg.Database, parallel: parallel}, nil
 }
 
 // connConfig maps the contract's settings onto gohive's. Params carries the

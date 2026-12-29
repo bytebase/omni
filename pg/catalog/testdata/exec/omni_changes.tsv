@@ -314,6 +314,9 @@ at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing
 at.detach_partition.referenced	18	pg	- pg_depend  table constraint t_referencing_a_k_fkey_1 on rel.t_referencing → table constraint t_referencing_a_k_fkey on rel.t_referencing (i)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → table rel.t_partition (S)
 at.detach_partition.trigger	12-18	pg	- pg_depend  trigger trg_a on rel.t_partition → trigger trg_a on rel.t_partitioned (P)
+at.disable_trigger.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
+at.disable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = D
+at.disable_trigger_all.partitioned	12-18	pg	~ pg_trigger  trigger trg_a on rel.t_partition  tgenabled = D
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence	12-13	pg	- pg_type  type rel.dep_sequence
 at.drop_column.foreign/dependent:rel.ft_plain.b:owned_sequence+cascade	12-13	pg	- pg_depend  type rel.dep_sequence → sequence rel.dep_sequence (i)
@@ -426,6 +429,13 @@ at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_depend  type rel.t_pla
 at.drop_identity/dependent:rel.t_plain:view	12-13	pg	- pg_type  type rel.t_plain_a_seq
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_depend  type rel.t_plain_a_seq → sequence rel.t_plain_a_seq (i)
 at.drop_identity/nameres:rel.t_plain=found	12-13	pg	- pg_type  type rel.t_plain_a_seq
+at.enable_trigger_all.internal	12-18	pg	~ pg_trigger  internal trigger of table constraint u_a on rel.t_plain 21  tgenabled = O
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_a_seq  typowner = role owner_a
+at.owner_to.owned	12-13	pg	~ pg_type  type rel.t_owned_c_seq  typowner = role owner_a
+at.owner_to.sequence	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/clauses_on	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to.sequence/nameres:rel.seq_plain=found	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
+at.owner_to/kind:rel.t_plain=rel.seq_plain	12-13	pg	~ pg_type  type rel.seq_plain  typowner = role owner_a
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
@@ -849,7 +859,6 @@ ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  t
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like_comments	18	pg	+ pg_description  table constraint t_ct_like_d_not_null on rel.t_ct_new
 ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
 ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
@@ -862,8 +871,6 @@ ct.create.like_identity	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
 ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_including_all	12-13	pg	+ pg_depend  type rel.t_ct_new_a_seq → sequence rel.t_ct_new_a_seq (i)
-ct.create.like_including_all	12-18	pg	+ pg_description  table constraint ck_ct_like on rel.t_ct_new
-ct.create.like_including_all	18	pg	+ pg_description  table constraint t_ct_like_d_not_null on rel.t_ct_new
 ct.create.like_including_all	12-13	pg	+ pg_type  type rel.t_ct_new_a_seq
 ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = Unique_ConstraintTrigger_#
@@ -896,8 +903,6 @@ ct.create_foreign_table.identity	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_depend  type rel.seq_ct_new → sequence rel.seq_ct_new (i)
 ct.create_foreign_table.identity_options	12-13	pg	+ pg_type  type rel.seq_ct_new
 ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
-ct.create_foreign_table.like	18	pg	+ pg_description  table constraint ck_ct_like on rel.ft_ct_new
-ct.create_foreign_table.like	18	pg	+ pg_description  table constraint t_ct_like_d_not_null on rel.ft_ct_new
 ct.create_foreign_table.serial	12-13	pg	+ pg_depend  type rel.ft_ct_new_a_seq → sequence rel.ft_ct_new_a_seq (i)
 ct.create_foreign_table.serial	12-13	pg	+ pg_type  type rel.ft_ct_new_a_seq
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column a
@@ -1206,6 +1211,31 @@ ix.create_index.opclass_options	13-18	pg	+ pg_attribute  index rel.ix_new column
 ix.create_index.whole_row	14-18	pg	+ pg_depend  index rel.ix_new → type rel.t_ix_types (n)
 odep.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
 odep.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_depend  function pg_catalog.now() → extension tablefunc (x)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.function/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	+ pg_shdepend  function pg_catalog.now() → role owner_a (o)
+own.routine/system:fn.f_plain=pg_catalog.now()	12-18	pg	~ pg_proc  function pg_catalog.now()  proowner = role owner_a
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	+ pg_shdepend  schema pg_catalog → role owner_a (o)
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=pg_catalog	12-18	pg	~ pg_namespace  schema pg_catalog  nspowner = role owner_a
+own.schema/system:sch_pm_plain=public	15-18	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=U/owner_a}
+own.schema/system:sch_pm_plain=public	12-14	pg	~ pg_namespace  schema public  nspacl = {owner_a=UC/owner_a,=UC/owner_a}
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:column	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:domain	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/dependent:ty.r_plain:function_argument	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange  typowner = role owner_a
+own.type.range/nameres:ty.r_plain=found	12-16	omni	~ pg_type  type ty.r_plain_multirange[]  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	+ pg_shdepend  type integer → role owner_a (o)
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer  typowner = role owner_a
+own.type/system:ty.e_plain=pg_catalog.int4	12-18	pg	~ pg_type  type integer[]  typowner = role owner_a
+pol.create.public_and_role	12-18	omni	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [role owner_a, -]
+pol.create.public_and_role	12-18	omni	+ pg_shdepend  policy p_tr_new on rel.t_plain → role owner_a (r)
+pol.create.public_and_role	12-18	pg	+ pg_policy  policy p_tr_new on rel.t_plain  polroles = [-]
 pol.create.subquery	12-18	omni	+ pg_depend  policy p_tr_new on rel.t_plain → table rel.t_tr_log (n)
 pol.create.subquery	12-18	pg	+ pg_depend  policy p_tr_new on rel.t_plain → table column rel.t_tr_log.a (n)
 range.create	12-13	omni	+ pg_depend  type ty.r_tb_new_multirange → schema ty (n)

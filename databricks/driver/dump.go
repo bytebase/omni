@@ -10,6 +10,7 @@ import (
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
+	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -70,6 +71,7 @@ func (d *Driver) Dump(ctx context.Context, writer io.Writer, _ *metadatapb.Datab
 
 	// Base tables first, across every schema, so a view may name one in a
 	// schema the dump has not reached yet.
+	var tables []dumpObject
 	for _, catalogName := range catalogNames {
 		if catalogName == sysCatalog {
 			continue
@@ -80,29 +82,18 @@ func (d *Driver) Dump(ctx context.Context, writer io.Writer, _ *metadatapb.Datab
 				if tblUnion.typeName != catalogapi.TableTypeManaged && tblUnion.typeName != catalogapi.TableTypeExternal {
 					continue
 				}
-				qualifiedName, err := getQualifiedTblName(catalogName, schemaName, tblUnion.name)
-				if err != nil {
-					return err
-				}
-				ddl, err := d.showCreateTable(ctx, qualifiedName)
-				if err != nil {
-					return err
-				}
-				label := "MANAGED TABLE"
-				if tblUnion.typeName == catalogapi.TableTypeExternal {
-					label = "EXTERNAL TABLE"
-				}
-				if _, err := fmt.Fprintf(writer, schemaStmtFmt, label, qualifiedName, ddl); err != nil {
-					return err
-				}
+				tables = append(tables, dumpObject{catalog: catalogName, schema: schemaName, name: tblUnion.name, kind: tblUnion.typeName})
 			}
 		}
+	}
+	if err := d.dumpDDL(ctx, writer, tables); err != nil {
+		return err
 	}
 
 	// Views and materialized views after the objects they may read, in
 	// dependency order across schemas.
 	var objectViews []dumpObject
-	dependencies := map[string][]string{}
+	var definitions []string
 	for _, catalogName := range catalogNames {
 		if catalogName == sysCatalog {
 			continue
@@ -116,63 +107,92 @@ func (d *Driver) Dump(ctx context.Context, writer io.Writer, _ *metadatapb.Datab
 				if tblUnion.typeName != catalogapi.TableTypeView && tblUnion.typeName != catalogapi.TableTypeMaterializedView {
 					continue
 				}
-				object := dumpObject{catalog: catalogName, schema: schemaName, name: tblUnion.name, kind: tblUnion.typeName}
-				objectViews = append(objectViews, object)
-				// ListTables does not state a view's dependencies, so read
-				// the object itself before ordering it.
-				info, err := d.client.Tables.GetByFullName(ctx, object.key())
-				if err != nil {
-					return fmt.Errorf("failed to read dependencies of %q: %w", object.key(), err)
+				objectViews = append(objectViews, dumpObject{catalog: catalogName, schema: schemaName, name: tblUnion.name, kind: tblUnion.typeName})
+				var viewDef string
+				if tblUnion.view != nil {
+					viewDef = tblUnion.view.Definition
+				} else if tblUnion.materialView != nil {
+					viewDef = tblUnion.materialView.Definition
 				}
-				if info.ViewDependencies != nil {
-					for _, dependency := range info.ViewDependencies.Dependencies {
-						if dependency.Table != nil {
-							dependencies[object.key()] = append(dependencies[object.key()], dependency.Table.TableFullName)
-						}
-					}
-				}
-				if len(dependencies[object.key()]) == 0 {
-					var viewDef string
-					if tblUnion.view != nil {
-						viewDef = tblUnion.view.Definition
-					} else if tblUnion.materialView != nil {
-						viewDef = tblUnion.materialView.Definition
-					}
-					if viewDef != "" {
-						if extracted, err := dbxanalysis.ExtractViewDependencies(viewDef, catalogName, schemaName); err == nil {
-							for _, dep := range extracted {
-								dependencies[object.key()] = append(dependencies[object.key()], dep.FullName())
-							}
-						}
-					}
-				}
+				definitions = append(definitions, viewDef)
 			}
 		}
 	}
 
-	for _, object := range orderViewObjects(objectViews, dependencies) {
-		qualifiedName, err := getQualifiedTblName(object.catalog, object.schema, object.name)
-		if err != nil {
+	reads := make([][]string, len(objectViews))
+	if err := driver.ForEach(ctx, len(objectViews), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		reads[i], err = d.viewReads(ctx, objectViews[i], definitions[i])
+		return err
+	}); err != nil {
+		return err
+	}
+	dependencies := map[string][]string{}
+	for i, object := range objectViews {
+		dependencies[object.key()] = reads[i]
+	}
+	return d.dumpDDL(ctx, writer, orderViewObjects(objectViews, dependencies))
+}
+
+// viewReads returns the full names of what a view reads, as the service states
+// them, or as its definition does when the service states none. ListTables does
+// not state a view's dependencies, so the object itself is read.
+func (d *Driver) viewReads(ctx context.Context, view dumpObject, definition string) ([]string, error) {
+	info, err := d.client.Tables.GetByFullName(ctx, view.key())
+	if err != nil {
+		return nil, fmt.Errorf("failed to read dependencies of %q: %w", view.key(), err)
+	}
+	var reads []string
+	if info.ViewDependencies != nil {
+		for _, dependency := range info.ViewDependencies.Dependencies {
+			if dependency.Table != nil {
+				reads = append(reads, dependency.Table.TableFullName)
+			}
+		}
+	}
+	if len(reads) == 0 && definition != "" {
+		if extracted, err := dbxanalysis.ExtractViewDependencies(definition, view.catalog, view.schema); err == nil {
+			for _, dependency := range extracted {
+				reads = append(reads, dependency.FullName())
+			}
+		}
+	}
+	return reads, nil
+}
+
+// dumpDDL writes the server's own DDL of each object, in the order given.
+func (d *Driver) dumpDDL(ctx context.Context, writer io.Writer, objects []dumpObject) error {
+	names, ddls := make([]string, len(objects)), make([]string, len(objects))
+	if err := driver.ForEach(ctx, len(objects), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		if names[i], err = getQualifiedTblName(objects[i].catalog, objects[i].schema, objects[i].name); err != nil {
 			return err
 		}
-		ddl, err := d.showCreateTable(ctx, qualifiedName)
-		if err != nil {
-			return err
-		}
-		label := "MATERIALIZED VIEW"
-		if object.kind == catalogapi.TableTypeView {
+		ddls[i], err = d.showCreateTable(ctx, names[i])
+		return err
+	}); err != nil {
+		return err
+	}
+	for i, object := range objects {
+		label, ddl := "MANAGED TABLE", ddls[i]
+		switch object.kind {
+		case catalogapi.TableTypeExternal:
+			label = "EXTERNAL TABLE"
+		case catalogapi.TableTypeMaterializedView:
+			label = "MATERIALIZED VIEW"
+		case catalogapi.TableTypeView:
 			label = "VIEW"
-			ddl = qualifyViewDDL(ddl, qualifiedName)
+			ddl = qualifyViewDDL(ddl, names[i])
+		default:
 		}
-		if _, err := fmt.Fprintf(writer, schemaStmtFmt, label, qualifiedName, ddl); err != nil {
+		if _, err := fmt.Fprintf(writer, schemaStmtFmt, label, names[i], ddl); err != nil {
 			return err
 		}
 	}
-
 	return nil
 }
 
-// dumpObject is one view or materialized view in the order the dump writes it.
+// dumpObject is one table, view or materialized view in the order the dump writes it.
 type dumpObject struct {
 	catalog, schema, name string
 	kind                  catalogapi.TableType

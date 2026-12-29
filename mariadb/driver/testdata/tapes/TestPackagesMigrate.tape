@@ -437,7 +437,31 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`
+| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -461,8 +485,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -487,7 +509,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -510,8 +533,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -530,29 +551,6 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_uca1400_ai_ci
-: bytes
-| utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -1005,7 +1003,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`gone`
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`gone`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1028,8 +1028,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1051,8 +1049,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1818,7 +1814,31 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`
+| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1842,8 +1862,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1868,7 +1886,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1891,8 +1910,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1911,29 +1928,6 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_uca1400_ai_ci
-: bytes
-| utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -2386,7 +2380,9 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`gone`
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`gone`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2409,8 +2405,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2432,8 +2426,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3055,7 +3047,31 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`
+| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_uca1400_ai_ci
+: bytes
+| utf8mb4_uca1400_ai_ci
+> query
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3079,8 +3095,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE `omni_packages_migrate`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3105,7 +3119,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`native`;
+| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3128,8 +3143,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_packages_migrate`.`pkg`
 < result
 < column "Package body" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3148,29 +3161,6 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_uca1400_ai_ci
-: bytes
-| utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PROCEDURE `omni_packages_migrate`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes

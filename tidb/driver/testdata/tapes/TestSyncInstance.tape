@@ -45,14 +45,13 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'root'@'%'
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for root@%" "VARCHAR"
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON *.* TO 'root'@'%' WITH GRANT OPTION
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for sync_reader@%" "VARCHAR"
 < row

@@ -1695,7 +1695,7 @@ func (c *Catalog) DefineRelation(stmt *nodes.CreateStmt, relkind byte) error {
 			c.cloneLikeIndexes(schema, ls.rel, rel)
 		}
 		if ls.opts&tableLikeComments != 0 {
-			c.cloneLikeComments(ls.rel, rel)
+			c.cloneLikeComments(ls.rel, rel, ls.opts)
 		}
 	}
 
@@ -3248,12 +3248,12 @@ func (c *Catalog) cloneLikeIndexes(schema *Schema, src, dst *Relation) {
 	}
 }
 
-// cloneLikeComments clones comments from a LIKE source relation to the new relation.
-// Copies table-level and column-level comments.
+// cloneLikeComments clones comments from a LIKE source relation to the new relation:
+// its columns', its indexes' and the constraints LIKE copies under their names.
 //
 // pg: src/backend/commands/tablecmds.c — expandTableLikeClause (comment cloning)
 // (pgddl helper)
-func (c *Catalog) cloneLikeComments(src, dst *Relation) {
+func (c *Catalog) cloneLikeComments(src, dst *Relation, opts uint32) {
 	// Note: PG does NOT clone the table-level comment — only column and index comments.
 
 	// Clone column comments by matching column names.
@@ -3293,6 +3293,27 @@ func (c *Catalog) cloneLikeComments(src, dst *Relation) {
 					c.comments[commentKey{ObjType: 'i', ObjOID: dstIdx.OID, SubID: 0}] = srcComment
 					break
 				}
+			}
+		}
+	}
+
+	// A constraint LIKE copies under its name takes its comment: a CHECK
+	// constraint INCLUDING CONSTRAINTS copies, and from 18 a not-null
+	// constraint, which LIKE always copies.
+	// pg: src/backend/parser/parse_utilcmd.c:1149 (REL_12_22) — expandTableLikeClause (CHECK constraints' comments)
+	// pg: src/backend/parser/parse_utilcmd.c:1284 (REL_18_7) — transformTableLikeClause (not-null constraints' comments)
+	for _, srcCon := range c.consByRel[src.OID] {
+		if srcCon.Type == ConstraintCheck && opts&tableLikeConstraints == 0 || srcCon.Type != ConstraintCheck && srcCon.Type != ConstraintNotNull {
+			continue
+		}
+		comment, ok := c.comments[commentKey{ObjType: 'c', ObjOID: srcCon.OID}]
+		if !ok {
+			continue
+		}
+		for _, dstCon := range c.consByRel[dst.OID] {
+			if dstCon.Type == srcCon.Type && dstCon.Name == srcCon.Name {
+				c.comments[commentKey{ObjType: 'c', ObjOID: dstCon.OID}] = comment
+				break
 			}
 		}
 	}

@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/jackc/pgx/v5/stdlib"
+
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -105,7 +107,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err != nil {
 			return nil, fmt.Errorf("failed to get tables from database %q: %w", d.databaseName, err)
 		}
-		viewMap, err = getViews(txn, columnMap)
+		viewMap, err = d.getViews(ctx, txn, columnMap)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get views from database %q: %w", d.databaseName, err)
 		}
@@ -379,7 +381,7 @@ func (d *Driver) getDatashareTableColumns(txn *sql.Tx) (map[tableKey][]*metadata
 }
 
 // getViews reads the database's views with their definitions and comments.
-func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[string][]*metadatapb.ViewMetadata, error) {
+func (d *Driver) getViews(ctx context.Context, txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[string][]*metadatapb.ViewMetadata, error) {
 	viewMap := make(map[string][]*metadatapb.ViewMetadata)
 
 	query := fmt.Sprintf(`
@@ -395,10 +397,6 @@ ORDER BY pgv.schemaname, pgv.viewname;`, notSystemSchema("pgv.schemaname"))
 	rows, err := txn.Query(query)
 	if err != nil {
 		return nil, err
-	}
-	type viewRow struct {
-		schemaName string
-		view       *metadatapb.ViewMetadata
 	}
 	var views []viewRow
 	for rows.Next() {
@@ -421,14 +419,30 @@ ORDER BY pgv.schemaname, pgv.viewname;`, notSystemSchema("pgv.schemaname"))
 	}
 
 	// PG_VIEWS states a definition in a varchar(256), so a long view's text is
-	// cut short there; SHOW VIEW states it whole. The views are read in the
-	// order the catalog listed them, so a recording holds one order.
-	for _, row := range views {
-		definition, err := showView(txn, row.schemaName, row.view.Name)
-		if err != nil {
-			return nil, err
+	// cut short there; SHOW VIEW states it whole, for one view at a time. A
+	// transaction answers one request at a time, so a parallel read leaves it.
+	var q queryer = txn
+	if d.parallel > 1 {
+		q = d.db
+	}
+	batches := slices.Collect(slices.Chunk(views, viewsPerRead))
+	if err := driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
+		if d.parallel > 1 && d.showViews(ctx, batches[i]) == nil {
+			return nil
 		}
-		row.view.Definition = definition
+		// One view the account cannot read fails its whole request, so the views
+		// are asked for again one at a time, which names it.
+		for _, row := range batches[i] {
+			var err error
+			if row.view.Definition, err = showView(ctx, q, row.schemaName, row.view.Name); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	for _, row := range views {
 		key := tableKey{Schema: row.schemaName, Table: row.view.Name}
 		row.view.Columns = columnMap[key]
 		viewMap[row.schemaName] = append(viewMap[row.schemaName], row.view)
@@ -436,17 +450,77 @@ ORDER BY pgv.schemaname, pgv.viewname;`, notSystemSchema("pgv.schemaname"))
 	return viewMap, nil
 }
 
+// queryer is what sql.Tx and sql.DB share.
+type queryer interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+// viewRow is a view and the schema it is in.
+type viewRow struct {
+	schemaName string
+	view       *metadatapb.ViewMetadata
+}
+
+// viewsPerRead is how many views' definitions one request asks for.
+const viewsPerRead = 100
+
+// showViews reads the whole definition of each view as showView does, with every
+// SHOW VIEW in one request of the simple query protocol.
+func (d *Driver) showViews(ctx context.Context, views []viewRow) error {
+	var statements strings.Builder
+	for _, row := range views {
+		statements.WriteString(showViewStatement(row.schemaName, row.view.Name))
+	}
+	conn, err := d.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	return conn.Raw(func(driverConn any) error {
+		pgxConn, ok := driverConn.(*stdlib.Conn)
+		if !ok {
+			return fmt.Errorf("unexpected connection %T", driverConn)
+		}
+		results, err := pgxConn.Conn().PgConn().Exec(ctx, statements.String()).ReadAll()
+		if err != nil {
+			return err
+		}
+		if len(results) != len(views) {
+			return fmt.Errorf("%d answers for %d views", len(results), len(views))
+		}
+		for i, result := range results {
+			if len(result.Rows) == 0 {
+				return errEmptyDefinition(views[i].schemaName, views[i].view.Name)
+			}
+			definition := slices.IndexFunc(result.Rows[0], func(value []byte) bool { return len(value) > 0 })
+			if definition < 0 {
+				return errEmptyDefinition(views[i].schemaName, views[i].view.Name)
+			}
+			views[i].view.Definition = string(result.Rows[0][definition])
+		}
+		return nil
+	})
+}
+
+func showViewStatement(schemaName, viewName string) string {
+	return fmt.Sprintf("SHOW VIEW %s.%s;", quoteIdent(schemaName), quoteIdent(viewName))
+}
+
+func errEmptyDefinition(schemaName, viewName string) error {
+	return fmt.Errorf("schema %q view %q has empty definition; please check whether proper privileges have been granted to Bytebase", schemaName, viewName)
+}
+
 // showView reads a view's whole definition, which is what a synced view needs to
 // be recreated. PG_VIEWS truncates it, and a view the account cannot read
 // states none: the sync refuses rather than record a view it cannot recreate.
-func showView(txn *sql.Tx, schemaName, viewName string) (string, error) {
-	rows, err := txn.Query(fmt.Sprintf("SHOW VIEW %s.%s;", quoteIdent(schemaName), quoteIdent(viewName)))
+func showView(ctx context.Context, q queryer, schemaName, viewName string) (string, error) {
+	rows, err := q.QueryContext(ctx, showViewStatement(schemaName, viewName))
 	if err != nil {
 		return "", err
 	}
 	defer rows.Close()
 	if !rows.Next() {
-		return "", fmt.Errorf("schema %q view %q has empty definition; please check whether proper privileges have been granted to Bytebase", schemaName, viewName)
+		return "", errEmptyDefinition(schemaName, viewName)
 	}
 	columns, err := rows.Columns()
 	if err != nil {
@@ -472,7 +546,7 @@ func showView(txn *sql.Tx, schemaName, viewName string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("schema %q view %q has empty definition; please check whether proper privileges have been granted to Bytebase", schemaName, viewName)
+	return "", errEmptyDefinition(schemaName, viewName)
 }
 
 // getIndexes reads the database's indexes with their key expressions. Redshift

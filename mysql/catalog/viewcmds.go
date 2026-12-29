@@ -51,11 +51,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 		}
 	}
 
-	// MySQL always sets a definer. Default to `root`@`%` when not specified.
-	definer := stmt.Definer
-	if definer == "" {
-		definer = "`root`@`%`"
-	}
+	definer := c.definer(stmt.Definer)
 
 	// Resolve, rewrite, and deparse the SELECT to produce canonical definition.
 	definition, ownBody, derivedCols := c.deparseViewSelect(stmt.Select, stmt.SelectText, source, db)
@@ -98,7 +94,7 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 		ColumnMetadata:  columnMetadata,
 		ExplicitColumns: hasExplicit,
 		AnalyzedQuery:   analyzedQuery,
-		IsUpdatable:     inferViewUpdatable(stmt.Select, algorithm),
+		IsUpdatable:     c.viewUpdatable(db, stmt.Select, algorithm),
 	}
 	return nil
 }
@@ -955,10 +951,11 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 		}
 	}
 
-	// MySQL always sets a definer. Default to `root`@`%` when not specified.
-	definer := stmt.Definer
-	if definer == "" {
-		definer = "`root`@`%`"
+	// ALTER VIEW without a DEFINER keeps the view's: mysql:8.0.46 keeps
+	// `nobody`@`%` through ALTER VIEW v AS SELECT 2 run by root.
+	definer := db.Views[key].Definer
+	if stmt.Definer != "" || definer == "" {
+		definer = c.definer(stmt.Definer)
 	}
 
 	// The body is analyzed for semantic IR (used by lineage, SDL diff) and for
@@ -1007,7 +1004,7 @@ func (c *Catalog) alterView(stmt *nodes.AlterViewStmt, source string) error {
 		ColumnMetadata:  columnMetadata,
 		ExplicitColumns: hasExplicit,
 		AnalyzedQuery:   analyzedQuery,
-		IsUpdatable:     inferViewUpdatable(stmt.Select, algorithm),
+		IsUpdatable:     c.viewUpdatable(db, stmt.Select, algorithm),
 	}
 	return nil
 }
@@ -1795,32 +1792,6 @@ func isViewNullableAggregateFunc(name string) bool {
 	default:
 		return false
 	}
-}
-
-func inferViewUpdatable(sel *nodes.SelectStmt, algorithm string) bool {
-	if sel == nil || strings.EqualFold(algorithm, "TEMPTABLE") {
-		return false
-	}
-	if sel.DistinctKind != nodes.DistinctNone && sel.DistinctKind != nodes.DistinctAll {
-		return false
-	}
-	if sel.SetOp != nodes.SetOpNone || len(sel.GroupBy) > 0 || sel.Having != nil {
-		return false
-	}
-	hasAgg := false
-	nodes.Inspect(sel, func(n nodes.Node) bool {
-		if hasAgg {
-			return false
-		}
-		// A spaced gated keyword is a generic scalar call, not the aggregate, so
-		// it does not make the view non-updatable (see analyzeFuncCall).
-		if fn, ok := n.(*nodes.FuncCallExpr); ok && isAggregateFunc(fn.Name) && !fn.SpacedParen {
-			hasAgg = true
-			return false
-		}
-		return true
-	})
-	return !hasAgg
 }
 
 func (c *Catalog) dropView(stmt *nodes.DropViewStmt) error {

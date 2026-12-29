@@ -2385,7 +2385,9 @@
 : bytes
 | with `per_proj` as (select `sdl_stress_big_1`.`assignment`.`project_id` AS `project_id`,count(0) AS `members`,sum(`sdl_stress_big_1`.`assignment`.`allocation`) AS `total_alloc` from `sdl_stress_big_1`.`assignment` group by `sdl_stress_big_1`.`assignment`.`project_id`) select `p`.`code` AS `code`,`p`.`title` AS `title`,`pp`.`members` AS `members`,`pp`.`total_alloc` AS `total_alloc` from (`sdl_stress_big_1`.`project` `p` join `per_proj` `pp` on((`p`.`id` = `pp`.`project_id`)))
 > query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2400,8 +2402,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2416,8 +2416,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2592,6 +2590,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -2631,32 +2642,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -2683,19 +2668,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -2703,6 +2675,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -2983,7 +2981,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`
+| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`;
+| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3002,8 +3001,6 @@
 | (PARTITION p2023 VALUES LESS THAN (2024) ENGINE = InnoDB,
 |  PARTITION p2024 VALUES LESS THAN (2025) ENGINE = InnoDB,
 |  PARTITION p_future VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3017,7 +3014,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -3106,7 +3103,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`;
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3129,8 +3127,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3154,7 +3150,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`;
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3179,8 +3176,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3408,7 +3403,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes
@@ -3538,14 +3533,93 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_stress_big_1
 : string
 | sdl_stress_big_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_stress_big_1/assignment
+< row
+: bytes
+| sdl_stress_big_1/audit_trail
+< row
+: bytes
+| sdl_stress_big_1/category
+< row
+: bytes
+| sdl_stress_big_1/department
+< row
+: bytes
+| sdl_stress_big_1/doc
+< row
+: bytes
+| sdl_stress_big_1/employee
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2023
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2024
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p_future
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_config
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p0
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p1
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p2
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p3
+< row
+: bytes
+| sdl_stress_big_1/project
+< row
+: bytes
+| sdl_stress_big_1/tag_map
 > query
 | SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
 < result
@@ -5738,7 +5812,9 @@
 : bytes
 | with `per_proj` as (select `sdl_stress_big_1`.`assignment`.`project_id` AS `project_id`,count(0) AS `members`,sum(`sdl_stress_big_1`.`assignment`.`allocation`) AS `total_alloc` from `sdl_stress_big_1`.`assignment` group by `sdl_stress_big_1`.`assignment`.`project_id`) select `p`.`code` AS `code`,`p`.`title` AS `title`,`pp`.`members` AS `members`,`pp`.`total_alloc` AS `total_alloc` from (`sdl_stress_big_1`.`project` `p` join `per_proj` `pp` on((`p`.`id` = `pp`.`project_id`)))
 > query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_active_employees`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`;
+| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5753,8 +5829,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_dept_payroll`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5769,8 +5843,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sdl_stress_big_1`.`v_project_load`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5945,6 +6017,19 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -5984,32 +6069,6 @@
 | NONE
 < row
 : bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -6036,19 +6095,6 @@
 | NONE
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -6056,6 +6102,32 @@
 | doc
 : bytes
 | CASCADE
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -6336,7 +6408,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`
+| SHOW CREATE TABLE `sdl_stress_big_1`.`event_log`;
+| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6355,8 +6428,6 @@
 | (PARTITION p2023 VALUES LESS THAN (2024) ENGINE = InnoDB,
 |  PARTITION p2024 VALUES LESS THAN (2025) ENGINE = InnoDB,
 |  PARTITION p_future VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `sdl_stress_big_1`.`metric`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6370,7 +6441,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -6459,7 +6530,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`dept_headcount`;
+| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6482,8 +6554,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sdl_stress_big_1`.`emp_annual_salary`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6507,7 +6577,8 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`close_project`;
+| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6532,8 +6603,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sdl_stress_big_1`.`give_raise`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6761,7 +6830,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 0
+| 1
 : bytes
 | 65536
 : bytes
@@ -6891,14 +6960,93 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sdl_stress_big_1
 : string
 | sdl_stress_big_1
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sdl_stress_big_1/assignment
+< row
+: bytes
+| sdl_stress_big_1/audit_trail
+< row
+: bytes
+| sdl_stress_big_1/category
+< row
+: bytes
+| sdl_stress_big_1/department
+< row
+: bytes
+| sdl_stress_big_1/doc
+< row
+: bytes
+| sdl_stress_big_1/employee
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2023
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p2024
+< row
+: bytes
+| sdl_stress_big_1/event_log#p#p_future
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_config
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted
+< row
+: bytes
+| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p0
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p1
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p2
+< row
+: bytes
+| sdl_stress_big_1/metric#p#p3
+< row
+: bytes
+| sdl_stress_big_1/project
+< row
+: bytes
+| sdl_stress_big_1/tag_map
 > query
 | SHOW CREATE TABLE `sdl_stress_big_1`.`employee`
 < result

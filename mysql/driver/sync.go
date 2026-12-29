@@ -470,12 +470,9 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err := viewRows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", viewQuery, err)
 	}
-	for _, viewName := range viewNames {
-		def, algorithm, sqlSecurity, checkOption, err := d.reconcileViewDefinition(ctx, d.databaseName, viewName)
-		if err != nil {
-			return nil, err
-		}
-		v := viewMap[viewName]
+	if err := d.showCreate(ctx, "VIEW", viewNames, func(i int, createView string) {
+		def, algorithm, sqlSecurity, checkOption := parseShowCreateView(createView)
+		v := viewMap[viewNames[i]]
 		if def != "" {
 			v.Definition = def
 		}
@@ -488,6 +485,8 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if checkOption != "" {
 			v.CheckOption = checkOption
 		}
+	}); err != nil {
+		return nil, err
 	}
 
 	triggerMap, err := d.getTriggerList(ctx, d.databaseName)
@@ -662,11 +661,12 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	_ = rows.Close()
 
 	var events []*metadatapb.EventMetadata
-	for _, r := range rawEvents {
-		def, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE EVENT %s.%s", quoteBacktick(databaseName), quoteBacktick(r.name)), "Create Event")
-		if err != nil {
-			return nil, err
-		}
+	names := make([]string, len(rawEvents))
+	for i, r := range rawEvents {
+		names[i] = r.name
+	}
+	if err := d.showCreate(ctx, "EVENT", names, func(i int, def string) {
+		r := rawEvents[i]
 		events = append(events, &metadatapb.EventMetadata{
 			Name:                r.name,
 			TimeZone:            r.timeZone,
@@ -675,6 +675,8 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 			CharacterSetClient:  r.charsetClient,
 			CollationConnection: r.collationConnection,
 		})
+	}); err != nil {
+		return nil, err
 	}
 	return events, nil
 }
@@ -701,12 +703,14 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 	defer rows.Close()
 
 	triggerMap := make(map[string][]*metadatapb.TriggerMetadata)
+	var quoted []*metadatapb.TriggerMetadata
+	var quotedNames []string
 	for rows.Next() {
 		var name, table, event, timing, statement, sqlMode, charsetClient, collationConnection string
 		if err := rows.Scan(&name, &table, &event, &timing, &statement, &sqlMode, &charsetClient, &collationConnection); err != nil {
 			return nil, err
 		}
-		triggerMap[table] = append(triggerMap[table], &metadatapb.TriggerMetadata{
+		trigger := &metadatapb.TriggerMetadata{
 			Name:                name,
 			Event:               event,
 			Timing:              timing,
@@ -714,49 +718,42 @@ func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[s
 			SqlMode:             sqlMode,
 			CharacterSetClient:  charsetClient,
 			CollationConnection: collationConnection,
-		})
+		}
+		triggerMap[table] = append(triggerMap[table], trigger)
+		// ACTION_STATEMENT unescapes the body's string literals: ' it''s'
+		// reads back as ' it's' (mysql:8.0.46). SHOW CREATE TRIGGER keeps the
+		// statement as written, so a body that can hold a literal is read there.
+		if strings.ContainsAny(statement, `'"\`) {
+			quoted = append(quoted, trigger)
+			quotedNames = append(quotedNames, name)
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", triggersQuery, err)
 	}
 	_ = rows.Close()
-	for _, triggers := range triggerMap {
-		for _, trigger := range triggers {
-			// ACTION_STATEMENT unescapes the body's string literals: ' it''s'
-			// reads back as ' it's' (mysql:8.0.46). SHOW CREATE TRIGGER keeps the
-			// statement as written, so a body that can hold a literal is read there.
-			if !strings.ContainsAny(trigger.Body, `'"\`) {
-				continue
-			}
-			body, err := d.showCreateTriggerBody(ctx, databaseName, trigger.Name)
-			if err != nil {
-				return nil, err
-			}
-			if body != "" {
-				trigger.Body = body
-			}
+	if err := d.showCreate(ctx, "TRIGGER", quotedNames, func(i int, statement string) {
+		if body := triggerBody(statement); body != "" {
+			quoted[i].Body = body
 		}
+	}); err != nil {
+		return nil, err
 	}
 	return triggerMap, nil
 }
 
-// showCreateTriggerBody returns the body of the trigger's original statement,
-// or "" when that statement does not parse.
-func (d *Driver) showCreateTriggerBody(ctx context.Context, databaseName, triggerName string) (string, error) {
-	query := fmt.Sprintf("SHOW CREATE TRIGGER %s.%s", quoteBacktick(databaseName), quoteBacktick(triggerName))
-	statement, err := d.showCreateColumn(ctx, query, "SQL Original Statement")
-	if err != nil {
-		return "", err
-	}
+// triggerBody returns the body of a trigger's original statement, or "" when
+// that statement does not parse.
+func triggerBody(statement string) string {
 	list, err := mysqlparser.Parse(statement)
 	if err != nil || list == nil || len(list.Items) != 1 {
-		return "", nil
+		return ""
 	}
 	stmt, ok := list.Items[0].(*mysqlast.CreateTriggerStmt)
 	if !ok {
-		return "", nil
+		return ""
 	}
-	return strings.TrimSpace(stmt.BodyText), nil
+	return strings.TrimSpace(stmt.BodyText)
 }
 
 func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*metadatapb.FunctionMetadata, []*metadatapb.ProcedureMetadata, error) {
@@ -809,15 +806,12 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 
 	var functions []*metadatapb.FunctionMetadata
 	var procedures []*metadatapb.ProcedureMetadata
+	var functionNames, procedureNames []string
 	for _, r := range rawRoutines {
 		if strings.EqualFold(r.routineType, "PROCEDURE") {
-			def, err := d.getCreateProcedureStmt(ctx, databaseName, r.name)
-			if err != nil {
-				return nil, nil, err
-			}
+			procedureNames = append(procedureNames, r.name)
 			procedures = append(procedures, &metadatapb.ProcedureMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -825,13 +819,9 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 				Comment:             r.comment,
 			})
 		} else {
-			def, err := d.getCreateFunctionStmt(ctx, databaseName, r.name, r.databaseCollate)
-			if err != nil {
-				return nil, nil, err
-			}
+			functionNames = append(functionNames, r.name)
 			functions = append(functions, &metadatapb.FunctionMetadata{
 				Name:                r.name,
-				Definition:          def,
 				SqlMode:             r.sqlMode,
 				CharacterSetClient:  r.charsetClient,
 				CollationConnection: r.collationConn,
@@ -840,87 +830,33 @@ func (d *Driver) syncRoutines(ctx context.Context, databaseName string) ([]*meta
 			})
 		}
 	}
+	if err := d.showCreate(ctx, "FUNCTION", functionNames, func(i int, f string) {
+		functions[i].Definition = stripReturnsCharset(routineDefinition(f, " FUNCTION "), functions[i].DatabaseCollation)
+	}); err != nil {
+		return nil, nil, err
+	}
+	if err := d.showCreate(ctx, "PROCEDURE", procedureNames, func(i int, p string) {
+		procedures[i].Definition = routineDefinition(p, " PROCEDURE ")
+	}); err != nil {
+		return nil, nil, err
+	}
 	return functions, procedures, nil
 }
 
-func (d *Driver) getCreateFunctionStmt(ctx context.Context, databaseName, functionName, databaseCollation string) (string, error) {
-	f, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE FUNCTION %s.%s", quoteBacktick(databaseName), quoteBacktick(functionName)), "Create Function")
-	if err != nil || f == "" {
-		return "", err
+// routineDefinition drops what SHOW CREATE writes between CREATE and the
+// routine's kind, its DEFINER.
+func routineDefinition(statement, kind string) string {
+	if idx := strings.Index(statement, kind); idx >= 0 {
+		return "CREATE" + statement[idx:]
 	}
-	if idx := strings.Index(f, " FUNCTION "); idx >= 0 {
-		f = "CREATE" + f[idx:]
-	}
-	return stripReturnsCharset(f, databaseCollation), nil
+	return statement
 }
 
-func (d *Driver) getCreateProcedureStmt(ctx context.Context, databaseName, procName string) (string, error) {
-	p, err := d.showCreateColumn(ctx, fmt.Sprintf("SHOW CREATE PROCEDURE %s.%s", quoteBacktick(databaseName), quoteBacktick(procName)), "Create Procedure")
-	if err != nil || p == "" {
-		return "", err
-	}
-	if idx := strings.Index(p, " PROCEDURE "); idx >= 0 {
-		p = "CREATE" + p[idx:]
-	}
-	return p, nil
-}
-
-func (d *Driver) showCreateColumn(ctx context.Context, query, colName string) (string, error) {
-	rows, err := d.q.QueryContext(ctx, query)
-	if err != nil {
-		return "", fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	defer rows.Close()
-
-	columns, err := rows.Columns()
-	if err != nil {
-		return "", err
-	}
-	defIdx := -1
-	for i, c := range columns {
-		if strings.EqualFold(c, colName) {
-			defIdx = i
-			break
-		}
-	}
-	if defIdx == -1 {
-		return "", fmt.Errorf("failed to find column %s", colName)
-	}
-
-	var val sql.NullString
-	for rows.Next() {
-		dests := make([]any, len(columns))
-		for i := range columns {
-			if i == defIdx {
-				dests[i] = &val
-			} else {
-				dests[i] = new(sql.NullString)
-			}
-		}
-		if err := rows.Scan(dests...); err != nil {
-			return "", err
-		}
-	}
-	if err := rows.Err(); err != nil {
-		return "", err
-	}
-	if val.Valid {
-		return val.String, nil
-	}
-	return "", nil
-}
-
-func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName, viewName string) (def, algorithm, sqlSecurity, checkOption string, err error) {
-	query := fmt.Sprintf("SHOW CREATE VIEW %s.%s", quoteBacktick(databaseName), quoteBacktick(viewName))
-	var viewCol, createStmt, csClient, collConn sql.NullString
-	if err := d.q.QueryRowContext(ctx, query).Scan(&viewCol, &createStmt, &csClient, &collConn); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", "", "", "", nil
-		}
-		return "", "", "", "", fmt.Errorf("failed to scan row for query: %s: %w", query, err)
-	}
-	def, _ = getViewDefFromCreateView(createStmt.String)
-	if list, parseErr := mysqlparser.Parse(createStmt.String); parseErr == nil && list != nil && len(list.Items) == 1 {
+// parseShowCreateView reads a view's query and options from its SHOW CREATE
+// VIEW statement.
+func parseShowCreateView(createView string) (def, algorithm, sqlSecurity, checkOption string) {
+	def, _ = getViewDefFromCreateView(createView)
+	if list, parseErr := mysqlparser.Parse(createView); parseErr == nil && list != nil && len(list.Items) == 1 {
 		if stmt, ok := list.Items[0].(*mysqlast.CreateViewStmt); ok {
 			algorithm = strings.ToUpper(stmt.Algorithm)
 			sqlSecurity = strings.ToUpper(stmt.SqlSecurity)
@@ -930,7 +866,7 @@ func (d *Driver) reconcileViewDefinition(ctx context.Context, databaseName, view
 			}
 		}
 	}
-	return def, algorithm, sqlSecurity, checkOption, nil
+	return def, algorithm, sqlSecurity, checkOption
 }
 
 func stripViewCheckOptionSuffix(def string) string {
@@ -1058,47 +994,32 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 	}
 	slices.Sort(tableNames)
 
-	for _, tbl := range tableNames {
-		partitions := result[tbl]
-		showQuery := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(tbl))
-		showRows, err := d.q.QueryContext(ctx, showQuery)
-		if err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", showQuery, err)
-		}
-		for showRows.Next() {
-			var name, createTable string
-			if err := showRows.Scan(&name, &createTable); err != nil {
-				_ = showRows.Close()
-				return nil, fmt.Errorf("failed to scan row for %q: %w", showQuery, err)
+	if err := d.showCreate(ctx, "TABLE", tableNames, func(i int, createTable string) {
+		partitions := result[tableNames[i]]
+		details := parsePartitionDetails(createTable)
+		partitionNum, subPartitionNum, partTablespaces, subPartTablespaces := details.partitions, details.subpartitions, details.partTablespaces, details.subPartTablespaces
+		for _, p := range partitions {
+			if partitionNum != 0 {
+				p.UseDefault = strconv.Itoa(partitionNum)
 			}
-			details := parsePartitionDetails(createTable)
-			partitionNum, subPartitionNum, partTablespaces, subPartTablespaces := details.partitions, details.subpartitions, details.partTablespaces, details.subPartTablespaces
-			for _, p := range partitions {
-				if partitionNum != 0 {
-					p.UseDefault = strconv.Itoa(partitionNum)
+			// KEY partitioning's ALGORITHM is only in SHOW CREATE TABLE:
+			// PARTITION BY KEY ALGORITHM=1 maps rows as MySQL 5.1 did.
+			p.Algorithm = int32(details.algorithm)
+			if ts := partTablespaces[strings.ToLower(p.Name)]; ts != "" {
+				p.Tablespace = proto.String(ts)
+			}
+			for _, sp := range p.Subpartitions {
+				if subPartitionNum != 0 {
+					sp.UseDefault = strconv.Itoa(subPartitionNum)
 				}
-				// KEY partitioning's ALGORITHM is only in SHOW CREATE TABLE:
-				// PARTITION BY KEY ALGORITHM=1 maps rows as MySQL 5.1 did.
-				p.Algorithm = int32(details.algorithm)
-				if ts := partTablespaces[strings.ToLower(p.Name)]; ts != "" {
-					p.Tablespace = proto.String(ts)
-				}
-				for _, sp := range p.Subpartitions {
-					if subPartitionNum != 0 {
-						sp.UseDefault = strconv.Itoa(subPartitionNum)
-					}
-					sp.Algorithm = int32(details.subAlgorithm)
-					if ts := subPartTablespaces[strings.ToLower(sp.Name)]; ts != "" {
-						sp.Tablespace = proto.String(ts)
-					}
+				sp.Algorithm = int32(details.subAlgorithm)
+				if ts := subPartTablespaces[strings.ToLower(sp.Name)]; ts != "" {
+					sp.Tablespace = proto.String(ts)
 				}
 			}
 		}
-		if err := showRows.Err(); err != nil {
-			_ = showRows.Close()
-			return nil, fmt.Errorf("failed to iterate %q: %w", showQuery, err)
-		}
-		_ = showRows.Close()
+	}); err != nil {
+		return nil, err
 	}
 	return result, nil
 }
@@ -1217,35 +1138,32 @@ func parsePartitionDetails(createTable string) partitionDetails {
 // SHOW CREATE TABLE also shows, puts the table where InnoDB puts it anyway, and
 // is not looked for.
 //
-// INNODB_TABLES and INNODB_TABLESPACES are MySQL 8.0.3's names; before them,
-// and on MariaDB, the tables in a shared tablespace are not looked up.
+// Before MySQL 8.0.3 the tables in a shared tablespace are not looked up.
 func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata, hasInnoDBTablesView bool) error {
-	var shared sharedTablespaceTables
+	var own map[string]bool
 	if hasInnoDBTablesView {
 		var err error
-		if shared, err = d.tablesInSharedTablespaces(ctx, databaseName); err != nil {
+		if own, err = d.tablesWithOwnTablespace(ctx, databaseName); err != nil {
 			return err
 		}
 	}
+	var candidates []*metadatapb.TableMetadata
+	var names []string
 	for _, t := range tables {
-		if !showCreateCandidate(t, shared) {
-			continue
+		if showCreateCandidate(t, own) {
+			candidates = append(candidates, t)
+			names = append(names, t.Name)
 		}
-		query := fmt.Sprintf("SHOW CREATE TABLE %s.%s", quoteBacktick(databaseName), quoteBacktick(t.Name))
-		var name, createTable string
-		if err := d.q.QueryRowContext(ctx, query).Scan(&name, &createTable); err != nil {
-			if errors.Is(err, sql.ErrNoRows) {
-				continue
-			}
-			return fmt.Errorf("failed to execute query %q: %w", query, err)
-		}
+	}
+	return d.showCreate(ctx, "TABLE", names, func(i int, createTable string) {
+		t := candidates[i]
 		list, err := mysqlparser.Parse(createTable)
 		if err != nil || list == nil || len(list.Items) != 1 {
-			continue
+			return
 		}
 		stmt, ok := list.Items[0].(*mysqlast.CreateTableStmt)
 		if !ok {
-			continue
+			return
 		}
 		for _, opt := range stmt.Options {
 			if opt != nil && strings.EqualFold(opt.Name, "TABLESPACE") {
@@ -1283,61 +1201,52 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 				}
 			}
 		}
-	}
-	return nil
+	})
 }
 
-// sharedTablespaceTables is the set of tables InnoDB keeps outside a
-// file-per-table tablespace, by their filename-encoded names; all is set when a
-// name could not be encoded to look up, or the set could not be read.
-type sharedTablespaceTables struct {
-	names map[string]bool
-	all   bool
-}
-
-// tablesInSharedTablespaces lists the database's tables InnoDB keeps in a
-// general tablespace or in innodb_system. INNODB_TABLES names a table by its
-// filename-encoded form, db/a@002d5 for db.a-5. Reading INNODB_TABLES needs
-// the PROCESS privilege; without it no table is looked up for its tablespace.
-func (d *Driver) tablesInSharedTablespaces(ctx context.Context, databaseName string) (sharedTablespaceTables, error) {
-	encDB, ok := mysqlFilenameEncode(databaseName)
-	if !ok {
-		return sharedTablespaceTables{all: true}, nil
-	}
+// tablesWithOwnTablespace is the names of the database's tables InnoDB keeps in
+// a file-per-table tablespace, which is named db/table: an InnoDB table that is
+// not among them is in a general tablespace or in innodb_system. FILES is read
+// by its index on the tablespace's name, where INNODB_TABLES opens every table
+// of the server to answer for one database. The range is that of the names
+// starting with the database's: LIKE would read a _ in it as any character, and
+// so its sibling databases too. A name InnoDB spells in another case than the
+// table's is not matched, and the table is looked up for nothing. Reading FILES
+// needs the PROCESS privilege; without it the set is nil, and no table is
+// looked up for its tablespace.
+func (d *Driver) tablesWithOwnTablespace(ctx context.Context, databaseName string) (map[string]bool, error) {
 	const query = `
-		SELECT t.NAME
-		FROM information_schema.INNODB_TABLES t
-		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')`
-	rows, err := d.q.QueryContext(ctx, query, encDB)
+		SELECT TABLESPACE_NAME
+		FROM information_schema.FILES
+		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')`
+	rows, err := d.q.QueryContext(ctx, query, databaseName, databaseName)
 	if err != nil {
 		var mysqlErr *gomysql.MySQLError
 		if errors.As(err, &mysqlErr) && (mysqlErr.Number == 1227 || mysqlErr.Number == 1142) {
-			return sharedTablespaceTables{}, nil
+			return nil, nil
 		}
-		return sharedTablespaceTables{}, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	defer rows.Close()
-	out := sharedTablespaceTables{names: make(map[string]bool)}
-	prefix := strings.ToLower(encDB) + "/"
+	own := make(map[string]bool)
 	for rows.Next() {
 		var name string
 		if err := rows.Scan(&name); err != nil {
-			return sharedTablespaceTables{}, err
+			return nil, err
 		}
-		if lower := strings.ToLower(name); strings.HasPrefix(lower, prefix) {
-			out.names[strings.TrimPrefix(lower, prefix)] = true
+		if table, ok := strings.CutPrefix(name, databaseName+"/"); ok {
+			own[table] = true
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return sharedTablespaceTables{}, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return out, nil
+	return own, nil
 }
 
 // showCreateCandidate reports whether SHOW CREATE TABLE may state a
 // tablespace or an index KEY_BLOCK_SIZE the sync otherwise misses.
-func showCreateCandidate(t *metadatapb.TableMetadata, shared sharedTablespaceTables) bool {
+func showCreateCandidate(t *metadatapb.TableMetadata, own map[string]bool) bool {
 	if strings.Contains(strings.ToLower(t.CreateOptions), "key_block_size") {
 		return true
 	}
@@ -1350,34 +1259,8 @@ func showCreateCandidate(t *metadatapb.TableMetadata, shared sharedTablespaceTab
 			return true
 		}
 	}
-	if shared.all {
-		return true
-	}
-	if len(shared.names) == 0 {
-		return false
-	}
-	enc, ok := mysqlFilenameEncode(t.Name)
-	return !ok || shared.names[strings.ToLower(enc)]
-}
-
-// mysqlFilenameEncode is a name as MySQL writes it in a file name and in
-// INNODB_TABLES: letters, digits and _ as they are, other ASCII as @ and four
-// hex digits. A non-ASCII character has a table of its own, and is not encoded
-// here.
-func mysqlFilenameEncode(name string) (string, bool) {
-	var b strings.Builder
-	for i := 0; i < len(name); i++ {
-		c := name[i]
-		switch {
-		case c >= 0x80:
-			return "", false
-		case c >= '0' && c <= '9', c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c == '_':
-			b.WriteByte(c)
-		default:
-			fmt.Fprintf(&b, "@%04x", c)
-		}
-	}
-	return b.String(), true
+	// Each partition has a tablespace of its own, named after it.
+	return own != nil && strings.EqualFold(t.Engine, "InnoDB") && len(t.Partitions) == 0 && !own[t.Name]
 }
 
 func convertPartitionType(tp string) metadatapb.TablePartitionMetadata_Type {
