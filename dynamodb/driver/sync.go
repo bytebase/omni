@@ -59,16 +59,18 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, err
 	}
 
-	// DynamoDB does not support batch describe table, so the driver describes
-	// one table at a time. Those round trips are why a region with many tables
-	// syncs slowly.
-	for _, tableName := range tableNames {
-		tableMetadata, err := d.syncTable(ctx, tableName)
-		if err != nil {
-			return nil, err
-		}
-		if tableMetadata != nil {
-			schemaMetadata.Tables = append(schemaMetadata.Tables, tableMetadata)
+	// DynamoDB has no batch describe table, so each table is a request.
+	tables := make([]*metadatapb.TableMetadata, len(tableNames))
+	if err := driver.ForEach(ctx, len(tableNames), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		tables[i], err = d.syncTable(ctx, tableNames[i])
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	for _, table := range tables {
+		if table != nil {
+			schemaMetadata.Tables = append(schemaMetadata.Tables, table)
 		}
 	}
 

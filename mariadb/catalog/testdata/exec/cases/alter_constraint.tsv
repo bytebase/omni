@@ -1,0 +1,130 @@
+# ALTER TABLE on constraints: FOREIGN KEY, CHECK, UNIQUE and PRIMARY KEY added and dropped, by kind or as a constraint of any kind.
+# columns: id, op (the SQL command and what of it the case is about), intent, releases, setup, statement
+con.fk.add	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.partitioned	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1506		CREATE TABLE rel.t_mp (a INT, b INT) ENGINE = MyISAM PARTITION BY HASH (a)	ALTER TABLE rel.t_mp ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.parentnotlocked	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		LOCK TABLES rel.t_empty WRITE	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.noname	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.indexname	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY k_idx ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.constraint.noname	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.existingindex	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		UPDATE rel.t_idx SET b = 1	ALTER TABLE [IF EXISTS] {rel.t_idx} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_idx.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.cascade	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) ON DELETE CASCADE ON UPDATE CASCADE
+con.fk.add.updatefirst	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) ON UPDATE RESTRICT ON DELETE NO ACTION
+con.fk.add.setnull	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) ON DELETE SET NULL
+con.fk.add.setnull.notnull	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 You have defined a SET NULL condition but column			ALTER TABLE rel.t_pk ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a) ON DELETE SET NULL
+# The action is taken and not kept: MDEV-10393.
+con.fk.add.setdefault	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) ON DELETE SET DEFAULT
+con.fk.add.match	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) MATCH FULL
+con.fk.add.match.partial	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) MATCH PARTIAL
+con.fk.add.match.simple	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) MATCH SIMPLE
+con.fk.add.nocolumns	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (a) REFERENCES rel.t_parent
+con.fk.add.rows	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1452			ALTER TABLE rel.t_plain ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.rows.checksoff	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		SET foreign_key_checks = 0	ALTER TABLE rel.t_plain ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.parentnoindex	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 There is no index in the referenced table			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_plain (b)
+con.fk.add.parent.emptyname	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1103			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.`` (a)
+con.fk.add.parent.emptydatabase	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1102			ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES ``.t_parent (a)
+con.fk.add.parentnoindex.checksoff	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1822		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_plain (b)
+con.fk.add.parentnonunique	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_idx} (b)
+con.fk.add.types	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 does not match referenced column			ALTER TABLE rel.t_empty ADD FOREIGN KEY (c) REFERENCES rel.t_parent (a)
+con.fk.add.count	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1239			ALTER TABLE rel.t_empty ADD FOREIGN KEY (a, b) REFERENCES rel.t_parent (a)
+con.fk.add.prefix	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 only prefix index in the referenced table			ALTER TABLE rel.t_empty ADD FOREIGN KEY (c(5)) REFERENCES rel.t_idx (c)
+con.fk.add.composite	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		CREATE TABLE rel.t_cp (x INT NOT NULL, y INT NOT NULL, PRIMARY KEY (x, y))	ALTER TABLE rel.t_empty ADD FOREIGN KEY (a, b) REFERENCES rel.t_cp (x, y)
+con.fk.add.missingcolumn	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1072			ALTER TABLE rel.t_empty ADD FOREIGN KEY (zz) REFERENCES rel.t_parent (a)
+con.fk.add.missingparentcolumn	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 Column zz was not found			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (zz)
+con.fk.add.refcolumn.trailingspace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 was not found			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_parent (`a `)
+con.fk.add.self	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		CREATE TABLE rel.t_tree (id INT NOT NULL PRIMARY KEY, parent INT)	ALTER TABLE rel.t_tree ADD FOREIGN KEY (parent) REFERENCES rel.t_tree (id)
+con.fk.add.crossdb	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {other.t_plain} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({other.t_plain.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.virtual	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1452			ALTER TABLE rel.t_gen ADD FOREIGN KEY (g) REFERENCES rel.t_parent (a)
+con.fk.add.stored	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		DELETE FROM rel.t_gen	ALTER TABLE rel.t_gen ADD FOREIGN KEY (s) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.add.storedbase.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	10.7 error 138 | error 1901		SET SESSION foreign_key_checks = 0	ALTER TABLE rel.t_gen ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON UPDATE CASCADE, ALGORITHM = INPLACE
+con.fk.add.nocolumns.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD FOREIGN KEY (a) REFERENCES rel.t_parent, ALGORITHM = INPLACE
+con.fk.add.setnull.notnull.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1825		SET foreign_key_checks = 0	ALTER TABLE rel.t_pk ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a) ON DELETE SET NULL, ALGORITHM = INPLACE
+con.fk.add.setnull.notnull.newindex.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1825		ALTER TABLE rel.t_pk MODIFY b INT NOT NULL; SET foreign_key_checks = 0	ALTER TABLE rel.t_pk ADD FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE SET NULL, ALGORITHM = INPLACE
+con.fk.add.longtable	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		CREATE TABLE rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll (a INT)	ALTER TABLE rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.longtable.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1059		CREATE TABLE rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll (a INT); SET foreign_key_checks = 0	ALTER TABLE rel.llllllllllllllllllllllllllllllllllllllllllllllllllllllllllllllll ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a), ALGORITHM = INPLACE
+con.fk.add.stored.setnull	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1905			ALTER TABLE rel.t_gen ADD FOREIGN KEY (s) REFERENCES rel.t_parent (a) ON UPDATE SET NULL
+con.fk.add.inline	SQLCOM_ALTER_TABLE ALTER_ADD_COLUMN	success			ALTER TABLE [IF EXISTS] {rel.t_empty} ADD COLUMN [IF NOT EXISTS] {new.column:x} INT REFERENCES {rel.t_parent} (a)
+con.fk.add.temporary	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 Temporary tables can't have foreign key constraints		CREATE TEMPORARY TABLE rel.t_tmp (a INT)	ALTER TABLE rel.t_tmp ADD FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.fk.add.twice	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_child} ADD FOREIGN KEY ({rel.t_child.b}) REFERENCES {rel.t_parent} (a)
+con.fk.drop	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_child} DROP FOREIGN KEY [IF EXISTS] {rel.t_child.fk_child}
+con.fk.drop.andindex	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY ALTER_DROP_INDEX	success			ALTER TABLE [IF EXISTS] {rel.t_child} DROP FOREIGN KEY [IF EXISTS] {rel.t_child.fk_child}, DROP INDEX [IF EXISTS] {rel.t_child.k_b}
+con.fk.drop.indexname	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY	error 1091			ALTER TABLE rel.t_child DROP FOREIGN KEY k_b
+con.fk.drop.self	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {rel.t_self} DROP FOREIGN KEY [IF EXISTS] {rel.t_self.fk_self}
+con.fk.drop.crossdb	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY	success			ALTER TABLE [IF EXISTS] {other.t_ref} DROP FOREIGN KEY [IF EXISTS] {other.t_ref.fk_other}
+con.fk.drop.readd	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY ADD_FOREIGN_KEY	10.7 error 1005 warning 121 already exists | error 1005 warning 121 duplicate name			ALTER TABLE rel.t_child DROP FOREIGN KEY fk_child, ADD CONSTRAINT fk_child FOREIGN KEY (b) REFERENCES rel.t_parent (a) ON DELETE CASCADE
+con.fk.add.dupname.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	10.7 error 1823 warning 121 already exists | error 1823 warning 121 duplicate name		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD CONSTRAINT fk_child FOREIGN KEY (b) REFERENCES rel.t_parent (a)
+con.fk.add.dupname.sametable.inplace	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1826		SET foreign_key_checks = 0	ALTER TABLE rel.t_child ADD CONSTRAINT fk_child FOREIGN KEY (b) REFERENCES rel.t_parent (a), ALGORITHM = INPLACE
+con.fk.drop.check	SQLCOM_ALTER_TABLE DROP_FOREIGN_KEY	error 1091			ALTER TABLE rel.t_check DROP FOREIGN KEY chk_b
+con.check.add	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 0)
+con.check.add.noname	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CHECK ({rel.t_plain.a} > 0)
+con.check.add.constraint.noname	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CONSTRAINT CHECK ({rel.t_plain.a} > 0)
+con.check.add.second.noname	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_check} ADD CHECK ({rel.t_check.a} > -10)
+con.check.add.enforced	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 0) ENFORCED
+con.check.add.notenforced	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 1) NOT ENFORCED
+con.check.add.violated	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 4025			ALTER TABLE rel.t_plain ADD CHECK (a > 1)
+con.check.add.null	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK ({rel.t_plain.b} > 5)
+con.check.add.twocolumns	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK ({rel.t_plain.a} < {rel.t_plain.b} OR {rel.t_plain.b} IS NULL)
+con.check.add.rand	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1901			ALTER TABLE rel.t_plain ADD CHECK (a < RAND())
+con.check.add.subquery	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	10.7 error 1901 | error 1970			ALTER TABLE rel.t_plain ADD CHECK (a IN (SELECT 1))
+con.check.add.variable	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1901			ALTER TABLE rel.t_plain ADD CHECK (a < @limit)
+con.check.add.storedfunction	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1901			ALTER TABLE rel.t_plain ADD CHECK (rel.f_plain(a) > 0)
+con.check.add.autoinc	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1901			ALTER TABLE rel.t_ai ADD CHECK (a > 0)
+con.check.add.missingcolumn	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1054			ALTER TABLE rel.t_plain ADD CHECK (zz > 0)
+con.check.add.row	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1241			ALTER TABLE rel.t_plain ADD CHECK ((a, b))
+con.check.add.missingtable	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	11.8+ error 1901 | error 1054			ALTER TABLE rel.t_plain ADD CHECK (zz.a > 0)
+con.check.add.generated	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_gen} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK ({rel.t_gen.g} > 0)
+con.check.add.fkcolumn	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_child} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK ({rel.t_child.b} > 0)
+con.check.add.fkaction	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	10.7 success | error 1901			ALTER TABLE rel.t_self ADD CHECK (b > 0)
+con.check.add.boolean	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK (TRUE)
+con.check.add.withcolumn	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT ALTER_ADD_COLUMN	success			ALTER TABLE [IF EXISTS] {rel.t_plain} ADD COLUMN [IF NOT EXISTS] {new.column:x} INT DEFAULT 1, ADD CONSTRAINT [IF NOT EXISTS] {new.constraint:chk_new} CHECK (x > 0)
+con.check.drop	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check DROP CHECK chk_b
+con.check.drop.columns	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check DROP CHECK chk_ab
+con.check.drop.columnown	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check DROP CHECK t_check_chk_1
+con.check.drop.twice	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check DROP CHECK chk_b, DROP CHECK chk_b
+con.check.drop.readd	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT ADD_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check DROP CHECK chk_b, ADD CONSTRAINT chk_b CHECK (b > -1)
+con.check.enforcement.off	SQLCOM_ALTER_TABLE SUSPEND_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check ALTER CHECK chk_b NOT ENFORCED
+con.check.enforcement.on	SQLCOM_ALTER_TABLE ENFORCE_CHECK_CONSTRAINT	error 1064			ALTER TABLE rel.t_check ALTER CHECK chk_b ENFORCED
+con.any.drop.check	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_check} DROP CONSTRAINT [IF EXISTS] {rel.t_check.chk_ab}
+# With ALGORITHM=COPY this answers ok and the foreign key stays: MDEV-28904.
+con.any.drop.fk	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_child} DROP CONSTRAINT [IF EXISTS] {rel.t_child.fk_child}
+con.any.drop.unique	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_idx} DROP CONSTRAINT [IF EXISTS] {rel.t_idx.u_c}
+con.any.drop.pk	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	success			ALTER TABLE [IF EXISTS] {rel.t_pk} DROP CONSTRAINT `PRIMARY`
+con.any.drop.index	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	error 1091			ALTER TABLE rel.t_idx DROP CONSTRAINT k_b
+con.any.enforcement.off	SQLCOM_ALTER_TABLE SUSPEND_ANY_CONSTRAINT	error 1064			ALTER TABLE rel.t_check ALTER CONSTRAINT chk_b NOT ENFORCED
+con.any.enforcement.on	SQLCOM_ALTER_TABLE ENFORCE_ANY_CONSTRAINT	error 1064			ALTER TABLE rel.t_check ALTER CONSTRAINT chk_ab ENFORCED
+con.any.enforcement.fk	SQLCOM_ALTER_TABLE SUSPEND_ANY_CONSTRAINT	error 1064			ALTER TABLE rel.t_child ALTER CONSTRAINT fk_child NOT ENFORCED
+con.any.enforcement.unique	SQLCOM_ALTER_TABLE SUSPEND_ANY_CONSTRAINT	error 1064			ALTER TABLE rel.t_idx ALTER CONSTRAINT u_c NOT ENFORCED
+con.fk.add.ifnotexists	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY IF NOT EXISTS ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a)
+con.fk.add.ifnotexists.taken	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE rel.t_child ADD CONSTRAINT fk_child FOREIGN KEY IF NOT EXISTS (b) REFERENCES rel.t_parent (a)
+con.fk.add.ifnotexists.indexname	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE rel.t_child ADD FOREIGN KEY IF NOT EXISTS fk_child (b) REFERENCES rel.t_parent (a)
+con.fk.add.setnull.update	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success			ALTER TABLE {rel.t_empty} ADD CONSTRAINT {new.constraint:fk_new} FOREIGN KEY ({rel.t_empty.b}) REFERENCES {rel.t_parent} (a) ON UPDATE SET NULL
+con.fk.add.missingparent	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150 Referenced table			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_none (a)
+con.fk.add.missingparent.checksoff	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		SET foreign_key_checks = 0	ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_none (a)
+con.fk.add.myisamparent	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.t_myisam (a)
+con.fk.add.view	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.v_plain (a)
+con.fk.add.sequence	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150			ALTER TABLE rel.t_empty ADD FOREIGN KEY (b) REFERENCES rel.s_plain (start_value)
+con.fk.add.long.unique	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	error 1005 warning 150		CREATE TABLE rel.t_lu (x TEXT, UNIQUE KEY u_x (x))	ALTER TABLE rel.t_empty ADD FOREIGN KEY (d) REFERENCES rel.t_lu (x)
+con.check.add.ifnotexists.taken	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE rel.t_check ADD CONSTRAINT IF NOT EXISTS chk_b CHECK (b > 5)
+con.check.add.taken	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1826			ALTER TABLE rel.t_check ADD CONSTRAINT chk_b CHECK (b > 5)
+con.check.add.fkname	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1826			ALTER TABLE rel.t_child ADD CONSTRAINT c_same CHECK (a > 0), ADD CONSTRAINT c_same FOREIGN KEY (a) REFERENCES rel.t_parent (a)
+con.check.add.violated.checksoff	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success		SET check_constraint_checks = 0	ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 1)
+con.check.add.now	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1901			ALTER TABLE {rel.t_types} ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_types.dt} <= NOW())
+con.check.add.inplace	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	error 1845			ALTER TABLE rel.t_plain ADD CONSTRAINT chk_new CHECK (a > 0), ALGORITHM = INPLACE
+con.check.add.nextval	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	10.7 error 1901 | error 1970			ALTER TABLE rel.t_plain ADD CHECK (a < NEXTVAL(rel.s_plain))
+con.check.column.modify	SQLCOM_ALTER_TABLE ALTER_CHANGE_COLUMN	success			ALTER TABLE {rel.t_plain} MODIFY COLUMN [IF EXISTS] {rel.t_plain.a} INT CHECK (a > 0)
+con.check.column.drop	SQLCOM_ALTER_TABLE ALTER_CHANGE_COLUMN	success			ALTER TABLE rel.t_check MODIFY COLUMN d INT
+con.check.column.named	SQLCOM_ALTER_TABLE ALTER_ADD_COLUMN	error 1064			ALTER TABLE rel.t_plain ADD COLUMN x INT CONSTRAINT c_x CHECK (x > 0)
+con.check.drop.columnfield	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1091			ALTER TABLE rel.t_check DROP CONSTRAINT d
+con.check.drop.referencedcolumn	SQLCOM_ALTER_TABLE ALTER_DROP_COLUMN	error 1054			ALTER TABLE rel.t_check DROP COLUMN b
+con.check.drop.andcolumn	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT ALTER_DROP_COLUMN	success			ALTER TABLE rel.t_check DROP CONSTRAINT chk_b, DROP CONSTRAINT chk_ab, DROP COLUMN b
+con.any.drop.readd	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT ADD_CHECK_CONSTRAINT	success			ALTER TABLE rel.t_check DROP CONSTRAINT chk_b, ADD CONSTRAINT chk_b CHECK (b > -1)
+con.any.drop.twice	SQLCOM_ALTER_TABLE DROP_CHECK_CONSTRAINT	error 1091			ALTER TABLE rel.t_check DROP CONSTRAINT chk_b, DROP CONSTRAINT chk_b
+con.any.drop.pk.referenced	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	error 1025			ALTER TABLE rel.t_parent DROP CONSTRAINT `PRIMARY`
+con.any.drop.pk.autoinc	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	error 1075			ALTER TABLE rel.t_ai DROP CONSTRAINT `PRIMARY`
+con.any.drop.unique.fkneeds	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	error 1553		CREATE TABLE rel.t_uc (x INT, UNIQUE KEY u_x (x), CONSTRAINT fk_uc FOREIGN KEY (x) REFERENCES rel.t_parent (a))	ALTER TABLE rel.t_uc DROP CONSTRAINT u_x
+con.any.drop.view	SQLCOM_ALTER_TABLE DROP_ANY_CONSTRAINT	error 1347			ALTER TABLE rel.v_plain DROP CONSTRAINT x
+con.unique.add	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:u_new} UNIQUE ({rel.t_plain.a})
+con.unique.add.indexname	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:u_new} UNIQUE KEY {new.index:u_idx} ({rel.t_plain.a})
+con.pk.add	SQLCOM_ALTER_TABLE ALTER_ADD_INDEX	success			ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:pk_new} PRIMARY KEY ({rel.t_plain.a})
+con.wait	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success			ALTER TABLE {rel.t_plain} WAIT 5 ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 0)
+con.oracle.check.add	SQLCOM_ALTER_TABLE ADD_CHECK_CONSTRAINT	success		SET SESSION sql_mode = 'ORACLE'	ALTER TABLE {rel.t_plain} ADD CONSTRAINT {new.constraint:chk_new} CHECK ({rel.t_plain.a} > 0)
+con.oracle.fk.add	SQLCOM_ALTER_TABLE ADD_FOREIGN_KEY	success		SET SESSION sql_mode = 'ORACLE'	ALTER TABLE rel.t_empty ADD CONSTRAINT fk_new FOREIGN KEY (b) REFERENCES rel.t_parent (a)

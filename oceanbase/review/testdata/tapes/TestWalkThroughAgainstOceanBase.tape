@@ -608,7 +608,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:22
+| 2026-12-28 20:27:13
 : bytes
 |
 : bytes
@@ -646,9 +646,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000091
+| fk1
 : bytes
 | r
 : bytes
@@ -659,9 +659,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000091
 : bytes
 | r
 : bytes
@@ -1130,7 +1130,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1144,8 +1148,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000091` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1156,8 +1158,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1169,8 +1169,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -1186,8 +1184,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2144,7 +2140,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:45
+| 2026-12-28 20:23:33
 : bytes
 |
 : bytes
@@ -2666,7 +2662,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2680,8 +2680,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000010` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2692,8 +2690,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2705,8 +2701,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -2722,8 +2716,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3606,7 +3598,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:29
+| 2026-12-28 20:27:18
 : bytes
 |
 : bytes
@@ -3644,9 +3636,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000093
+| fk1
 : bytes
 | r
 : bytes
@@ -3657,9 +3649,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000093
 : bytes
 | r
 : bytes
@@ -4128,7 +4120,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4142,8 +4138,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000093` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4154,8 +4148,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4167,8 +4159,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -4184,8 +4174,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -5911,7 +5899,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:27
+| 2026-12-28 20:25:50
 : bytes
 |
 : bytes
@@ -5962,9 +5950,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000067
+| fk_parent
 : bytes
 | r
 : bytes
@@ -5975,9 +5963,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000067
 : bytes
 | r
 : bytes
@@ -6562,7 +6550,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6577,8 +6572,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6592,8 +6585,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000067` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6615,8 +6606,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6627,8 +6616,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6642,8 +6629,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6655,8 +6640,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -6672,8 +6655,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -9719,7 +9700,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:34
+| 2026-12-28 20:28:38
 : bytes
 |
 : bytes
@@ -9757,9 +9738,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000135
+| fk1
 : bytes
 | r
 : bytes
@@ -9770,9 +9751,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000135
 : bytes
 | r
 : bytes
@@ -10241,7 +10222,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10255,8 +10240,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000135` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10267,8 +10250,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10280,8 +10261,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -10297,8 +10276,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11345,7 +11322,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:47
+| 2026-12-28 20:28:56
 : bytes
 |
 : bytes
@@ -11383,9 +11360,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000145
+| fk1
 : bytes
 | r
 : bytes
@@ -11396,9 +11373,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000145
 : bytes
 | r
 : bytes
@@ -11867,7 +11844,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11881,8 +11862,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000145` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11893,8 +11872,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11906,8 +11883,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -11923,8 +11898,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -12849,7 +12822,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:18
+| 2026-12-28 20:24:02
 : bytes
 |
 : bytes
@@ -12887,9 +12860,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000031
+| fk1
 : bytes
 | r
 : bytes
@@ -12900,9 +12873,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000031
 : bytes
 | r
 : bytes
@@ -13371,7 +13344,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13385,8 +13362,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000031` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13397,8 +13372,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13410,8 +13383,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -13427,8 +13398,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -14399,7 +14368,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:41
+| 2026-12-28 20:24:13
 : bytes
 |
 : bytes
@@ -14437,9 +14406,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000039
+| fk1
 : bytes
 | r
 : bytes
@@ -14450,9 +14419,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000039
 : bytes
 | r
 : bytes
@@ -14921,7 +14890,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -14935,8 +14908,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000039` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -14947,8 +14918,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -14960,8 +14929,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -14977,8 +14944,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -15936,7 +15901,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:59
+| 2026-12-28 20:26:13
 : bytes
 |
 : bytes
@@ -16458,7 +16423,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16472,8 +16441,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000075` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16484,8 +16451,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16497,8 +16462,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -16514,8 +16477,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17308,7 +17269,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:03:20
+| 2026-12-28 20:26:33
 : bytes
 |
 : bytes
@@ -17830,7 +17791,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17844,8 +17809,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000077` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17856,8 +17819,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17869,8 +17830,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -17886,8 +17845,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -18638,7 +18595,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:24
+| 2026-12-28 20:28:22
 : bytes
 |
 : bytes
@@ -18676,9 +18633,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000127
+| fk1
 : bytes
 | r
 : bytes
@@ -18689,9 +18646,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000127
 : bytes
 | r
 : bytes
@@ -19160,7 +19117,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19174,8 +19135,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000127` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19186,8 +19145,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19199,8 +19156,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -19216,8 +19171,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20335,7 +20288,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:21
+| 2026-12-28 20:28:19
 : bytes
 |
 : bytes
@@ -20373,9 +20326,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000125
+| fk1
 : bytes
 | r
 : bytes
@@ -20386,9 +20339,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000125
 : bytes
 | r
 : bytes
@@ -20857,7 +20810,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20871,8 +20828,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000125` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20883,8 +20838,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20896,8 +20849,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -20913,8 +20864,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -21756,7 +21705,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:24
+| 2026-12-28 20:24:05
 : bytes
 |
 : bytes
@@ -21794,9 +21743,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000033
+| fk1
 : bytes
 | r
 : bytes
@@ -21807,9 +21756,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000033
 : bytes
 | r
 : bytes
@@ -22278,7 +22227,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -22292,8 +22245,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000033` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -22304,8 +22255,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -22317,8 +22266,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -22334,8 +22281,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -23214,7 +23159,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:18
+| 2026-12-28 20:28:15
 : bytes
 |
 : bytes
@@ -23252,9 +23197,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000123
+| fk1
 : bytes
 | r
 : bytes
@@ -23265,9 +23210,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000123
 : bytes
 | r
 : bytes
@@ -23736,7 +23681,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -23750,8 +23699,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000123` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -23762,8 +23709,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -23775,8 +23720,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -23792,8 +23735,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -24930,7 +24871,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:18
+| 2026-12-28 20:24:53
 : bytes
 |
 : bytes
@@ -25452,7 +25393,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -25466,8 +25411,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000041` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -25478,8 +25421,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -25491,8 +25432,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -25508,8 +25447,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -26789,7 +26726,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:57
+| 2026-12-28 20:29:12
 : bytes
 |
 : bytes
@@ -26827,9 +26764,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000153
+| fk1
 : bytes
 | r
 : bytes
@@ -26840,9 +26777,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000153
 : bytes
 | r
 : bytes
@@ -27311,7 +27248,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -27325,8 +27266,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000153` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -27337,8 +27276,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -27350,8 +27287,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -27367,8 +27302,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -28654,7 +28587,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:06:00
+| 2026-12-28 20:29:17
 : bytes
 |
 : bytes
@@ -28692,9 +28625,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000158
+| fk1
 : bytes
 | r
 : bytes
@@ -28705,9 +28638,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000158
 : bytes
 | r
 : bytes
@@ -29176,7 +29109,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -29190,8 +29127,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000158` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -29202,8 +29137,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -29215,8 +29148,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -29232,8 +29163,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -30161,7 +30090,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:03:46
+| 2026-12-28 20:26:57
 : bytes
 |
 : bytes
@@ -30683,7 +30612,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -30697,8 +30630,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000081` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -30709,8 +30640,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -30722,8 +30651,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -30739,8 +30666,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -31715,7 +31640,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:41
+| 2026-12-28 20:27:29
 : bytes
 |
 : bytes
@@ -31753,9 +31678,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000100
+| fk1
 : bytes
 | r
 : bytes
@@ -31766,9 +31691,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000100
 : bytes
 | r
 : bytes
@@ -32237,7 +32162,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -32251,8 +32180,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000100` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -32263,8 +32190,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -32276,8 +32201,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -32293,8 +32216,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -33696,7 +33617,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:04
+| 2026-12-28 20:27:03
 : bytes
 |
 : bytes
@@ -34218,7 +34139,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -34232,8 +34157,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000085` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -34244,8 +34167,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -34257,8 +34178,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -34274,8 +34193,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -35155,7 +35072,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:11
+| 2026-12-28 20:27:06
 : bytes
 |
 : bytes
@@ -35193,9 +35110,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000087
+| fk1
 : bytes
 | r
 : bytes
@@ -35206,9 +35123,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000087
 : bytes
 | r
 : bytes
@@ -35677,7 +35594,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -35691,8 +35612,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000087` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -35703,8 +35622,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -35716,8 +35633,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -35733,8 +35648,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -36791,7 +36704,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:47
+| 2026-12-28 20:27:34
 : bytes
 |
 : bytes
@@ -36829,9 +36742,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000104
+| fk1
 : bytes
 | r
 : bytes
@@ -36842,9 +36755,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000104
 : bytes
 | r
 : bytes
@@ -37313,7 +37226,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -37327,8 +37244,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000104` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -37339,8 +37254,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -37352,8 +37265,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -37369,8 +37280,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -38530,7 +38439,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:01
+| 2026-12-28 20:23:50
 : bytes
 |
 : bytes
@@ -38568,9 +38477,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000019
+| fk1
 : bytes
 | r
 : bytes
@@ -38581,9 +38490,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000019
 : bytes
 | r
 : bytes
@@ -39052,7 +38961,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -39066,8 +38979,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000019` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -39078,8 +38989,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -39091,8 +39000,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -39108,8 +39015,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -39946,7 +39851,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:34
+| 2026-12-28 20:24:10
 : bytes
 |
 : bytes
@@ -39984,9 +39889,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000037
+| fk1
 : bytes
 | r
 : bytes
@@ -39997,9 +39902,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000037
 : bytes
 | r
 : bytes
@@ -40468,7 +40373,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -40482,8 +40391,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000037` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -40494,8 +40401,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -40507,8 +40412,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -40524,8 +40427,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -41404,7 +41305,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:10
+| 2026-12-28 20:28:05
 : bytes
 |
 : bytes
@@ -41442,9 +41343,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000119
+| fk1
 : bytes
 | r
 : bytes
@@ -41455,9 +41356,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000119
 : bytes
 | r
 : bytes
@@ -41926,7 +41827,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -41940,8 +41845,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000119` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -41952,8 +41855,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -41965,8 +41866,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -41982,8 +41881,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -42783,7 +42680,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:26
+| 2026-12-28 20:28:26
 : bytes
 |
 : bytes
@@ -42821,9 +42718,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000129
+| fk1
 : bytes
 | r
 : bytes
@@ -42834,9 +42731,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000129
 : bytes
 | r
 : bytes
@@ -43305,7 +43202,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -43319,8 +43220,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000129` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -43331,8 +43230,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -43344,8 +43241,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -43361,8 +43256,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -44330,7 +44223,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:02
+| 2026-12-28 20:27:53
 : bytes
 |
 : bytes
@@ -44368,9 +44261,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000112
+| fk1
 : bytes
 | r
 : bytes
@@ -44381,9 +44274,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000112
 : bytes
 | r
 : bytes
@@ -44852,7 +44745,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -44866,8 +44763,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000112` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -44878,8 +44773,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -44891,8 +44784,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -44908,8 +44799,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -45793,7 +45682,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:06:11
+| 2026-12-28 20:29:32
 : bytes
 |
 : bytes
@@ -45831,9 +45720,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000163
+| fk1
 : bytes
 | r
 : bytes
@@ -45844,9 +45733,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000163
 : bytes
 | r
 : bytes
@@ -46315,7 +46204,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -46329,8 +46222,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000163` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -46341,8 +46232,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -46354,8 +46243,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -46371,8 +46258,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -47308,7 +47193,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:29
+| 2026-12-28 20:24:07
 : bytes
 |
 : bytes
@@ -47346,9 +47231,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000035
+| fk1
 : bytes
 | r
 : bytes
@@ -47359,9 +47244,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000035
 : bytes
 | r
 : bytes
@@ -47830,7 +47715,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -47844,8 +47733,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000035` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -47856,8 +47743,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -47869,8 +47754,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -47886,8 +47769,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -48728,7 +48609,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:16
+| 2026-12-28 20:28:11
 : bytes
 |
 : bytes
@@ -48766,9 +48647,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000121
+| fk1
 : bytes
 | r
 : bytes
@@ -48779,9 +48660,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000121
 : bytes
 | r
 : bytes
@@ -49250,7 +49131,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -49264,8 +49149,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000121` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -49276,8 +49159,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -49289,8 +49170,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -49306,8 +49185,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -50477,7 +50354,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:05
+| 2026-12-28 20:25:30
 : bytes
 |
 : bytes
@@ -50528,9 +50405,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000059
+| fk_parent
 : bytes
 | r
 : bytes
@@ -50541,9 +50418,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000059
 : bytes
 | r
 : bytes
@@ -51128,7 +51005,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51143,8 +51027,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51158,8 +51040,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000059` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51181,8 +51061,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51193,8 +51071,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51208,8 +51084,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51221,8 +51095,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -51238,8 +51110,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53107,7 +52977,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:54
+| 2026-12-28 20:29:08
 : bytes
 |
 : bytes
@@ -53134,7 +53004,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:55
+| 2026-12-28 20:29:09
 : bytes
 |
 : bytes
@@ -53172,9 +53042,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000151
+| fk1
 : bytes
 | r
 : bytes
@@ -53185,9 +53055,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000151
 : bytes
 | r
 : bytes
@@ -53382,7 +53252,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53405,8 +53276,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53430,7 +53299,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PROCEDURE `shop`.`p`
+| SHOW CREATE PROCEDURE `shop`.`p`;
+| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53452,8 +53322,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -53764,7 +53632,12 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`kel`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53778,8 +53651,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000151` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`kel`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53792,8 +53663,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   KEY `K` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53804,8 +53673,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53817,8 +53684,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -53834,8 +53699,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55049,7 +54912,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:53
+| 2026-12-28 20:27:41
 : bytes
 |
 : bytes
@@ -55087,9 +54950,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000108
+| fk1
 : bytes
 | r
 : bytes
@@ -55100,9 +54963,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000108
 : bytes
 | r
 : bytes
@@ -55594,7 +55457,12 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`my`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55608,8 +55476,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000108` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`my`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55622,8 +55488,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55634,8 +55498,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55647,8 +55509,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -55664,8 +55524,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -57019,7 +56877,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:50
+| 2026-12-28 20:27:38
 : bytes
 |
 : bytes
@@ -57057,9 +56915,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000106
+| fk1
 : bytes
 | r
 : bytes
@@ -57070,9 +56928,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000106
 : bytes
 | r
 : bytes
@@ -57541,7 +57399,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -57555,8 +57417,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000106` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -57567,8 +57427,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -57580,8 +57438,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -57597,8 +57453,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -58536,7 +58390,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:08
+| 2026-12-28 20:23:56
 : bytes
 |
 : bytes
@@ -58574,9 +58428,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000024
+| fk1
 : bytes
 | r
 : bytes
@@ -58587,9 +58441,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000024
 : bytes
 | r
 : bytes
@@ -59058,7 +58912,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -59072,8 +58930,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000024` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -59084,8 +58940,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -59097,8 +58951,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -59114,8 +58966,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -60403,7 +60253,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:56
+| 2026-12-28 20:27:46
 : bytes
 |
 : bytes
@@ -60441,9 +60291,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000110
+| fk1
 : bytes
 | r
 : bytes
@@ -60454,9 +60304,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000110
 : bytes
 | r
 : bytes
@@ -60948,7 +60798,12 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`cols`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -60962,8 +60817,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000110` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -60976,8 +60829,6 @@
 |   `b` int(11) DEFAULT NULL,
 |   `c` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -60988,8 +60839,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -61001,8 +60850,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -61018,8 +60865,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63063,7 +62908,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:33
+| 2026-12-28 20:25:56
 : bytes
 |
 : bytes
@@ -63114,9 +62959,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000069
+| fk_parent
 : bytes
 | r
 : bytes
@@ -63127,9 +62972,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000069
 : bytes
 | r
 : bytes
@@ -63714,7 +63559,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63729,8 +63581,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63744,8 +63594,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000069` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63767,8 +63615,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63779,8 +63625,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63794,8 +63638,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63807,8 +63649,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -63824,8 +63664,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -65153,7 +64991,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:03:54
+| 2026-12-28 20:27:00
 : bytes
 |
 : bytes
@@ -65675,7 +65513,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -65689,8 +65531,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000083` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -65701,8 +65541,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -65714,8 +65552,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -65731,8 +65567,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -66696,7 +66530,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:38
+| 2026-12-28 20:26:00
 : bytes
 |
 : bytes
@@ -67218,7 +67052,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -67232,8 +67070,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000071` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -67244,8 +67080,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -67257,8 +67091,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -67274,8 +67106,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -68095,7 +67925,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:59
+| 2026-12-28 20:24:33
 : bytes
 |
 : bytes
@@ -68122,7 +67952,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:00
+| 2026-12-28 20:24:34
 : bytes
 |
 : bytes
@@ -69124,7 +68954,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:36
+| 2026-12-28 20:23:26
 : bytes
 |
 : bytes
@@ -69646,7 +69476,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -69660,8 +69494,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000006` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -69672,8 +69504,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -69685,8 +69515,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -69702,8 +69530,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -71602,7 +71428,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:37
+| 2026-12-28 20:27:25
 : bytes
 |
 : bytes
@@ -71640,9 +71466,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000097
+| fk1
 : bytes
 | r
 : bytes
@@ -71653,9 +71479,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000097
 : bytes
 | r
 : bytes
@@ -72124,7 +71950,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -72138,8 +71968,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000097` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -72150,8 +71978,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -72163,8 +71989,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -72180,8 +72004,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -73405,7 +73227,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:05
+| 2026-12-28 20:27:57
 : bytes
 |
 : bytes
@@ -73443,9 +73265,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000114
+| fk1
 : bytes
 | r
 : bytes
@@ -73456,9 +73278,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000114
 : bytes
 | r
 : bytes
@@ -73927,7 +73749,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -73941,8 +73767,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000114` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -73953,8 +73777,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -73966,8 +73788,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -73983,8 +73803,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -74869,7 +74687,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:57
+| 2026-12-28 20:23:47
 : bytes
 |
 : bytes
@@ -75391,7 +75209,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -75405,8 +75227,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000016` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -75417,8 +75237,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -75430,8 +75248,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -75447,8 +75263,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -76558,7 +76372,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:05
+| 2026-12-28 20:23:52
 : bytes
 |
 : bytes
@@ -77080,7 +76894,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -77094,8 +76912,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000021` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -77106,8 +76922,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -77119,8 +76933,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -77136,8 +76948,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -78611,7 +78421,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:37
+| 2026-12-28 20:25:08
 : bytes
 |
 : bytes
@@ -78662,9 +78472,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000050
+| fk_parent
 : bytes
 | r
 : bytes
@@ -78675,9 +78485,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000050
 : bytes
 | r
 : bytes
@@ -79262,7 +79072,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79277,8 +79094,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79292,8 +79107,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000050` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79315,8 +79128,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79327,8 +79138,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79342,8 +79151,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79355,8 +79162,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -79372,8 +79177,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -81099,7 +80902,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:19
+| 2026-12-28 20:23:12
 : bytes
 |
 : bytes
@@ -81621,7 +81424,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -81635,8 +81442,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000002` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -81647,8 +81452,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -81660,8 +81463,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -81677,8 +81478,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -82920,7 +82719,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:54
+| 2026-12-28 20:23:43
 : bytes
 |
 : bytes
@@ -83442,7 +83241,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -83456,8 +83259,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000014` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -83468,8 +83269,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -83481,8 +83280,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -83498,8 +83295,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -84425,7 +84220,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:44
+| 2026-12-28 20:28:53
 : bytes
 |
 : bytes
@@ -84463,9 +84258,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000143
+| fk1
 : bytes
 | r
 : bytes
@@ -84476,9 +84271,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000143
 : bytes
 | r
 : bytes
@@ -84947,7 +84742,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -84961,8 +84760,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000143` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -84973,8 +84770,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -84986,8 +84781,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -85003,8 +84796,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -86054,7 +85845,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:42
+| 2026-12-28 20:23:31
 : bytes
 |
 : bytes
@@ -86576,7 +86367,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -86590,8 +86385,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000008` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -86602,8 +86395,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -86615,8 +86406,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -86632,8 +86421,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -87516,7 +87303,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:49
+| 2026-12-28 20:28:59
 : bytes
 |
 : bytes
@@ -87554,9 +87341,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000147
+| fk1
 : bytes
 | r
 : bytes
@@ -87567,9 +87354,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000147
 : bytes
 | r
 : bytes
@@ -88038,7 +87825,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -88052,8 +87843,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000147` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -88064,8 +87853,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -88077,8 +87864,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -88094,8 +87879,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -89309,7 +89092,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:52
+| 2026-12-28 20:29:04
 : bytes
 |
 : bytes
@@ -89347,9 +89130,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000149
+| fk1
 : bytes
 | r
 : bytes
@@ -89360,9 +89143,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000149
 : bytes
 | r
 : bytes
@@ -89831,7 +89614,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -89845,8 +89632,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000149` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -89857,8 +89642,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -89870,8 +89653,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -89887,8 +89668,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -90821,7 +90600,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:18
+| 2026-12-28 20:27:10
 : bytes
 |
 : bytes
@@ -90859,9 +90638,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000089
+| fk1
 : bytes
 | r
 : bytes
@@ -90872,9 +90651,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000089
 : bytes
 | r
 : bytes
@@ -91343,7 +91122,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -91357,8 +91140,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000089` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -91369,8 +91150,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -91382,8 +91161,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -91399,8 +91176,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -92238,7 +92013,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:00:13
+| 2026-12-28 20:23:59
 : bytes
 |
 : bytes
@@ -92276,9 +92051,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000029
+| fk1
 : bytes
 | r
 : bytes
@@ -92289,9 +92064,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000029
 : bytes
 | r
 : bytes
@@ -92760,7 +92535,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -92774,8 +92553,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000029` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -92786,8 +92563,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -92799,8 +92574,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -92816,8 +92589,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -93896,7 +93667,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:43
+| 2026-12-28 20:26:03
 : bytes
 |
 : bytes
@@ -94418,7 +94189,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -94432,8 +94207,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000073` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -94444,8 +94217,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -94457,8 +94228,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -94474,8 +94243,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -95281,7 +95048,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:03:39
+| 2026-12-28 20:26:53
 : bytes
 |
 : bytes
@@ -95803,7 +95570,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -95817,8 +95588,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000079` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -95829,8 +95598,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -95842,8 +95609,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -95859,8 +95624,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97157,7 +96920,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:16
+| 2026-12-28 20:25:39
 : bytes
 |
 : bytes
@@ -97208,9 +96971,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000063
+| fk_parent
 : bytes
 | r
 : bytes
@@ -97221,9 +96984,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000063
 : bytes
 | r
 : bytes
@@ -97808,7 +97571,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97823,8 +97593,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97838,8 +97606,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000063` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97861,8 +97627,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97873,8 +97637,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97888,8 +97650,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97901,8 +97661,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -97918,8 +97676,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -99345,7 +99101,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:21
+| 2026-12-28 20:25:44
 : bytes
 |
 : bytes
@@ -99396,9 +99152,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000065
+| fk_parent
 : bytes
 | r
 : bytes
@@ -99409,9 +99165,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000065
 : bytes
 | r
 : bytes
@@ -99996,7 +99752,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100011,8 +99774,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100026,8 +99787,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000065` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100049,8 +99808,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100061,8 +99818,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100076,8 +99831,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100089,8 +99842,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -100106,8 +99857,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -103218,7 +102967,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:07
+| 2026-12-28 20:28:00
 : bytes
 |
 : bytes
@@ -103256,9 +103005,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000116
+| fk1
 : bytes
 | r
 : bytes
@@ -103269,9 +103018,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000116
 : bytes
 | r
 : bytes
@@ -103740,7 +103489,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -103754,8 +103507,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000116` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -103766,8 +103517,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -103779,8 +103528,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -103796,8 +103543,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -104940,7 +104685,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:04:34
+| 2026-12-28 20:27:22
 : bytes
 |
 : bytes
@@ -104978,9 +104723,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000095
+| fk1
 : bytes
 | r
 : bytes
@@ -104991,9 +104736,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000095
 : bytes
 | r
 : bytes
@@ -105462,7 +105207,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -105476,8 +105225,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000095` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -105488,8 +105235,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -105501,8 +105246,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -105518,8 +105261,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -106567,7 +106308,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:42
+| 2026-12-28 20:28:49
 : bytes
 |
 : bytes
@@ -106605,9 +106346,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000141
+| fk1
 : bytes
 | r
 : bytes
@@ -106618,9 +106359,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000141
 : bytes
 | r
 : bytes
@@ -107089,7 +106830,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -107103,8 +106848,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000141` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -107115,8 +106858,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -107128,8 +106869,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -107145,8 +106884,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -108836,7 +108573,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:11
+| 2026-12-28 20:25:35
 : bytes
 |
 : bytes
@@ -108887,9 +108624,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000061
+| fk_parent
 : bytes
 | r
 : bytes
@@ -108900,9 +108637,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000061
 : bytes
 | r
 : bytes
@@ -109487,7 +109224,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109502,8 +109246,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109517,8 +109259,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000061` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109540,8 +109280,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109552,8 +109290,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109567,8 +109303,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109580,8 +109314,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -109597,8 +109329,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -111332,7 +111062,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:48
+| 2026-12-28 20:25:16
 : bytes
 |
 : bytes
@@ -111383,9 +111113,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000052
+| fk_parent
 : bytes
 | r
 : bytes
@@ -111396,9 +111126,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000052
 : bytes
 | r
 : bytes
@@ -111983,7 +111713,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -111998,8 +111735,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112013,8 +111748,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000052` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112036,8 +111769,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112048,8 +111779,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112063,8 +111792,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112076,8 +111803,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -112093,8 +111818,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116045,7 +115768,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:27
+| 2026-12-28 20:24:59
 : bytes
 |
 : bytes
@@ -116096,9 +115819,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000048
+| fk_parent
 : bytes
 | r
 : bytes
@@ -116109,9 +115832,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000048
 : bytes
 | r
 : bytes
@@ -116696,7 +116419,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116711,8 +116441,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116726,8 +116454,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000048` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116749,8 +116475,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116761,8 +116485,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116776,8 +116498,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116789,8 +116509,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -116806,8 +116524,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -119114,7 +118830,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:31
+| 2026-12-28 20:28:33
 : bytes
 |
 : bytes
@@ -119152,9 +118868,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000133
+| fk1
 : bytes
 | r
 : bytes
@@ -119165,9 +118881,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000133
 : bytes
 | r
 : bytes
@@ -119636,7 +119352,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -119650,8 +119370,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000133` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -119662,8 +119380,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -119675,8 +119391,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -119692,8 +119406,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -120796,7 +120508,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:29
+| 2026-12-28 20:28:30
 : bytes
 |
 : bytes
@@ -120834,9 +120546,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000131
+| fk1
 : bytes
 | r
 : bytes
@@ -120847,9 +120559,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000131
 : bytes
 | r
 : bytes
@@ -121318,7 +121030,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -121332,8 +121048,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000131` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -121344,8 +121058,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -121357,8 +121069,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -121374,8 +121084,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -122431,7 +122139,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:48
+| 2026-12-28 20:23:36
 : bytes
 |
 : bytes
@@ -122999,7 +122707,13 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`sk`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`;
+| SHOW CREATE TABLE `shop`.`uq`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123013,8 +122727,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000012` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123025,8 +122737,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123038,8 +122748,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`sk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123051,8 +122759,6 @@
 |   `a` int(11) DEFAULT NULL,
 |   KEY `PRIMARY` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123068,8 +122774,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -123080,8 +122784,6 @@
 | CREATE TABLE `trg` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`uq`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -124754,7 +124456,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:01:23
+| 2026-12-28 20:24:56
 : bytes
 |
 : bytes
@@ -125276,7 +124978,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -125290,8 +124996,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000046` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -125302,8 +125006,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -125315,8 +125017,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -125332,8 +125032,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -126213,7 +125911,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:40
+| 2026-12-28 20:28:45
 : bytes
 |
 : bytes
@@ -126251,9 +125949,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000139
+| fk1
 : bytes
 | r
 : bytes
@@ -126264,9 +125962,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000139
 : bytes
 | r
 : bytes
@@ -126735,7 +126433,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -126749,8 +126451,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000139` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -126761,8 +126461,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -126774,8 +126472,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -126791,8 +126487,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128046,7 +127740,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:02:00
+| 2026-12-28 20:25:26
 : bytes
 |
 : bytes
@@ -128097,9 +127791,9 @@
 | NONE
 < row
 : bytes
-| child
+| f
 : bytes
-| child_OBFK_0000000000000057
+| fk_parent
 : bytes
 | r
 : bytes
@@ -128110,9 +127804,9 @@
 | NONE
 < row
 : bytes
-| f
+| child
 : bytes
-| fk_parent
+| child_OBFK_0000000000000057
 : bytes
 | r
 : bytes
@@ -128697,7 +128391,14 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`b`
+| SHOW CREATE TABLE `shop`.`b`;
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`f`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`pt`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128712,8 +128413,6 @@
 |   CONSTRAINT `chk_dates` CHECK ((`s` <= `e`)),
 |   CONSTRAINT `chk_n` CHECK (((`n` > 0) and (`n` < 10)))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`child`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128727,8 +128426,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000057` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`f`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128750,8 +128447,6 @@
 |   KEY `idx_a` (`a`) BLOCK_SIZE 16384 LOCAL,
 |   CONSTRAINT `ck` CHECK ((`a` > 0))
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128762,8 +128457,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`pt`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128777,8 +128470,6 @@
 |  partition by range(`a`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128790,8 +128481,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -128807,8 +128496,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -130206,7 +129893,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:06:03
+| 2026-12-28 20:29:21
 : bytes
 |
 : bytes
@@ -130244,9 +129931,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000161
+| fk1
 : bytes
 | r
 : bytes
@@ -130257,9 +129944,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000161
 : bytes
 | r
 : bytes
@@ -130728,7 +130415,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -130742,8 +130433,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000161` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -130754,8 +130443,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -130767,8 +130454,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -130784,8 +130469,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -132161,7 +131844,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 21:59:28
+| 2026-12-28 20:23:18
 : bytes
 |
 : bytes
@@ -132683,7 +132366,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -132697,8 +132384,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000004` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -132709,8 +132394,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -132722,8 +132405,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -132739,8 +132420,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -133877,7 +133556,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-17 22:05:37
+| 2026-12-28 20:28:42
 : bytes
 |
 : bytes
@@ -133915,9 +133594,9 @@
 < column "MATCH_OPTION" "VARCHAR"
 < row
 : bytes
-| child
+| t
 : bytes
-| child_OBFK_0000000000000137
+| fk1
 : bytes
 | r
 : bytes
@@ -133928,9 +133607,9 @@
 | NONE
 < row
 : bytes
-| t
+| child
 : bytes
-| fk1
+| child_OBFK_0000000000000137
 : bytes
 | r
 : bytes
@@ -134399,7 +134078,11 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -134413,8 +134096,6 @@
 |   PRIMARY KEY (`id`),
 |   CONSTRAINT `child_OBFK_0000000000000137` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT 
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -134425,8 +134106,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int(11) DEFAULT NULL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -134438,8 +134117,6 @@
 |   `id` int(11) NOT NULL,
 |   PRIMARY KEY (`id`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -134455,8 +134132,6 @@
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `shop`.`r`(`id`) ON UPDATE RESTRICT ON DELETE RESTRICT ,
 |   KEY `i` (`a`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `shop`.`trg`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

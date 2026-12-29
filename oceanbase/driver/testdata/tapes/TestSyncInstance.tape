@@ -45,7 +45,8 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'root'@'%'
+| SHOW GRANTS FOR 'root'@'%';
+| SHOW GRANTS FOR 'sync_reader'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -69,8 +70,9 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `__public`.* TO 'root'
-> query
-| SHOW GRANTS FOR 'sync_reader'@'%'
+< row
+: bytes
+| GRANT EXECUTE, ALTER ROUTINE ON PROCEDURE `omni_ansi_quotes_programs`.`p_new` TO 'root'
 < result
 < column "Grants for sync_reader@%" "VARCHAR" "string"
 < row

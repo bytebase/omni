@@ -1723,7 +1723,10 @@
 : bytes
 | NONE
 > query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_mv_emails`
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_mv_emails`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1738,8 +1741,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1754,8 +1755,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -1770,8 +1769,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "TEXT" "string"
@@ -2593,7 +2590,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_escaped`
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_escaped`;
+| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2618,8 +2616,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_sync_corpus`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3224,7 +3220,19 @@
 < column "MASTER" "VARCHAR" "string"
 < column "LOG_TABLE" "VARCHAR" "string"
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
+| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`orders`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_auto`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_hash`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_key`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_list`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_list_cols`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_range`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub_named`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub_template`;
+| SHOW CREATE TABLE `omni_sync_corpus`.`t_column_facts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3249,8 +3257,6 @@
 |   UNIQUE KEY `uk_email` (`email`) BLOCK_SIZE 16384 LOCAL,
 |   KEY `idx_bio_prefix` (`bio`(32)) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX AUTO_INCREMENT = 1 AUTO_INCREMENT_MODE = 'ORDER' DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0 COMMENT = 'customer accounts'
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`orders`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3266,8 +3272,6 @@
 |   CONSTRAINT `fk_orders_account` FOREIGN KEY (`account_id`) REFERENCES `omni_sync_corpus`.`accounts`(`id`) ON UPDATE RESTRICT ON DELETE CASCADE ,
 |   KEY `idx_account` (`account_id`) BLOCK_SIZE 16384 LOCAL
 | ) ORGANIZATION INDEX AUTO_INCREMENT = 1 AUTO_INCREMENT_MODE = 'ORDER' DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_auto`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3280,8 +3284,6 @@
 |   PRIMARY KEY (`a`)
 | ) ORGANIZATION INDEX DEFAULT CHARSET = utf8mb4 ROW_FORMAT = DYNAMIC COMPRESSION = 'zstd_1.3.8' REPLICA_NUM = 1 BLOCK_SIZE = 16384 USE_BLOOM_FILTER = FALSE ENABLE_MACRO_BLOCK_BLOOM_FILTER = FALSE TABLET_SIZE = 134217728 PCTFREE = 0
 |  partition by range() size ('128MB')
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3296,8 +3298,6 @@
 | (partition `p0`,
 | partition `p1`,
 | partition `p2`)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3313,8 +3313,6 @@
 |  partition by key()
 | (partition `p0`,
 | partition `p1`)
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3328,8 +3326,6 @@
 |  partition by list(`a`)
 | (partition `p_low` values in (1,2),
 | partition `p_rest` values in (DEFAULT))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_list_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3344,8 +3340,6 @@
 |  partition by list columns(`a`, `b`)
 | (partition `p0` values in ((1,'a'),(2,'b')),
 | partition `p1` values in ((3,'c')))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3360,8 +3354,6 @@
 |  partition by range(year(`sold`))
 | (partition `p2020` values less than (2021),
 | partition `p_max` values less than (MAXVALUE))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3376,8 +3368,6 @@
 |  partition by range columns(`a`, `b`)
 | (partition `p0` values less than (10,'m'),
 | partition `p1` values less than (MAXVALUE,MAXVALUE))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3394,8 +3384,6 @@
 | subpartition `p1`)
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3413,8 +3401,6 @@
 | subpartition `s1` values less than (MAXVALUE)),
 | partition `p1` values in (2) (
 | subpartition `s2` values less than (MAXVALUE)))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`p_sub_template`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"
@@ -3431,8 +3417,6 @@
 | subpartition `s1` values in (DEFAULT))
 | (partition `p0` values less than (10),
 | partition `p1` values less than (20))
-> query
-| SHOW CREATE TABLE `omni_sync_corpus`.`t_column_facts`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "TEXT" "string"

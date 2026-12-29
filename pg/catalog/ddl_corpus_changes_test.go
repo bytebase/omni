@@ -34,13 +34,19 @@ var comparedChanges = &enginecorpus.Comparison{
 		"pg_trigger": comparedColumns["pg_trigger"], "pg_rewrite": comparedColumns["pg_rewrite"],
 		"pg_policy": comparedColumns["pg_policy"], "pg_extension": comparedColumns["pg_extension"],
 		"pg_inherits": comparedColumns["pg_inherits"], "pg_language": comparedColumns["pg_language"],
-		"pg_depend": nil,
+		"pg_depend": nil, "pg_description": comparedColumns["pg_description"],
 	},
 	SkipRebuilt: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
 		c.Name = timesSuffix.ReplaceAllString(c.Name, "")
-		if c.Relation == "pg_depend" && !readoutDependency(c.Name) {
+		if c.Relation == "pg_depend" && !readoutDependency(c.Name) || c.Relation == "pg_description" && !readoutKind(c.Name) {
 			return false
+		}
+		// A comment is compared by the text an object is left with: a
+		// built-in object comes with one the catalog does not hold, so a
+		// statement that changes it on the server sets one in the catalog.
+		if c.Relation == "pg_description" && c.Mark == "~" {
+			c.Mark, c.Old = "+", nil
 		}
 		// A row whose stored values did not move, only how its references
 		// read, is a rename's echo, which the answers mark ≈ and the
@@ -250,6 +256,13 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 		if c.relationByOID[inh.InhRelID] != nil {
 			put('h', 'r', inh.InhRelID, inh.InhSeqNo, "pg_inherits", n.object('r', inh.InhRelID, 0, false)+" "+strconv.Itoa(int(inh.InhSeqNo))).Cols =
 				map[string]string{"inhrelid": n.relRef(inh.InhRelID), "inhparent": n.relRef(inh.InhParent), "inhseqno": intText(inh.InhSeqNo)}
+		}
+	}
+	// pg_description: the comments the catalog keeps, on objects of a kind
+	// the readout names.
+	for k, text := range c.comments {
+		if obj := n.commentObject(k); obj != "" {
+			put('C', k.ObjType, k.ObjOID, int32(k.SubID), "pg_description", obj).Cols = map[string]string{"description": text}
 		}
 	}
 	n.depends(s.Rows["pg_depend"])

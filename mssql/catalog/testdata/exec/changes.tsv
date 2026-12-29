@@ -1,0 +1,5 @@
+# Release changes (README.md, "Differences"): what a release stores otherwise for every object of a kind,
+# so that every case that makes, changes or drops such an object shows it. A row that accounts for no line fails.
+# columns: first release, relation, header, where, column, note (as in mysql/catalog/testdata/exec/changes.tsv)
+2022	databases	^ddl_self$		compatibility_level	a new database has the compatibility level of its release, 160 (the baselines)
+2025	databases	^ddl_self$		compatibility_level	the same, 170 (the baselines)

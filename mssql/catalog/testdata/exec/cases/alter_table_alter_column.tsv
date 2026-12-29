@@ -1,0 +1,212 @@
+# id, operation, intent, releases, setup, statement
+# A column's type.
+alter.col	ALTER TABLE ALTER COLUMN	success			ALTER TABLE {dbo.plain} ALTER COLUMN {dbo.plain.a} BIGINT
+alter.col.same	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a INT
+alter.col.longer	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(50)
+alter.col.longer.max	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(MAX)
+alter.col.shorter	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(2)
+alter.col.shorter.truncates	ALTER TABLE ALTER COLUMN	error 2628			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(1)
+alter.col.shorter.empty	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(1)
+alter.col.unicode	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b NVARCHAR(20)
+alter.col.number.from-text	ALTER TABLE ALTER COLUMN	error 245			ALTER TABLE dbo.plain ALTER COLUMN b INT
+alter.col.number.narrower	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a TINYINT
+alter.col.number.overflow	ALTER TABLE ALTER COLUMN	error 8115			ALTER TABLE dbo.plain ALTER COLUMN d DECIMAL(5,1)
+alter.col.number.scale	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN d DECIMAL(12,4)
+alter.col.date	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN e DATE
+alter.col.date.from-number	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.empty ALTER COLUMN a DATE
+alter.col.alias	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a dbo.tyn
+alter.col.alias.notnull	ALTER TABLE ALTER COLUMN	error 515			ALTER TABLE dbo.plain ALTER COLUMN b dbo.ty
+alter.col.to-xml	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.plain ALTER COLUMN a XML
+alter.col.text-to-xml	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN f XML
+alter.col.to-text	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN f TEXT
+alter.col.to-json	ALTER TABLE ALTER COLUMN	success	2025+		ALTER TABLE dbo.empty ALTER COLUMN f JSON
+alter.col.to-vector	ALTER TABLE ALTER COLUMN	success	2025+		ALTER TABLE dbo.empty ALTER COLUMN f VECTOR(3)
+alter.col.beside-json-index	ALTER TABLE ALTER COLUMN	success	2025+		ALTER TABLE dbo.js ALTER COLUMN b NVARCHAR(MAX)
+alter.col.json-to-text	ALTER TABLE ALTER COLUMN	error 5074	2025+		ALTER TABLE dbo.js ALTER COLUMN j NVARCHAR(MAX)
+alter.col.vector.dimensions	ALTER TABLE ALTER COLUMN	error 42204	2025+		ALTER TABLE dbo.js ALTER COLUMN ve VECTOR(4)
+alter.col.to-rowversion	ALTER TABLE ALTER COLUMN	error 4927			ALTER TABLE dbo.plain ALTER COLUMN a ROWVERSION
+alter.col.type.unknown	ALTER TABLE ALTER COLUMN	error 2715			ALTER TABLE dbo.plain ALTER COLUMN a nosuchtype
+alter.col.type.length	ALTER TABLE ALTER COLUMN	error 2716			ALTER TABLE dbo.plain ALTER COLUMN a INT(5)
+alter.col.type.table-type	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.plain ALTER COLUMN a dbo.tt
+alter.col.type.default-length	ALTER TABLE ALTER COLUMN	error 2628			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR
+alter.col.missing	ALTER TABLE ALTER COLUMN	error 4924			ALTER TABLE dbo.plain ALTER COLUMN nope INT
+alter.col.table.missing	ALTER TABLE ALTER COLUMN	error 4902			ALTER TABLE dbo.t_missing ALTER COLUMN a INT
+# Types that cannot change, each to its own type or another.
+alter.col.from.text	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_text VARCHAR(MAX)
+alter.col.from.text.to-ntext	ALTER TABLE ALTER COLUMN	error 4927			ALTER TABLE dbo.types ALTER COLUMN c_text NTEXT
+alter.col.from.image	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_image VARBINARY(MAX)
+alter.col.from.rowversion	ALTER TABLE ALTER COLUMN	error 4928			ALTER TABLE dbo.types ALTER COLUMN c_rv BINARY(8)
+alter.col.from.xml	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_xml NVARCHAR(MAX)
+alter.col.from.xml.typed	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_xml XML(dbo.xs)
+alter.col.from.geometry	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.types ALTER COLUMN c_geom GEOGRAPHY
+alter.col.from.uid	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_uid CHAR(36)
+alter.col.from.uid.to-int	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.types ALTER COLUMN c_uid INT
+alter.col.from.variant	ALTER TABLE ALTER COLUMN	error 257			ALTER TABLE dbo.types ALTER COLUMN c_variant INT
+alter.col.from.date.to-int	ALTER TABLE ALTER COLUMN	error 206			ALTER TABLE dbo.types ALTER COLUMN c_date INT
+alter.col.from.time.to-datetime2	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_time DATETIME2
+alter.col.from.alias	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.types ALTER COLUMN c_ty VARCHAR(5) NULL
+# Nullability.
+alter.col.notnull	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL
+alter.col.notnull.null-rows	ALTER TABLE ALTER COLUMN	error 515			ALTER TABLE dbo.plain ALTER COLUMN a INT NOT NULL
+alter.col.notnull.only	ALTER TABLE ALTER COLUMN	error 156			ALTER TABLE dbo.empty ALTER COLUMN a NOT NULL
+alter.col.nullable-by-default	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN id INT
+alter.col.null	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN id INT NULL
+alter.col.null.primary-key	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.par ALTER COLUMN id INT NULL
+alter.col.ansi-null-default-off	ALTER TABLE ALTER COLUMN	success		SET ANSI_NULL_DFLT_OFF ON	ALTER TABLE dbo.empty ALTER COLUMN a BIGINT
+# Collation.
+alter.col.collate	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+alter.col.collate.kept	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS	ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(30)
+alter.col.collate.unknown	ALTER TABLE ALTER COLUMN	error 448			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE nosuch
+alter.col.collate.type	ALTER TABLE ALTER COLUMN	error 447			ALTER TABLE dbo.plain ALTER COLUMN a INT COLLATE Latin1_General_CS_AS
+# What depends on the column.
+alter.col.used.primary-key	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.par ALTER COLUMN id BIGINT NOT NULL
+alter.col.used.primary-key.same	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.par ALTER COLUMN id INT NOT NULL
+alter.col.used.unique.longer	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(20) NOT NULL
+alter.col.used.unique.shorter	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(5) NOT NULL
+alter.col.used.unique.null	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(10) NULL
+alter.col.used.foreign-key	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.child ALTER COLUMN pid BIGINT
+alter.col.used.foreign-key.notnull	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.child ALTER COLUMN pid INT NOT NULL
+alter.col.used.default	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.cons ALTER COLUMN a BIGINT NOT NULL
+alter.col.used.default.null	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.cons ALTER COLUMN a INT NULL
+alter.col.used.check	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(30)
+alter.col.used.check.shorter	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(10)
+alter.col.used.check.type	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.cons ALTER COLUMN v BIGINT
+alter.col.used.index	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN k BIGINT
+alter.col.used.index.included	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN a BIGINT
+alter.col.used.index.filter	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN g BIGINT
+alter.col.used.index.disabled	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN h BIGINT
+alter.col.used.clustered	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.clus ALTER COLUMN id BIGINT NOT NULL
+alter.col.used.statistics	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.ix ALTER COLUMN b VARCHAR(30)
+alter.col.used.statistics.type	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN b INT
+alter.col.used.computed	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.comp ALTER COLUMN a BIGINT
+alter.col.used.computed.notnull	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.comp ALTER COLUMN a INT NOT NULL
+alter.col.used.view-bound	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.sb ALTER COLUMN a BIGINT
+alter.col.used.view	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.sb ALTER COLUMN b VARCHAR(40)
+alter.col.used.several	ALTER TABLE ALTER COLUMN	error 5074		CREATE INDEX i2 ON dbo.cons(v)	ALTER TABLE dbo.cons ALTER COLUMN v BIGINT
+# Kinds of column.
+alter.col.computed	ALTER TABLE ALTER COLUMN	error 4928			ALTER TABLE dbo.comp ALTER COLUMN c INT
+alter.col.identity	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.idt ALTER COLUMN id BIGINT NOT NULL
+alter.col.identity.type	ALTER TABLE ALTER COLUMN	error 2749			ALTER TABLE dbo.idt ALTER COLUMN id VARCHAR(10) NOT NULL
+alter.col.identity.null	ALTER TABLE ALTER COLUMN	error 8147			ALTER TABLE dbo.idt ALTER COLUMN id INT NULL
+alter.col.rowguidcol	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.idt ALTER COLUMN g CHAR(36) NOT NULL
+alter.col.sparse.kept	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.spar ALTER COLUMN a BIGINT
+alter.col.sparse.written	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.spar ALTER COLUMN a BIGINT SPARSE NULL
+alter.col.sparse.set	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a INT SPARSE NULL
+alter.col.column-set	ALTER TABLE ALTER COLUMN	error 11408			ALTER TABLE dbo.cset ALTER COLUMN cs NVARCHAR(MAX)
+alter.col.masked.kept	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.mask ALTER COLUMN b VARCHAR(30)
+alter.col.masked.set	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL
+alter.col.bound.default	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.bound ALTER COLUMN a BIGINT
+alter.col.bound.rule	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.bound ALTER COLUMN b BIGINT
+alter.col.temporal	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.tmp ALTER COLUMN a BIGINT
+alter.col.temporal.period	ALTER TABLE ALTER COLUMN	error 13599			ALTER TABLE dbo.tmp ALTER COLUMN vf DATETIME2(3) NOT NULL
+alter.col.temporal.history	ALTER TABLE ALTER COLUMN	error 13548			ALTER TABLE dbo.tmp_h ALTER COLUMN a BIGINT
+alter.col.partition-column	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.pt ALTER COLUMN id BIGINT NOT NULL
+alter.col.columnstore	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.cci ALTER COLUMN a BIGINT
+alter.col.columnstore.nonclustered	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ncci ALTER COLUMN a BIGINT
+# ADD and DROP of a property.
+alter.col.add.rowguidcol	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER	ALTER TABLE dbo.plain ALTER COLUMN z ADD ROWGUIDCOL
+alter.col.add.rowguidcol.type	ALTER TABLE ALTER COLUMN	error 2761			ALTER TABLE dbo.plain ALTER COLUMN a ADD ROWGUIDCOL
+alter.col.add.rowguidcol.again	ALTER TABLE ALTER COLUMN	error 4925			ALTER TABLE dbo.idt ALTER COLUMN g ADD ROWGUIDCOL
+alter.col.drop.rowguidcol	ALTER TABLE ALTER COLUMN	success			ALTER TABLE {dbo.idt} ALTER COLUMN {dbo.idt.g} DROP ROWGUIDCOL
+alter.col.drop.rowguidcol.none	ALTER TABLE ALTER COLUMN	error 4926			ALTER TABLE dbo.plain ALTER COLUMN a DROP ROWGUIDCOL
+alter.col.add.persisted	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.comp ALTER COLUMN c ADD PERSISTED
+alter.col.add.persisted.not-computed	ALTER TABLE ALTER COLUMN	error 4919			ALTER TABLE dbo.plain ALTER COLUMN a ADD PERSISTED
+alter.col.add.persisted.nondeterministic	ALTER TABLE ALTER COLUMN	error 4936		ALTER TABLE dbo.plain ADD z AS GETDATE()	ALTER TABLE dbo.plain ALTER COLUMN z ADD PERSISTED
+alter.col.drop.persisted	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.comp ALTER COLUMN p DROP PERSISTED
+alter.col.drop.persisted.none	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.comp ALTER COLUMN c DROP PERSISTED
+alter.col.add.not-for-replication	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.idt ALTER COLUMN id ADD NOT FOR REPLICATION
+alter.col.add.not-for-replication.none	ALTER TABLE ALTER COLUMN	error 4991			ALTER TABLE dbo.plain ALTER COLUMN a ADD NOT FOR REPLICATION
+alter.col.drop.not-for-replication	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) NOT FOR REPLICATION	ALTER TABLE dbo.plain ALTER COLUMN z DROP NOT FOR REPLICATION
+alter.col.add.sparse	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a ADD SPARSE
+alter.col.add.sparse.notnull	ALTER TABLE ALTER COLUMN	error 1731			ALTER TABLE dbo.plain ALTER COLUMN id ADD SPARSE
+alter.col.add.sparse.default	ALTER TABLE ALTER COLUMN	error 11410		ALTER TABLE dbo.plain ADD z INT DEFAULT 1	ALTER TABLE dbo.plain ALTER COLUMN z ADD SPARSE
+alter.col.drop.sparse	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.spar ALTER COLUMN a DROP SPARSE
+alter.col.drop.sparse.none	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN a DROP SPARSE
+alter.col.add.masked	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'default()')
+alter.col.add.masked.again	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.mask ALTER COLUMN a ADD MASKED WITH (FUNCTION = 'random(1,5)')
+alter.col.drop.masked	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.mask ALTER COLUMN a DROP MASKED
+alter.col.drop.masked.none	ALTER TABLE ALTER COLUMN	error 16007			ALTER TABLE dbo.plain ALTER COLUMN b DROP MASKED
+alter.col.add.hidden	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.tmp ALTER COLUMN vf ADD HIDDEN
+alter.col.add.hidden.not-period	ALTER TABLE ALTER COLUMN	error 13735			ALTER TABLE dbo.plain ALTER COLUMN a ADD HIDDEN
+alter.col.drop.hidden	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.tmp ALTER COLUMN vf ADD HIDDEN	ALTER TABLE dbo.tmp ALTER COLUMN vf DROP HIDDEN
+alter.col.drop.missing-column	ALTER TABLE ALTER COLUMN	error 4924			ALTER TABLE dbo.plain ALTER COLUMN nope DROP SPARSE
+# Online, and forms the grammar refuses.
+alter.col.online	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = ON)
+alter.col.online.off	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) NULL WITH (ONLINE = OFF)
+alter.col.online.notnull	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN a INT NOT NULL WITH (ONLINE = ON)
+alter.col.two	ALTER TABLE ALTER COLUMN	error 102			ALTER TABLE dbo.plain ALTER COLUMN a BIGINT, b VARCHAR(30)
+alter.col.default	ALTER TABLE ALTER COLUMN	error 156			ALTER TABLE dbo.plain ALTER COLUMN a INT DEFAULT 1
+alter.col.identity.add	ALTER TABLE ALTER COLUMN	error 156			ALTER TABLE dbo.plain ALTER COLUMN a INT IDENTITY(1,1)
+alter.col.no-column	ALTER TABLE ALTER COLUMN	error 102			ALTER TABLE dbo.plain ALTER a INT
+alter.col.settings.quoted-identifier-off	ALTER TABLE ALTER COLUMN	error 5074		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.vb ALTER COLUMN b VARCHAR(30)
+alter.col.value	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN a {type:BIGINT}
+alter.col.value.column	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN a {column:INT}
+alter.col.value.option	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH ({option:ONLINE = OFF})
+# What the documentation says of tables that are partitioned, temporal or bound, and of online changes.
+alter.col.partitioned	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.pt ALTER COLUMN a BIGINT
+alter.col.partitioned.length	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.pt ALTER COLUMN b VARCHAR(30)
+alter.col.add.sparse.rule	ALTER TABLE ALTER COLUMN	error 11410			ALTER TABLE dbo.bound ALTER COLUMN b ADD SPARSE
+alter.col.add.sparse.index	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN h ADD SPARSE
+alter.col.add.sparse.column-set	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.cset ALTER COLUMN id INT SPARSE NULL
+alter.col.temporal.sparse	ALTER TABLE ALTER COLUMN	error 11418			ALTER TABLE dbo.tmp ALTER COLUMN a ADD SPARSE
+alter.col.temporal.rowguidcol	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER NULL	ALTER TABLE dbo.tmp ALTER COLUMN z ADD ROWGUIDCOL
+alter.col.temporal.notnull	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.tmp ALTER COLUMN a INT NOT NULL
+alter.col.temporal.online	ALTER TABLE ALTER COLUMN	error 13764			ALTER TABLE dbo.tmp ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+alter.col.online.persisted	ALTER TABLE ALTER COLUMN	error 153			ALTER TABLE dbo.comp ALTER COLUMN c ADD PERSISTED WITH (ONLINE = ON)
+alter.col.online.check	ALTER TABLE ALTER COLUMN	error 10635		ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (d > 0)	ALTER TABLE dbo.empty ALTER COLUMN d DECIMAL(5,2) WITH (ONLINE = ON)
+alter.col.online.null.index	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN id INT NULL WITH (ONLINE = ON)
+alter.col.online.text	ALTER TABLE ALTER COLUMN	error 11427			ALTER TABLE dbo.types ALTER COLUMN c_int BIGINT WITH (ONLINE = ON)
+alter.col.online.columnstore	ALTER TABLE ALTER COLUMN	error 35352			ALTER TABLE dbo.cci ALTER COLUMN b VARCHAR(30) WITH (ONLINE = ON)
+alter.col.online.low-priority	ALTER TABLE ALTER COLUMN	error 102			ALTER TABLE dbo.empty ALTER COLUMN a BIGINT WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+alter.col.generated	ALTER TABLE ALTER COLUMN	error 13589			ALTER TABLE dbo.empty ALTER COLUMN e DATETIME2 GENERATED ALWAYS AS ROW START
+alter.col.encrypted	ALTER TABLE ALTER COLUMN	error 33293			ALTER TABLE dbo.empty ALTER COLUMN a INT ENCRYPTED WITH (COLUMN_ENCRYPTION_KEY = k, ENCRYPTION_TYPE = DETERMINISTIC, ALGORITHM = 'AEAD_AES_256_CBC_HMAC_SHA_256')
+alter.col.masked.sparse-set	ALTER TABLE ALTER COLUMN	error 16016			ALTER TABLE dbo.cset ALTER COLUMN a ADD MASKED WITH (FUNCTION = 'default()')
+alter.col.masked.computed	ALTER TABLE ALTER COLUMN	error 4928			ALTER TABLE dbo.comp ALTER COLUMN c ADD MASKED WITH (FUNCTION = 'default()')
+alter.col.collate.used.computed	ALTER TABLE ALTER COLUMN	error 5074		ALTER TABLE dbo.empty ADD z AS b + 'x'	ALTER TABLE dbo.empty ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+alter.col.collate.used.check	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.cons ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+alter.col.collate.used.index	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.par ALTER COLUMN code VARCHAR(10) COLLATE Latin1_General_CS_AS NOT NULL
+alter.col.collate.used.statistics	ALTER TABLE ALTER COLUMN	error 5074			ALTER TABLE dbo.ix ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+alter.col.replicated-identity.type	ALTER TABLE ALTER COLUMN	error 2749			ALTER TABLE dbo.idt ALTER COLUMN id DECIMAL(10,2) NOT NULL
+# Each aimed at a code no case of its operation had reached.
+alter.col.table.server	ALTER TABLE ALTER COLUMN	error 117			ALTER TABLE srv.ddl_self.dbo.plain ALTER COLUMN a BIGINT
+alter.col.no-type	ALTER TABLE ALTER COLUMN	error 102			ALTER TABLE dbo.empty ALTER COLUMN a
+alter.col.number.narrower.overflow	ALTER TABLE ALTER COLUMN	error 220		UPDATE dbo.plain SET a = 300	ALTER TABLE dbo.plain ALTER COLUMN a TINYINT
+alter.col.row-size	ALTER TABLE ALTER COLUMN	error 1701		ALTER TABLE dbo.empty ADD y CHAR(5000)	ALTER TABLE dbo.empty ALTER COLUMN a CHAR(5000)
+alter.col.settings.computed	ALTER TABLE ALTER COLUMN	success		SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp ALTER COLUMN b VARCHAR(30)
+alter.col.compatibility-100	ALTER TABLE ALTER COLUMN	error 8152		ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 100	ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(1)
+alter.col.null-and-notnull	ALTER TABLE ALTER COLUMN	error 156			ALTER TABLE dbo.empty ALTER COLUMN a INT NULL NOT NULL
+alter.col.sparse.default.bound	ALTER TABLE ALTER COLUMN	success		EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'	ALTER TABLE dbo.empty ALTER COLUMN a dbo.tyn SPARSE NULL
+alter.col.columnstore.sparse	ALTER TABLE ALTER COLUMN	error 35309			ALTER TABLE dbo.cci ALTER COLUMN a INT SPARSE NULL
+alter.col.columnstore.type	ALTER TABLE ALTER COLUMN	error 35343			ALTER TABLE dbo.cci ALTER COLUMN b XML
+alter.col.number.float.overflow	ALTER TABLE ALTER COLUMN	error 232		INSERT dbo.types (c_float, c_sysname, c_ty) VALUES (1e10, 'x', 'x')	ALTER TABLE dbo.types ALTER COLUMN c_float INT
+alter.col.text.to-money	ALTER TABLE ALTER COLUMN	error 235			ALTER TABLE dbo.plain ALTER COLUMN b MONEY
+alter.col.text.to-money.overflow	ALTER TABLE ALTER COLUMN	error 8115		UPDATE dbo.par SET b = '9999999999999999999'	ALTER TABLE dbo.par ALTER COLUMN b MONEY
+alter.col.text.to-date	ALTER TABLE ALTER COLUMN	error 241			ALTER TABLE dbo.plain ALTER COLUMN b DATE
+alter.col.text.to-datetime.range	ALTER TABLE ALTER COLUMN	error 242		UPDATE dbo.par SET b = '2020-13-45'	ALTER TABLE dbo.par ALTER COLUMN b DATETIME
+alter.col.text.to-smallint.overflow	ALTER TABLE ALTER COLUMN	error 244		UPDATE dbo.par SET b = '99999'	ALTER TABLE dbo.par ALTER COLUMN b SMALLINT
+alter.col.text.to-int.overflow	ALTER TABLE ALTER COLUMN	error 248		UPDATE dbo.par SET b = '99999999999'	ALTER TABLE dbo.par ALTER COLUMN b INT
+alter.col.text.to-binary	ALTER TABLE ALTER COLUMN	error 257			ALTER TABLE dbo.empty ALTER COLUMN b VARBINARY(20)
+alter.col.text.to-smalldatetime	ALTER TABLE ALTER COLUMN	error 295			ALTER TABLE dbo.plain ALTER COLUMN b SMALLDATETIME
+alter.col.row-size.data	ALTER TABLE ALTER COLUMN	success		CREATE TABLE dbo.one (id INT NOT NULL, y VARCHAR(8000)) GO INSERT dbo.one VALUES (1, REPLICATE('x', 8000))	ALTER TABLE dbo.one ALTER COLUMN id CHAR(200) NOT NULL
+alter.col.row-size.compressed	ALTER TABLE ALTER COLUMN	success			ALTER TABLE dbo.page ALTER COLUMN b CHAR(8000)
+alter.col.add.persisted.function.reads	ALTER TABLE ALTER COLUMN	error 4934		CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END GO ALTER TABLE dbo.empty ADD z AS dbo.fd(a)	ALTER TABLE dbo.empty ALTER COLUMN z ADD PERSISTED
+alter.col.add.persisted.function.unbound	ALTER TABLE ALTER COLUMN	error 4936		ALTER TABLE dbo.empty ADD z AS dbo.fn(a)	ALTER TABLE dbo.empty ALTER COLUMN z ADD PERSISTED
+alter.col.to-text.utf8	ALTER TABLE ALTER COLUMN	success		ALTER TABLE dbo.empty ADD z VARCHAR(MAX) COLLATE Latin1_General_100_CI_AS_SC_UTF8	ALTER TABLE dbo.empty ALTER COLUMN z TEXT
+alter.col.drop.rowguidcol.other	ALTER TABLE ALTER COLUMN	error 2761			ALTER TABLE dbo.idt ALTER COLUMN a DROP ROWGUIDCOL
+alter.col.text.to-decimal	ALTER TABLE ALTER COLUMN	error 8114			ALTER TABLE dbo.plain ALTER COLUMN b DECIMAL(5,2)
+alter.col.text.to-uniqueidentifier	ALTER TABLE ALTER COLUMN	error 8169			ALTER TABLE dbo.plain ALTER COLUMN b UNIQUEIDENTIFIER
+alter.col.text.to-xml.invalid	ALTER TABLE ALTER COLUMN	error 9400		UPDATE dbo.par SET b = '<a>'	ALTER TABLE dbo.par ALTER COLUMN b XML
+alter.col.identity.persisted	ALTER TABLE ALTER COLUMN	error 11424		ALTER TABLE dbo.idt ADD z AS a + 1 PERSISTED	ALTER TABLE dbo.idt ALTER COLUMN id BIGINT NOT NULL
+alter.col.temporary.online	ALTER TABLE ALTER COLUMN	error 11426		CREATE TABLE #n (a INT)	ALTER TABLE #n ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+alter.col.online.xml	ALTER TABLE ALTER COLUMN	error 11428			ALTER TABLE dbo.empty ALTER COLUMN f XML(dbo.xs) WITH (ONLINE = ON)
+alter.col.add.hidden.last	ALTER TABLE ALTER COLUMN	error 11437		CREATE TABLE dbo.one (vf DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))	ALTER TABLE dbo.one ALTER COLUMN vt ADD HIDDEN
+alter.col.generated.transaction	ALTER TABLE ALTER COLUMN	error 13729	2022+	ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL	ALTER TABLE dbo.empty ALTER COLUMN z BIGINT NOT NULL
+alter.col.masked.type	ALTER TABLE ALTER COLUMN	error 4928			ALTER TABLE dbo.types ALTER COLUMN c_rv ADD MASKED WITH (FUNCTION = 'default()')
+alter.col.masked.function.format	ALTER TABLE ALTER COLUMN	error 16005			ALTER TABLE dbo.empty ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'partial(a,b,c)')
+alter.col.masked.column-set	ALTER TABLE ALTER COLUMN	error 11408			ALTER TABLE dbo.cset ALTER COLUMN cs ADD MASKED WITH (FUNCTION = 'default()')
+# Written to reach a pair that no case above reaches (aims.tsv).
+alter.col.table.database.missing	ALTER TABLE ALTER COLUMN	error 2702			ALTER TABLE nodb.dbo.plain ALTER COLUMN a BIGINT
+alter.col.sparse.row-size	ALTER TABLE ALTER COLUMN	error 511		CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7980) SPARSE NULL, z CHAR(40) NULL) GO INSERT dbo.one VALUES (1, 'x', 'x')	ALTER TABLE dbo.one ALTER COLUMN z CHAR(40) SPARSE NULL
+alter.col.row-size.fixed.data	ALTER TABLE ALTER COLUMN	error 511		CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7900) NOT NULL, z XML NULL, w VARCHAR(100) NULL) GO INSERT dbo.one VALUES (1, 'x', '<a/>', REPLICATE('x', 100))	ALTER TABLE dbo.one ALTER COLUMN id CHAR(120) NOT NULL
+alter.col.online.change-tracking	ALTER TABLE ALTER COLUMN	error 11429		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING	ALTER TABLE dbo.par2 ALTER COLUMN a BIGINT WITH (ONLINE = ON)
+alter.col.masked.function.long	ALTER TABLE ALTER COLUMN	error 16011			ALTER TABLE dbo.empty ALTER COLUMN b ADD MASKED WITH (FUNCTION = 'partial(1,"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",1)')

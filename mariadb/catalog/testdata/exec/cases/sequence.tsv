@@ -1,0 +1,142 @@
+# Sequences: created, altered, renamed and dropped, by their own statements and by those of tables.
+# columns: id, op (the SQL command and what of it the case is about), intent, releases, setup, statement
+seq.create	SQLCOM_CREATE_SEQUENCE	success			CREATE [OR REPLACE] SEQUENCE [IF NOT EXISTS] {rel}.{new.sequence:s_new}
+seq.create.options	SQLCOM_CREATE_SEQUENCE	success			CREATE [OR REPLACE] SEQUENCE [IF NOT EXISTS] {rel}.{new.sequence:s_new} START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE
+seq.create.equals	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new START = 5 INCREMENT = 2 MINVALUE = 1 MAXVALUE = 100 CACHE = 10 NOCYCLE
+seq.create.nooptions	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new NO MINVALUE NO MAXVALUE NOCACHE NOCYCLE
+seq.create.nominvalue	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new NOMINVALUE NOMAXVALUE
+seq.create.negative	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new INCREMENT BY -1
+seq.create.negative.start	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new START WITH 100 INCREMENT BY -5 MINVALUE -100 MAXVALUE 100
+seq.create.zero	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new INCREMENT BY 0
+seq.create.cachezero	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new CACHE 0
+seq.create.table.options	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new ENGINE = MyISAM COMMENT = 'note'
+seq.create.engine.aria	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new ENGINE = Aria
+seq.create.engine.memory	SQLCOM_CREATE_SEQUENCE	error 1478			CREATE SEQUENCE rel.s_new ENGINE = MEMORY
+seq.create.engine.csv	SQLCOM_CREATE_SEQUENCE	error 1478			CREATE SEQUENCE rel.s_new ENGINE = CSV
+seq.create.charset	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new DEFAULT CHARSET = latin1
+seq.create.temporary	SQLCOM_CREATE_SEQUENCE	success			CREATE TEMPORARY SEQUENCE rel.s_new
+seq.create.nodatabase	SQLCOM_CREATE_SEQUENCE	error 1046			CREATE SEQUENCE s_new
+seq.create.replace.table	SQLCOM_CREATE_SEQUENCE	success			CREATE OR REPLACE SEQUENCE rel.t_plain
+seq.create.replace.view	SQLCOM_CREATE_SEQUENCE	error 1965			CREATE OR REPLACE SEQUENCE rel.v_plain
+seq.create.replace.used	SQLCOM_CREATE_SEQUENCE	success			CREATE OR REPLACE SEQUENCE rel.s_used START WITH 9
+seq.create.replace.ifnotexists	SQLCOM_CREATE_SEQUENCE	error 1221			CREATE OR REPLACE SEQUENCE IF NOT EXISTS rel.s_plain
+seq.create.startbelowmin	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new START WITH 0
+seq.create.startabovemax	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new START WITH 101 MAXVALUE 100
+seq.create.minabovemax	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new MINVALUE 100 MAXVALUE 10
+seq.create.minequalsmax	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new MINVALUE 10 MAXVALUE 10
+seq.create.negativecache	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new CACHE -1
+seq.create.cacheoverflow	SQLCOM_CREATE_SEQUENCE	error 4085			CREATE SEQUENCE rel.s_new CACHE 9223372036854775806
+seq.create.maxoverflow	SQLCOM_CREATE_SEQUENCE	11.5+ success | error 4085			CREATE SEQUENCE rel.s_new MAXVALUE 9223372036854775807
+seq.create.minoverflow	SQLCOM_CREATE_SEQUENCE	11.5+ success | error 1064			CREATE SEQUENCE rel.s_new MINVALUE -9223372036854775808
+seq.create.pastbigint	SQLCOM_CREATE_SEQUENCE	11.5+ success | error 1064			CREATE SEQUENCE rel.s_new MAXVALUE 9223372036854775808
+seq.create.start.pastbigint	SQLCOM_CREATE_SEQUENCE	11.5+ error 4085 | error 1064			CREATE SEQUENCE rel.s_new START WITH 9223372036854775808
+seq.create.start.minbigint	SQLCOM_CREATE_SEQUENCE	11.5+ error 4085 | error 1064			CREATE SEQUENCE rel.s_new START WITH -9223372036854775808 MINVALUE -9223372036854775808
+seq.create.increment.minbigint	SQLCOM_CREATE_SEQUENCE	11.5+ error 4085 | error 1064			CREATE SEQUENCE rel.s_new INCREMENT BY -9223372036854775808
+seq.create.pastunsigned	SQLCOM_CREATE_SEQUENCE	11.5+ success | error 1064			CREATE SEQUENCE rel.s_new MINVALUE -18446744073709551616 MAXVALUE 18446744073709551616
+seq.create.pastint	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new START WITH -3000000000 INCREMENT BY -3000000000 MINVALUE -4000000000 MAXVALUE 4000000000
+seq.create.start.pastint	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new START WITH 3000000000
+seq.create.plus	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new START WITH +5 MAXVALUE +100
+seq.create.colonequals	SQLCOM_CREATE_SEQUENCE	success			CREATE SEQUENCE rel.s_new MINVALUE := 1 MAXVALUE := 100 CACHE := 10
+seq.create.twice.minvalue	SQLCOM_CREATE_SEQUENCE	10.7 success | error 1225			CREATE SEQUENCE rel.s_new MINVALUE 1 MINVALUE 2
+seq.create.twice.maxvalue	SQLCOM_CREATE_SEQUENCE	error 1225			CREATE SEQUENCE rel.s_new MAXVALUE 10 NOMAXVALUE
+seq.create.twice.start	SQLCOM_CREATE_SEQUENCE	error 1225			CREATE SEQUENCE rel.s_new START 1 START 2
+seq.create.twice.increment	SQLCOM_CREATE_SEQUENCE	error 1225			CREATE SEQUENCE rel.s_new INCREMENT 1 INCREMENT 2
+seq.create.twice.cache	SQLCOM_CREATE_SEQUENCE	error 1225			CREATE SEQUENCE rel.s_new CACHE 5 NOCACHE
+seq.create.twice.cycle	SQLCOM_CREATE_SEQUENCE	error 1225			CREATE SEQUENCE rel.s_new CYCLE NOCYCLE
+seq.create.restart	SQLCOM_CREATE_SEQUENCE	error 1064			CREATE SEQUENCE rel.s_new RESTART 5
+seq.create.as.tinyint	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS TINYINT
+seq.create.as.smallint	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS SMALLINT
+seq.create.as.mediumint	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS MEDIUMINT
+seq.create.as.int	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS INT
+seq.create.as.bigint	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS BIGINT
+seq.create.as.unsigned	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS BIGINT UNSIGNED
+seq.create.as.unsigned.negative	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 4085			CREATE SEQUENCE rel.s_new AS INT UNSIGNED INCREMENT BY -1 START WITH -5
+seq.create.as.startbeyond	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 4085			CREATE SEQUENCE rel.s_new AS TINYINT START WITH 200
+seq.create.as.maxbeyond	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS TINYINT MAXVALUE 200
+seq.create.as.width	SQLCOM_CREATE_SEQUENCE	error 1064			CREATE SEQUENCE rel.s_new AS INT(5)
+seq.create.as.zerofill	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 1912			CREATE SEQUENCE rel.s_new AS INT ZEROFILL
+seq.create.as.unsigned.zerofill	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 1912			CREATE SEQUENCE rel.s_new AS INT UNSIGNED ZEROFILL
+seq.create.as.zerofill.unsigned	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 1912			CREATE SEQUENCE rel.s_new AS INT ZEROFILL UNSIGNED
+seq.create.as.signed	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS INT SIGNED
+seq.create.as.unsigned.start	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | success			CREATE SEQUENCE rel.s_new AS BIGINT UNSIGNED START WITH 9223372036854775808
+seq.create.as.decimal	SQLCOM_CREATE_SEQUENCE	error 1064			CREATE SEQUENCE rel.s_new AS DECIMAL(10, 0)
+seq.create.as.twice	SQLCOM_CREATE_SEQUENCE	-11.4 error 1064 | error 1225			CREATE SEQUENCE rel.s_new AS INT AS BIGINT
+seq.table.create	SQLCOM_CREATE_TABLE	success			CREATE TABLE rel.s_new (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL) SEQUENCE = 1
+seq.table.create.columns	SQLCOM_CREATE_TABLE	error 4086			CREATE TABLE rel.s_new (a INT) SEQUENCE = 1
+seq.table.create.key	SQLCOM_CREATE_TABLE	error 4086			CREATE TABLE rel.s_new (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL, KEY k (start_value)) SEQUENCE = 1
+seq.table.create.check	SQLCOM_CREATE_TABLE	error 4086			CREATE TABLE rel.s_new (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL, CHECK (start_value > 0)) SEQUENCE = 1
+seq.table.like	SQLCOM_CREATE_TABLE	success			CREATE TABLE {rel}.{new.table:t_new} LIKE {rel.s_plain}
+seq.table.select	SQLCOM_CREATE_TABLE	success			CREATE TABLE {rel}.{new.table:t_new} AS SELECT * FROM {rel.s_plain}
+seq.table.default	SQLCOM_CREATE_TABLE	success			CREATE TABLE {rel}.{new.table:t_new} (a INT DEFAULT NEXTVAL({rel.s_plain}))
+seq.table.default.previous	SQLCOM_CREATE_TABLE	success			CREATE TABLE rel.t_new (a INT DEFAULT (PREVIOUS VALUE FOR rel.s_plain), b INT DEFAULT (NEXT VALUE FOR rel.s_plain))
+seq.table.default.setval	SQLCOM_CREATE_TABLE	success			CREATE TABLE rel.t_new (a INT DEFAULT SETVAL(rel.s_plain, 5))
+seq.table.default.nottable	SQLCOM_CREATE_TABLE	error 4089			CREATE TABLE rel.t_new (a INT DEFAULT NEXTVAL(rel.t_plain))
+seq.table.default.rows	SQLCOM_ALTER_TABLE	success			ALTER TABLE rel.t_plain ADD COLUMN x INT DEFAULT NEXTVAL(rel.s_plain)
+seq.table.default.rows.runout	SQLCOM_ALTER_TABLE	error 4084		CREATE SEQUENCE rel.s_two MAXVALUE 2	ALTER TABLE rel.t_plain ADD COLUMN x INT DEFAULT NEXTVAL(rel.s_two)
+seq.table.default.rows.setval	SQLCOM_ALTER_TABLE	error 4084			ALTER TABLE rel.t_plain ADD COLUMN x BIGINT DEFAULT SETVAL(rel.s_plain, 100, 1, 1)
+seq.table.generated	SQLCOM_CREATE_TABLE	error 1901			CREATE TABLE rel.t_new (a INT, b BIGINT AS (NEXTVAL(rel.s_plain)))
+seq.view	SQLCOM_CREATE_VIEW	success			CREATE VIEW rel.v_new AS SELECT * FROM rel.s_plain
+seq.view.nextval	SQLCOM_CREATE_VIEW	success			CREATE VIEW rel.v_new AS SELECT NEXTVAL(rel.s_plain) AS n
+seq.trigger	SQLCOM_CREATE_TRIGGER	error 1361			CREATE TRIGGER rel.trg_new BEFORE INSERT ON rel.s_plain FOR EACH ROW SET @x = 1
+seq.index	SQLCOM_CREATE_INDEX	error 4086			CREATE INDEX k_new ON rel.s_plain (start_value)
+# With IF EXISTS and no such sequence, a release without the fix of MDEV-32795 (10.11.7, 11.0.5, 11.1.4, 11.2.3) answers 4091.
+seq.alter.restart	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE [IF EXISTS] {rel.s_plain} RESTART 50
+seq.alter.restart.with	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_plain RESTART WITH 50
+seq.alter.restart.bare	SQLCOM_ALTER_SEQUENCE	success		DO NEXTVAL(rel.s_opts)	ALTER SEQUENCE rel.s_opts RESTART
+seq.alter.restart.outside	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_opts RESTART 101
+seq.alter.increment	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE [IF EXISTS] {rel.s_plain} INCREMENT BY 10
+seq.alter.all	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_plain START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE
+seq.alter.nooptions	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_opts NO MINVALUE NO MAXVALUE NOCACHE NOCYCLE
+seq.alter.start	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_plain START WITH 5
+seq.alter.negative	SQLCOM_ALTER_SEQUENCE	success			ALTER SEQUENCE rel.s_plain INCREMENT BY -1
+seq.alter.maxbelowstart	SQLCOM_ALTER_SEQUENCE	error 4085			ALTER SEQUENCE rel.s_plain MAXVALUE 0
+seq.alter.maxbelownext	SQLCOM_ALTER_SEQUENCE	success		DO NEXTVAL(rel.s_opts)	ALTER SEQUENCE rel.s_opts MAXVALUE 6
+seq.alter.minabovestart	SQLCOM_ALTER_SEQUENCE	error 4085			ALTER SEQUENCE rel.s_plain MINVALUE 10
+seq.alter.nothing	SQLCOM_ALTER_SEQUENCE	error 1064			ALTER SEQUENCE rel.s_plain
+seq.alter.twice	SQLCOM_ALTER_SEQUENCE	error 1225			ALTER SEQUENCE rel.s_plain RESTART 1 RESTART 2
+seq.alter.as	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | error 1264			ALTER SEQUENCE rel.s_plain AS INT
+seq.alter.as.narrow	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | error 1264			ALTER SEQUENCE rel.s_plain AS TINYINT
+seq.alter.as.unsigned	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | success			ALTER SEQUENCE rel.s_plain AS BIGINT UNSIGNED
+seq.alter.as.andoption	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | error 1235			ALTER SEQUENCE rel.s_plain AS INT MAXVALUE 100
+seq.alter.as.room	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | success			ALTER SEQUENCE rel.s_opts AS TINYINT
+seq.alter.as.afterkey	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | error 4086		ALTER TABLE rel.t_plain ADD INDEX k_x (a)	ALTER SEQUENCE rel.s_plain AS BIGINT UNSIGNED
+seq.alter.as.missing	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | error 4091			ALTER SEQUENCE rel.s_none AS INT
+seq.alter.as.missing.ifexists	SQLCOM_ALTER_SEQUENCE	-11.4 error 1064 | success			ALTER SEQUENCE IF EXISTS rel.s_none AS INT
+seq.alter.comment	SQLCOM_ALTER_SEQUENCE	error 1064			ALTER SEQUENCE rel.s_plain COMMENT = 'note'
+seq.alter.table	SQLCOM_ALTER_SEQUENCE	error 4089			ALTER SEQUENCE rel.t_plain RESTART 5
+seq.alter.view	SQLCOM_ALTER_SEQUENCE	error 4089			ALTER SEQUENCE rel.v_plain RESTART 5
+seq.alter.temporary	SQLCOM_ALTER_SEQUENCE	error 4091		CREATE TEMPORARY SEQUENCE rel.s_tmp	ALTER SEQUENCE rel.s_tmp RESTART 5
+seq.altertable.comment	SQLCOM_ALTER_TABLE	success			ALTER TABLE rel.s_plain COMMENT = 'note'
+seq.altertable.engine	SQLCOM_ALTER_TABLE	success			ALTER TABLE rel.s_plain ENGINE = MyISAM
+seq.altertable.addcolumn	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain ADD COLUMN x INT
+seq.altertable.dropcolumn	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain DROP COLUMN cycle_count
+seq.altertable.renamecolumn	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain RENAME COLUMN cycle_count TO x
+seq.altertable.addindex	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain ADD INDEX k_new (start_value)
+seq.altertable.addcheck	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain ADD CHECK (start_value > 0)
+seq.altertable.orderby	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.s_plain ORDER BY start_value
+seq.altertable.partition	SQLCOM_ALTER_TABLE	error 1478			ALTER TABLE rel.s_plain PARTITION BY HASH (start_value) PARTITIONS 2
+seq.altertable.off	SQLCOM_ALTER_TABLE	success			ALTER TABLE rel.s_plain SEQUENCE = 0
+seq.altertable.on	SQLCOM_ALTER_TABLE	error 4086			ALTER TABLE rel.t_plain SEQUENCE = 1
+seq.altertable.on.row	SQLCOM_ALTER_TABLE	success		CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0)	ALTER TABLE rel.t_two SEQUENCE = 1
+# The rows are checked since MDEV-36032 (10.11.12, 11.4.6, 11.8.2). Before it any table with a sequence's columns becomes one.
+seq.altertable.on.badrow	SQLCOM_ALTER_TABLE	11.8+ error 4085 | success		CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 5, 1, 1, 1, 1000, 0, 0)	ALTER TABLE rel.t_two SEQUENCE = 1
+seq.altertable.on.tworows	SQLCOM_ALTER_TABLE	11.8+ error 1815 | success		CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL); INSERT INTO rel.t_two VALUES (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0), (1, 1, 9223372036854775806, 1, 1, 1000, 0, 0)	ALTER TABLE rel.t_two SEQUENCE = 1
+seq.altertable.on.norows	SQLCOM_ALTER_TABLE	11.8+ error 1815 | success		CREATE TABLE rel.t_two (next_not_cached_value BIGINT(21) NOT NULL, minimum_value BIGINT(21) NOT NULL, maximum_value BIGINT(21) NOT NULL, start_value BIGINT(21) NOT NULL, increment BIGINT(21) NOT NULL, cache_size BIGINT(21) UNSIGNED NOT NULL, cycle_option TINYINT(1) UNSIGNED NOT NULL, cycle_count BIGINT(21) NOT NULL)	ALTER TABLE rel.t_two SEQUENCE = 1
+seq.altertable.rename	SQLCOM_ALTER_TABLE	success			ALTER TABLE rel.s_plain RENAME TO rel.s_new
+seq.rename	SQLCOM_RENAME_TABLE	success			RENAME TABLE [IF EXISTS] {rel.s_plain} TO {rel}.{new.sequence:s_new}
+seq.rename.otherdb	SQLCOM_RENAME_TABLE	success			RENAME TABLE rel.s_plain TO other.s_new
+seq.rename.used	SQLCOM_RENAME_TABLE	success			RENAME TABLE rel.s_used TO rel.s_new
+seq.truncate	SQLCOM_TRUNCATE	error 1031			TRUNCATE TABLE rel.s_plain
+seq.drop	SQLCOM_DROP_SEQUENCE	success			DROP SEQUENCE [IF EXISTS] {rel.s_plain}
+seq.drop.two	SQLCOM_DROP_SEQUENCE	success			DROP SEQUENCE [IF EXISTS] {rel.s_plain}, {rel.s_opts}
+seq.drop.onemissing	SQLCOM_DROP_SEQUENCE	error 4091			DROP SEQUENCE rel.s_plain, rel.s_none
+seq.drop.used	SQLCOM_DROP_SEQUENCE	success			DROP SEQUENCE rel.s_used
+seq.drop.table	SQLCOM_DROP_SEQUENCE	error 4090			DROP SEQUENCE rel.t_plain
+seq.drop.table.ifexists	SQLCOM_DROP_SEQUENCE	success			DROP SEQUENCE IF EXISTS rel.t_plain
+seq.drop.view	SQLCOM_DROP_SEQUENCE	error 1965			DROP SEQUENCE rel.v_plain
+seq.drop.temporary	SQLCOM_DROP_SEQUENCE	success		CREATE TEMPORARY SEQUENCE rel.s_tmp	DROP TEMPORARY SEQUENCE rel.s_tmp
+seq.drop.astable	SQLCOM_DROP_TABLE	success			DROP TABLE rel.s_plain
+seq.drop.asview	SQLCOM_DROP_VIEW	error 4092 warning 1347			DROP VIEW rel.s_plain
+seq.oracle.create	SQLCOM_CREATE_SEQUENCE	success		SET SESSION sql_mode = 'ORACLE'	CREATE SEQUENCE rel.s_new START WITH 5 INCREMENT BY 2 MINVALUE 1 MAXVALUE 100 CACHE 10 CYCLE
+seq.oracle.nextval	SQLCOM_CREATE_TABLE	success		SET SESSION sql_mode = 'ORACLE'	CREATE TABLE rel.t_new (a INT DEFAULT rel.s_plain.NEXTVAL)
+seq.oracle.drop	SQLCOM_DROP_SEQUENCE	success		SET SESSION sql_mode = 'ORACLE'	DROP SEQUENCE rel.s_plain

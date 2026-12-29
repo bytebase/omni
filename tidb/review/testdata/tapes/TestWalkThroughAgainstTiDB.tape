@@ -747,7 +747,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -762,8 +765,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -774,8 +775,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -787,8 +786,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -2205,7 +2202,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -2220,8 +2220,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -2232,8 +2230,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -2245,8 +2241,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3500,7 +3494,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3515,8 +3512,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3527,8 +3522,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -3540,8 +3533,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -4971,7 +4962,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -4986,8 +4980,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -4998,8 +4990,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -5011,8 +5001,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6157,7 +6145,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6172,8 +6163,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6184,8 +6173,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -6197,8 +6184,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7244,7 +7229,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7259,8 +7247,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7271,8 +7257,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -7284,8 +7268,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -8321,7 +8303,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -8336,8 +8321,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -8348,8 +8331,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -8361,8 +8342,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9231,7 +9210,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9246,8 +9228,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9258,8 +9238,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -9271,8 +9249,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -10278,7 +10254,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -10293,8 +10272,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -10305,8 +10282,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -10318,8 +10293,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11188,7 +11161,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11203,8 +11179,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11215,8 +11189,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -11228,8 +11200,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -12098,7 +12068,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -12113,8 +12086,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -12125,8 +12096,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -12138,8 +12107,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -13430,7 +13397,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -13445,8 +13415,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -13457,8 +13425,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -13470,8 +13436,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -14412,7 +14376,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -14427,8 +14394,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -14439,8 +14404,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -14452,8 +14415,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15398,7 +15359,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15413,8 +15377,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15425,8 +15387,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -15438,8 +15398,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -16301,7 +16259,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -16316,8 +16277,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -16328,8 +16287,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -16341,8 +16298,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -17210,7 +17165,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -17225,8 +17183,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -17237,8 +17193,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -17250,8 +17204,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -18119,7 +18071,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -18134,8 +18089,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -18146,8 +18099,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -18159,8 +18110,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19028,7 +18977,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19043,8 +18995,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19055,8 +19005,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19068,8 +19016,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19937,7 +19883,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19952,8 +19901,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19964,8 +19911,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -19977,8 +19922,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -20846,7 +20789,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -20861,8 +20807,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -20873,8 +20817,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -20886,8 +20828,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -21992,7 +21932,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22007,8 +21950,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22019,8 +21960,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -22032,8 +21971,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23234,7 +23171,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23249,8 +23189,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23261,8 +23199,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -23274,8 +23210,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -24316,7 +24250,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -24331,8 +24268,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -24343,8 +24278,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -24356,8 +24289,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25758,7 +25689,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25773,8 +25707,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25785,8 +25717,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -25798,8 +25728,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26945,7 +26873,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26960,8 +26891,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26972,8 +26901,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -26985,8 +26912,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -28436,7 +28361,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -28451,8 +28379,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -28463,8 +28389,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -28476,8 +28400,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29461,7 +29383,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29476,8 +29401,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29488,8 +29411,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -29501,8 +29422,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30651,7 +30570,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30666,8 +30588,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30678,8 +30598,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -30691,8 +30609,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -31749,7 +31665,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -31764,8 +31683,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -31776,8 +31693,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -31789,8 +31704,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32812,7 +32725,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32827,8 +32743,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32839,8 +32753,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -32852,8 +32764,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34003,7 +33913,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34018,8 +33931,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34030,8 +33941,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -34043,8 +33952,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -35587,7 +35494,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -35602,8 +35512,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -35614,8 +35522,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -35627,8 +35533,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -36725,7 +36629,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -36740,8 +36647,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -36752,8 +36657,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -36765,8 +36668,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -37741,7 +37642,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -37756,8 +37660,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -37768,8 +37670,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -37781,8 +37681,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -39076,7 +38974,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -39091,8 +38992,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -39103,8 +39002,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -39116,8 +39013,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40098,7 +39993,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40113,8 +40011,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40125,8 +40021,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -40138,8 +40032,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41193,7 +41085,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41208,8 +41103,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41220,8 +41113,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -41233,8 +41124,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42408,7 +42297,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42423,8 +42315,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42435,8 +42325,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -42448,8 +42336,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -43517,7 +43403,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -43532,8 +43421,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -43544,8 +43431,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -43557,8 +43442,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -44467,7 +44350,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -44482,8 +44368,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -44494,8 +44378,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -44507,8 +44389,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -45481,7 +45361,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -45496,8 +45379,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -45508,8 +45389,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -45521,8 +45400,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46559,7 +46436,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46574,8 +46454,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46586,8 +46464,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -46599,8 +46475,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -47782,7 +47656,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -47797,8 +47674,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -47809,8 +47684,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -47822,8 +47695,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49012,7 +48883,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49027,8 +48901,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49039,8 +48911,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -49052,8 +48922,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50534,7 +50402,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50549,8 +50420,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50561,8 +50430,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -50574,8 +50441,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -51483,7 +51348,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -51498,8 +51366,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -51510,8 +51376,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -51523,8 +51387,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -52801,7 +52663,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -52816,8 +52681,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -52828,8 +52691,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -52841,8 +52702,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54241,7 +54100,12 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`kel`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`;
+| SHOW CREATE TABLE `shop`.`tK`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54256,8 +54120,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`kel`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54269,8 +54131,6 @@
 |   `K` int DEFAULT NULL,
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54281,8 +54141,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54294,8 +54152,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -54312,8 +54168,6 @@
 |   KEY `fk1` (`b`),
 |   CONSTRAINT `fk1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`tK`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -55416,7 +55270,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -55431,8 +55288,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -55443,8 +55298,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -55456,8 +55309,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -56643,7 +56494,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -56658,8 +56512,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -56670,8 +56522,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -56683,8 +56533,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -57654,7 +57502,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -57669,8 +57520,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -57681,8 +57530,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -57694,8 +57541,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -58799,7 +58644,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -58814,8 +58662,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -58826,8 +58672,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -58839,8 +58683,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -59993,7 +59835,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -60008,8 +59853,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -60020,8 +59863,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -60033,8 +59874,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -62052,7 +61891,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -62067,8 +61909,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -62079,8 +61919,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -62092,8 +61930,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63405,7 +63241,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63420,8 +63259,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63432,8 +63269,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -63445,8 +63280,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64971,7 +64804,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64986,8 +64822,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -64998,8 +64832,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -65011,8 +64843,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66149,7 +65979,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66164,8 +65997,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66176,8 +66007,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -66189,8 +66018,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -67671,7 +67498,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -67686,8 +67516,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -67698,8 +67526,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -67711,8 +67537,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -68884,7 +68708,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `shop`.`child`
+| SHOW CREATE TABLE `shop`.`child`;
+| SHOW CREATE TABLE `shop`.`nokey`;
+| SHOW CREATE TABLE `shop`.`r`;
+| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -68899,8 +68726,6 @@
 |   KEY `fk_1` (`b`),
 |   CONSTRAINT `fk_1` FOREIGN KEY (`b`) REFERENCES `r` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`nokey`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -68911,8 +68736,6 @@
 | CREATE TABLE `nokey` (
 |   `a` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`r`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"
@@ -68924,8 +68747,6 @@
 |   `id` int NOT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
-> query
-| SHOW CREATE TABLE `shop`.`t`
 < result
 < column "Table" "VARCHAR"
 < column "Create Table" "VARCHAR"

@@ -22,6 +22,14 @@ Set `MSSQL_HARNESS_LINE=1` and feed one base64-encoded SQL per line on
 stdin. The harness emits one JSON line per input. Avoids newline-in-SQL
 ambiguity and lets callers reuse a single process across many fixtures.
 
+## Forms mode
+
+Set `MSSQL_HARNESS_FORMS=1`, and the harness names the grammar forms of
+statements for the DDL corpus (`mssql/catalog/testdata/exec`): one request a
+line, one line of JSON back. `RunForms` in `Program.cs` lists the requests,
+and `Forms.cs` says what a form is. `TestDDLCorpusForms` in `mssql/catalog`
+reaches it through `testcontainer.StartForms`.
+
 ## Consumers
 
 The tests in `mssql/parser` that diff omni's AST against ScriptDOM's

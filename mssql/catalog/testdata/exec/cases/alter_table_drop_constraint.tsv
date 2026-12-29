@@ -1,0 +1,58 @@
+# id, operation, intent, releases, setup, statement
+drop.con	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE {dbo.cons} DROP CONSTRAINT [IF EXISTS] {dbo.cons.ck_b}
+drop.con.no-keyword	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP ck_b
+drop.con.default	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT df_a
+drop.con.unique	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT uq_u
+drop.con.foreign-key	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.child DROP CONSTRAINT fk_child
+drop.con.foreign-key.disabled	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT fk_off
+drop.con.primary-key	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.child DROP CONSTRAINT pk_child
+drop.con.primary-key.used	ALTER TABLE DROP CONSTRAINT	error 3725			ALTER TABLE dbo.par DROP CONSTRAINT pk_par
+drop.con.unique.used	ALTER TABLE DROP CONSTRAINT	error 3725		ALTER TABLE dbo.empty ADD z VARCHAR(10) NULL CONSTRAINT fk_z REFERENCES dbo.par (code)	ALTER TABLE dbo.par DROP CONSTRAINT uq_par
+drop.con.primary-key.xml-index	ALTER TABLE DROP CONSTRAINT	error 3734			ALTER TABLE dbo.xmlt DROP CONSTRAINT pk_xmlt
+drop.con.primary-key.spatial-index	ALTER TABLE DROP CONSTRAINT	error 3734			ALTER TABLE dbo.geo DROP CONSTRAINT pk_geo
+drop.con.primary-key.temporal	ALTER TABLE DROP CONSTRAINT	error 13557			ALTER TABLE dbo.tmp DROP CONSTRAINT pk_tmp
+drop.con.primary-key.options	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MAXDOP = 1, ONLINE = OFF)
+drop.con.primary-key.online	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+drop.con.primary-key.move	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO ps(id))
+drop.con.primary-key.move.missing	ALTER TABLE DROP CONSTRAINT	error 1921			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO nofg)
+drop.con.option.unique	ALTER TABLE DROP CONSTRAINT	error 3745			ALTER TABLE dbo.cons DROP CONSTRAINT uq_u WITH (ONLINE = ON)
+drop.con.option.check	ALTER TABLE DROP CONSTRAINT	error 3745			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b WITH (ONLINE = ON)
+drop.con.several	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, uq_u, CONSTRAINT df_a
+drop.con.several.one-missing	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, nope
+drop.con.several.if-exists	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT IF EXISTS nope, ck_b
+drop.con.twice	ALTER TABLE DROP CONSTRAINT	error 8168			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, ck_b
+drop.con.with-column	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b, COLUMN b
+drop.con.key-and-foreign-key	ALTER TABLE DROP CONSTRAINT	success		ALTER TABLE dbo.par ADD CONSTRAINT fk_z FOREIGN KEY (n) REFERENCES dbo.par (id) GO ALTER TABLE dbo.child DROP CONSTRAINT fk_child GO ALTER TABLE dbo.cons DROP CONSTRAINT fk_pid, fk_off	ALTER TABLE dbo.par DROP CONSTRAINT fk_z, pk_par
+drop.con.missing	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.plain DROP CONSTRAINT nope
+drop.con.missing.no-keyword	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.plain DROP nope
+drop.con.other-table	ALTER TABLE DROP CONSTRAINT	error 3733			ALTER TABLE dbo.plain DROP CONSTRAINT ck_b
+drop.con.index	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.ix DROP CONSTRAINT ix_k
+drop.con.trigger	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.trig DROP CONSTRAINT tr_ins
+drop.con.column-name	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.plain DROP CONSTRAINT a
+drop.con.bound-default	ALTER TABLE DROP CONSTRAINT	error 3728			ALTER TABLE dbo.bound DROP CONSTRAINT dflt
+drop.con.case	ALTER TABLE DROP CONSTRAINT	@ci success | error 3728			ALTER TABLE dbo.cons DROP CONSTRAINT CK_B
+drop.con.commented	ALTER TABLE DROP CONSTRAINT	success		EXEC sp_addextendedproperty 'MS_Description', 'c', 'SCHEMA', 'dbo', 'TABLE', 'cons', 'CONSTRAINT', 'uq_u'	ALTER TABLE dbo.cons DROP CONSTRAINT uq_u
+drop.con.qualified	ALTER TABLE DROP CONSTRAINT	error 102			ALTER TABLE dbo.cons DROP CONSTRAINT dbo.ck_b
+drop.con.all	ALTER TABLE DROP CONSTRAINT	error 156			ALTER TABLE dbo.cons DROP CONSTRAINT ALL
+drop.con.value.option	ALTER TABLE DROP CONSTRAINT	success			ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2 WITH ({option:MAXDOP = 1})
+# What the documentation says of online drops.
+drop.con.primary-key.online.low-priority	ALTER TABLE DROP CONSTRAINT	error 102			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF)))
+drop.con.primary-key.online.nonclustered	ALTER TABLE DROP CONSTRAINT	error 3745		ALTER TABLE dbo.cci ADD CONSTRAINT pk_z PRIMARY KEY (id)	ALTER TABLE dbo.cci DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+drop.con.primary-key.move.nonclustered	ALTER TABLE DROP CONSTRAINT	error 3748			ALTER TABLE dbo.par DROP CONSTRAINT uq_par WITH (MOVE TO [PRIMARY])
+drop.con.primary-key.temporary.online	ALTER TABLE DROP CONSTRAINT	error 1917		CREATE TABLE #n (a INT NOT NULL CONSTRAINT pk_z PRIMARY KEY)	ALTER TABLE #n DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+drop.con.primary-key.disabled.online	ALTER TABLE DROP CONSTRAINT	error 316		ALTER INDEX pk_child ON dbo.child DISABLE	ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON)
+drop.con.primary-key.move.filestream	ALTER TABLE DROP CONSTRAINT	error 153			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (MOVE TO [PRIMARY], MOVE TO ps(id))
+# Each aimed at a code no case of its operation had reached.
+drop.con.table.server	ALTER TABLE DROP CONSTRAINT	error 117			ALTER TABLE srv.ddl_self.dbo.cons DROP CONSTRAINT ck_b
+drop.con.settings.computed	ALTER TABLE DROP CONSTRAINT	success		ALTER TABLE dbo.comp ADD CONSTRAINT ck_z CHECK (p > 0); SET QUOTED_IDENTIFIER OFF	ALTER TABLE dbo.comp DROP CONSTRAINT ck_z
+drop.con.primary-key.online.text	ALTER TABLE DROP CONSTRAINT	error 2725		CREATE TABLE dbo.one (id INT NOT NULL CONSTRAINT pk_z PRIMARY KEY, t TEXT NULL)	ALTER TABLE dbo.one DROP CONSTRAINT pk_z WITH (ONLINE = ON)
+drop.con.view	ALTER TABLE DROP CONSTRAINT	error 4909			ALTER TABLE dbo.v DROP CONSTRAINT ck_b
+drop.con.default.used	ALTER TABLE DROP CONSTRAINT	error 3730		ALTER TABLE dbo.empty ADD CONSTRAINT df_z DEFAULT 1 FOR id, CONSTRAINT fk_z FOREIGN KEY (id) REFERENCES dbo.par (id) ON DELETE SET DEFAULT	ALTER TABLE dbo.empty DROP CONSTRAINT df_z
+drop.con.several.online	ALTER TABLE DROP CONSTRAINT	error 1758			ALTER TABLE dbo.child DROP CONSTRAINT pk_child WITH (ONLINE = ON), CONSTRAINT fk_child
+drop.con.check.low-priority	ALTER TABLE DROP CONSTRAINT	error 3759			ALTER TABLE dbo.cons DROP CONSTRAINT ck_b WITH (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF))
+# Written to reach a pair that no case above reaches (aims.tsv).
+drop.con.table.database.missing	ALTER TABLE DROP CONSTRAINT	error 2702			ALTER TABLE nodb.dbo.cons DROP CONSTRAINT ck_b
+drop.con.primary-key.move.partitioned	ALTER TABLE DROP CONSTRAINT	success		ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)	ALTER TABLE dbo.pt DROP CONSTRAINT pk_z WITH (MOVE TO [PRIMARY])
+drop.con.primary-key.partitioned	ALTER TABLE DROP CONSTRAINT	success		ALTER TABLE dbo.pt ADD CONSTRAINT pk_z PRIMARY KEY (id) ON ps(id)	ALTER TABLE dbo.pt DROP CONSTRAINT pk_z
+drop.con.primary-key.change-tracking	ALTER TABLE DROP CONSTRAINT	error 3735		ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON GO ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING	ALTER TABLE dbo.par2 DROP CONSTRAINT pk_par2
+drop.con.primary-key.online.lob.updated	ALTER TABLE DROP CONSTRAINT	success		ALTER TABLE dbo.empty ADD CONSTRAINT pk_z PRIMARY KEY (id) GO INSERT dbo.empty (id, c, f) VALUES (1, 'x', REPLICATE(CAST('x' AS VARCHAR(MAX)), 9000))	ALTER TABLE dbo.empty DROP CONSTRAINT pk_z WITH (ONLINE = ON)

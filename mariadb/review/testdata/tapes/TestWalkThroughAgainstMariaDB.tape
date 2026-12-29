@@ -853,9 +853,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -866,9 +866,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -2370,9 +2370,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -2383,9 +2383,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -4346,9 +4346,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -4359,9 +4359,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -5956,9 +5956,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -5969,9 +5969,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -8627,9 +8627,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -8640,9 +8640,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -10431,9 +10431,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -10444,9 +10444,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -12681,9 +12681,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -12694,9 +12694,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -14657,9 +14657,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -14670,9 +14670,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -16229,9 +16229,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -16242,9 +16242,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -17709,9 +17709,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -17722,9 +17722,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -19599,9 +19599,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -19612,9 +19612,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -21107,9 +21107,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -21120,9 +21120,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -23425,9 +23425,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -23438,9 +23438,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -25192,9 +25192,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -25205,9 +25205,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -26795,9 +26795,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -26808,9 +26808,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -28310,9 +28310,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -28323,9 +28323,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -29921,9 +29921,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -29934,9 +29934,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -31620,9 +31620,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -31633,9 +31633,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -34141,9 +34141,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -34154,9 +34154,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -35860,9 +35860,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -35873,9 +35873,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -37377,9 +37377,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -37390,9 +37390,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -39961,9 +39961,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -39974,9 +39974,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -42924,9 +42924,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -42937,9 +42937,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -44404,9 +44404,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -44417,9 +44417,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -47024,9 +47024,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -47037,9 +47037,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -48728,9 +48728,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -48741,9 +48741,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -49464,7 +49464,7 @@
 > exec
 | ALTER TABLE seq_1_to_5 ENGINE = InnoDB;
 < error
-| 1025 HY000 Error on rename of './shop/seq_1_to_5' to './shop/#sql-backup-1-bf' (errno: 2 "No such file or directory")
+| 1025 HY000 Error on rename of './shop/seq_1_to_5' to './shop/#sql-backup-1-c3' (errno: 2 "No such file or directory")
 > query
 | SELECT COUNT(*), GROUP_CONCAT(CONCAT_WS('\t', 'temporary', TABLE_SCHEMA, '', TABLE_NAME, TABLE_TYPE) ORDER BY BINARY TABLE_SCHEMA, BINARY TABLE_NAME, TABLE_TYPE SEPARATOR '\n') FROM information_schema.TABLES WHERE TABLE_TYPE LIKE 'TEMPORARY%'
 < result
@@ -50339,9 +50339,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -50352,9 +50352,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -51951,9 +51951,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -51964,9 +51964,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -53846,9 +53846,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -53859,9 +53859,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -54030,7 +54030,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -54053,8 +54054,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -55682,9 +55681,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -55695,9 +55694,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -57989,9 +57988,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -58002,9 +58001,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -60917,9 +60916,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -60930,9 +60929,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -62912,9 +62911,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -62925,9 +62924,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -64523,9 +64522,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -64536,9 +64535,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -66604,9 +66603,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -66617,9 +66616,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -69368,9 +69367,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -69381,9 +69380,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -71081,9 +71080,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -71094,9 +71093,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -72596,9 +72595,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -72609,9 +72608,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -74111,9 +74110,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -74124,9 +74123,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -76613,7 +76612,8 @@
 : bytes
 | select `q`.`mk`() AS `x`
 > query
-| SHOW CREATE VIEW `shop`.`v`
+| SHOW CREATE VIEW `shop`.`v`;
+| SHOW CREATE VIEW `shop`.`vv`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76628,8 +76628,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE VIEW `shop`.`vv`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -76796,9 +76794,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -76809,9 +76807,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -79547,9 +79545,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -79560,9 +79558,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -81056,9 +81054,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -81069,9 +81067,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -82764,9 +82762,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -82777,9 +82775,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -84474,9 +84472,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -84487,9 +84485,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -86273,9 +86271,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -86286,9 +86284,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -88402,9 +88400,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -88415,9 +88413,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -90955,9 +90953,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -90968,9 +90966,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -91139,7 +91137,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91162,8 +91161,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`mk`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92714,9 +92711,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -92727,9 +92724,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -95621,9 +95618,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -95634,9 +95631,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -97232,9 +97229,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -97245,9 +97242,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -98752,9 +98749,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -98765,9 +98762,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -100747,9 +100744,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -100760,9 +100757,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -102738,9 +102735,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -102751,9 +102748,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -104533,9 +104530,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -104546,9 +104543,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -106238,9 +106235,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -106251,9 +106248,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -108010,9 +108007,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -108023,9 +108020,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -109621,9 +109618,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -109634,9 +109631,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -111264,9 +111261,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -111277,9 +111274,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -113650,9 +113647,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -113663,9 +113660,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -116897,7 +116894,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE EVENT `shop`.`e`
+| SHOW CREATE EVENT `shop`.`e`;
+| SHOW CREATE EVENT `shop`.`eé`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -116921,8 +116919,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE EVENT `shop`.`eé`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -116982,9 +116978,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -116995,9 +116991,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -117181,7 +117177,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -117204,8 +117201,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`fé`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -117229,7 +117224,8 @@
 : bytes
 | utf8mb4_uca1400_ai_ci
 > query
-| SHOW CREATE PROCEDURE `shop`.`p`
+| SHOW CREATE PROCEDURE `shop`.`p`;
+| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -117251,8 +117247,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE PROCEDURE `shop`.`pé`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -119347,9 +119341,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -119360,9 +119354,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -122348,9 +122342,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -122361,9 +122355,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -124053,9 +124047,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -124066,9 +124060,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -126109,9 +126103,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -126122,9 +126116,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -129571,9 +129565,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -129584,9 +129578,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -131919,9 +131913,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -131932,9 +131926,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -134386,9 +134380,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -134399,9 +134393,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -137330,9 +137324,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -137343,9 +137337,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -139134,9 +139128,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -139147,9 +139141,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -140933,9 +140927,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -140946,9 +140940,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -142827,9 +142821,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -142840,9 +142834,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -145972,9 +145966,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -145985,9 +145979,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -147875,9 +147869,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -147888,9 +147882,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -149392,9 +149386,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -149405,9 +149399,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -151024,9 +151018,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -151037,9 +151031,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -153127,9 +153121,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -153140,9 +153134,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -155669,9 +155663,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -155682,9 +155676,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -158025,9 +158019,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -158038,9 +158032,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -158224,7 +158218,9 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`now`;
+| SHOW CREATE FUNCTION `shop`.`polygon`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -158247,8 +158243,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`now`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -158271,8 +158265,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`polygon`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -159915,9 +159907,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -159928,9 +159920,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -162278,9 +162270,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -162291,9 +162283,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -164602,9 +164594,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -164615,9 +164607,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -166777,9 +166769,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -166790,9 +166782,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -169626,9 +169618,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -169639,9 +169631,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -169825,7 +169817,9 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `shop`.`f`
+| SHOW CREATE FUNCTION `shop`.`f`;
+| SHOW CREATE FUNCTION `shop`.`nextval`;
+| SHOW CREATE FUNCTION `shop`.`setval`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -169848,8 +169842,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`nextval`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -169872,8 +169864,6 @@
 | utf8mb4_uca1400_ai_ci
 : bytes
 | utf8mb4_uca1400_ai_ci
-> query
-| SHOW CREATE FUNCTION `shop`.`setval`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -171528,9 +171518,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -171541,9 +171531,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -174840,9 +174830,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -174853,9 +174843,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -176637,9 +176627,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -176650,9 +176640,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -178249,9 +178239,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -178262,9 +178252,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -179768,9 +179758,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -179781,9 +179771,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -181564,9 +181554,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -181577,9 +181567,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -184372,9 +184362,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -184385,9 +184375,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -187021,9 +187011,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -187034,9 +187024,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -189081,9 +189071,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -189094,9 +189084,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -190600,9 +190590,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -190613,9 +190603,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -192570,9 +192560,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -192583,9 +192573,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -194184,9 +194174,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -194197,9 +194187,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -197228,9 +197218,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -197241,9 +197231,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes
@@ -200317,9 +200307,9 @@
 | NONE
 < row
 : bytes
-| t
+| vt
 : bytes
-| fk1
+| vfk
 : bytes
 | r
 : bytes
@@ -200330,9 +200320,9 @@
 | NONE
 < row
 : bytes
-| vt
+| t
 : bytes
-| vfk
+| fk1
 : bytes
 | r
 : bytes

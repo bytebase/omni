@@ -292,7 +292,7 @@ func TestDumpRestoresExtendedTiDBObjects(t *testing.T) {
 		}
 		return nil
 	})
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	if _, err := db.ExecContext(ctx, "USE `omni_ext_roundtrip`"); err != nil {
 		t.Fatal(err)
@@ -491,7 +491,7 @@ func TestTableOptionsRoundTrip(t *testing.T) {
 		return nil
 	})
 	ctx := context.Background()
-	db := testcontainer.Open(t)
+	db := testcontainer.OpenWith(t, testcontainer.Options{MultiStatements: true})
 	t.Cleanup(func() { _ = db.Close() })
 	db.SetMaxOpenConns(1)
 	mustExec := func(t *testing.T, stmt string) {

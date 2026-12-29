@@ -38,6 +38,7 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 		db.temporary[k] = tbl
 	}
 	delete(c.orphanedTemporary, key)
+	delete(c.droppedDatabases, key)
 	c.databases[key] = db
 	return nil
 }
@@ -59,6 +60,10 @@ func (c *Catalog) dropDatabase(stmt *nodes.DropDatabaseStmt) error {
 		c.orphanedTemporary[key] = db.temporary
 	}
 	delete(c.databases, key)
+	if c.droppedDatabases == nil {
+		c.droppedDatabases = make(map[string]string)
+	}
+	c.droppedDatabases[key] = db.Name
 	if c.databaseKey(c.currentDB) == key {
 		c.currentDB = ""
 	}

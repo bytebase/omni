@@ -1,6 +1,7 @@
 package mysqlsource
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -246,6 +247,63 @@ MY_STAT *my_stat(const char *path) {
 		if s.Name == "EE_STAT" && s.Errno != 13 {
 			t.Errorf("%s %s is error %d, want 13", s.File, s.Func, s.Errno)
 		}
+	}
+}
+
+// TestMariaDBInventory reads what MariaDB's source writes in its own way: the
+// raisers of its grammar's actions, the gap in its message file, and the two
+// parsers generated from the one grammar.
+func TestMariaDBInventory(t *testing.T) {
+	root := t.TempDir()
+	for name, text := range map[string]string{
+		"sql/share/errmsg-utf8.txt": `languages english=eng latin1
+start-error-number 1064
+ER_PARSE_ERROR 42000
+  eng "%s near '%-.80sT' at line %d"
+skip-to-error-number 4000
+ER_COMMULTI_BADCONTEXT 0A000
+  eng "COM_MULTI can't return a result set in the given context"
+ER_BAD_COMMAND_IN_MULTI
+  eng "Command '%s' is not allowed for COM_MULTI"
+`,
+		"sql/sql_yacc.yy": `
+%token DROP
+%%
+drop:
+          DROP ident
+          {
+            if ($2) my_yyabort_error((ER_BAD_COMMAND_IN_MULTI, MYF(0), $2));
+            thd->parse_error(ER_COMMULTI_BADCONTEXT);
+          }
+        ;
+%%
+`,
+		"sql/yy_mariadb.cc":   "void generated() { my_error(ER_PARSE_ERROR, MYF(0)); }\n",
+		"sql/yy_oracle.cc":    "void generated() { my_error(ER_PARSE_ERROR, MYF(0)); }\n",
+		"include/mysys_err.h": "#define EE_ERROR_FIRST 1\n#define EE_ERROR_LAST 34\n",
+	} {
+		p := filepath.Join(root, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	sites, err := Inventory(root, func(string) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, s := range sites {
+		got = append(got, fmt.Sprintf("%s %s/%s %s %d", s.File, s.Func, s.Rule, s.Name, s.Errno))
+	}
+	want := []string{
+		"sql/sql_yacc.yy MYSQLparse/drop ER_BAD_COMMAND_IN_MULTI 4001",
+		"sql/sql_yacc.yy MYSQLparse/drop ER_PARSE_ERROR 1064",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("sites (-want +got):\n%s", diff)
 	}
 }
 

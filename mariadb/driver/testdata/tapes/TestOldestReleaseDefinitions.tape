@@ -1647,7 +1647,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1662,8 +1665,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1678,8 +1679,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1694,8 +1693,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1838,19 +1835,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -1858,6 +1842,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -2063,7 +2060,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2078,8 +2077,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2095,8 +2092,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2183,7 +2178,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2212,8 +2208,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -2599,7 +2593,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -2614,8 +2609,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -3986,7 +3979,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4001,8 +3997,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4017,8 +4011,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4033,8 +4025,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4177,19 +4167,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -4197,6 +4174,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -4402,7 +4392,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4417,8 +4409,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4434,8 +4424,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4522,7 +4510,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4551,8 +4540,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4938,7 +4925,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -4953,8 +4941,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -6325,7 +6311,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6340,8 +6329,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6356,8 +6343,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6372,8 +6357,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -6516,19 +6499,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -6536,6 +6506,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -6741,7 +6724,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6756,8 +6741,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6773,8 +6756,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6861,7 +6842,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6890,8 +6872,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -7277,7 +7257,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -7292,8 +7273,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -8664,7 +8643,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -8679,8 +8661,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -8695,8 +8675,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -8711,8 +8689,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -8796,19 +8772,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -8816,6 +8779,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -9021,7 +8997,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9036,8 +9014,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9053,8 +9029,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -9141,7 +9115,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9170,8 +9145,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -9557,7 +9530,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -9572,8 +9546,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -10944,7 +10916,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10959,8 +10934,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10975,8 +10948,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10991,8 +10962,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -11135,19 +11104,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -11155,6 +11111,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -11360,7 +11329,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11375,8 +11346,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11392,8 +11361,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11480,7 +11447,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11509,8 +11477,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11896,7 +11862,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -11911,8 +11878,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -13283,7 +13248,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13298,8 +13266,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13314,8 +13280,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13330,8 +13294,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -13474,19 +13436,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -13494,6 +13443,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -13699,7 +13661,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -13714,8 +13678,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -13731,8 +13693,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -13819,7 +13779,8 @@
 : bytes
 | reads order total
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_total`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -13848,8 +13809,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -14235,7 +14194,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -14250,8 +14210,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -15622,7 +15580,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15637,8 +15598,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15653,8 +15612,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15669,8 +15626,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -15813,19 +15768,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -15833,6 +15775,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -16038,7 +15993,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -16053,8 +16010,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -16070,8 +16025,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -16531,7 +16484,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -16546,8 +16500,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -17918,7 +17870,10 @@
 : bytes
 | select `omni_oldest_definitions`.`accounts`.`id` AS `acct_id`,`omni_oldest_definitions`.`accounts`.`email` AS `acct_email` from `omni_oldest_definitions`.`accounts` where `omni_oldest_definitions`.`accounts`.`status` = 'open'
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_invoker`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17933,8 +17888,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17949,8 +17902,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -17965,8 +17916,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -18109,19 +18058,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| history
-: bytes
-| fk_history_account
-: bytes
-| accounts
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_orders_account
@@ -18129,6 +18065,19 @@
 | accounts
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| history
+: bytes
+| fk_history_account
+: bytes
+| accounts
+: bytes
+| RESTRICT
 : bytes
 | RESTRICT
 : bytes
@@ -18334,7 +18283,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -18349,8 +18300,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -18366,8 +18315,6 @@
 |  PARTITION BY RANGE (`ts`)
 | (PARTITION `p_low` VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION `p_high` VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`regions`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -18827,7 +18774,8 @@
 : bytes
 |
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_custom`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -18842,8 +18790,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`seq_default`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -24749,6 +24695,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -24765,19 +24724,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -25709,6 +25655,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -25725,19 +25684,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -26669,6 +26615,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -26685,19 +26644,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -27629,6 +27575,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -27645,19 +27604,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -28589,6 +28535,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -28605,19 +28564,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -29549,6 +29495,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -29565,19 +29524,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -30509,6 +30455,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -30525,19 +30484,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -31469,6 +31415,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| posts
+: bytes
+| fk_user
+: bytes
+| users
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | comments
 : bytes
 | fk_comment_post
@@ -31485,19 +31444,6 @@
 | comments
 : bytes
 | fk_comment_user
-: bytes
-| users
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| posts
-: bytes
-| fk_user
 : bytes
 | users
 : bytes
@@ -32301,7 +32247,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -32316,8 +32263,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -33266,7 +33211,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -33281,8 +33227,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34231,7 +34175,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -34246,8 +34191,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -35196,7 +35139,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -35211,8 +35155,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -36140,7 +36082,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -36155,8 +36098,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37105,7 +37046,8 @@
 : bytes
 | select `p`.`id` AS `id`,`p`.`name` AS `name`,`p`.`price` AS `price`,`p`.`stock` AS `stock`,coalesce(sum(`o`.`quantity`),0) AS `total_ordered` from (`omni_oldest_definitions`.`products` `p` left join `omni_oldest_definitions`.`orders` `o` on(`p`.`id` = `o`.`product_id`)) group by `p`.`id`,`p`.`name`,`p`.`price`,`p`.`stock`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`low_stock_products`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37120,8 +37062,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`product_inventory`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43176,7 +43116,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -43209,8 +43150,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -43926,7 +43865,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -43959,8 +43899,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44676,7 +44614,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44709,8 +44648,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45426,7 +45363,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45459,8 +45397,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -46176,7 +46112,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -46209,8 +46146,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -46926,7 +46861,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -46959,8 +46895,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47366,7 +47300,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47399,8 +47334,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47760,7 +47693,8 @@
 : bytes
 |
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`CalculateTotalSales`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -47793,8 +47727,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`GetTaxAmount`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -61931,7 +61863,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -61946,8 +61879,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -62654,7 +62585,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -62669,8 +62601,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -63377,7 +63307,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -63392,8 +63323,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64100,7 +64029,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64115,8 +64045,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64823,7 +64751,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64838,8 +64767,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -65546,7 +65473,8 @@
 : bytes
 | select `omni_oldest_definitions`.`sales`.`product_name` AS `product_name`,count(0) AS `sale_count`,sum(`omni_oldest_definitions`.`sales`.`sale_amount`) AS `total_revenue` from `omni_oldest_definitions`.`sales` group by `omni_oldest_definitions`.`sales`.`product_name` order by sum(`omni_oldest_definitions`.`sales`.`sale_amount`) desc
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`monthly_sales`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -65561,8 +65489,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`top_products`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -104811,7 +104737,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -104841,8 +104769,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -104872,8 +104798,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -105683,7 +105607,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -105712,8 +105638,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -105742,8 +105666,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -106552,7 +106474,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -106580,8 +106504,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -106609,8 +106531,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -108133,7 +108053,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -108160,8 +108082,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -108188,8 +108108,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -108996,7 +108914,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_delete`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -109023,8 +108943,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_insert`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -109051,8 +108969,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`trg_inventory_update`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -194830,7 +194746,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194844,8 +194763,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194859,8 +194776,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -194876,8 +194791,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -195688,7 +195601,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -195702,8 +195618,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -195717,8 +195631,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -195734,8 +195646,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -196546,7 +196456,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -196560,8 +196473,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -196575,8 +196486,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -196592,8 +196501,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -197404,7 +197311,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -197418,8 +197328,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -197433,8 +197341,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -197450,8 +197356,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -198262,7 +198166,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -198276,8 +198183,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -198291,8 +198196,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -198308,8 +198211,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -199120,7 +199021,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`ph`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -199134,8 +199038,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY HASH (`id`)
 | PARTITIONS 4
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pk`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -199149,8 +199051,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 |  PARTITION BY KEY (`id`)
 | PARTITIONS 2
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pl`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -199166,8 +199066,6 @@
 |  PARTITION BY LIST  COLUMNS(`region`)
 | (PARTITION `pe` VALUES IN ('eu') ENGINE = InnoDB,
 |  PARTITION `pa` VALUES IN ('us','ca') ENGINE = InnoDB)
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`pr`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -209534,7 +209432,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -209549,8 +209449,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -209565,8 +209463,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210154,7 +210050,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210169,8 +210067,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210185,8 +210081,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210774,7 +210668,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210789,8 +210685,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -210805,8 +210699,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -211394,7 +211286,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -211409,8 +211303,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -211425,8 +211317,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212014,7 +211904,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212029,8 +211921,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212045,8 +211935,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212634,7 +212522,9 @@
 : bytes
 | select `v2`.`a` AS `a` from `omni_oldest_definitions`.`v2` union all select `omni_oldest_definitions`.`base`.`id` AS `id` from `omni_oldest_definitions`.`base`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212649,8 +212539,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -212665,8 +212553,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`v3`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -216713,7 +216599,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -216735,8 +216623,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -216759,8 +216645,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217232,7 +217116,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217254,8 +217140,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217278,8 +217162,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217751,7 +217633,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217773,8 +217657,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -217797,8 +217679,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218270,7 +218150,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218292,8 +218174,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218316,8 +218196,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218789,7 +218667,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218811,8 +218691,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -218835,8 +218713,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219308,7 +219184,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219330,8 +219208,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219354,8 +219230,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219789,7 +219663,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219811,8 +219687,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -219835,8 +219709,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -220247,7 +220119,9 @@
 : bytes
 | inserts
 > query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`agg_sum`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`;
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -220269,8 +220143,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_add`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -220293,8 +220165,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`f_loop`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -263835,7 +263705,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -263850,8 +263721,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -264451,7 +264320,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -264466,8 +264336,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -265067,7 +264935,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -265082,8 +264951,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -265683,7 +265550,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -265698,8 +265566,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -266299,7 +266165,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -266314,8 +266181,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -266915,7 +266780,8 @@
 : bytes
 | select `dv1`.`a2` AS `a2` from `omni_oldest_definitions`.`dv1`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv1`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -266930,8 +266796,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dv2`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -285827,7 +285691,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -285842,8 +285708,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -285858,8 +285722,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -285943,11 +285805,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -285956,11 +285818,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -286886,7 +286748,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -286901,8 +286765,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -286917,8 +286779,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287002,11 +286862,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -287015,11 +286875,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -287945,7 +287805,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287960,8 +287822,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -287976,8 +287836,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -288061,11 +287919,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -288074,11 +287932,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -289004,7 +288862,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -289019,8 +288879,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -289035,8 +288893,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -289120,11 +288976,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -289133,11 +288989,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -290063,7 +289919,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -290078,8 +289936,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -290094,8 +289950,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -290179,11 +290033,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -290192,11 +290046,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -291122,7 +290976,9 @@
 : bytes
 | select `dept_employee_count`.`dept_id` AS `dept_id`,`dept_employee_count`.`dept_name` AS `dept_name`,`dept_employee_count`.`emp_count` AS `emp_count`,0 AS `avg_salary`,0 AS `max_salary`,0 AS `min_salary` from `omni_oldest_definitions`.`dept_employee_count`
 > query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_employee_count`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`;
+| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -291137,8 +290993,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_manager_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -291153,8 +291007,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_oldest_definitions`.`dept_summary`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -291238,11 +291090,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -291251,11 +291103,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -291944,19 +291796,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| employees
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | employees
 : bytes
 | fk_dept
@@ -291968,617 +291807,6 @@
 | RESTRICT
 : bytes
 | NONE
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| manager_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| employees
-: bytes
-| fk_dept
-: bytes
-| department_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-< row
-: bytes
-| employees
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 2 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| manager_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| departments
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| employees
-: bytes
-| idx_dept
-: bytes
-| department_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| employees
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| departments
-: bytes
-| name
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| departments
-: bytes
-| manager_id
-: uint64 3
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| employees
-: bytes
-| name
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| department_id
-: uint64 3
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| salary
-: uint64 4
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| decimal(10,2)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| hire_date
-: uint64 5
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| date
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | departments
@@ -292586,19 +291814,6 @@
 | fk_manager
 : bytes
 | employees
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| employees
-: bytes
-| fk_dept
-: bytes
-| departments
 : bytes
 | RESTRICT
 : bytes
@@ -293218,19 +292433,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| employees
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | employees
 : bytes
 | fk_dept
@@ -293242,617 +292444,6 @@
 | RESTRICT
 : bytes
 | NONE
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| manager_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| employees
-: bytes
-| fk_dept
-: bytes
-| department_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-< row
-: bytes
-| employees
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 2 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| fk_manager
-: bytes
-| manager_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| departments
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| employees
-: bytes
-| idx_dept
-: bytes
-| department_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| employees
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-< row
-: bytes
-| departments
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| departments
-: bytes
-| name
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| departments
-: bytes
-| manager_id
-: uint64 3
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| employees
-: bytes
-| name
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| department_id
-: uint64 3
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| salary
-: uint64 4
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| decimal(10,2)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| employees
-: bytes
-| hire_date
-: uint64 5
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| date
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | departments
@@ -293860,19 +292451,6 @@
 | fk_manager
 : bytes
 | employees
-: bytes
-| RESTRICT
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| employees
-: bytes
-| fk_dept
-: bytes
-| departments
 : bytes
 | RESTRICT
 : bytes
@@ -294492,11 +293070,11 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| departments
-: bytes
-| fk_manager
-: bytes
 | employees
+: bytes
+| fk_dept
+: bytes
+| departments
 : bytes
 | RESTRICT
 : bytes
@@ -294505,11 +293083,11 @@
 | NONE
 < row
 : bytes
-| employees
-: bytes
-| fk_dept
-: bytes
 | departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -295129,6 +293707,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| employees
+: bytes
+| fk_dept
+: bytes
+| departments
+: bytes
+| RESTRICT
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | departments
 : bytes
 | fk_manager
@@ -295140,6 +293731,617 @@
 | RESTRICT
 : bytes
 | NONE
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| manager_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| employees
+: bytes
+| fk_dept
+: bytes
+| department_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| employees
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 2 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| manager_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| departments
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| employees
+: bytes
+| idx_dept
+: bytes
+| department_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| employees
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| departments
+: bytes
+| name
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| departments
+: bytes
+| manager_id
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| employees
+: bytes
+| name
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| department_id
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| salary
+: uint64 4
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| decimal(10,2)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| hire_date
+: uint64 5
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | employees
@@ -295147,6 +294349,656 @@
 | fk_dept
 : bytes
 | departments
+: bytes
+| RESTRICT
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| employees
+: bytes
+| RESTRICT
+: bytes
+| RESTRICT
+: bytes
+| NONE
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| manager_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| employees
+: bytes
+| fk_dept
+: bytes
+| department_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| employees
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 2 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| manager_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| departments
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| employees
+: bytes
+| idx_dept
+: bytes
+| department_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| employees
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| departments
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| departments
+: bytes
+| name
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| departments
+: bytes
+| manager_id
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| employees
+: bytes
+| name
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| department_id
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| salary
+: uint64 4
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| decimal(10,2)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| employees
+: bytes
+| hire_date
+: uint64 5
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+< row
+: bytes
+| employees
+: bytes
+| fk_dept
+: bytes
+| departments
+: bytes
+| RESTRICT
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| departments
+: bytes
+| fk_manager
+: bytes
+| employees
 : bytes
 | RESTRICT
 : bytes
@@ -296512,6 +296364,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -296532,19 +296397,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -297338,6 +297190,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -297358,19 +297223,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -298164,6 +298016,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -298184,19 +298049,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -298965,32 +298817,6 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
-| order_items
-: bytes
-| fk_order_item
-: bytes
-| orders
-: bytes
-| CASCADE
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| customers
-: bytes
-| fk_preferred_order
-: bytes
-| orders
-: bytes
-| SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
 | orders
 : bytes
 | fk_customer
@@ -299002,793 +298828,6 @@
 | RESTRICT
 : bytes
 | NONE
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| customers
-: bytes
-| fk_preferred_order
-: bytes
-| preferred_order_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customer_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-< row
-: bytes
-| omni_oldest_definitions
-: bytes
-| order_items
-: bytes
-| fk_order_item
-: bytes
-| order_id
-: bytes
-| omni_oldest_definitions
-: bytes
-| id
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< row
-: bytes
-| customers
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-< row
-: bytes
-| orders
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-< row
-: bytes
-| order_items
-: bytes
-| BASE TABLE
-: bytes
-| InnoDB
-: bytes
-| utf8mb4_general_ci
-: bytes
-| 0
-: bytes
-| 16384
-: bytes
-| 16384
-: bytes
-| 0
-: bytes
-|
-: bytes
-| ''
-: bytes
-| utf8mb4
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 3 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-< row
-: bytes
-| customers
-: bytes
-| fk_preferred_order
-: bytes
-| preferred_order_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| customers
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customer_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| orders
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| order_items
-: bytes
-| idx_order
-: bytes
-| order_id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 1
-: bytes
-|
-: bytes
-| NO
-< row
-: bytes
-| order_items
-: bytes
-| PRIMARY
-: bytes
-| id
-: bytes
-| A
-: int64 -1
-: int64 1
-: bytes
-| BTREE
-: int64 0
-: bytes
-|
-: bytes
-| NO
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-< row
-: bytes
-| customers
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| customers
-: bytes
-| name
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| customers
-: bytes
-| preferred_order_id
-: uint64 3
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| orders
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| orders
-: bytes
-| customer_id
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| orders
-: bytes
-| order_date
-: uint64 3
-: bytes
-| 'current_timestamp()'
-: bytes
-| YES
-: bytes
-| datetime
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| orders
-: bytes
-| total_amount
-: uint64 4
-: bytes
-| 'NULL'
-: bytes
-| YES
-: bytes
-| decimal(10,2)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| order_items
-: bytes
-| id
-: uint64 1
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-| auto_increment
-< row
-: bytes
-| order_items
-: bytes
-| order_id
-: uint64 2
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| order_items
-: bytes
-| product_name
-: uint64 3
-: null
-: bytes
-| NO
-: bytes
-| varchar(100)
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| order_items
-: bytes
-| quantity
-: uint64 4
-: null
-: bytes
-| NO
-: bytes
-| int(11)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-< row
-: bytes
-| order_items
-: bytes
-| unit_price
-: uint64 5
-: null
-: bytes
-| NO
-: bytes
-| decimal(10,2)
-: bytes
-|
-: bytes
-|
-: bytes
-| ''
-: null
-: bytes
-|
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< row
-: bytes
-| trg_update_order_total
-: bytes
-| order_items
-: bytes
-| INSERT
-: bytes
-| AFTER
-: bytes
-| BEGIN
-|     UPDATE orders
-|     SET total_amount = (
-|         SELECT SUM(quantity * unit_price)
-|         FROM order_items
-|         WHERE order_id = NEW.order_id
-|     )
-|     WHERE id = NEW.order_id;
-| END
-: bytes
-| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | order_items
@@ -299811,19 +298850,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -300617,6 +299643,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -300637,19 +299676,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -301443,6 +300469,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -301463,19 +300502,6 @@
 | orders
 : bytes
 | SET NULL
-: bytes
-| RESTRICT
-: bytes
-| NONE
-< row
-: bytes
-| orders
-: bytes
-| fk_customer
-: bytes
-| customers
-: bytes
-| CASCADE
 : bytes
 | RESTRICT
 : bytes
@@ -302269,6 +301295,19 @@
 < column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customers
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
 | order_items
 : bytes
 | fk_order_item
@@ -302293,6 +301332,793 @@
 | RESTRICT
 : bytes
 | NONE
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| customers
+: bytes
+| fk_preferred_order
+: bytes
+| preferred_order_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customer_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+< row
+: bytes
+| omni_oldest_definitions
+: bytes
+| order_items
+: bytes
+| fk_order_item
+: bytes
+| order_id
+: bytes
+| omni_oldest_definitions
+: bytes
+| id
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< row
+: bytes
+| customers
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| orders
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+< row
+: bytes
+| order_items
+: bytes
+| BASE TABLE
+: bytes
+| InnoDB
+: bytes
+| utf8mb4_general_ci
+: bytes
+| 0
+: bytes
+| 16384
+: bytes
+| 16384
+: bytes
+| 0
+: bytes
+|
+: bytes
+| ''
+: bytes
+| utf8mb4
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 3 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+< row
+: bytes
+| customers
+: bytes
+| fk_preferred_order
+: bytes
+| preferred_order_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| customers
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| orders
+: bytes
+| fk_customer
+: bytes
+| customer_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| orders
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| order_items
+: bytes
+| idx_order
+: bytes
+| order_id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 1
+: bytes
+|
+: bytes
+| NO
+< row
+: bytes
+| order_items
+: bytes
+| PRIMARY
+: bytes
+| id
+: bytes
+| A
+: int64 -1
+: int64 1
+: bytes
+| BTREE
+: int64 0
+: bytes
+|
+: bytes
+| NO
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+< row
+: bytes
+| customers
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| customers
+: bytes
+| name
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| customers
+: bytes
+| preferred_order_id
+: uint64 3
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| orders
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| orders
+: bytes
+| customer_id
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| orders
+: bytes
+| order_date
+: uint64 3
+: bytes
+| 'current_timestamp()'
+: bytes
+| YES
+: bytes
+| datetime
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| orders
+: bytes
+| total_amount
+: uint64 4
+: bytes
+| 'NULL'
+: bytes
+| YES
+: bytes
+| decimal(10,2)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| order_items
+: bytes
+| id
+: uint64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+| auto_increment
+< row
+: bytes
+| order_items
+: bytes
+| order_id
+: uint64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| order_items
+: bytes
+| product_name
+: uint64 3
+: null
+: bytes
+| NO
+: bytes
+| varchar(100)
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| order_items
+: bytes
+| quantity
+: uint64 4
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+< row
+: bytes
+| order_items
+: bytes
+| unit_price
+: uint64 5
+: null
+: bytes
+| NO
+: bytes
+| decimal(10,2)
+: bytes
+|
+: bytes
+|
+: bytes
+| ''
+: null
+: bytes
+|
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< row
+: bytes
+| trg_update_order_total
+: bytes
+| order_items
+: bytes
+| INSERT
+: bytes
+| AFTER
+: bytes
+| BEGIN
+|     UPDATE orders
+|     SET total_amount = (
+|         SELECT SUM(quantity * unit_price)
+|         FROM order_items
+|         WHERE order_id = NEW.order_id
+|     )
+|     WHERE id = NEW.order_id;
+| END
+: bytes
+| STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
 < row
 : bytes
 | orders
@@ -302302,6 +302128,32 @@
 | customers
 : bytes
 | CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| order_items
+: bytes
+| fk_order_item
+: bytes
+| orders
+: bytes
+| CASCADE
+: bytes
+| RESTRICT
+: bytes
+| NONE
+< row
+: bytes
+| customers
+: bytes
+| fk_preferred_order
+: bytes
+| orders
+: bytes
+| SET NULL
 : bytes
 | RESTRICT
 : bytes
@@ -379022,7 +378874,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -379037,8 +378891,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -379053,8 +378905,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -380005,7 +379855,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -380020,8 +379872,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -380036,8 +379886,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -380988,7 +380836,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -381003,8 +380853,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -381019,8 +380867,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -381971,7 +381817,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -381986,8 +381834,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -382002,8 +381848,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -382954,7 +382798,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -382969,8 +382815,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -382985,8 +382829,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -383937,7 +383779,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -383952,8 +383796,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -383968,8 +383810,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -384837,7 +384677,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -384852,8 +384694,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -384868,8 +384708,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -385737,7 +385575,9 @@
 : bytes
 | utf8mb4
 > query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s1`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`;
+| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -385752,8 +385592,6 @@
 : int64 5
 : uint64 20
 : int64 1
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s2`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -385768,8 +385606,6 @@
 : int64 1
 : uint64 0
 : int64 0
-> query
-| SELECT start_value, minimum_value, maximum_value, increment, cache_size, cycle_option FROM `omni_oldest_definitions`.`s3`
 < result
 < column "start_value" "BIGINT" "int64"
 < column "minimum_value" "BIGINT" "int64"
@@ -421456,7 +421292,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -421469,8 +421306,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -422462,7 +422297,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -422475,8 +422311,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -423468,7 +423302,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -423481,8 +423316,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -424474,7 +424307,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -424487,8 +424321,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -425480,7 +425312,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -425493,8 +425326,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -426486,7 +426317,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`
+| SHOW CREATE TABLE `omni_oldest_definitions`.`hist`;
+| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -426499,8 +426331,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci WITH SYSTEM VERSIONING
 |  PARTITION BY SYSTEM_TIME INTERVAL 1 MONTH STARTS TIMESTAMP'2024-01-01 00:00:00'
 | PARTITIONS 3
-> query
-| SHOW CREATE TABLE `omni_oldest_definitions`.`lim`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -439995,7 +439825,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -440018,8 +439849,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -440453,7 +440282,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -440476,8 +440306,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -440911,7 +440739,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -440934,8 +440763,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -441710,7 +441537,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -441733,8 +441561,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -442168,7 +441994,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`gone`;
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -442191,8 +442018,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -442626,6 +442451,29 @@
 : bytes
 | utf8mb4_general_ci
 > query
+| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
 | SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
@@ -442670,6 +442518,1282 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fo
+: bytes
+| FUNCTION
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| pkg
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| pkg
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| po
+: bytes
+| PROCEDURE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fo
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
+| AS BEGIN RETURN a + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| pkg
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "pkg" AS
+|   FUNCTION f1(a INT) RETURN INT;
+|   PROCEDURE p1;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_oldest_definitions`.`pkg`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| pkg
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "pkg" AS
+|   cnt INT := 0;
+|   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
+|   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fo
+: bytes
+| FUNCTION
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| pkg
+: bytes
+| PACKAGE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| pkg
+: bytes
+| PACKAGE BODY
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| po
+: bytes
+| PROCEDURE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fo
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
+| AS BEGIN RETURN a + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
+< result
+< column "Package" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| pkg
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE "pkg" AS
+|   FUNCTION f1(a INT) RETURN INT;
+|   PROCEDURE p1;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+| SHOW CREATE PACKAGE BODY `omni_oldest_definitions`.`pkg`
+< result
+< column "Package body" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Package Body" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| pkg
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PACKAGE BODY "pkg" AS
+|   cnt INT := 0;
+|   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
+|   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
+| END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
+|
+| 		SELECT
+| 			TABLES.TABLE_NAME,
+| 			TABLES.TABLE_TYPE,
+| 			IFNULL(TABLES.ENGINE, ''),
+| 			IFNULL(TABLES.TABLE_COLLATION, ''),
+| 			IFNULL(TABLES.TABLE_ROWS, 0),
+| 			IFNULL(TABLES.DATA_LENGTH, 0),
+| 			IFNULL(TABLES.INDEX_LENGTH, 0),
+| 			IFNULL(TABLES.DATA_FREE, 0),
+| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
+| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
+| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
+| 		FROM information_schema.TABLES TABLES
+| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
+| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "TABLE_TYPE" "VARCHAR" "string"
+< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
+< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
+< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
+< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
+< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			DEFAULT_CHARACTER_SET_NAME,
+| 			DEFAULT_COLLATION_NAME
+| 		FROM information_schema.SCHEMATA
+| 		WHERE SCHEMA_NAME = ?
+: string
+| omni_oldest_definitions
+< result
+< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
+< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
+< row
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+> exec
+| SET SESSION sql_mode = @omni_saved_sql_mode
+< ok 0 0
+> exec
+| DROP DATABASE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| CREATE DATABASE `omni_oldest_definitions`
+< ok 1 0
+> exec
+| USE `omni_oldest_definitions`
+< ok 0 0
+> exec
+| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
+< ok 0 0
+> query
+| SELECT VERSION()
+< result
+< column "VERSION()" "VARCHAR" "string"
+< row
+: bytes
+| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			INDEX_NAME,
+| 			COLUMN_NAME,
+| 			COLLATION,
+| 			IFNULL(SUB_PART, -1),
+| 			SEQ_IN_INDEX,
+| 			INDEX_TYPE,
+| 			NON_UNIQUE,
+| 			INDEX_COMMENT,
+| 			IGNORED
+| 		FROM information_schema.STATISTICS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "INDEX_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "COLLATION" "VARCHAR"
+< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
+< column "SEQ_IN_INDEX" "BIGINT" "int64"
+< column "INDEX_TYPE" "VARCHAR" "string"
+< column "NON_UNIQUE" "BIGINT" "int64"
+< column "INDEX_COMMENT" "VARCHAR" "string"
+< column "IGNORED" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			QUOTE(COLUMN_COMMENT),
+| 			convert(GENERATION_EXPRESSION using BINARY),
+| 			EXTRA
+| 		FROM information_schema.COLUMNS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
+< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
+< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
+< column "IS_NULLABLE" "VARCHAR" "string"
+< column "COLUMN_TYPE" "TEXT" "string"
+< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
+< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
+< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
+< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
+< column "EXTRA" "VARCHAR" "string"
+> query
+|
+| 			SELECT
+| 				TABLE_NAME,
+| 				CONSTRAINT_NAME,
+| 				CHECK_CLAUSE
+| 			FROM information_schema.CHECK_CONSTRAINTS
+| 			WHERE CONSTRAINT_SCHEMA = ?
+| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
+| 		
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "CHECK_CLAUSE" "TEXT" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			VIEW_DEFINITION
+| 		FROM information_schema.VIEWS
+| 		WHERE TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "VIEW_DEFINITION" "TEXT" "string"
+> query
+|
+| 	SELECT
+| 		TRIGGER_NAME,
+| 		EVENT_OBJECT_TABLE,
+| 		EVENT_MANIPULATION,
+| 		ACTION_TIMING,
+| 		ACTION_STATEMENT,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.TRIGGERS
+| 	WHERE EVENT_OBJECT_SCHEMA = ?
+| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TRIGGER_NAME" "VARCHAR" "string"
+< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
+< column "EVENT_MANIPULATION" "VARCHAR" "string"
+< column "ACTION_TIMING" "VARCHAR" "string"
+< column "ACTION_STATEMENT" "TEXT" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 	SELECT
+| 		EVENT_NAME,
+| 		TIME_ZONE,
+| 		SQL_MODE,
+| 		CHARACTER_SET_CLIENT,
+| 		COLLATION_CONNECTION
+| 	FROM INFORMATION_SCHEMA.EVENTS
+| 	WHERE EVENT_SCHEMA = ?
+| 	ORDER BY EVENT_NAME ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "EVENT_NAME" "VARCHAR" "string"
+< column "TIME_ZONE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			REFERENCED_TABLE_NAME,
+| 			DELETE_RULE,
+| 			UPDATE_RULE,
+| 			MATCH_OPTION
+| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
+| 		WHERE CONSTRAINT_SCHEMA = ?;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
+< column "DELETE_RULE" "VARCHAR" "string"
+< column "UPDATE_RULE" "VARCHAR" "string"
+< column "MATCH_OPTION" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			TABLE_SCHEMA,
+| 			TABLE_NAME,
+| 			CONSTRAINT_NAME,
+| 			COLUMN_NAME,
+| 			REFERENCED_TABLE_SCHEMA,
+| 			REFERENCED_COLUMN_NAME
+| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
+| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
+| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_SCHEMA" "VARCHAR" "string"
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "CONSTRAINT_NAME" "VARCHAR" "string"
+< column "COLUMN_NAME" "VARCHAR" "string"
+< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
+< column "REFERENCED_COLUMN_NAME" "VARCHAR"
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			PARTITION_NAME,
+| 			SUBPARTITION_NAME,
+| 			PARTITION_METHOD,
+| 			SUBPARTITION_METHOD,
+| 			PARTITION_EXPRESSION,
+| 			SUBPARTITION_EXPRESSION,
+| 			PARTITION_DESCRIPTION,
+| 			PARTITION_COMMENT
+| 		FROM INFORMATION_SCHEMA.PARTITIONS
+| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
+| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "TABLE_NAME" "VARCHAR" "string"
+< column "PARTITION_NAME" "VARCHAR"
+< column "SUBPARTITION_NAME" "VARCHAR"
+< column "PARTITION_METHOD" "VARCHAR"
+< column "SUBPARTITION_METHOD" "VARCHAR"
+< column "PARTITION_EXPRESSION" "TEXT"
+< column "SUBPARTITION_EXPRESSION" "TEXT"
+< column "PARTITION_DESCRIPTION" "TEXT"
+< column "PARTITION_COMMENT" "VARCHAR" "string"
+> query
+|
+| 		SELECT
+| 			ROUTINE_NAME,
+| 			ROUTINE_TYPE,
+| 			SQL_MODE,
+| 			CHARACTER_SET_CLIENT,
+| 			COLLATION_CONNECTION,
+| 			DATABASE_COLLATION,
+| 			IFNULL(ROUTINE_COMMENT, '')
+| 		FROM
+| 			INFORMATION_SCHEMA.ROUTINES
+| 		WHERE ROUTINE_SCHEMA = ?
+| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
+| 	
+: string
+| omni_oldest_definitions
+< result
+< column "ROUTINE_NAME" "VARCHAR" "string"
+< column "ROUTINE_TYPE" "VARCHAR" "string"
+< column "SQL_MODE" "VARCHAR" "string"
+< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
+< column "COLLATION_CONNECTION" "VARCHAR" "string"
+< column "DATABASE_COLLATION" "VARCHAR" "string"
+< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
+< row
+: bytes
+| fo
+: bytes
+| FUNCTION
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+< row
+: bytes
+| po
+: bytes
+| PROCEDURE
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+: bytes
+|
+> query
+| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
+< result
+< column "Function" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Function" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| fo
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
+| AS BEGIN RETURN a + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -443086,6 +444210,29 @@
 : bytes
 | utf8mb4_general_ci
 > query
+| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
+< result
+< column "Procedure" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "Create Procedure" "VARCHAR"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| po
+: bytes
+| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
+: bytes
+| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
+| AS n INT := a; BEGIN n := n + 1; END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_general_ci
+> query
 | SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
 < result
 < column "Package" "VARCHAR" "string"
@@ -443130,29 +444277,6 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -443546,57 +444670,6 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
-< result
-< column "Package" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Package" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| pkg
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PACKAGE "pkg" AS
-|   FUNCTION f1(a INT) RETURN INT;
-|   PROCEDURE p1;
-| END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_oldest_definitions`.`pkg`
-< result
-< column "Package body" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Package Body" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| pkg
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PACKAGE BODY "pkg" AS
-|   cnt INT := 0;
-|   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
-|   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
-| END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
 | SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
 < result
 < column "Procedure" "VARCHAR" "string"
@@ -443613,771 +444686,6 @@
 : bytes
 | CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
 | AS n INT := a; BEGIN n := n + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-< row
-: bytes
-| fo
-: bytes
-| FUNCTION
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| po
-: bytes
-| PROCEDURE
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
-< result
-< column "Function" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| fo
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
-| AS BEGIN RETURN a + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-< row
-: bytes
-| fo
-: bytes
-| FUNCTION
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| pkg
-: bytes
-| PACKAGE
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| pkg
-: bytes
-| PACKAGE BODY
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| po
-: bytes
-| PROCEDURE
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
-< result
-< column "Function" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| fo
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
-| AS BEGIN RETURN a + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -444429,489 +444737,6 @@
 |   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
 |   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
 | END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-|
-| 		SELECT
-| 			TABLES.TABLE_NAME,
-| 			TABLES.TABLE_TYPE,
-| 			IFNULL(TABLES.ENGINE, ''),
-| 			IFNULL(TABLES.TABLE_COLLATION, ''),
-| 			IFNULL(TABLES.TABLE_ROWS, 0),
-| 			IFNULL(TABLES.DATA_LENGTH, 0),
-| 			IFNULL(TABLES.INDEX_LENGTH, 0),
-| 			IFNULL(TABLES.DATA_FREE, 0),
-| 			IFNULL(TABLES.CREATE_OPTIONS, ''),
-| 			QUOTE(IFNULL(TABLES.TABLE_COMMENT, '')),
-| 			IFNULL(CCSA.CHARACTER_SET_NAME, '')
-| 		FROM information_schema.TABLES TABLES
-| 		LEFT JOIN information_schema.COLLATION_CHARACTER_SET_APPLICABILITY CCSA
-| 		ON TABLES.TABLE_COLLATION = CCSA.COLLATION_NAME
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "TABLE_TYPE" "VARCHAR" "string"
-< column "IFNULL(TABLES.ENGINE, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_COLLATION, '')" "VARCHAR" "string"
-< column "IFNULL(TABLES.TABLE_ROWS, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.INDEX_LENGTH, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.DATA_FREE, 0)" "DECIMAL" "string" precision 21 scale 0
-< column "IFNULL(TABLES.CREATE_OPTIONS, '')" "TEXT" "string"
-< column "QUOTE(IFNULL(TABLES.TABLE_COMMENT, ''))" "TEXT" "string"
-< column "IFNULL(CCSA.CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			DEFAULT_CHARACTER_SET_NAME,
-| 			DEFAULT_COLLATION_NAME
-| 		FROM information_schema.SCHEMATA
-| 		WHERE SCHEMA_NAME = ?
-: string
-| omni_oldest_definitions
-< result
-< column "DEFAULT_CHARACTER_SET_NAME" "VARCHAR" "string"
-< column "DEFAULT_COLLATION_NAME" "VARCHAR" "string"
-< row
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-> exec
-| SET SESSION sql_mode = @omni_saved_sql_mode
-< ok 0 0
-> exec
-| DROP DATABASE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| CREATE DATABASE `omni_oldest_definitions`
-< ok 1 0
-> exec
-| USE `omni_oldest_definitions`
-< ok 0 0
-> exec
-| SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
-< ok 0 0
-> query
-| SELECT VERSION()
-< result
-< column "VERSION()" "VARCHAR" "string"
-< row
-: bytes
-| 10.7.8-MariaDB-1:10.7.8+maria~ubu2004
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			INDEX_NAME,
-| 			COLUMN_NAME,
-| 			COLLATION,
-| 			IFNULL(SUB_PART, -1),
-| 			SEQ_IN_INDEX,
-| 			INDEX_TYPE,
-| 			NON_UNIQUE,
-| 			INDEX_COMMENT,
-| 			IGNORED
-| 		FROM information_schema.STATISTICS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, INDEX_NAME, SEQ_IN_INDEX
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "INDEX_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "COLLATION" "VARCHAR"
-< column "IFNULL(SUB_PART, -1)" "BIGINT" "int64"
-< column "SEQ_IN_INDEX" "BIGINT" "int64"
-< column "INDEX_TYPE" "VARCHAR" "string"
-< column "NON_UNIQUE" "BIGINT" "int64"
-< column "INDEX_COMMENT" "VARCHAR" "string"
-< column "IGNORED" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			IFNULL(COLUMN_NAME, ''),
-| 			ORDINAL_POSITION,
-| 			CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END,
-| 			IS_NULLABLE,
-| 			COLUMN_TYPE,
-| 			IFNULL(CHARACTER_SET_NAME, ''),
-| 			IFNULL(COLLATION_NAME, ''),
-| 			QUOTE(COLUMN_COMMENT),
-| 			convert(GENERATION_EXPRESSION using BINARY),
-| 			EXTRA
-| 		FROM information_schema.COLUMNS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "IFNULL(COLUMN_NAME, '')" "VARCHAR" "string"
-< column "ORDINAL_POSITION" "UNSIGNED BIGINT" "uint64"
-< column "CASE WHEN COLUMN_DEFAULT is NULL THEN NULL ELSE QUOTE(COLUMN_DEFAULT) END" "MEDIUMTEXT"
-< column "IS_NULLABLE" "VARCHAR" "string"
-< column "COLUMN_TYPE" "TEXT" "string"
-< column "IFNULL(CHARACTER_SET_NAME, '')" "VARCHAR" "string"
-< column "IFNULL(COLLATION_NAME, '')" "VARCHAR" "string"
-< column "QUOTE(COLUMN_COMMENT)" "VARCHAR" "string"
-< column "convert(GENERATION_EXPRESSION using BINARY)" "LONGBLOB" "[]uint8"
-< column "EXTRA" "VARCHAR" "string"
-> query
-|
-| 			SELECT
-| 				TABLE_NAME,
-| 				CONSTRAINT_NAME,
-| 				CHECK_CLAUSE
-| 			FROM information_schema.CHECK_CONSTRAINTS
-| 			WHERE CONSTRAINT_SCHEMA = ?
-| 			ORDER BY TABLE_NAME, CONSTRAINT_NAME
-| 		
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "CHECK_CLAUSE" "TEXT" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			VIEW_DEFINITION
-| 		FROM information_schema.VIEWS
-| 		WHERE TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "VIEW_DEFINITION" "TEXT" "string"
-> query
-|
-| 	SELECT
-| 		TRIGGER_NAME,
-| 		EVENT_OBJECT_TABLE,
-| 		EVENT_MANIPULATION,
-| 		ACTION_TIMING,
-| 		ACTION_STATEMENT,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.TRIGGERS
-| 	WHERE EVENT_OBJECT_SCHEMA = ?
-| 	ORDER BY EVENT_OBJECT_TABLE ASC, EVENT_MANIPULATION ASC, ACTION_TIMING ASC, ACTION_ORDER ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TRIGGER_NAME" "VARCHAR" "string"
-< column "EVENT_OBJECT_TABLE" "VARCHAR" "string"
-< column "EVENT_MANIPULATION" "VARCHAR" "string"
-< column "ACTION_TIMING" "VARCHAR" "string"
-< column "ACTION_STATEMENT" "TEXT" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 	SELECT
-| 		EVENT_NAME,
-| 		TIME_ZONE,
-| 		SQL_MODE,
-| 		CHARACTER_SET_CLIENT,
-| 		COLLATION_CONNECTION
-| 	FROM INFORMATION_SCHEMA.EVENTS
-| 	WHERE EVENT_SCHEMA = ?
-| 	ORDER BY EVENT_NAME ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "EVENT_NAME" "VARCHAR" "string"
-< column "TIME_ZONE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			REFERENCED_TABLE_NAME,
-| 			DELETE_RULE,
-| 			UPDATE_RULE,
-| 			MATCH_OPTION
-| 		FROM INFORMATION_SCHEMA.REFERENTIAL_CONSTRAINTS
-| 		WHERE CONSTRAINT_SCHEMA = ?;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_NAME" "VARCHAR" "string"
-< column "DELETE_RULE" "VARCHAR" "string"
-< column "UPDATE_RULE" "VARCHAR" "string"
-< column "MATCH_OPTION" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			TABLE_SCHEMA,
-| 			TABLE_NAME,
-| 			CONSTRAINT_NAME,
-| 			COLUMN_NAME,
-| 			REFERENCED_TABLE_SCHEMA,
-| 			REFERENCED_COLUMN_NAME
-| 		FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-| 		WHERE POSITION_IN_UNIQUE_CONSTRAINT IS NOT NULL AND TABLE_SCHEMA = ?
-| 		ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_SCHEMA" "VARCHAR" "string"
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "CONSTRAINT_NAME" "VARCHAR" "string"
-< column "COLUMN_NAME" "VARCHAR" "string"
-< column "REFERENCED_TABLE_SCHEMA" "VARCHAR"
-< column "REFERENCED_COLUMN_NAME" "VARCHAR"
-> query
-|
-| 		SELECT
-| 			TABLE_NAME,
-| 			PARTITION_NAME,
-| 			SUBPARTITION_NAME,
-| 			PARTITION_METHOD,
-| 			SUBPARTITION_METHOD,
-| 			PARTITION_EXPRESSION,
-| 			SUBPARTITION_EXPRESSION,
-| 			PARTITION_DESCRIPTION,
-| 			PARTITION_COMMENT
-| 		FROM INFORMATION_SCHEMA.PARTITIONS
-| 		WHERE TABLE_SCHEMA = ? AND PARTITION_NAME IS NOT NULL
-| 		ORDER BY TABLE_NAME ASC, PARTITION_ORDINAL_POSITION ASC, SUBPARTITION_ORDINAL_POSITION ASC;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "TABLE_NAME" "VARCHAR" "string"
-< column "PARTITION_NAME" "VARCHAR"
-< column "SUBPARTITION_NAME" "VARCHAR"
-< column "PARTITION_METHOD" "VARCHAR"
-< column "SUBPARTITION_METHOD" "VARCHAR"
-< column "PARTITION_EXPRESSION" "TEXT"
-< column "SUBPARTITION_EXPRESSION" "TEXT"
-< column "PARTITION_DESCRIPTION" "TEXT"
-< column "PARTITION_COMMENT" "VARCHAR" "string"
-> query
-|
-| 		SELECT
-| 			ROUTINE_NAME,
-| 			ROUTINE_TYPE,
-| 			SQL_MODE,
-| 			CHARACTER_SET_CLIENT,
-| 			COLLATION_CONNECTION,
-| 			DATABASE_COLLATION,
-| 			IFNULL(ROUTINE_COMMENT, '')
-| 		FROM
-| 			INFORMATION_SCHEMA.ROUTINES
-| 		WHERE ROUTINE_SCHEMA = ?
-| 		ORDER BY ROUTINE_TYPE, ROUTINE_NAME;
-| 	
-: string
-| omni_oldest_definitions
-< result
-< column "ROUTINE_NAME" "VARCHAR" "string"
-< column "ROUTINE_TYPE" "VARCHAR" "string"
-< column "SQL_MODE" "VARCHAR" "string"
-< column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
-< column "COLLATION_CONNECTION" "VARCHAR" "string"
-< column "DATABASE_COLLATION" "VARCHAR" "string"
-< column "IFNULL(ROUTINE_COMMENT, '')" "LONGTEXT" "string"
-< row
-: bytes
-| fo
-: bytes
-| FUNCTION
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| pkg
-: bytes
-| PACKAGE
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| pkg
-: bytes
-| PACKAGE BODY
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-< row
-: bytes
-| po
-: bytes
-| PROCEDURE
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-: bytes
-|
-> query
-| SHOW CREATE FUNCTION `omni_oldest_definitions`.`fo`
-< result
-< column "Function" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Function" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| fo
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" FUNCTION "fo"(a INT) RETURN int(11)
-| AS BEGIN RETURN a + 1; END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE `omni_oldest_definitions`.`pkg`
-< result
-< column "Package" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Package" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| pkg
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PACKAGE "pkg" AS
-|   FUNCTION f1(a INT) RETURN INT;
-|   PROCEDURE p1;
-| END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PACKAGE BODY `omni_oldest_definitions`.`pkg`
-< result
-< column "Package body" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Package Body" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| pkg
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PACKAGE BODY "pkg" AS
-|   cnt INT := 0;
-|   FUNCTION f1(a INT) RETURN INT AS BEGIN RETURN a + cnt; END;
-|   PROCEDURE p1 AS BEGIN cnt := cnt + 1; END;
-| END
-: bytes
-| utf8mb4
-: bytes
-| utf8mb4_general_ci
-: bytes
-| utf8mb4_general_ci
-> query
-| SHOW CREATE PROCEDURE `omni_oldest_definitions`.`po`
-< result
-< column "Procedure" "VARCHAR" "string"
-< column "sql_mode" "VARCHAR" "string"
-< column "Create Procedure" "VARCHAR"
-< column "character_set_client" "VARCHAR" "string"
-< column "collation_connection" "VARCHAR" "string"
-< column "Database Collation" "VARCHAR" "string"
-< row
-: bytes
-| po
-: bytes
-| PIPES_AS_CONCAT,ANSI_QUOTES,IGNORE_SPACE,ORACLE,NO_KEY_OPTIONS,NO_TABLE_OPTIONS,NO_FIELD_OPTIONS,NO_AUTO_CREATE_USER,SIMULTANEOUS_ASSIGNMENT
-: bytes
-| CREATE DEFINER="root"@"%" PROCEDURE "po"(a INT)
-| AS n INT := a; BEGIN n := n + 1; END
 : bytes
 | utf8mb4
 : bytes
@@ -445304,7 +445129,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -445328,8 +445154,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -445921,7 +445745,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -445945,8 +445770,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -446537,7 +446360,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -446561,8 +446385,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -447619,7 +447441,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -447643,8 +447466,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448234,7 +448055,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_gone`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448258,8 +448080,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448799,7 +448619,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448823,8 +448644,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448891,7 +448710,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -448915,8 +448735,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -449456,7 +449274,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -449482,8 +449301,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -449552,7 +449369,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -449576,8 +449394,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -450117,7 +449933,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -450142,8 +449959,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -450211,7 +450026,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -450235,8 +450051,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451243,7 +451057,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451267,8 +451082,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451335,7 +451148,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451359,8 +451173,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451900,7 +451712,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_new`;
+| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451924,8 +451737,6 @@
 | utf8mb4_general_ci
 : bytes
 | 2026-11-13 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_oldest_definitions`.`tr_ora`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -451992,7 +451803,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_new`;
+| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -452016,8 +451828,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE EVENT `omni_oldest_definitions`.`ev_ora`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"

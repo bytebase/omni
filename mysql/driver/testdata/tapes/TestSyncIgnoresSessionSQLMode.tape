@@ -429,7 +429,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -444,8 +445,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -724,7 +723,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -738,8 +738,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -969,14 +967,30 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_session_sql_mode
 : string
 | omni_session_sql_mode
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_session_sql_mode/k#p#p0
+< row
+: bytes
+| omni_session_sql_mode/k#p#p1
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_session_sql_mode/t
 > query
 |
 | 		SELECT
@@ -1395,7 +1409,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1410,8 +1425,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -1690,7 +1703,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1704,8 +1718,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -1935,14 +1947,30 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_session_sql_mode
 : string
 | omni_session_sql_mode
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_session_sql_mode/k#p#p0
+< row
+: bytes
+| omni_session_sql_mode/k#p#p1
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_session_sql_mode/t
 > query
 |
 | 		SELECT
@@ -2399,7 +2427,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2414,8 +2443,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -2694,7 +2721,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2708,8 +2736,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -2939,14 +2965,30 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_session_sql_mode
 : string
 | omni_session_sql_mode
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_session_sql_mode/k#p#p0
+< row
+: bytes
+| omni_session_sql_mode/k#p#p1
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_session_sql_mode/t
 > query
 |
 | 		SELECT
@@ -3365,7 +3407,8 @@
 : bytes
 | select 'a\\b' AS `x`,'é' AS `y`,`fn`() AS `z`
 > query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`v`
+| SHOW CREATE VIEW `omni_session_sql_mode`.`v`;
+| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3380,8 +3423,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_session_sql_mode`.`vb`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3660,7 +3701,8 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`k`
+| SHOW CREATE TABLE `omni_session_sql_mode`.`k`;
+| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3674,8 +3716,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_session_sql_mode`.`rc`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -3905,14 +3945,30 @@
 |
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| omni_session_sql_mode
 : string
 | omni_session_sql_mode
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| omni_session_sql_mode/k#p#p0
+< row
+: bytes
+| omni_session_sql_mode/k#p#p1
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp0
+< row
+: bytes
+| omni_session_sql_mode/rc#p#p0#sp#p0sp1
+< row
+: bytes
+| omni_session_sql_mode/t
 > query
 |
 | 		SELECT

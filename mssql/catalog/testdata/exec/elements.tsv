@@ -1,0 +1,222 @@
+# The pieces a transplant writes into every statement with a value of their kind. columns: kind, id, releases, text
+# column: what follows a new or an existing column's name; type; key, fk and check: a table's constraint, after its name;
+# option: in WITH (...); default: the expression; name: a constraint's.
+column	type.unknown		nosuchtype
+column	type.alias		dbo.ty
+column	type.table		dbo.tt
+column	type.size		VARCHAR(9000)
+column	type.scale		DECIMAL(5,9)
+column	coll.unknown		VARCHAR(5) COLLATE nosuch
+column	coll.type		INT COLLATE Latin1_General_CS_AS
+column	coll.alias		dbo.ty COLLATE Latin1_General_CS_AS
+column	coll.lob.utf8		TEXT COLLATE Latin1_General_100_CI_AS_SC_UTF8
+column	coll.unicode-only		VARCHAR(5) COLLATE Indic_General_100_CI_AS
+column	null.not		INT NOT NULL
+column	null.two		INT NULL NOT NULL
+column	identity		INT IDENTITY
+column	identity.type		VARCHAR(5) IDENTITY
+column	identity.scale		DECIMAL(5,2) IDENTITY
+column	identity.null		INT IDENTITY NULL
+column	identity.zero		INT IDENTITY(1,0)
+column	identity.seed		TINYINT IDENTITY(300,1)
+column	identity.two		INT IDENTITY, z2 INT IDENTITY
+column	identity.default		INT IDENTITY DEFAULT 1
+column	rowversion.two		TIMESTAMP, z2 ROWVERSION
+column	rowversion.default		ROWVERSION DEFAULT 1
+column	rowguid.type		INT ROWGUIDCOL
+column	rowguid.two		UNIQUEIDENTIFIER ROWGUIDCOL, z2 UNIQUEIDENTIFIER ROWGUIDCOL
+column	sparse		INT SPARSE
+column	sparse.not-null		INT SPARSE NOT NULL
+column	sparse.type		TEXT SPARSE
+column	sparse.default		INT SPARSE DEFAULT 1
+column	colset		XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+column	colset.two		XML COLUMN_SET FOR ALL_SPARSE_COLUMNS, z2 XML COLUMN_SET FOR ALL_SPARSE_COLUMNS
+column	colset.type		INT COLUMN_SET FOR ALL_SPARSE_COLUMNS
+column	mask		INT MASKED WITH (FUNCTION = 'default()')
+column	mask.unknown		INT MASKED WITH (FUNCTION = 'nope()')
+column	mask.type		INT MASKED WITH (FUNCTION = 'email()')
+column	mask.arguments		VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1)')
+column	mask.unmaskable		XML MASKED WITH (FUNCTION = 'random(1,2)')
+column	mask.argument		INT MASKED WITH (FUNCTION = 'random(5,1)')
+column	period		DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL
+column	period.two		DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL, z2 DATETIME2 GENERATED ALWAYS AS ROW START NOT NULL
+column	period.type		INT GENERATED ALWAYS AS ROW START NOT NULL
+column	same		INT, z INT
+column	default		INT DEFAULT 1
+column	default.two		INT DEFAULT 1 DEFAULT 2
+column	default.convert		INT DEFAULT CAST('x' AS XML)
+column	computed		AS a + 1
+column	computed.persisted		AS a + 1 PERSISTED
+column	computed.unknown		AS nope + 1
+column	computed.subquery		AS (SELECT 1)
+column	computed.aggregate		AS SUM(a)
+column	computed.window		AS ROW_NUMBER() OVER (ORDER BY a)
+column	computed.computed		AS a + 1, z2 AS z + 1
+column	computed.unstable		AS GETDATE() PERSISTED
+column	computed.unbound		AS dbo.fn(a) PERSISTED
+column	computed.sequence		AS NEXT VALUE FOR dbo.sq
+column	computed.xml		AS CAST('<a/>' AS XML).value('(/a)[1]', 'INT')
+column	computed.default		AS a + 1 DEFAULT 1
+column	computed.not-null		AS a + 1 NOT NULL
+column	computed.key.unpersisted		AS a + 1 PRIMARY KEY
+column	check		INT CHECK (z > 1)
+column	check.other		INT CHECK (a > 1)
+column	check.unknown		INT CHECK (nope > 1)
+column	check.taken		INT CONSTRAINT ck_z CHECK (z > 1) CONSTRAINT ck_z CHECK (z > 2)
+column	key		INT PRIMARY KEY
+column	key.two		INT PRIMARY KEY, z2 INT PRIMARY KEY
+column	key.both		INT PRIMARY KEY UNIQUE
+column	key.null		INT NULL PRIMARY KEY
+column	key.lob		VARCHAR(MAX) UNIQUE
+column	key.xml		XML UNIQUE
+column	key.long		CHAR(1000) NOT NULL PRIMARY KEY
+column	key.clustered.two		INT UNIQUE CLUSTERED, z2 INT UNIQUE CLUSTERED
+column	key.storage		INT UNIQUE ON nosuch
+column	key.fillfactor		INT UNIQUE WITH (FILLFACTOR = 101)
+column	index		INT INDEX ix_z
+column	index.lob		VARCHAR(MAX) INDEX ix_z
+column	index.key		INT INDEX ix_z PRIMARY KEY
+column	index.two		INT INDEX ix_z INDEX ix_z
+column	fk		INT REFERENCES dbo.par(id)
+column	fk.missing		INT REFERENCES dbo.t_missing(id)
+column	fk.view		INT REFERENCES dbo.v(id)
+column	fk.no-key		INT REFERENCES dbo.par(n)
+column	fk.no-column		INT REFERENCES dbo.par(nope)
+column	fk.type		BIGINT REFERENCES dbo.par(id)
+column	fk.length		VARCHAR(5) REFERENCES dbo.par(code)
+column	fk.collation		VARCHAR(10) COLLATE Latin1_General_CS_AS REFERENCES dbo.par(code)
+column	fk.columns		INT REFERENCES dbo.par2
+column	fk.database		INT REFERENCES other.dbo.plain(id)
+column	fk.history		INT REFERENCES dbo.tmp_h(id)
+column	fk.not-null.set-null		INT NOT NULL REFERENCES dbo.par(id) ON DELETE SET NULL
+column	fk.not-null.set-default		INT NOT NULL REFERENCES dbo.par(id) ON DELETE SET DEFAULT
+column	fk.rowversion		ROWVERSION REFERENCES dbo.par(id)
+column	fk.computed.cascade		AS a + 1 PERSISTED REFERENCES dbo.par(id) ON UPDATE CASCADE
+type	unknown		nosuchtype
+type	unknown.schema		s_missing.ty
+type	table		dbo.tt
+type	table-valued		TABLE
+type	cursor		CURSOR
+type	length.char		CHAR(9000)
+type	length.nchar		NCHAR(5000)
+type	length.zero		VARCHAR(0)
+type	length.int		INT(5)
+type	precision		DECIMAL(40,2)
+type	scale		DECIMAL(5,9)
+type	precision.float		FLOAT(60)
+type	precision.time		DATETIME2(8)
+type	xml.collection		XML(dbo.nosuch)
+type	rowversion		ROWVERSION
+type	text		TEXT
+type	clr		HIERARCHYID
+type	json		JSON
+type	vector		VECTOR(3)
+type	vector.size	2025+	VECTOR(2000)
+key	pk		PRIMARY KEY (id)
+key	pk.null		PRIMARY KEY (a)
+key	pk.no-columns		PRIMARY KEY
+key	column.missing		UNIQUE (nope)
+key	column.twice		UNIQUE (a, a)
+key	column.lob		UNIQUE (f)
+key	columns.many		UNIQUE (id, a, b, c, d, e, id)
+key	clustered.columns		UNIQUE CLUSTERED (id DESC)
+key	storage		UNIQUE (id) ON nosuch
+key	storage.scheme		UNIQUE (id) ON ps(id)
+key	storage.scheme.column		UNIQUE (id) ON ps(a)
+key	storage.scheme.type		UNIQUE (id, b) ON ps(b)
+key	hash		PRIMARY KEY NONCLUSTERED HASH (id) WITH (BUCKET_COUNT = 8)
+option	fillfactor		FILLFACTOR = 101
+option	unknown		NOPE = ON
+option	twice		PAD_INDEX = ON, PAD_INDEX = OFF
+option	drop-existing		DROP_EXISTING = ON
+option	compression.columnstore		DATA_COMPRESSION = COLUMNSTORE
+option	compression.partition		DATA_COMPRESSION = PAGE ON PARTITIONS (2)
+option	compression.twice		DATA_COMPRESSION = PAGE, DATA_COMPRESSION = ROW
+option	online		ONLINE = ON
+option	resumable		RESUMABLE = ON
+option	max-duration		MAX_DURATION = 5
+option	bucket-count		BUCKET_COUNT = 8
+option	statistics-incremental		STATISTICS_INCREMENTAL = ON
+fk	missing		FOREIGN KEY (a) REFERENCES dbo.t_missing(id)
+fk	missing.schema		FOREIGN KEY (a) REFERENCES s_missing.par(id)
+fk	view		FOREIGN KEY (a) REFERENCES dbo.v(id)
+fk	synonym		FOREIGN KEY (a) REFERENCES dbo.sy(id)
+fk	system		FOREIGN KEY (a) REFERENCES sys.objects(object_id)
+fk	system.table		FOREIGN KEY (a) REFERENCES sys.sysschobjs(id)
+fk	database		FOREIGN KEY (a) REFERENCES other.dbo.plain(id)
+fk	history		FOREIGN KEY (a) REFERENCES dbo.tmp_h(id)
+fk	column.missing		FOREIGN KEY (nope) REFERENCES dbo.par(id)
+fk	column.twice		FOREIGN KEY (a, a) REFERENCES dbo.par2(x, y)
+fk	referenced.missing		FOREIGN KEY (a) REFERENCES dbo.par(nope)
+fk	referenced.no-key		FOREIGN KEY (a) REFERENCES dbo.par(n)
+fk	referenced.no-primary		FOREIGN KEY (a) REFERENCES dbo.plain
+fk	count		FOREIGN KEY (a) REFERENCES dbo.par2(x, y)
+fk	count.primary		FOREIGN KEY (a) REFERENCES dbo.par2
+fk	type		FOREIGN KEY (d) REFERENCES dbo.par(id)
+fk	length		FOREIGN KEY (b) REFERENCES dbo.par(code)
+fk	set-null		FOREIGN KEY (id) REFERENCES dbo.par(id) ON DELETE SET NULL
+fk	set-default		FOREIGN KEY (id) REFERENCES dbo.par(id) ON UPDATE SET DEFAULT
+fk	no-columns		FOREIGN KEY REFERENCES dbo.par(id)
+check	unknown		CHECK (nope > 1)
+check	subquery		CHECK ((SELECT 1) = 1)
+check	aggregate		CHECK (SUM(a) > 1)
+check	window		CHECK (ROW_NUMBER() OVER (ORDER BY a) > 1)
+check	sequence		CHECK (NEXT VALUE FOR dbo.sq > 1)
+check	not-boolean		CHECK (a)
+check	variable		CHECK (a > @v)
+check	function.missing		CHECK (dbo.nosuch(a) > 1)
+check	checksum		CHECK (CHECKSUM(*) > 1)
+check	text		CHECK (a > 'x')
+default	column		(a)
+default	unknown		(nope)
+default	subquery		((SELECT 1))
+default	aggregate		(MAX(1))
+default	window		(ROW_NUMBER() OVER (ORDER BY (SELECT 1)))
+default	convert		(CAST('x' AS XML))
+default	function.missing		(dbo.nosuch())
+default	function.builtin-missing		(nosuch())
+default	variable		(@v)
+default	checksum		(CHECKSUM(*))
+default	newsequentialid		(NEWSEQUENTIALID())
+default	newsequentialid.expression		(CONVERT(VARCHAR(40), NEWSEQUENTIALID()))
+default	sequence.missing		(NEXT VALUE FOR dbo.nosuch)
+default	sequence.over		(NEXT VALUE FOR dbo.sq OVER (ORDER BY a))
+default	sequence.database		(NEXT VALUE FOR other.dbo.sq)
+name	taken.table		plain
+name	taken.view		v
+name	taken.constraint		pk_par
+name	taken.index		ix_k
+name	hash		#ck
+name	long		xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+name	empty		[]
+name	qualified		dbo.ck_z
+# What the grammar has and no element above holds.
+option	online.low-priority		ONLINE = ON (WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = SELF))
+option	online.twice		ONLINE = ON, ONLINE = OFF
+option	resumable.online		ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 5 MINUTES
+option	resumable.low-priority		WAIT_AT_LOW_PRIORITY (MAX_DURATION = 1 MINUTES, ABORT_AFTER_WAIT = NONE)
+option	max-duration.zero		ONLINE = ON, RESUMABLE = ON, MAX_DURATION = 0
+option	compression.row		DATA_COMPRESSION = ROW
+option	compression.partitions		DATA_COMPRESSION = PAGE ON PARTITIONS (1 TO 2)
+option	xml-compression		XML_COMPRESSION = ON
+option	ignore-dup-key.off		IGNORE_DUP_KEY = OFF
+option	ignore-dup-key.suppress		IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = OFF)
+option	sequential-key		OPTIMIZE_FOR_SEQUENTIAL_KEY = ON
+option	compression-delay		COMPRESSION_DELAY = 5
+option	move-to		MOVE TO [PRIMARY]
+option	sort-in-tempdb		SORT_IN_TEMPDB = ON
+option	maxdop.negative		MAXDOP = -1
+option	fillfactor.name		FILLFACTOR = x
+type	timestamp		TIMESTAMP
+column	null.named		INT CONSTRAINT n_z NULL
+column	generated.sequence	2022+	BIGINT GENERATED ALWAYS AS SEQUENCE_NUMBER START NOT NULL
+column	generated.row-end.type		INT GENERATED ALWAYS AS ROW END NOT NULL
+fk	no-action.written		FOREIGN KEY (a) REFERENCES dbo.par(id) ON DELETE NO ACTION ON UPDATE NO ACTION
+fk	not-enforced		FOREIGN KEY (a) REFERENCES dbo.par(id) NOT ENFORCED
+option	compression.archive		DATA_COMPRESSION = COLUMNSTORE_ARCHIVE
+option	compression-delay.minutes		COMPRESSION_DELAY = 5 MINUTES
+option	ignore-dup-key.suppress.on		IGNORE_DUP_KEY = ON (SUPPRESS_MESSAGES = ON)
+option	xml-compression.off		XML_COMPRESSION = OFF
+option	xml-compression.partitions		XML_COMPRESSION = ON ON PARTITIONS (1 TO 2)
+column	generated.sequence.end	2022+	BIGINT GENERATED ALWAYS AS SEQUENCE_NUMBER END NOT NULL
+column	generated.transaction.end	2022+	BIGINT GENERATED ALWAYS AS TRANSACTION_ID END NOT NULL

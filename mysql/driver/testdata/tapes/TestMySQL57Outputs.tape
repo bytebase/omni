@@ -3633,7 +3633,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_audit`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3648,8 +3655,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_audit`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3664,8 +3669,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3680,8 +3683,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3696,8 +3697,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3712,8 +3711,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3728,8 +3725,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3744,8 +3739,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -3893,7 +3886,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3917,8 +3911,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4007,7 +3999,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_new`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4033,8 +4028,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4058,8 +4051,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4083,8 +4074,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4676,7 +4665,15 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4690,8 +4687,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4706,8 +4701,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 6 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4726,8 +4719,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4741,8 +4732,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4755,8 +4744,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4772,8 +4759,6 @@
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB,
 |  PARTITION pj VALUES IN ('jp') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4788,8 +4773,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4805,8 +4788,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -4942,7 +4923,8 @@
 : bytes
 | reads an order's total, v2
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4966,8 +4948,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -4995,7 +4975,10 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5017,8 +5000,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5042,8 +5023,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5066,8 +5045,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5886,7 +5863,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5895,8 +5874,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `phone` varchar(20) CHARACTER SET ascii DEFAULT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'closed',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'longer note',\n  `score` int(11) GENERATED ALWAYS AS ((`balance` * 100)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_status` (`status`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='accounts, v2'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -5910,8 +5887,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -6829,7 +6804,8 @@
 : bytes
 | %
 > query
-| SHOW GRANTS FOR 'omni_test'@'%'
+| SHOW GRANTS FOR 'omni_test'@'%';
+| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for omni_test@%" "VARCHAR" "string"
 < row
@@ -6838,8 +6814,6 @@
 < row
 : bytes
 | GRANT ALL PRIVILEGES ON `omni\_t\_%`.* TO 'omni_test'@'%'
-> query
-| SHOW GRANTS FOR 'root'@'%'
 < result
 < column "Grants for root@%" "VARCHAR" "string"
 < row
@@ -10477,7 +10451,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10492,8 +10473,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10508,8 +10487,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10524,8 +10501,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10540,8 +10515,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10556,8 +10529,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10572,8 +10543,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10588,8 +10557,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -10737,7 +10704,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10761,8 +10729,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10851,7 +10817,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10877,8 +10846,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10902,8 +10869,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10927,8 +10892,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11519,7 +11482,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11533,8 +11505,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11549,8 +11519,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11569,8 +11537,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11584,8 +11550,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11598,8 +11562,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11612,8 +11574,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11628,8 +11588,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11644,8 +11602,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11661,8 +11617,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -11798,7 +11752,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11822,8 +11778,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11850,8 +11804,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11875,7 +11827,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11897,8 +11851,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -11922,8 +11874,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12741,7 +12691,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -12750,8 +12703,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -12765,8 +12716,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -12780,8 +12729,6 @@
 |   KEY `kh` (`k`),
 |   KEY `kb` (`v`) USING BTREE
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -23084,7 +23031,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23099,8 +23053,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23115,8 +23067,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23131,8 +23081,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23147,8 +23095,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23163,8 +23109,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23179,8 +23123,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23195,8 +23137,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -23344,7 +23284,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23370,8 +23311,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23462,7 +23401,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23488,8 +23430,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23513,8 +23453,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -23538,8 +23476,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24130,7 +24066,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24144,8 +24089,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24160,8 +24103,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24180,8 +24121,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24195,8 +24134,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24209,8 +24146,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24223,8 +24158,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24239,8 +24172,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24255,8 +24186,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24272,8 +24201,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -24409,7 +24336,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24433,8 +24362,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24461,8 +24388,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24486,7 +24411,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24508,8 +24435,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -24533,8 +24458,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -25329,7 +25252,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -25338,8 +25264,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -25353,8 +25277,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -25368,8 +25290,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -30262,7 +30182,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30277,8 +30204,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30293,8 +30218,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30309,8 +30232,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30325,8 +30246,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30341,8 +30260,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30357,8 +30274,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30373,8 +30288,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -30522,7 +30435,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -30548,8 +30462,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -30640,7 +30552,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -30666,8 +30581,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -30691,8 +30604,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -30716,8 +30627,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31308,7 +31217,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31322,8 +31240,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31338,8 +31254,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31358,8 +31272,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31373,8 +31285,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31387,8 +31297,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31401,8 +31309,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31417,8 +31323,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31433,8 +31337,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31450,8 +31352,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -31587,7 +31487,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31611,8 +31513,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31639,8 +31539,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31664,7 +31562,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31686,8 +31586,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -31711,8 +31609,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -32507,7 +32403,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -32516,8 +32415,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -32531,8 +32428,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -32546,8 +32441,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -36952,7 +36845,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -36967,8 +36867,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -36983,8 +36881,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -36999,8 +36895,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37015,8 +36909,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37031,8 +36923,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37047,8 +36937,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37063,8 +36951,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -37212,7 +37098,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37236,8 +37123,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37326,7 +37211,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37352,8 +37240,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37377,8 +37263,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37402,8 +37286,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -37994,7 +37876,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38008,8 +37899,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38024,8 +37913,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38044,8 +37931,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38059,8 +37944,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38073,8 +37956,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38087,8 +37968,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (`id`)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38103,8 +37982,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38119,8 +37996,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38136,8 +38011,6 @@
 | /*!50100 PARTITION BY RANGE (year(`d`))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -38273,7 +38146,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -38297,8 +38172,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -38325,8 +38198,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -38350,7 +38221,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -38372,8 +38245,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -38397,8 +38268,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -39216,7 +39085,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -39225,8 +39097,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,_utf8mb4'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -39240,8 +39110,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -39255,8 +39123,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -43683,7 +43549,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43698,8 +43571,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43714,8 +43585,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43730,8 +43599,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43746,8 +43613,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43762,8 +43627,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43778,8 +43641,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43794,8 +43655,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -43943,7 +43802,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -43967,8 +43827,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44057,7 +43915,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44083,8 +43944,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44108,8 +43967,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44133,8 +43990,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -44725,7 +44580,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44739,8 +44603,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44755,8 +44617,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44775,8 +44635,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44790,8 +44648,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44804,8 +44660,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44818,8 +44672,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (`id`)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44834,8 +44686,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44850,8 +44700,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -44867,8 +44715,6 @@
 | /*!50100 PARTITION BY RANGE (year(`d`))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -45004,7 +44850,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45028,8 +44876,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45056,8 +44902,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45081,7 +44925,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45103,8 +44949,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45128,8 +44972,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -45947,7 +45789,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -45956,8 +45801,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,_utf8mb4'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -45971,8 +45814,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -45986,8 +45827,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -50703,7 +50542,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_audit`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50718,8 +50564,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_audit`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50734,8 +50578,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50750,8 +50592,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50766,8 +50606,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50782,8 +50620,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50798,8 +50634,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50814,8 +50648,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -50963,7 +50795,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -50987,8 +50820,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -51077,7 +50908,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_new`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -51103,8 +50937,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -51128,8 +50960,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -51153,8 +50983,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -51746,7 +51574,15 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51760,8 +51596,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51776,8 +51610,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 6 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51796,8 +51628,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51811,8 +51641,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51825,8 +51653,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51842,8 +51668,6 @@
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB,
 |  PARTITION pj VALUES IN ('jp') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51858,8 +51682,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -51875,8 +51697,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -52012,7 +51832,8 @@
 : bytes
 | reads an order's total, v2
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52036,8 +51857,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52065,7 +51884,10 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52087,8 +51909,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52112,8 +51932,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52136,8 +51954,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -52956,7 +52772,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -52965,8 +52783,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `phone` varchar(20) CHARACTER SET ascii DEFAULT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'closed',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'longer note',\n  `score` int(11) GENERATED ALWAYS AS ((`balance` * 100)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_status` (`status`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='accounts, v2'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -52980,8 +52796,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -57702,7 +57516,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_audit`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57717,8 +57538,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_audit`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57733,8 +57552,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57749,8 +57566,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57765,8 +57580,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57781,8 +57594,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57797,8 +57608,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57813,8 +57622,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -57962,7 +57769,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -57986,8 +57794,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58076,7 +57882,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_new`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58102,8 +57911,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58127,8 +57934,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58152,8 +57957,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -58745,7 +58548,15 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58759,8 +58570,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58775,8 +58584,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 6 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58795,8 +58602,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58810,8 +58615,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58824,8 +58627,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58841,8 +58642,6 @@
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB,
 |  PARTITION pj VALUES IN ('jp') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58857,8 +58656,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -58874,8 +58671,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -59011,7 +58806,8 @@
 : bytes
 | reads an order's total, v2
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59035,8 +58831,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59064,7 +58858,10 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59086,8 +58883,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59111,8 +58906,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59135,8 +58928,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -59955,7 +59746,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -59964,8 +59757,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `phone` varchar(20) CHARACTER SET ascii DEFAULT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'closed',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'longer note',\n  `score` int(11) GENERATED ALWAYS AS ((`balance` * 100)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_status` (`status`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='accounts, v2'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -59979,8 +59770,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -64340,7 +64129,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64355,8 +64151,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64371,8 +64165,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64387,8 +64179,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64403,8 +64193,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64419,8 +64207,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64435,8 +64221,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64451,8 +64235,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -64600,7 +64382,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64625,8 +64408,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64716,7 +64497,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64742,8 +64526,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64767,8 +64549,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -64792,8 +64572,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65384,7 +65162,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65398,8 +65185,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65414,8 +65199,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65434,8 +65217,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65449,8 +65230,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65463,8 +65242,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65477,8 +65254,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65493,8 +65268,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65509,8 +65282,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65526,8 +65297,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -65663,7 +65432,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65687,8 +65458,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65715,8 +65484,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65740,7 +65507,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65762,8 +65531,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -65787,8 +65554,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -66583,7 +66348,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -66592,8 +66360,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -66607,8 +66373,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -66622,8 +66386,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71137,7 +70899,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71152,8 +70921,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71168,8 +70935,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71184,8 +70949,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71200,8 +70963,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71216,8 +70977,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71232,8 +70991,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71248,8 +71005,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -71877,7 +71632,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71891,8 +71655,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71907,8 +71669,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71927,8 +71687,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71942,8 +71700,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71956,8 +71712,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71970,8 +71724,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -71986,8 +71738,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -72002,8 +71752,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -72019,8 +71767,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -72156,7 +71902,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -72180,8 +71928,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -72208,8 +71954,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -72233,7 +71977,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -72255,8 +72001,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -72280,8 +72024,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -73076,7 +72818,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -73085,8 +72830,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -73100,8 +72843,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -73115,8 +72856,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -77213,7 +76952,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77228,8 +76974,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77244,8 +76988,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77260,8 +77002,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77276,8 +77016,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77292,8 +77030,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77308,8 +77044,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77324,8 +77058,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -77473,7 +77205,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77498,8 +77231,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77589,7 +77320,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77615,8 +77349,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77640,8 +77372,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -77665,8 +77395,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78257,7 +77985,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78271,8 +78008,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78287,8 +78022,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78307,8 +78040,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78322,8 +78053,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78336,8 +78065,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78350,8 +78077,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (id)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78366,8 +78091,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78382,8 +78105,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78399,8 +78120,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -78536,7 +78255,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78560,8 +78281,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78588,8 +78307,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78613,7 +78330,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78635,8 +78354,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -78660,8 +78377,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -79456,7 +79171,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -79465,8 +79183,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -79480,8 +79196,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -79495,8 +79209,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -83853,7 +83565,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83868,8 +83587,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83884,8 +83601,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83900,8 +83615,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols_ref`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83916,8 +83629,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83932,8 +83643,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83948,8 +83657,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -83964,8 +83671,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -84113,7 +83818,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84137,8 +83843,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84227,7 +83931,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84253,8 +83960,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84278,8 +83983,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84303,8 +84006,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -84895,7 +84596,16 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_linear`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84909,8 +84619,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84925,8 +84633,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 4 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84945,8 +84651,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84960,8 +84664,6 @@
 | /*!50100 PARTITION BY HASH (`id`)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84974,8 +84676,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_linear`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -84988,8 +84688,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY LINEAR HASH (`id`)
 | PARTITIONS 3 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -85004,8 +84702,6 @@
 | /*!50500 PARTITION BY LIST  COLUMNS(region)
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -85020,8 +84716,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -85037,8 +84731,6 @@
 | /*!50100 PARTITION BY RANGE (year(`d`))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -85174,7 +84866,9 @@
 : bytes
 | reads order's total
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -85198,8 +84892,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -85226,8 +84918,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_latin`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -85251,7 +84941,9 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -85273,8 +84965,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -85298,8 +84988,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -86117,7 +85805,10 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_memory`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -86126,8 +85817,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') COLLATE utf8mb4_unicode_ci DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,_utf8mb4'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='customer''s accounts'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -86141,8 +85830,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_memory`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -86156,8 +85843,6 @@
 |   KEY `kb` (`v`) USING BTREE,
 |   KEY `kh` (`k`)
 | ) ENGINE=MEMORY DEFAULT CHARSET=latin1
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -90873,7 +90558,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_audit`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90888,8 +90580,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_audit`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90904,8 +90594,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90920,8 +90608,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90936,8 +90622,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90952,8 +90636,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90968,8 +90650,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -90984,8 +90664,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -91133,7 +90811,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91157,8 +90836,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91247,7 +90924,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_new`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91273,8 +90953,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91298,8 +90976,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91323,8 +90999,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -91916,7 +91590,15 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -91930,8 +91612,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -91946,8 +91626,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 6 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -91966,8 +91644,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -91981,8 +91657,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -91995,8 +91669,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -92012,8 +91684,6 @@
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB,
 |  PARTITION pj VALUES IN ('jp') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -92028,8 +91698,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -92045,8 +91713,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -92182,7 +91848,8 @@
 : bytes
 | reads an order's total, v2
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92206,8 +91873,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92235,7 +91900,10 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92257,8 +91925,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92282,8 +91948,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -92306,8 +91970,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -93126,7 +92788,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -93135,8 +92799,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `phone` varchar(20) CHARACTER SET ascii DEFAULT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'closed',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'longer note',\n  `score` int(11) GENERATED ALWAYS AS ((`balance` * 100)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_status` (`status`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='accounts, v2'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -93150,8 +92812,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -97872,7 +97532,14 @@
 : bytes
 | select `omni_mysql57`.`orders`.`id` AS `id` from `omni_mysql57`.`orders` union all select `omni_mysql57`.`legacy_latin`.`id` AS `id` from `omni_mysql57`.`legacy_latin`
 > query
-| SHOW CREATE VIEW `omni_mysql57`.`v ``q```
+| SHOW CREATE VIEW `omni_mysql57`.`v ``q```;
+| SHOW CREATE VIEW `omni_mysql57`.`v_audit`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_fn`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_opts`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`;
+| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97887,8 +97554,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_audit`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97903,8 +97568,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_fn`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97919,8 +97582,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_named_cols`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97935,8 +97596,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_open_accounts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97951,8 +97610,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_opts`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97967,8 +97624,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_order_totals`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -97983,8 +97638,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `omni_mysql57`.`v_union`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -98132,7 +97785,8 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_ansi`;
+| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98156,8 +97810,6 @@
 | latin1_swedish_ci
 : bytes
 | 2026-01-01 00:00:00.00
-> query
-| SHOW CREATE TRIGGER `omni_mysql57`.`tr_quote`
 < result
 < column "Trigger" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98246,7 +97898,10 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_mysql57`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_new`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_once`;
+| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98272,8 +97927,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_new`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98297,8 +97950,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_once`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98322,8 +97973,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE EVENT `omni_mysql57`.`ev_replica`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -98915,7 +98564,15 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`
+| SHOW CREATE TABLE `omni_mysql57`.`hash_commented`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`;
+| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_key`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_list`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`;
+| SHOW CREATE TABLE `omni_mysql57`.`p_years`;
+| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -98929,8 +98586,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COMMENT='PARTITIONS 11'
 | /*!50100 PARTITION BY HASH (id)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_hash`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -98945,8 +98600,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY HASH (`id`)
 | PARTITIONS 6 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`metrics_range`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -98965,8 +98618,6 @@
 | SUBPARTITIONS 2
 | (PARTITION p0 VALUES LESS THAN (100) COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN MAXVALUE COMMENT = 'last' ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_hash_named`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -98980,8 +98631,6 @@
 | /*!50100 PARTITION BY HASH (id)
 | (PARTITION pa COMMENT = 'first' ENGINE = InnoDB,
 |  PARTITION pb ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_key`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -98994,8 +98643,6 @@
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1
 | /*!50100 PARTITION BY KEY */ /*!50611 ALGORITHM = 1 */ /*!50100 (a)
 | PARTITIONS 2 */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_list`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -99011,8 +98658,6 @@
 | (PARTITION pe VALUES IN ('eu','uk') ENGINE = InnoDB,
 |  PARTITION pa VALUES IN ('us') ENGINE = InnoDB,
 |  PARTITION pj VALUES IN ('jp') ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_range_cols`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -99027,8 +98672,6 @@
 | /*!50500 PARTITION BY RANGE  COLUMNS(a,d)
 | (PARTITION p0 VALUES LESS THAN (10,'2020-01-01') ENGINE = InnoDB,
 |  PARTITION p1 VALUES LESS THAN (MAXVALUE,MAXVALUE) ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`p_years`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -99044,8 +98687,6 @@
 | /*!50100 PARTITION BY RANGE (YEAR(d))
 | (PARTITION p2019 VALUES LESS THAN (2020) ENGINE = InnoDB,
 |  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE = InnoDB) */
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`sp`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -99181,7 +98822,8 @@
 : bytes
 | reads an order's total, v2
 > query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_count_orders`;
+| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99205,8 +98847,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE FUNCTION `omni_mysql57`.`fn_format_tag`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99234,7 +98874,10 @@
 : bytes
 | latin1_swedish_ci
 > query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`
+| SHOW CREATE PROCEDURE `omni_mysql57`.`p_ansi`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`;
+| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99256,8 +98899,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_invoker`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99281,8 +98922,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_new`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -99305,8 +98944,6 @@
 | utf8mb4_general_ci
 : bytes
 | latin1_swedish_ci
-> query
-| SHOW CREATE PROCEDURE `omni_mysql57`.`sp_touch_order`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -100125,7 +99762,9 @@
 : bytes
 |
 > query
-| SHOW CREATE TABLE `omni_mysql57`.`accounts`
+| SHOW CREATE TABLE `omni_mysql57`.`accounts`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`;
+| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -100134,8 +99773,6 @@
 | accounts
 : bytes
 |q "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) COLLATE utf8mb4_unicode_ci NOT NULL,\n  `phone` varchar(20) CHARACTER SET ascii DEFAULT NULL,\n  `bio` text COLLATE utf8mb4_unicode_ci,\n  `status` enum('open','closed') COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'closed',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01\\0?',\n  `meta` json DEFAULT NULL,\n  `meta_kind` varchar(20) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (json_unquote(json_extract(`meta`,'$.kind'))) VIRTUAL,\n  `coords` point NOT NULL,\n  `geom` geometry DEFAULT NULL,\n  `email_lower` varchar(190) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) COLLATE utf8mb4_unicode_ci GENERATED ALWAYS AS (concat(`email`,':','v1')) STORED,\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(200) COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT 'longer note',\n  `score` int(11) GENERATED ALWAYS AS ((`balance` * 100)) VIRTUAL,\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_created_desc` (`created_at`) COMMENT 'newest first',\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_status` (`status`),\n  KEY `idx_email_lower` (`email_lower`),\n  KEY `idx_meta_kind` (`meta_kind`),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  FULLTEXT KEY `ft_note` (`note`) /*!50100 WITH PARSER `ngram` */ \n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='accounts, v2'"
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_compressed`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -100149,8 +99786,6 @@
 |   KEY `ka` (`a`),
 |   KEY `kb` (`b`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 ROW_FORMAT=COMPRESSED KEY_BLOCK_SIZE=8
-> query
-| SHOW CREATE TABLE `omni_mysql57`.`t_myisam`
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"

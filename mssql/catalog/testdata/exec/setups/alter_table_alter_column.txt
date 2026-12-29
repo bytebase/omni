@@ -1,0 +1,1220 @@
+# alter_table_alter_column: what each setup changed from the baseline before its cases ran, on each target. Recorded by mssql/catalog's TestDDLCorpus; never edit by hand.
+
+== setup
+   setup: ALTER DATABASE CURRENT SET CHANGE_TRACKING = ON
+   setup: ALTER TABLE dbo.par2 ENABLE CHANGE_TRACKING
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 15 rows
++ change_tracking_tables  dbo.par2
+      is_track_columns_updated_on = false
++ columns  sys.change_tracking_<generated> of dbo.par2.k_x_00000001
+      collation_name = ∅
+      column_id = 6
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.k_y_00000002
+      collation_name = ∅
+      column_id = 7
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_columns
+      collation_name = ∅
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4100
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varbinary
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_context
+      collation_name = ∅
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 128
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varbinary
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_operation
+      collation_name = Latin1_General_BIN
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 2
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = nchar
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id_seq
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = true
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
++ identity_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_xdes_id_seq
+      increment_value = 1
+      is_not_for_replication = false
+      seed_value = 0
++ index_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.sys_change_xdes_id
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ index_columns  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.sys_change_xdes_id_seq
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 2
+      partition_ordinal = 0
++ indexes  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = true
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = CLUSTERED
++ internal_tables  sys.change_tracking_<generated> of dbo.par2
+      internal_type_desc = CHANGE_TRACKING
+      parent = dbo.par2
++ partitions  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx.1
+      data_compression_desc = NONE
+      rows = 0
++ stats  sys.change_tracking_<generated> of dbo.par2.sys_change_cidx
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: ALTER DATABASE CURRENT SET COMPATIBILITY_LEVEL = 100
+-- 2019/ci 2019/cs
+changes: 1 rows
+~ databases  ddl_self
+      compatibility_level: 150 → 100
+-- 2022/ci 2022/cs
+changes: 1 rows
+~ databases  ddl_self
+      compatibility_level: 160 → 100
+-- 2025/ci 2025/cs
+changes: 1 rows
+~ databases  ddl_self
+      compatibility_level: 170 → 100
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD CONSTRAINT ck_z CHECK (d > 0)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ check_constraints  dbo.ck_z
+      definition = ([d]>(0))
+      is_disabled = false
+      is_not_for_replication = false
+      is_not_trusted = false
+      is_system_named = false
+      parent_column = d
+      uses_database_collation = true
++ objects  dbo.ck_z
+      parent_object = dbo.empty
+      principal = ∅
+      type_desc = CHECK_CONSTRAINT
++ sql_expression_dependencies  dbo.ck_z on dbo.empty.d
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.empty
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD y CHAR(5000)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ columns  dbo.empty.y
+      collation_name = (the database's)
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 5000
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = char
+      xml_collection = ∅
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z AS b + 'x'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ columns  dbo.empty.z
+      collation_name = (the database's)
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 21
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ computed_columns  dbo.empty.z
+      definition = ([b]+'x')
+      is_persisted = false
+      uses_database_collation = true
++ sql_expression_dependencies  dbo.empty.z on dbo.empty.b
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.empty
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z AS dbo.fn(a)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 4 rows
++ columns  dbo.empty.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ computed_columns  dbo.empty.z
+      definition = ([dbo].[fn]([a]))
+      is_persisted = false
+      uses_database_collation = true
++ sql_expression_dependencies  dbo.empty.z on dbo.empty.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.empty
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.empty.z on dbo.fn
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.fn
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z BIGINT GENERATED ALWAYS AS TRANSACTION_ID START NOT NULL
+-- 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ columns  dbo.empty.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = AS_TRANSACTION_ID_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 19
+      rule_object = ∅
+      scale = 0
+      type = bigint
+      xml_collection = ∅
+
+== setup
+   setup: ALTER TABLE dbo.empty ADD z VARCHAR(MAX) COLLATE Latin1_General_100_CI_AS_SC_UTF8
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ columns  dbo.empty.z
+      collation_name = Latin1_General_100_CI_AS_SC_UTF8
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = -1
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
+
+== setup
+   setup: ALTER TABLE dbo.idt ADD z AS a + 1 PERSISTED
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ columns  dbo.idt.z
+      collation_name = ∅
+      column_id = 5
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ computed_columns  dbo.idt.z
+      definition = ([a]+(1))
+      is_persisted = true
+      uses_database_collation = true
++ sql_expression_dependencies  dbo.idt.z on dbo.idt.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.idt
+      referenced_class_desc = OBJECT_OR_COLUMN
+
+== setup
+   setup: ALTER TABLE dbo.plain ADD z AS GETDATE()
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
++ columns  dbo.plain.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 23
+      rule_object = ∅
+      scale = 3
+      type = datetime
+      xml_collection = ∅
++ computed_columns  dbo.plain.z
+      definition = (getdate())
+      is_persisted = false
+      uses_database_collation = true
+
+== setup
+   setup: ALTER TABLE dbo.plain ADD z INT DEFAULT 1
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 3 rows
++ columns  dbo.plain.z
+      collation_name = ∅
+      column_id = 8
+      default_object = dbo.DF__plain__z__<generated>
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ default_constraints  dbo.DF__plain__z__<generated>
+      definition = ((1))
+      is_system_named = true
+      parent_column = z
++ objects  dbo.DF__plain__z__<generated>
+      parent_object = dbo.plain
+      principal = ∅
+      type_desc = DEFAULT_CONSTRAINT
+
+== setup
+   setup: ALTER TABLE dbo.plain ADD z INT IDENTITY(1,1) NOT FOR REPLICATION
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
++ columns  dbo.plain.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = true
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ identity_columns  dbo.plain.z
+      increment_value = 1
+      is_not_for_replication = true
+      seed_value = 1
+
+== setup
+   setup: ALTER TABLE dbo.plain ADD z UNIQUEIDENTIFIER
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
++ columns  dbo.plain.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 16
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = uniqueidentifier
+      xml_collection = ∅
+
+== setup
+   setup: ALTER TABLE dbo.plain ALTER COLUMN b VARCHAR(20) COLLATE Latin1_General_CS_AS
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
+~ columns  dbo.plain.b
+      collation_name: (the database's) → Latin1_General_CS_AS
+
+== setup
+   setup: ALTER TABLE dbo.tmp ADD z UNIQUEIDENTIFIER NULL
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
++ columns  dbo.tmp.z
+      collation_name = ∅
+      column_id = 6
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 16
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = uniqueidentifier
+      xml_collection = ∅
++ columns  dbo.tmp_h.z
+      collation_name = ∅
+      column_id = 6
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 16
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = uniqueidentifier
+      xml_collection = ∅
+
+== setup
+   setup: ALTER TABLE dbo.tmp ALTER COLUMN vf ADD HIDDEN
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
+~ columns  dbo.tmp.vf
+      is_hidden: false → true
+
+== setup
+   setup: CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END
+   setup: ALTER TABLE dbo.empty ADD z AS dbo.fd(a)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 11 rows
++ columns  dbo.empty.z
+      collation_name = ∅
+      column_id = 8
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = true
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ computed_columns  dbo.empty.z
+      definition = ([dbo].[fd]([a]))
+      is_persisted = false
+      uses_database_collation = true
++ objects  dbo.fd
+      parent_object = ∅
+      principal = ∅
+      type_desc = SQL_SCALAR_FUNCTION
++ parameters  dbo.fd.(returns)
+      default_value = ∅
+      has_default_value = false
+      is_cursor_ref = false
+      is_nullable = true
+      is_output = true
+      is_readonly = false
+      is_xml_document = false
+      max_length = 4
+      parameter_id = 0
+      precision = 10
+      scale = 0
+      type = int
+      xml_collection = ∅
++ parameters  dbo.fd.@a
+      default_value = ∅
+      has_default_value = false
+      is_cursor_ref = false
+      is_nullable = true
+      is_output = false
+      is_readonly = false
+      is_xml_document = false
+      max_length = 4
+      parameter_id = 1
+      precision = 10
+      scale = 0
+      type = int
+      xml_collection = ∅
++ sql_expression_dependencies  dbo.empty.z on dbo.empty.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.empty
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.empty.z on dbo.fd
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.fd
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.fd on dbo.sb
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.fd on dbo.sb.a
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_expression_dependencies  dbo.fd on dbo.sb.id
+      is_ambiguous = false
+      is_caller_dependent = false
+      is_schema_bound_reference = true
+      referenced = dbo.sb
+      referenced_class_desc = OBJECT_OR_COLUMN
++ sql_modules  dbo.fd
+      definition = CREATE FUNCTION dbo.fd (@a INT) RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN (SELECT MAX(id) FROM dbo.sb WHERE a = @a) END
+        
+      execute_as_principal = ∅
+      inline_type = true
+      is_inlineable = true
+      is_recompiled = false
+      is_schema_bound = true
+      null_on_null_input = false
+      uses_ansi_nulls = true
+      uses_database_collation = true
+      uses_native_compilation = false
+      uses_quoted_identifier = true
+
+== setup
+   setup: CREATE INDEX i2 ON dbo.cons(v)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 4 rows
++ index_columns  dbo.cons.i2.v
+      column_store_order_ordinal = 0
+      is_descending_key = false
+      is_included_column = false
+      key_ordinal = 1
+      partition_ordinal = 0
++ indexes  dbo.cons.i2
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = NONCLUSTERED
++ partitions  dbo.cons.i2.1
+      data_compression_desc = NONE
+      rows = 2
++ stats  dbo.cons.i2
+      filter_definition = ∅
+      has_filter = false
+      has_persisted_sample = false
+      is_incremental = false
+      is_temporary = false
+      no_recompute = false
+      user_created = false
+
+== setup
+   setup: CREATE TABLE #n (a INT)
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7900) NOT NULL, z XML NULL, w VARCHAR(100) NULL)
+   setup: INSERT dbo.one VALUES (1, 'x', '<a/>', REPLICATE('x', 100))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 8 rows
++ columns  dbo.one.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.one.w
+      collation_name = (the database's)
+      column_id = 4
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 100
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ columns  dbo.one.y
+      collation_name = (the database's)
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 7900
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = char
+      xml_collection = ∅
++ columns  dbo.one.z
+      collation_name = ∅
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = -1
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = xml
+      xml_collection = ∅
++ indexes  dbo.one.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.one
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.one.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.one
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = PRIMARY
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y CHAR(7980) SPARSE NULL, z CHAR(40) NULL)
+   setup: INSERT dbo.one VALUES (1, 'x', 'x')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ columns  dbo.one.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.one.y
+      collation_name = (the database's)
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = true
+      is_xml_document = false
+      max_length = 7980
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = char
+      xml_collection = ∅
++ columns  dbo.one.z
+      collation_name = (the database's)
+      column_id = 3
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 40
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = char
+      xml_collection = ∅
++ indexes  dbo.one.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.one
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.one.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.one
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.one (id INT NOT NULL, y VARCHAR(8000))
+   setup: INSERT dbo.one VALUES (1, REPLICATE('x', 8000))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 6 rows
++ columns  dbo.one.id
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 4
+      precision = 10
+      rule_object = ∅
+      scale = 0
+      type = int
+      xml_collection = ∅
++ columns  dbo.one.y
+      collation_name = (the database's)
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = NOT_APPLICABLE
+      is_ansi_padded = true
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = true
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8000
+      precision = 0
+      rule_object = ∅
+      scale = 0
+      type = varchar
+      xml_collection = ∅
++ indexes  dbo.one.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.one
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.one.<heap>.1
+      data_compression_desc = NONE
+      rows = 1
++ tables  dbo.one
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: CREATE TABLE dbo.one (vf DATETIME2 GENERATED ALWAYS AS ROW START HIDDEN NOT NULL, vt DATETIME2 GENERATED ALWAYS AS ROW END NOT NULL, PERIOD FOR SYSTEM_TIME (vf, vt))
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 7 rows
++ columns  dbo.one.vf
+      collation_name = ∅
+      column_id = 1
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_START
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = true
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ columns  dbo.one.vt
+      collation_name = ∅
+      column_id = 2
+      default_object = ∅
+      generated_always_type_desc = AS_ROW_END
+      is_ansi_padded = false
+      is_column_set = false
+      is_computed = false
+      is_hidden = false
+      is_identity = false
+      is_masked = false
+      is_nullable = false
+      is_rowguidcol = false
+      is_sparse = false
+      is_xml_document = false
+      max_length = 8
+      precision = 27
+      rule_object = ∅
+      scale = 7
+      type = datetime2
+      xml_collection = ∅
++ indexes  dbo.one.<heap>
+      allow_page_locks = true
+      allow_row_locks = true
+      compression_delay = ∅
+      data_space = PRIMARY
+      fill_factor = 0
+      filter_definition = ∅
+      has_filter = false
+      ignore_dup_key = false
+      is_disabled = false
+      is_padded = false
+      is_primary_key = false
+      is_unique = false
+      is_unique_constraint = false
+      optimize_for_sequential_key = false
+      type_desc = HEAP
++ objects  dbo.one
+      parent_object = ∅
+      principal = ∅
+      type_desc = USER_TABLE
++ partitions  dbo.one.<heap>.1
+      data_compression_desc = NONE
+      rows = 0
++ periods  dbo.one.SYSTEM_TIME
+      end_column = vt
+      period_type_desc = SYSTEM_TIME_PERIOD
+      start_column = vf
++ tables  dbo.one
+      durability_desc = SCHEMA_AND_DATA
+      history_retention_period = ∅
+      history_retention_period_unit_desc = ∅
+      history_table = ∅
+      is_memory_optimized = false
+      large_value_types_out_of_row = false
+      lob_data_space = ∅
+      lock_escalation_desc = TABLE
+      lock_on_bulk_load = false
+      temporal_type_desc = NON_TEMPORAL_TABLE
+      text_in_row_limit = 0
+      uses_ansi_nulls = true
+
+== setup
+   setup: EXEC sp_bindefault 'dbo.dflt', 'dbo.tyn'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 2 rows
+~ columns  dbo.types.c_tyn
+      default_object: ∅ → dbo.dflt
+~ types  dbo.tyn
+      default_object: ∅ → dbo.dflt
+
+== setup
+   setup: INSERT dbo.types (c_float, c_sysname, c_ty) VALUES (1e10, 'x', 'x')
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: 1 rows
+~ partitions  dbo.types.<heap>.1
+      rows: 0 → 1
+
+== setup
+   setup: SET ANSI_NULL_DFLT_OFF ON
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: SET QUOTED_IDENTIFIER OFF
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.par SET b = '2020-13-45'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.par SET b = '99999'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.par SET b = '99999999999'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.par SET b = '9999999999999999999'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.par SET b = '<a>'
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none
+
+== setup
+   setup: UPDATE dbo.plain SET a = 300
+-- 2019/ci 2019/cs 2022/ci 2022/cs 2025/ci 2025/cs
+changes: none

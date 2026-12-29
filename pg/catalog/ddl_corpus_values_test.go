@@ -19,7 +19,8 @@ import (
 // compares: the ones the catalog holds, or derives without doubt from what
 // it holds.
 var comparedColumns = map[string][]string{
-	"pg_namespace": {"nspname"},
+	"pg_namespace":   {"nspname"},
+	"pg_description": {"description"},
 	"pg_class": {"relname", "relnamespace", "relkind", "relpersistence", "reloptions", "reltoastoptions", "relnatts", "relchecks", "relispartition",
 		"relrowsecurity", "relforcerowsecurity", "reloftype", "reltype", "relam", "relreplident"},
 	"pg_attribute": {"attname", "atttypid", "atttypmod", "attnotnull", "atthasdef", "attidentity", "attgenerated",
@@ -1084,4 +1085,22 @@ func float4Text(v string) string {
 		return v
 	}
 	return strconv.FormatFloat(f, 'g', -1, 32)
+}
+
+// commentObject is pg_identify_object's type and identity for the object a
+// comment the catalog keeps is on, by the catalog's comment codes; "" for a
+// kind the readout does not name yet (event triggers, collations, operators
+// and their classes and families).
+func (n *namer) commentObject(k commentKey) string {
+	switch k.ObjType {
+	case 'r':
+		return n.object('r', k.ObjOID, int32(k.SubID), false)
+	case 'i', 's', 't', 'n', 'p', 'g', 'R':
+		return n.object(k.ObjType, k.ObjOID, 0, false)
+	case 'f':
+		return n.procRefName(k.ObjOID)
+	case 'c', 'd':
+		return n.con(k.ObjOID)
+	}
+	return ""
 }

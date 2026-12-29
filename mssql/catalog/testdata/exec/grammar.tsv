@@ -1,0 +1,131 @@
+# The scope of the forms the cases must take (TestDDLCorpusForms). columns: kind, name, why
+# root: a class of ScriptDOM's statements that a case may be. stop: a class that is a value of a form, and whose own forms are
+# not asked for. exempt: a form no case takes, and why.
+root	AlterTableAddTableElementStatement	
+root	AlterTableAlterColumnStatement	
+root	AlterTableDropTableElementStatement	
+root	AlterTableConstraintModificationStatement	
+stop	Identifier	a name
+stop	MultiPartIdentifier	a name
+stop	IdentifierOrValueExpression	a name
+stop	IdentifierOrScalarExpression	a name
+stop	ScalarExpression	an expression
+stop	BooleanExpression	an expression
+stop	QueryExpression	a query
+stop	SelectStatement	a query
+stop	StatementList	a body
+stop	ExecutableProcedureReference	the procedure an EXECUTE names
+exempt	AlterTableAlterColumnStatement.AlterTableAlterColumnOption=Encryption	the parser gives ENCRYPTED WITH a form of its own
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=RowEnd	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=RowStart	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=SequenceNumberEnd	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=SequenceNumberStart	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=TransactionIdEnd	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=TransactionIdStart	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=UserIdEnd	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=UserIdStart	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=UserNameEnd	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.GeneratedAlways=UserNameStart	the parser refuses it on an existing column
+exempt	AlterTableAlterColumnStatement.IsHidden	the parser sets it on a new column alone; ADD HIDDEN has a form of its own
+exempt	AlterTableAlterColumnStatement.Options=CompressionDelayIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=DataCompressionOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=FileStreamOnDropIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=IgnoreDupKeyIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=IndexExpressionOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=IndexStateOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=MaxDurationOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=MoveToDropIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=OrderIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=VectorMetricIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=VectorTypeIndexOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=WaitAtLowPriorityOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableAlterColumnStatement.Options=XmlCompressionOption	the tree allows it and the server refuses it (102): ALTER COLUMN takes ONLINE alone
+exempt	AlterTableDropTableElement.TableElementType=Index	a memory-optimized table's
+exempt	AlterTableDropTableElement.TableElementType=Period	DROP PERIOD, with the rest of ALTER TABLE
+exempt	ColumnDefinition.Constraints=DefaultConstraintDefinition	a default has a member of its own
+exempt	ColumnDefinition.Constraints=GraphConnectionConstraintDefinition	a graph table's, out of scope
+exempt	ColumnDefinition.GeneratedAlways=UserIdEnd	the parser knows the word and the server does not
+exempt	ColumnDefinition.GeneratedAlways=UserIdStart	the parser knows the word and the server does not
+exempt	ColumnDefinition.GeneratedAlways=UserNameEnd	the parser knows the word and the server does not
+exempt	CompressionDelayIndexOption	an index statement's, with the indexes
+exempt	CompressionDelayIndexOption.Expression	an index statement's, with the indexes
+exempt	CompressionDelayIndexOption.TimeUnit=Minute	an index statement's, with the indexes
+exempt	CompressionDelayIndexOption.TimeUnit=Minutes	an index statement's, with the indexes
+exempt	CompressionDelayIndexOption.TimeUnit=Unitless	an index statement's, with the indexes
+exempt	DropClusteredConstraintOption.OptionKind=WaitAtLowPriority	the server takes it and ScriptDOM's parser refuses it: drop.con.check.low-priority
+exempt	DropClusteredConstraintStateOption.OptionState=Primary	no option of an index is set to PRIMARY
+exempt	FileStreamOnDropIndexOption	DROP INDEX's, with the indexes
+exempt	FileStreamOnDropIndexOption.FileStreamOn	DROP INDEX's, with the indexes
+exempt	ForeignKeyConstraintDefinition.IsEnforced	the parser sets it for ENFORCED alone, which the server refuses as NOT ENFORCED
+exempt	GraphConnectionBetweenNodes	a graph table's, out of scope
+exempt	GraphConnectionBetweenNodes.FromNode	a graph table's, out of scope
+exempt	GraphConnectionBetweenNodes.ToNode	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition.DeleteAction=Cascade	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition.DeleteAction=NoAction	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition.DeleteAction=SetDefault	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition.DeleteAction=SetNull	a graph table's, out of scope
+exempt	GraphConnectionConstraintDefinition.FromNodeToNodeList=GraphConnectionBetweenNodes	a graph table's, out of scope
+exempt	IndexDefinition.FileStreamOn	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=CompressionDelayIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=DataCompressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=FileStreamOnDropIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=IgnoreDupKeyIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=IndexExpressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=IndexStateOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=MaxDurationOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=MoveToDropIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=OnlineIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=OrderIndexOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=VectorMetricIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	IndexDefinition.IndexOptions=VectorTypeIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	IndexDefinition.IndexOptions=WaitAtLowPriorityOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.IndexOptions=XmlCompressionOption	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexDefinition.OnFileGroupOrPartitionScheme=FileGroupOrPartitionScheme	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexOption.OptionKind=BucketCount	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=CompressAllRowGroups	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=CompressionDelay	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=DropExisting	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=FileStreamOn	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=LobCompaction	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=MoveTo	DROP INDEX's, with the indexes
+exempt	IndexOption.OptionKind=OptimizeForArraySearch	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	IndexOption.OptionKind=Order	an index statement's, with the indexes
+exempt	IndexOption.OptionKind=VectorMetric	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	IndexOption.OptionKind=VectorType	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	IndexStateOption.OptionState=Primary	no option of an index is set to PRIMARY
+exempt	IndexType.IndexTypeKind=ClusteredColumnStore	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexType.IndexTypeKind=NonClusteredColumnStore	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	IndexType.IndexTypeKind=NonClusteredHash	CREATE TABLE's: ALTER TABLE adds an index to a memory-optimized table alone (10785)
+exempt	LowPriorityLockWaitAbortAfterWaitOption.AbortAfterWait=Blockers	a rebuild's and SWITCH's, with the rest of ALTER TABLE
+exempt	LowPriorityLockWaitMaxDurationOption.Unit=Days	MINUTES is the one unit there is
+exempt	LowPriorityLockWaitMaxDurationOption.Unit=Hours	MINUTES is the one unit there is
+exempt	LowPriorityLockWaitMaxDurationOption.Unit=Seconds	MINUTES is the one unit there is
+exempt	MaxDurationOption.Unit=Days	MINUTES is the one unit there is
+exempt	MaxDurationOption.Unit=Hours	MINUTES is the one unit there is
+exempt	MaxDurationOption.Unit=Seconds	MINUTES is the one unit there is
+exempt	MoveToDropIndexOption	DROP INDEX's, with the indexes
+exempt	MoveToDropIndexOption.MoveTo=FileGroupOrPartitionScheme	DROP INDEX's, with the indexes
+exempt	OnlineIndexLowPriorityLockWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
+exempt	OnlineIndexLowPriorityLockWaitOption.Options=LowPriorityLockWaitAbortAfterWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
+exempt	OnlineIndexLowPriorityLockWaitOption.Options=LowPriorityLockWaitMaxDurationOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
+exempt	OnlineIndexOption.LowPriorityLockWaitOption=OnlineIndexLowPriorityLockWaitOption	a rebuild's and SWITCH's, with the rest of ALTER TABLE
+exempt	OrderIndexOption	an index statement's, with the indexes
+exempt	OrderIndexOption.Columns	an index statement's, with the indexes
+exempt	SqlDataTypeReference.SqlDataTypeOption=Cursor	no column has it, and the parser refuses it
+exempt	SqlDataTypeReference.SqlDataTypeOption=Table	no column has it, and the parser refuses it
+exempt	TableDefinition.TableConstraints=GraphConnectionConstraintDefinition	a graph table's, out of scope
+exempt	TableDefinition.TableConstraints=NullableConstraintDefinition	a column's own
+exempt	UniqueConstraintDefinition.IndexOptions=CompressionDelayIndexOption	an index statement's, with the indexes
+exempt	UniqueConstraintDefinition.IndexOptions=FileStreamOnDropIndexOption	DROP INDEX's, with the indexes
+exempt	UniqueConstraintDefinition.IndexOptions=MoveToDropIndexOption	DROP INDEX's, with the indexes
+exempt	UniqueConstraintDefinition.IndexOptions=OrderIndexOption	an index statement's, with the indexes
+exempt	UniqueConstraintDefinition.IndexOptions=VectorMetricIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	UniqueConstraintDefinition.IndexOptions=VectorTypeIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	UniqueConstraintDefinition.IsEnforced	the parser sets it for ENFORCED alone, which the server refuses as NOT ENFORCED
+exempt	VectorMetricIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	VectorMetricIndexOption.MetricType=Cosine	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	VectorMetricIndexOption.MetricType=Dot	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	VectorMetricIndexOption.MetricType=Euclidean	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	VectorTypeIndexOption	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes
+exempt	VectorTypeIndexOption.VectorType=DiskANN	CREATE VECTOR INDEX's or CREATE JSON INDEX's, with the indexes

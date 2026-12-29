@@ -4622,7 +4622,13 @@
 : bytes
 | select `s`.`staff_id` AS `ID`,concat(`s`.`first_name`,' ',`s`.`last_name`) AS `name`,`a`.`address` AS `address`,`a`.`postal_code` AS `zip code`,`a`.`phone` AS `phone`,`sakila`.`city`.`city` AS `city`,`sakila`.`country`.`country` AS `country`,`s`.`store_id` AS `SID` from (((`sakila`.`staff` `s` join `sakila`.`address` `a` on((`s`.`address_id` = `a`.`address_id`))) join `sakila`.`city` on((`a`.`city_id` = `sakila`.`city`.`city_id`))) join `sakila`.`country` on((`sakila`.`city`.`country_id` = `sakila`.`country`.`country_id`)))
 > query
-| SHOW CREATE VIEW `sakila`.`actor_info`
+| SHOW CREATE VIEW `sakila`.`actor_info`;
+| SHOW CREATE VIEW `sakila`.`customer_list`;
+| SHOW CREATE VIEW `sakila`.`film_list`;
+| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`;
+| SHOW CREATE VIEW `sakila`.`sales_by_film_category`;
+| SHOW CREATE VIEW `sakila`.`sales_by_store`;
+| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4637,8 +4643,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`customer_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4653,8 +4657,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4669,8 +4671,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`nicer_but_slower_film_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4685,8 +4685,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_film_category`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4701,8 +4699,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`sales_by_store`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -4717,8 +4713,6 @@
 | utf8mb4
 : bytes
 | utf8mb4_general_ci
-> query
-| SHOW CREATE VIEW `sakila`.`staff_list`
 < result
 < column "View" "VARCHAR" "string"
 < column "Create View" "VARCHAR" "string"
@@ -5603,7 +5597,9 @@
 : bytes
 | Provides a customizable report on best customers
 > query
-| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`
+| SHOW CREATE FUNCTION `sakila`.`get_customer_balance`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`;
+| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5663,8 +5659,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_held_by_customer`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5697,8 +5691,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE FUNCTION `sakila`.`inventory_in_stock`
 < result
 < column "Function" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5747,7 +5739,9 @@
 : bytes
 | utf8mb4_0900_ai_ci
 > query
-| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`
+| SHOW CREATE PROCEDURE `sakila`.`film_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`;
+| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5778,8 +5772,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`film_not_in_stock`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5810,8 +5802,6 @@
 | utf8mb4_general_ci
 : bytes
 | utf8mb4_0900_ai_ci
-> query
-| SHOW CREATE PROCEDURE `sakila`.`rewards_report`
 < result
 < column "Procedure" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -6454,14 +6444,96 @@
 | utf8mb3
 > query
 |
-| 		SELECT t.NAME
-| 		FROM information_schema.INNODB_TABLES t
-| 		LEFT JOIN information_schema.INNODB_TABLESPACES ts ON t.SPACE = ts.SPACE
-| 		WHERE t.NAME LIKE CONCAT(?, '/%') AND (ts.SPACE_TYPE IS NULL OR ts.SPACE_TYPE <> 'Single')
+| 		SELECT TABLESPACE_NAME
+| 		FROM information_schema.FILES
+| 		WHERE TABLESPACE_NAME >= CONCAT(?, '/') AND TABLESPACE_NAME < CONCAT(?, '0')
+: string
+| sakila
 : string
 | sakila
 < result
-< column "NAME" "VARCHAR" "string"
+< column "TABLESPACE_NAME" "VARCHAR" "string"
+< row
+: bytes
+| sakila/actor
+< row
+: bytes
+| sakila/address
+< row
+: bytes
+| sakila/category
+< row
+: bytes
+| sakila/city
+< row
+: bytes
+| sakila/country
+< row
+: bytes
+| sakila/customer
+< row
+: bytes
+| sakila/film
+< row
+: bytes
+| sakila/film_actor
+< row
+: bytes
+| sakila/film_category
+< row
+: bytes
+| sakila/film_text
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_1
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_2
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_3
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_4
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_5
+< row
+: bytes
+| sakila/fts_00000000000020de_000000000000553f_index_6
+< row
+: bytes
+| sakila/fts_00000000000020de_being_deleted
+< row
+: bytes
+| sakila/fts_00000000000020de_being_deleted_cache
+< row
+: bytes
+| sakila/fts_00000000000020de_config
+< row
+: bytes
+| sakila/fts_00000000000020de_deleted
+< row
+: bytes
+| sakila/fts_00000000000020de_deleted_cache
+< row
+: bytes
+| sakila/inventory
+< row
+: bytes
+| sakila/language
+< row
+: bytes
+| sakila/payment
+< row
+: bytes
+| sakila/rental
+< row
+: bytes
+| sakila/staff
+< row
+: bytes
+| sakila/store
 > query
 | SHOW CREATE TABLE `sakila`.`film_text`
 < result

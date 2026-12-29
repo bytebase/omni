@@ -3880,8 +3880,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -11005,8 +11012,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -14011,8 +14025,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -18457,8 +18478,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -25582,8 +25610,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -28588,8 +28623,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -33070,8 +33112,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -39904,8 +39953,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -43037,8 +43093,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -43808,8 +43871,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -48551,8 +48621,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -54777,8 +54854,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -57886,8 +57970,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -62187,8 +62278,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -68958,8 +69056,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -75544,8 +75649,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -82174,8 +82286,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -88792,8 +88911,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -95626,8 +95752,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -98759,8 +98892,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -99530,8 +99670,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -104273,8 +104420,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -110499,8 +110653,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -113608,8 +113769,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -117909,8 +118077,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -124680,8 +124855,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -131266,8 +131448,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -137896,8 +138085,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -144514,8 +144710,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -151348,8 +151551,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -154481,8 +154691,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -155252,8 +155469,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -159995,8 +160219,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -166221,8 +166452,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -169330,8 +169568,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -173631,8 +173876,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -180402,8 +180654,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -186988,8 +187247,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
@@ -193618,8 +193884,15 @@
 | 		ic.is_descending_key
 | 	FROM sys.indexes i
 | 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
-| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
-| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
