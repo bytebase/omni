@@ -465,6 +465,20 @@ func TestResolveAccess(t *testing.T) {
 		// calls or is passed; the schema's of the same name takes its schema.
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; w AS (SELECT * FROM TABLE(fn)) SELECT * FROM w, TABLE(fn()), (SELECT * FROM fn(app2.sec))", queryType: analysis.DML, tables: names("APP2.SEC"), conditions: true},
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; SELECT * FROM TABLE(db.fn())", queryType: analysis.DML, tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		// The function sees no element of its WITH clause.
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t2; RETURN n; END; t2 AS (SELECT 1 a FROM dual) SELECT f() FROM t2", queryType: analysis.DML, tables: names("DB.T2")},
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t; RETURN n; END; t2 AS (SELECT 1 a FROM dual) SELECT f() FROM t2", queryType: analysis.DML, tables: names("DB.T")},
+		// The table LOG ERRORS or EXPLAIN PLAN writes to is named where INTO
+		// says it.
+		{statement: "INSERT INTO t SELECT * FROM t2 LOG ERRORS INTO app2.sec REJECT LIMIT 1", queryType: analysis.DML, tables: names("DB.T", "DB.T2", "APP2.SEC")},
+		{statement: "DELETE FROM t LOG ERRORS INTO pub_sec", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		{statement: "DELETE FROM t LOG ERRORS INTO sys.x", queryType: analysis.DML, tables: names("DB.T", "SYS.X")},
+		{statement: "DELETE FROM t LOG ERRORS", queryType: analysis.DML, tables: names("DB.T")},
+		{statement: "DELETE FROM t LOG ERRORS INTO y@link", queryType: analysis.DML, tables: names("DB.T", "B:LINK:R.Y"), unexpanded: names("B:LINK:R.Y")},
+		{statement: "DELETE FROM t LOG ERRORS INTO y@broken", queryType: analysis.DML, tables: names("DB.T", ":BROKEN:.Y"), unexpanded: names(":BROKEN:.Y")},
+		{statement: "EXPLAIN PLAN INTO s_broken FOR SELECT * FROM t", queryType: analysis.Explain, tables: names("DB.T", ":BROKEN:R.RT"), unexpanded: names(":BROKEN:R.RT")},
+		{statement: "MERGE INTO t USING t2 ON (t.a = t2.a) WHEN MATCHED THEN UPDATE SET b = 1 LOG ERRORS INTO app2.sec", queryType: analysis.DML, tables: names("DB.T", "DB.T2", "APP2.SEC")},
+		{statement: "EXPLAIN PLAN INTO app2.sec FOR SELECT * FROM t", queryType: analysis.Explain, tables: names("DB.T", "APP2.SEC")},
 		// What TABLE reads in PL/SQL, and what a function is passed there, is a
 		// variable unless the catalog knows it.
 		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},

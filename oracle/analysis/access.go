@@ -73,6 +73,9 @@ type statementNames struct {
 	// local and linked are the tables here and through a database link, each
 	// name a synonym gives replaced by the table it stands for.
 	local, linked []accessResource
+	// linkedInto are those LOG ERRORS and EXPLAIN PLAN write to through a link.
+	// One the catalog cannot look up names its table alone, and refuses nothing.
+	linkedInto []accessResource
 	// functions are the table functions it reads rows from, and arguments the
 	// tables it passes them. A span names neither.
 	functions []analysis.ColumnResource
@@ -98,6 +101,11 @@ func (q *querySpanExtractor) getAccess(statement string) (*statementNames, error
 	if mixed {
 		return nil, errMixUserSystemTables
 	}
+	// These hold no row the statement queries, so they are no part of that check.
+	local, linked = collectIntoTables(q.defaultDatabase, stmt)
+	named.written = append(named.written, slices.Concat(local, linked)...)
+	local, linked = q.resolveSynonyms(local, linked)
+	named.local, named.linkedInto = append(named.local, local...), linked
 	// A table function that is not the system's may read a user table.
 	named.functions, named.arguments, named.conditional = q.tableFunctions(stmt)
 	local, linked = q.resolveSynonyms(named.arguments, nil)
