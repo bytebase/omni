@@ -1345,7 +1345,7 @@ func (p *Parser) consumeMatchedParenIsSubquery() bool {
 	if p.cur.Type != '(' {
 		return false
 	}
-	if p.depth >= maxNestingDepth {
+	if p.atNestingLimit() {
 		// Too deep to classify. The parse descends through these parens
 		// itself and fails at the same limit before it needs the verdict.
 		p.skipMatchedParen()
