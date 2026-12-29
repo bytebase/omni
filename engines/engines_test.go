@@ -107,7 +107,7 @@ func TestCapabilityKinds(t *testing.T) {
 	}{
 		"AccessResolver": {
 			has:  has[analysis.AccessResolver],
-			want: []engine.Kind{engine.MariaDB, engine.MSSQL, engine.MySQL, engine.OceanBase, engine.Oracle, engine.Postgres, engine.Redshift, engine.Snowflake, engine.TiDB},
+			want: []engine.Kind{engine.BigQuery, engine.MariaDB, engine.MSSQL, engine.MySQL, engine.OceanBase, engine.Oracle, engine.Postgres, engine.Redshift, engine.Snowflake, engine.Spanner, engine.TiDB},
 		},
 		"DocumentMasker": {has: has[analysis.DocumentMasker], want: []engine.Kind{engine.CosmosDB, engine.Elasticsearch, engine.MongoDB}},
 		"SDLParseTexter": {has: has[analysis.SDLParseTexter], want: []engine.Kind{engine.MySQL}},

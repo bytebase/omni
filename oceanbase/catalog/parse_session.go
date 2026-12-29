@@ -50,6 +50,15 @@ func (s *parseSession) ANSIQuotes() bool {
 	return false
 }
 
+func (s *parseSession) NoBackslashEscapes() bool {
+	for _, mode := range strings.Split(s.sqlMode, ",") {
+		if strings.EqualFold(strings.TrimSpace(mode), "NO_BACKSLASH_ESCAPES") {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *parseSession) Exec(stmt nodes.Node, _ string) {
 	set, ok := stmt.(*nodes.SetStmt)
 	if !ok {

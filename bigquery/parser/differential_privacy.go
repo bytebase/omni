@@ -16,9 +16,9 @@ package parser
 // (DIFFERENTIAL_PRIVACY / ANONYMIZATION / AGGREGATION_THRESHOLD are accepted as
 // names, not dedicated keywords), so any name is accepted. The clause name is
 // the load-bearing fact for the downstream consumers (query-span / diagnose);
-// the OPTIONS body is validated semantically, not syntactically, so it is parsed
-// and skipped (its key/value vocabulary is open in the grammar). The presence +
-// name is recorded on SelectStmt.SelectWith.
+// the OPTIONS body is validated semantically, not syntactically (its key/value
+// vocabulary is open in the grammar), so SelectStmt.SelectWith records only the
+// presence + name, and the entries are in ast.File.Unplaced.
 //
 // DIALECT NOTE. This is a BigQuery-only form. The Spanner emulator does not
 // support `SELECT WITH ...` and reports "Unexpected keyword WITH" WITHOUT the
@@ -38,9 +38,8 @@ func (p *Parser) atSelectWith() bool {
 
 // parseSelectWith parses the opt_select_with clause and returns its mechanism
 // name (the identifier after WITH). The current token is WITH. The optional
-// trailing `OPTIONS(...)` is parsed and skipped (its body is semantic, not
-// grammatical). The caller (parseSelectStmt) must have already checked
-// atSelectWith.
+// trailing `OPTIONS(...)` is parsed and left to ast.File.Unplaced. The caller
+// (parseSelectStmt) must have already checked atSelectWith.
 //
 // The mechanism name is the legacy grammar's `identifier`. The two name-shaped
 // mechanisms ANONYMIZATION / AGGREGATION_THRESHOLD lex as plain identifiers, but
@@ -65,7 +64,7 @@ func (p *Parser) parseSelectWith() (string, error) {
 	}
 	if p.cur.Type == kwOPTIONS {
 		p.advance() // OPTIONS
-		if err := p.skipOptionsList(); err != nil {
+		if err := p.parseUnplacedOptions(); err != nil {
 			return "", err
 		}
 	}

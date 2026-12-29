@@ -20,7 +20,12 @@ func TokenName(tokenType int) string {
 // Tokenize runs the lexer on sql and returns all non-EOF tokens.
 // Useful for walking the token stream without a full parse.
 func Tokenize(sql string) []Token {
-	lex := NewLexer(sql)
+	return LexOptions{}.Tokenize(sql)
+}
+
+// Tokenize returns the non-EOF tokens under the given mode.
+func (mode LexOptions) Tokenize(sql string) []Token {
+	lex := mode.NewLexer(sql)
 	var tokens []Token
 	for {
 		tok := lex.NextToken()

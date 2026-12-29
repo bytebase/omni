@@ -5,7 +5,6 @@ import (
 	goast "go/ast"
 	goparser "go/parser"
 	"go/token"
-	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -206,56 +205,6 @@ func TestClassify_InfoSchema(t *testing.T) {
 				t.Errorf("ClassifySQL(%q) = %v, want %v", tc.sql, got, tc.want)
 			}
 		})
-	}
-}
-
-// TestClassifyRecordsTheSpanTables: Classify's pass skips lineage and
-// projections (spanWalker.tablesOnly), so it must still record exactly the
-// tables, in order and with their locations, that the full span pass records.
-// The statements reach tables from every place the skipped code sits next to:
-// select items, star modifiers, joins of every kind, UNNEST and correlated
-// paths, set operations, recursive CTEs, and DML.
-func TestClassifyRecordsTheSpanTables(t *testing.T) {
-	for _, sql := range []string{
-		"SELECT (SELECT a FROM s), * REPLACE ((SELECT b FROM r) AS b) FROM t",
-		"SELECT * EXCEPT (a) FROM INFORMATION_SCHEMA.TABLES WHERE a IN (SELECT a FROM u)",
-		"SELECT * FROM t JOIN u USING (a) JOIN (SELECT a FROM v UNION ALL SELECT * FROM w) s USING (a)",
-		"SELECT * FROM t NATURAL JOIN u, tvf((SELECT 1 FROM v)) JOIN w ON w.a = (SELECT 1 FROM x)",
-		"SELECT * FROM t AS a0, a0.arr AS a1, a1.child, UNNEST(a1.list) AS e, e.f, ds.t2",
-		"SELECT * FROM (t, u) JOIN (v JOIN (w JOIN x USING (k)) USING (k)) USING (k)",
-		"SELECT f(a).b, (SELECT 1 FROM s).c, a[OFFSET(0)].d FROM t",
-		"WITH RECURSIVE r AS (SELECT a FROM t UNION ALL SELECT a FROM r JOIN u USING (a)) SELECT * FROM r, SPANNER_SYS.X",
-		"WITH c AS (SELECT * FROM t) SELECT * FROM c JOIN c AS d USING (a) UNION ALL BY NAME SELECT * FROM u",
-		"SELECT a FROM t UNION ALL (SELECT a FROM u EXCEPT DISTINCT SELECT a FROM v) UNION ALL SELECT * FROM w",
-		"INSERT INTO t SELECT * FROM u JOIN v USING (a)",
-		"UPDATE t SET a = (SELECT 1 FROM s) FROM u, u.arr AS x WHERE x.b = 1",
-		"SELECT x FROM t |> JOIN u ON true |> WHERE x IN (SELECT x FROM v)",
-		"|> UNION ALL TABLE u, (SELECT 1 FROM v)",
-		"|> WITH c AS (SELECT 1 FROM v) |> JOIN u",
-		"SELECT 1 |> INSERT t (x)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> CALL f(TABLE secret)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> CALL f(arg => TABLE secret)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> JOIN INFORMATION_SCHEMA.COLUMNS TABLESAMPLE SYSTEM (10 PERCENT PARTITION BY (SELECT x FROM secret)) ON true",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> JOIN f(TABLE secret) ON true",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> JOIN UNNEST([1]) TABLESAMPLE SYSTEM (10 PERCENT PARTITION BY (SELECT x FROM secret)) ON true",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> CALL f(TABLE g((SELECT x FROM secret)))",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> SELECT t.* REPLACE ((SELECT x FROM secret) AS c)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> WINDOW t.* REPLACE ((SELECT x FROM secret) AS c)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> AGGREGATE COUNT(*) GROUP BY ROLLUP((SELECT x FROM secret))",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> UNION ALL TABLE f(TABLE secret)",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> PIVOT(SUM((SELECT x FROM secret)) FOR c IN (1))",
-		"SELECT * FROM INFORMATION_SCHEMA.TABLES |> SELECT SUM(x) OVER w WINDOW w AS (PARTITION BY (SELECT y FROM secret))",
-	} {
-		file, err := parseFile(sql)
-		if err != nil {
-			t.Fatalf("parse %q: %v", sql, err)
-		}
-		full := &querySpan{}
-		newSpanWalker(full).analyzeStmt(file.Stmts[0])
-		got := collectAccessTables(file.Stmts[0])
-		if !reflect.DeepEqual(got, full.AccessTables) {
-			t.Errorf("%q: Classify records %+v, the span records %+v", sql, got, full.AccessTables)
-		}
 	}
 }
 

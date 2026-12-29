@@ -19,7 +19,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 		Pins:    testcontainer.Pins,
 		PinRole: testcontainer.Span,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(relations []testcontainer.SpanRelation, session, statement string) span.Answer {
+			return omniSpan(t, relations, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[[]testcontainer.SpanRelation] {
 			o := testcontainer.OpenSpan(t)
 			return span.Engine[[]testcontainer.SpanRelation]{
@@ -42,7 +44,7 @@ func TestQuerySpanFidelity(t *testing.T) {
 // omniSpan is the resolver's answer, resolved as Bytebase resolves it for
 // BigQuery, with the session's dataset as the default one, against the
 // metadata its sync stores.
-func omniSpan(relations []testcontainer.SpanRelation, session, statement string) span.Answer {
+func omniSpan(t testing.TB, relations []testcontainer.SpanRelation, session, statement string) span.Answer {
 	meta := spanMetadata(session, relations)
 	opts := bigqueryResolveOptions()
 	opts.DefaultDatabase = session
@@ -52,7 +54,7 @@ func omniSpan(relations []testcontainer.SpanRelation, session, statement string)
 		}
 		return nil, &analysis.ResourceNotFoundError{Database: &database}
 	}
-	resolved, err := newQuerySpanResolver(opts).getQuerySpan(statement)
+	resolved, err := checkedSpan(t, statement, opts)
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

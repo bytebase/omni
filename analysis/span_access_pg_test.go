@@ -106,10 +106,6 @@ func TestPostgresAccesses(t *testing.T) {
 		{both, "SELECT * FROM t, pg_class", analysis.ErrMixUserSystemTables.Error()},
 		{both, "SELECT * FROM cut, pg_catalog.pg_class", analysis.ErrMixUserSystemTables.Error()},
 		{redshift, "UNLOAD ('SELECT t.id FROM t, pg_class') TO 's3://b/k' IAM_ROLE DEFAULT", analysis.ErrMixUserSystemTables.Error()},
-		{postgres, "SELECT * FROM dblink('host=x', 'SELECT id FROM t') AS r(id int)", "dblink reads"},
-		{postgres, "SELECT id, (SELECT r.id FROM public.dblink('SELECT 1') AS r(id int)) FROM t", "dblink reads"},
-		{postgres, "SELECT dblink_send_query('c', 'SELECT id FROM t')", "dblink_send_query reads"},
-		{postgres, "EXPLAIN ANALYZE SELECT * FROM dblink_get_result('c') AS r(id int)", "dblink_get_result reads"},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/refuse/"+tc.statement, func(t *testing.T) {
@@ -126,6 +122,9 @@ func TestPostgresAccesses(t *testing.T) {
 		{both, "SELECT relname FROM pg_class, pg_catalog.pg_namespace", analysis.SelectInfoSchema},
 		{both, "SELECT relname FROM pg_class, generate_series(1, 2)", analysis.SelectInfoSchema},
 		{both, "SELECT * FROM pg_class, created", analysis.Select},
+		{redshift, "SELECT * FROM t, pg_class, created", analysis.Select},
+		{redshift, "UNLOAD ('SELECT * FROM t, pg_class, created') TO 's3://b/k' IAM_ROLE DEFAULT", analysis.DML},
+		{redshift, "UNLOAD ('SELECT set_config(''search_path'', ''a'', false), t.id FROM t, pg_class') TO 's3://b/k' IAM_ROLE DEFAULT", analysis.DML},
 		{postgres, "SELECT * FROM pg_class, public.created", analysis.Select},
 		{postgres, "SELECT * FROM pg_class, public.pgstattuple('t')", analysis.Select},
 		{both, "CREATE TABLE snap AS SELECT * FROM pg_class", analysis.DDL},
@@ -137,6 +136,30 @@ func TestPostgresAccesses(t *testing.T) {
 				a, err := access(name, tc.statement)
 				require.NoError(t, err)
 				require.Equal(t, tc.queryType, a.Type)
+			})
+		}
+	}
+	// What a function reads by the text it is given is not named, and the
+	// statement is not refused. One in FROM is named like any table function.
+	for _, tc := range []struct {
+		engines            []string
+		statement          string
+		tables, unexpanded []string
+	}{
+		{both, "SELECT * FROM dblink('host=x', 'SELECT id FROM t') AS r(id int)", []string{"db.public.dblink"}, []string{"db.public.dblink"}},
+		{both, "SELECT * FROM crosstab('SELECT id FROM t') AS r(id int)", []string{"db.public.crosstab"}, []string{"db.public.crosstab"}},
+		{both, "SELECT id, (SELECT r.id FROM app.dblink('SELECT 1') AS r(id int)) FROM t", []string{"db.app.dblink", "db.public.t"}, []string{"db.app.dblink"}},
+		{both, "SELECT * FROM dblink_get_result('c') AS r(id int)", []string{"db.public.dblink_get_result"}, []string{"db.public.dblink_get_result"}},
+		{both, "EXPLAIN ANALYZE SELECT * FROM t, dblink_fetch('c', 5) AS r(id int)", []string{"db.public.dblink_fetch", "db.public.t"}, []string{"db.public.dblink_fetch"}},
+		{both, "SELECT dblink_send_query('c', 'SELECT id FROM t'), dblink_exec('DELETE FROM t')", nil, nil},
+		{both, "SELECT query_to_xml('SELECT id FROM t', true, false, ''), id FROM u", []string{"db.public.u"}, nil},
+	} {
+		for _, name := range tc.engines {
+			t.Run(name+"/text argument/"+tc.statement, func(t *testing.T) {
+				a, err := access(name, tc.statement)
+				require.NoError(t, err)
+				require.ElementsMatch(t, tc.tables, sortedTables(a.Tables))
+				require.ElementsMatch(t, tc.unexpanded, sortedTables(a.Unexpanded))
 			})
 		}
 	}

@@ -25,7 +25,7 @@ func resolvePin(t *testing.T, opts resolveOptions, statement, defaultDatabase st
 	caseOpts := opts
 	caseOpts.DefaultDatabase = defaultDatabase
 	caseOpts.GetDatabaseMetadata = corpusGetter(dbMetadata)
-	span, err := newQuerySpanResolver(caseOpts).getQuerySpan(statement)
+	span, err := checkedSpan(t, statement, caseOpts)
 	require.NoError(t, err, "statement: %s", statement)
 	return span
 }
@@ -237,13 +237,13 @@ func TestLeakPin_MixedUserSystemRejected(t *testing.T) {
 	_, err := newQuerySpanResolver(opts).getQuerySpan("SELECT * FROM users JOIN INFORMATION_SCHEMA.TABLES ON TRUE")
 	require.ErrorIs(t, err, errMixUserSystemTables)
 
-	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT * FROM INFORMATION_SCHEMA.TABLES")
+	span, err := checkedSpan(t, "SELECT * FROM INFORMATION_SCHEMA.TABLES", opts)
 	require.NoError(t, err)
 	require.Equal(t, analysis.SelectInfoSchema, span.Type)
 	require.Empty(t, span.Results, "system-only query early-returns an empty span (legacy behavior)")
 	require.Empty(t, span.SourceColumns)
 
-	span, err = newQuerySpanResolver(opts).getQuerySpan("SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE")
+	span, err = checkedSpan(t, "SELECT * FROM SPANNER_SYS.QUERY_STATS_TOP_MINUTE", opts)
 	require.NoError(t, err)
 	require.Equal(t, analysis.SelectInfoSchema, span.Type, "SPANNER_SYS is a system schema for the Spanner dialect")
 	require.Empty(t, span.Results)
@@ -255,7 +255,7 @@ func TestLeakPin_MixedUserSystemRejected(t *testing.T) {
 		"ASSERT (SELECT COUNT(*) FROM SPANNER_SYS.X) > 0":  analysis.SelectInfoSchema,
 		"EXPLAIN SELECT * FROM INFORMATION_SCHEMA.TABLES":  analysis.SelectInfoSchema,
 	} {
-		span, err := newQuerySpanResolver(opts).getQuerySpan(statement)
+		span, err := checkedSpan(t, statement, opts)
 		require.NoError(t, err, statement)
 		require.Equal(t, want, span.Type, statement)
 	}
@@ -308,7 +308,7 @@ func TestQuerySpanMissingMetadata(t *testing.T) {
 	opts := spannerResolveOptions()
 	opts.DefaultDatabase = "ds1"
 	opts.GetDatabaseMetadata = corpusGetter(&metadata.DatabaseSchemaMetadata{Name: "ds1"})
-	span, err := newQuerySpanResolver(opts).getQuerySpan("SELECT id FROM missing")
+	span, err := checkedSpan(t, "SELECT id FROM missing", opts)
 	require.NoError(t, err)
 	require.Equal(t, analysis.Select, span.Type)
 	require.NotNil(t, span.NotFoundError)

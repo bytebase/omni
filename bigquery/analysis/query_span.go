@@ -33,11 +33,8 @@ type querySpan struct {
 	// / Explain / Unknown).
 	Type analysis.QueryType
 
-	// AccessTables is the set of base tables the statement reads from or writes
-	// to: every physical table path in FROM clauses, JOINs, subqueries, and DML/
-	// DDL targets. Entries are deduplicated on (catalog, schema, table, alias);
-	// CTE references and derived-table aliases are excluded.
-	AccessTables []tableAccess
+	// named is the tables and other objects the statement names.
+	named *statementTables
 
 	// Results is the list of output columns produced by the outermost query (for
 	// a query statement). For a set operation the left arm wins, matching SQL's
@@ -52,17 +49,6 @@ type querySpan struct {
 	// CTEs lists the names defined by WITH clauses at any scope, in declaration
 	// order.
 	CTEs []string
-
-	// CTEReferences lists the FROM-position table references that resolved to an
-	// in-scope CTE (e.g. `FROM c`), deduplicated on (catalog, schema, table, alias)
-	// like AccessTables. These are kept SEPARATE from AccessTables — a CTE is not a
-	// physical table, so it must not be column-expanded or counted in the user/
-	// system mix — but the legacy bytebase access-table listener recorded every
-	// FROM table path INCLUDING CTE references in its flat source-column set, so the
-	// catalog-aware consumer unions CTEReferences into the span's table-level
-	// SourceColumns to reproduce that (a CTE reference surfaces as a
-	// {default-dataset, cteName} resource).
-	CTEReferences []tableAccess
 
 	// filterColumns is the lineage of the columns read by WHERE, JOIN ON and
 	// USING, HAVING and QUALIFY conditions, the value of a subquery in one
@@ -83,6 +69,9 @@ type tableAccess struct {
 	Alias    string  // alias at the reference site (empty when none)
 	IsSystem bool    // true when the reference is to a system/information schema
 	Loc      ast.Loc // source location of the table reference
+	// Apart is set for a name that does not count toward naming user and system
+	// tables together (statementTables.mixed).
+	Apart bool
 }
 
 // columnInfo represents one output column of a query result — or, when
@@ -237,9 +226,9 @@ type columnRef struct {
 }
 
 // syntacticQuerySpan analyzes a single GoogleSQL statement in the given dialect and
-// returns its query span: the statement classification, the base tables it
-// touches, the CTE names it defines, its output columns with their source
-// columns, and the columns used in predicate positions.
+// returns its query span: the statement classification, the tables it names,
+// the CTE names it defines, its output columns with their source columns, and
+// the columns used in predicate positions.
 //
 // syntacticQuerySpan fails closed on parse errors. Masking and access checks consume
 // the span, and a partial AST understates what the statement reads, so a
@@ -248,22 +237,20 @@ type columnRef struct {
 // error, never a silently smaller span. On empty input it returns a zero-valued
 // span with Type=Unknown.
 func syntacticQuerySpan(statement string) (*querySpan, error) {
-	return getQuerySpan(statement, nil)
-}
-
-// getQuerySpan is syntacticQuerySpan with a metadata lookup of base-table columns,
-// which a pipe operator that changes the projection needs (see
-// spanWalker.columnsOf).
-func getQuerySpan(statement string, columnsOf func(columnRef) ([]string, bool)) (*querySpan, error) {
 	file, err := parseFile(statement)
 	if err != nil {
 		return nil, parser.FirstError(err)
 	}
-	span := &querySpan{Type: classifyFromFile(file)}
-	if file == nil || len(file.Stmts) == 0 {
+	return fileSpan(file, nil)
+}
+
+// fileSpan is the query span of file's first statement. columnsOf looks up a
+// base table's columns (see spanWalker.columnsOf).
+func fileSpan(file *ast.File, columnsOf func(columnRef) ([]string, bool)) (*querySpan, error) {
+	span := &querySpan{Type: classifyFromFile(file), named: collectTables(file)}
+	if len(file.Stmts) == 0 {
 		return span, nil
 	}
-
 	w := newSpanWalker(span)
 	w.columnsOf = columnsOf
 	w.analyzeStmt(file.Stmts[0])
@@ -326,11 +313,10 @@ func (s *cteScope) cteColumns(name string) ([]projColumn, bool) {
 // Walker
 // ---------------------------------------------------------------------------
 
-// spanWalker walks the connected googlesql AST to populate a querySpan. It
-// maintains a CTE scope stack (so bare references that name a CTE are filtered
-// out of AccessTables), dedup maps for AccessTables and PredicateColumns, and
-// the current SELECT block's FROM aliases (so a correlated array/field path off
-// an earlier FROM source is not mistaken for a base table).
+// spanWalker walks the connected googlesql AST to resolve a querySpan's output
+// and filter columns. The tables are collectTables's. It maintains a CTE scope
+// stack (so a bare reference that names a CTE resolves to its columns) and a
+// dedup map for PredicateColumns.
 //
 // Output columns (Results) are computed bottom-up: every query body — a SELECT,
 // a set operation, or a parenthesized QueryStmt — RETURNS its output columnInfo
@@ -340,9 +326,11 @@ func (s *cteScope) cteColumns(name string) ([]projColumn, bool) {
 // semantics): an out-col[i]'s sources are left.results[i].sources ∪
 // right.results[i].sources.
 type spanWalker struct {
-	span        *querySpan
-	scope       *cteScope
-	fromAliases map[string]bool // alias + bare table name of the current SELECT's FROM sources
+	span  *querySpan
+	scope *cteScope
+	// unknownRanges holds, lower-cased, the aliases of the current SELECT's FROM
+	// sources whose columns are unknown: a table function's.
+	unknownRanges map[string]bool
 	// leaves is the current SELECT's leaf FROM relations (base tables, CTE
 	// references, derived subqueries) by reference name, used to resolve a column
 	// reference (`rel.col`, a bare `col` over a CTE/derived, `rel.*`) to its
@@ -356,23 +344,13 @@ type spanWalker struct {
 	// per SELECT so a FROM-first query with a mix of resolvable and unresolvable
 	// operands fails closed instead of returning an incomplete projection.
 	fromUnresolved bool
-	accessed       map[tableKey]bool
 	predSeen       map[columnRef]bool
 	// failure, when set, marks the span as fail-closed: the walker met a shape it
 	// parses but cannot resolve to correct lineage without catalog metadata
 	// (NATURAL JOIN; JOIN USING over a deferred set-op projection). syntacticQuerySpan
 	// returns it as an error so the masking consumer rejects the statement instead
-	// of consuming silently wrong lineage. The first failure wins. Classification
-	// paths (collectAccessTables) deliberately ignore it — classification is
-	// best-effort and not masking-grade.
+	// of consuming silently wrong lineage. The first failure wins.
 	failure error
-	// tablesOnly marks the pass Classify runs (collectAccessTables), which reads
-	// only AccessTables. It makes every walk of the full pass that can reach a
-	// table, so it records the same tables, but resolves no column lineage and
-	// builds no output or join projections: none of that records a table, and
-	// for some shapes it is superlinear in the statement's size (a USING chain
-	// whose keys change gives every star a growing except list).
-	tablesOnly bool
 	// columnsOf lists a base table's columns from metadata, so a pipe operator
 	// that renames, drops or replaces a column can place it among the input's
 	// columns. nil when the span is resolved without metadata; such a pipe
@@ -413,113 +391,74 @@ func (w *spanWalker) failClosed(err error) {
 	}
 }
 
-type tableKey struct {
-	Catalog  string
-	Database string
-	Schema   string
-	Table    string
-	Alias    string
-}
-
 func newSpanWalker(span *querySpan) *spanWalker {
 	return &spanWalker{
-		span:     span,
-		leaves:   &leafSet{},
-		accessed: make(map[tableKey]bool),
-		predSeen: make(map[columnRef]bool),
+		span:          span,
+		leaves:        &leafSet{},
+		unknownRanges: map[string]bool{},
+		predSeen:      make(map[columnRef]bool),
 	}
 }
 
-// analyzeStmt dispatches on the top-level statement node. A query statement
-// yields full query-span data (results + predicates + tables); DML/DDL
-// statements have their bodies walked for the tables they touch (masking and
-// access tracking care about INSERT/UPDATE/DELETE/CTAS targets and sources).
+// analyzeStmt resolves the output columns of a query. Any other statement
+// returns none, but a write is still refused with a query whose columns cannot
+// be resolved.
 func (w *spanWalker) analyzeStmt(node ast.Node) {
 	switch n := node.(type) {
-	case *ast.QueryStmt:
-		w.span.Results = projColumnsToColumnInfos(w.visitQueryStmt(n))
-	case *ast.SelectStmt:
-		w.span.Results = projColumnsToColumnInfos(w.visitSelect(n))
-	case *ast.SetOperation:
-		w.span.Results = projColumnsToColumnInfos(w.visitSetOp(n))
-	case *ast.InsertStmt:
-		w.visitInsert(n)
-	case *ast.UpdateStmt:
-		w.visitUpdate(n)
-	case *ast.DeleteStmt:
-		w.visitDelete(n)
-	case *ast.MergeStmt:
-		w.visitMerge(n)
-	case *ast.TruncateStmt:
-		w.recordTable(n.Target, "")
-		w.walkPredicate(n.Where)
-	case *ast.ExplainStmt:
-		// EXPLAIN inspects its inner statement's tables while returning plan
-		// text rather than the inner query's rows. Walk the inner statement in
-		// tablesOnly mode so AccessTables, CTEReferences, CTEs, and
-		// PredicateColumns are recorded while span.Results remains empty.
-		prevTablesOnly := w.tablesOnly
-		w.tablesOnly = true
-		w.analyzeStmt(n.Stmt)
-		w.tablesOnly = prevTablesOnly
+	case *ast.QueryStmt, *ast.SelectStmt, *ast.SetOperation:
+		w.span.Results = projColumnsToColumnInfos(w.visitBody(n))
 	case *ast.SubpipelineStmt:
 		// A statement that is only a pipe suffix runs against an input table it
-		// never names, so its output columns cannot be resolved. The tables its
-		// operators do name (a pipe JOIN, a CALL, a set operation's TABLE
-		// operand) are still recorded, and the span fails closed.
-		w.visitPipe(n.Pipeline)
+		// never names, so its output columns cannot be resolved.
 		w.failClosed(fmt.Errorf("a pipe statement's input table is not named, so its output columns cannot be resolved (fail closed)"))
 	case *ast.PipeStatement:
 		// Same for a table-returning statement followed by a pipe suffix.
-		w.visitPipe(n.Pipeline)
 		w.failClosed(fmt.Errorf("a statement followed by a pipe suffix does not expose resolved output columns (fail closed)"))
 	case *ast.GQLStmt:
-		// A graph query reads the tables behind the graph, which only the
-		// graph's definition names. Record what its embedded SQL subqueries
-		// read, and fail closed like a GRAPH_TABLE source.
-		ew := &exprWalk{w: w, followSub: true}
-		ew.walkGraphNodes(n.Blocks)
+		// Only the graph's definition says what its columns read.
 		w.failClosed(fmt.Errorf("a graph query cannot be resolved to table/column lineage without graph catalog metadata (fail closed)"))
-	case *ast.SetStmt:
-		for _, target := range n.Targets {
-			w.walkSubqueriesOnly(target)
-		}
-		w.walkSubqueriesOnly(n.Value)
-	case *ast.DeclareStmt:
-		w.walkSubqueriesOnly(n.Default)
-	case *ast.AssertStmt:
-		w.walkSubqueriesOnly(n.Expr)
-		w.walkSubqueriesOnly(n.Description)
+	case *ast.SetStmt, *ast.DeclareStmt, *ast.AssertStmt,
+		*ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt, *ast.TruncateStmt, *ast.CallStmt,
+		*ast.CreateTableStmt, *ast.CreateViewStmt, *ast.CreateModelStmt, *ast.CreateConstantStmt:
+		w.walkQueries(n)
 	default:
-		// DDL and everything else: walk for table references generically. The
-		// generic table-discovery pass records every PathExpr that sits in a
-		// table position (CTAS source, VIEW body, the target name).
-		w.discoverTables(node)
 	}
 }
 
-// visitPipe records the tables a pipe suffix names and recurses into the
-// operators that hold another subpipeline. A pipe operator's input is the
-// pipeline itself, so most operators name no table; the ones that do are a
-// JOIN, a CALL, a set operation's query/TABLE operand, a recursive union's
-// operand, a CTE list, and the statements a pipe operator can carry (INSERT,
-// CREATE TABLE). A pipe operator's expressions (WHERE, EXTEND, AGGREGATE, SET,
-// ASSERT, IF conditions, MATCH_RECOGNIZE …) are walked for predicate-column
-// references and embedded subqueries.
+// walkQueries resolves each outermost query under node, whose rows node does
+// not return, so that one with columns the walker cannot resolve is refused
+// there too and one's conditions are read.
+func (w *spanWalker) walkQueries(node ast.Node) {
+	eachChild(node, func(child ast.Node) {
+		switch child.(type) {
+		case *ast.QueryStmt, *ast.SelectStmt, *ast.SetOperation:
+			w.visitBody(child)
+		case *ast.TableExpr, *ast.JoinExpr, *ast.UnnestExpr:
+			w.buildFromItem(child)
+		default:
+			w.walkQueries(child)
+		}
+	})
+}
+
+// visitPipe walks the expressions of a pipe suffix that keeps its input's
+// output columns (pipeKeepsProjection).
 func (w *spanWalker) visitPipe(p *ast.Subpipeline) {
 	w.walkPipeline(p, nil)
 }
 
 // walkPipeline walks a pipe suffix's operators in order. With a nil input it
-// only records what each operator names (visitPipeOp). With the pipe's input
-// table it also resolves each operator's output (pipeOperator) and returns the
-// last operator's table, or nil once an operator fails closed.
+// only walks their expressions (visitPipeOp). With the pipe's input table it
+// also resolves each operator's output (pipeOperator) and returns the last
+// operator's table, or nil once an operator fails closed.
 func (w *spanWalker) walkPipeline(p *ast.Subpipeline, in *pipeTable) *pipeTable {
 	if p == nil {
 		return in
 	}
 	// A pipe WITH makes its CTEs visible to the operators after it, so they
 	// enter scope progressively as the pipeline is walked.
+	outer := w.scope
+	defer func() { w.scope = outer }()
 	var scope *cteScope
 	cur := in
 	for _, op := range p.Ops {
@@ -528,20 +467,19 @@ func (w *spanWalker) walkPipeline(p *ast.Subpipeline, in *pipeTable) *pipeTable 
 				continue
 			}
 			if scope == nil {
-				scope = &cteScope{names: make(map[string]bool), columns: make(map[string][]projColumn), parent: w.scope}
+				scope = &cteScope{names: make(map[string]bool), columns: make(map[string][]projColumn), parent: outer}
 				w.scope = scope
 			}
 			w.enterPipeWith(scope, n.With)
 			continue
 		}
-		if cur != nil {
-			cur = w.pipeOperator(op, cur)
+		if in == nil {
+			w.visitPipeOp(op)
 			continue
 		}
-		w.visitPipeOp(op)
-	}
-	if scope != nil {
-		w.scope = scope.parent
+		if cur = w.pipeOperator(op, cur); cur == nil {
+			return nil
+		}
 	}
 	return cur
 }
@@ -568,8 +506,8 @@ func (w *spanWalker) enterPipeWith(scope *cteScope, with *ast.WithClause) {
 	}
 }
 
-// visitPipeOp records the tables one pipe operator names and walks its
-// expressions (see visitPipe). It resolves no output columns.
+// visitPipeOp walks one pipe operator's expressions for predicate columns and
+// embedded subqueries. It resolves no output columns.
 func (w *spanWalker) visitPipeOp(op ast.Node) {
 	switch n := op.(type) {
 	case *ast.PipeWhere:
@@ -607,42 +545,9 @@ func (w *spanWalker) visitPipeOp(op ast.Node) {
 		w.walkPivotExpressions(n.Pivot)
 	case *ast.PipeUnpivot:
 		w.walkUnpivotExpressions(n.Unpivot)
-	case *ast.PipeJoin:
-		if n.Join != nil {
-			w.buildFromItem(n.Join.Right)
-			w.recordSourceTVFArgs(n.Join.Right)
-			w.walkPredicate(n.Join.On)
-		}
-	case *ast.PipeCall:
-		w.visitPipeCall(n.Call)
-	case *ast.PipeSetOperation:
-		for _, rhs := range n.Right {
-			w.visitPipeOperand(rhs)
-		}
-	case *ast.PipeRecursiveUnion:
-		w.visitPipeOperand(n.RHS)
-	case *ast.PipeInsert:
-		w.discoverTables(n.Insert)
-	case *ast.PipeCreateTable:
-		w.discoverTables(n.Create)
 	case *ast.PipeLog:
 		w.visitPipe(n.Pipeline)
-	case *ast.PipeIf:
-		for _, c := range n.Cases {
-			w.walkPredicate(c.Condition)
-			w.visitPipe(c.Then)
-		}
-		w.visitPipe(n.Else)
-	case *ast.PipeFork:
-		for _, branch := range n.Pipelines {
-			w.visitPipe(branch)
-		}
-	case *ast.PipeTee:
-		for _, branch := range n.Pipelines {
-			w.visitPipe(branch)
-		}
-	case *ast.PipeMatchRecognize:
-		w.walkMatchRecognize(n.Clause)
+	default:
 	}
 }
 
@@ -693,37 +598,6 @@ func (w *spanWalker) walkSampleExpressions(sc *ast.SampleClause) {
 		w.walkPredicate(expr)
 	}
 	w.walkPredicate(sc.Repeatable)
-}
-
-// walkMatchRecognize walks a MATCH_RECOGNIZE clause's expressions for
-// predicate columns and embedded subqueries.
-func (w *spanWalker) walkMatchRecognize(mr *ast.MatchRecognizeClause) {
-	if mr == nil {
-		return
-	}
-	for _, expr := range mr.PartitionBy {
-		w.walkPredicate(expr)
-	}
-	for _, item := range mr.OrderBy {
-		if item != nil {
-			w.walkPredicate(item.Expr)
-		}
-	}
-	for _, item := range mr.Measures {
-		if item != nil {
-			w.walkPredicate(item.Expr)
-		}
-	}
-	for _, def := range mr.Definitions {
-		if def != nil {
-			w.walkPredicate(def.Expr)
-		}
-	}
-	for _, opt := range mr.Options {
-		if opt != nil {
-			w.walkSubqueriesOnly(opt.Value)
-		}
-	}
 }
 
 // walkPipeItems walks a pipe selection item list for embedded subqueries: each
@@ -796,101 +670,6 @@ func pipeKeepsProjection(p *ast.Subpipeline) bool {
 	return true
 }
 
-// visitPipeCall walks a pipe CALL's table-valued function. A TABLE argument
-// (`CALL f(TABLE t)`) names a table the call reads, so it is recorded as an
-// access; the remaining arguments are walked for column references and
-// subqueries. A model or connection argument is not a table.
-func (w *spanWalker) visitPipeCall(te *ast.TableExpr) {
-	if te == nil {
-		return
-	}
-	if te.Func != nil {
-		w.recordCallTableArgs(te.Func)
-		w.walkPredicate(te.Func)
-	}
-	w.registerFromAlias(te.Alias)
-}
-
-// recordSourceTVFArgs records the table arguments of the TVFs in a joined FROM
-// source (a TableExpr, an UNNEST, or a join tree of them), which buildFromItem
-// walks for their ordinary expressions only.
-func (w *spanWalker) recordSourceTVFArgs(node ast.Node) {
-	switch n := node.(type) {
-	case *ast.TableExpr:
-		if n.Func != nil {
-			w.recordCallTableArgs(n.Func)
-		}
-	case *ast.JoinExpr:
-		w.recordSourceTVFArgs(n.Left)
-		w.recordSourceTVFArgs(n.Right)
-	}
-}
-
-// recordCallTableArgs records the table a CALL/TVF argument names
-// (`f(TABLE t)`). A model or connection argument is not a table.
-func (w *spanWalker) recordCallTableArgs(fc *ast.FuncCall) {
-	if fc == nil {
-		return
-	}
-	for _, arg := range fc.Args {
-		w.recordTVFArgument(arg)
-	}
-}
-
-// recordTVFArgument records the table a TVF argument names, in each shape the
-// grammar gives it: `TABLE t` as a CallArg, the table_clause form as a
-// TableClause, and a named argument whose value is one (`arg => TABLE t`).
-func (w *spanWalker) recordTVFArgument(arg ast.Node) {
-	switch a := arg.(type) {
-	case *ast.CallArg:
-		if a.Kind == ast.CallArgTable {
-			w.recordTable(a.Path, "")
-		}
-	case *ast.TableClause:
-		w.recordTableClauseTables(a)
-	case *ast.NamedArg:
-		if tc, ok := a.Value.(*ast.TableClause); ok {
-			w.recordTableClauseTables(tc)
-		}
-	}
-}
-
-// recordTableClauseTables records a table_clause's table (or its TVF arguments)
-// and its optional WHERE filter.
-func (w *spanWalker) recordTableClauseTables(tc *ast.TableClause) {
-	if tc == nil {
-		return
-	}
-	if tc.Table != nil {
-		if tc.Table.Func != nil {
-			w.recordCallTableArgs(tc.Table.Func)
-			w.walkPredicate(tc.Table.Func)
-		} else {
-			w.recordTable(tc.Table.Path, "")
-		}
-		w.walkPivotExpressions(tc.Table.Pivot)
-		w.walkUnpivotExpressions(tc.Table.Unpivot)
-		w.walkSampleExpressions(tc.Table.Sample)
-	}
-	w.walkPredicate(tc.Where)
-}
-
-// visitPipeOperand walks one operand of a pipe set operation or recursive
-// union: a parenthesized query body, a TABLE clause, or a nested subpipeline.
-func (w *spanWalker) visitPipeOperand(node ast.Node) {
-	switch n := node.(type) {
-	case *ast.QueryStmt:
-		w.visitBody(n)
-	case *ast.TableClause:
-		if n != nil {
-			w.recordTableClauseTables(n)
-			w.buildTableExpr(n.Table)
-		}
-	case *ast.Subpipeline:
-		w.visitPipe(n)
-	}
-}
-
 // ---------------------------------------------------------------------------
 // Query / SELECT / set-op
 // ---------------------------------------------------------------------------
@@ -943,7 +722,7 @@ func (w *spanWalker) visitQueryStmt(q *ast.QueryStmt) []projColumn {
 	// table. After a FROM-first head (`FROM t AS x |> ...`) the FROM's range
 	// variables stay visible to the operators; after any other head they do
 	// not, as in BigQuery.
-	resolvePipe := q.Pipe != nil && !w.tablesOnly && !pipeKeepsProjection(q.Pipe)
+	resolvePipe := !pipeKeepsProjection(q.Pipe)
 	results := w.visitBody(q.Body)
 	ranges := w.outRanges
 	if resolvePipe && isValueTableQuery(q.Body) {
@@ -960,21 +739,17 @@ func (w *spanWalker) visitQueryStmt(q *ast.QueryStmt) []projColumn {
 	// A pipe suffix transforms the query's output. One that keeps the
 	// projection (WHERE, ORDER BY, LIMIT ...) leaves the head's results; one
 	// that changes it is resolved operator by operator (see pipeOperator).
-	if q.Pipe != nil {
-		if resolvePipe {
-			var out *pipeTable
-			if w.failure == nil {
-				out = w.walkPipeline(q.Pipe, &pipeTable{cols: results, ranges: ranges})
-			} else {
-				w.visitPipe(q.Pipe)
-			}
-			results, ranges = nil, nil
-			if out != nil {
-				results, ranges = out.cols, out.ranges
-			}
-		} else {
-			w.visitPipe(q.Pipe)
+	if resolvePipe {
+		var out *pipeTable
+		if w.failure == nil {
+			out = w.walkPipeline(q.Pipe, &pipeTable{cols: results, ranges: ranges})
 		}
+		results, ranges = nil, nil
+		if out != nil {
+			results, ranges = out.cols, out.ranges
+		}
+	} else {
+		w.visitPipe(q.Pipe)
 	}
 
 	// Query-level ORDER BY / LIMIT / OFFSET keys may reference columns.
@@ -1156,22 +931,15 @@ func (w *spanWalker) visitBody(node ast.Node) []projColumn {
 	case *ast.TableClause:
 		defer func() { w.outRanges = nil }()
 		// The `TABLE t` query primary (table_clause_reserved) is `SELECT * FROM t`:
-		// build the clause's source relation (which records the table / TVF
-		// arguments and walks pivot/sample expressions) and project it as a bare
-		// star, so the clause's output carries the same lineage as the explicit
-		// SELECT * would — including a CTE's resolved columns.
-		prevFrom, prevLeaves := w.fromAliases, w.leaves
-		w.fromAliases = map[string]bool{}
-		w.leaves = &leafSet{}
+		// build the clause's source relation (which walks pivot/sample
+		// expressions) and project it as a bare star, so the clause's output
+		// carries the same lineage as the explicit SELECT * would — including a
+		// CTE's resolved columns.
+		prevLeaves, prevRanges := w.leaves, w.unknownRanges
+		w.leaves, w.unknownRanges = &leafSet{}, map[string]bool{}
 		fromRels := w.buildFromRelations([]ast.Node{n.Table})
-		// A TVF's `TABLE u` argument names a table the call reads; buildFromItem
-		// walks a TVF's ordinary expressions only.
-		w.recordSourceTVFArgs(n.Table)
 		w.walkFilter(n.Where, nil)
-		w.fromAliases, w.leaves = prevFrom, prevLeaves
-		if w.tablesOnly {
-			return nil
-		}
+		w.leaves, w.unknownRanges = prevLeaves, prevRanges
 		if len(fromRels) == 0 {
 			// A TVF source's output columns are unknowable (buildTableExpr returns no
 			// relation for a function call), so the clause's projection cannot be
@@ -1303,21 +1071,14 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 		return nil
 	}
 
-	// A new FROM-alias scope for this SELECT block. Populated as FROM sources are
-	// visited so a later comma-source that is a correlated array/field path off an
-	// earlier alias (e.g. `FROM T t, t.arr`) is recognized as a field path, not a
-	// base table. Saved/restored so nested SELECTs do not leak aliases.
-	prevFrom := w.fromAliases
-	w.fromAliases = map[string]bool{}
-	prevLeaves := w.leaves
-	w.leaves = &leafSet{}
+	prevLeaves, prevRanges := w.leaves, w.unknownRanges
+	w.leaves, w.unknownRanges = &leafSet{}, map[string]bool{}
 	prevUnresolved := w.fromUnresolved
 	w.fromUnresolved = false
 	prevCols := w.pipeColumns
 	w.pipeColumns = nil
 	defer func() {
-		w.fromAliases = prevFrom
-		w.leaves = prevLeaves
+		w.leaves, w.unknownRanges = prevLeaves, prevRanges
 		w.fromUnresolved = prevUnresolved
 		w.pipeColumns = prevCols
 	}()
@@ -1325,8 +1086,8 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 	// Resolve the FROM clause into the comma-item relations (a join collapses into
 	// one combined relation, used for a bare `*`); building them also populates
 	// w.leaves (each base table / CTE / derived leaf, used for `rel.*` and column
-	// resolution) and performs the AccessTable / predicate side-effects (a base path
-	// is recorded, a subquery body walked, ON/USING predicates collected).
+	// resolution) and performs the predicate side-effects (a subquery body walked,
+	// ON/USING predicates collected).
 	fromRels := w.buildFromRelations(stmt.From)
 
 	w.walkFilter(stmt.Where, nil)
@@ -1348,12 +1109,9 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 	}
 
 	// Resolve the select list against the FROM relations (relation-aware lineage),
-	// then walk each item for nested-subquery tables (the direct refs are resolved
-	// by the projection resolver; the subquery walk only discovers tables).
-	var results []projColumn
-	if !w.tablesOnly {
-		results = w.resolveSelectProjection(stmt, fromRels)
-	}
+	// then walk each item for nested subqueries (the direct refs are resolved by
+	// the projection resolver).
+	results := w.resolveSelectProjection(stmt, fromRels)
 	for _, item := range stmt.Items {
 		if item == nil {
 			continue
@@ -1391,8 +1149,7 @@ func (w *spanWalker) visitSelect(stmt *ast.SelectStmt) []projColumn {
 // relations used for `rel.*` and column resolution. Each comma-separated FROM
 // item contributes one relation (a join collapses into one combined relation —
 // see buildFromItem), and a bare `*` over the SELECT reproduces the in-order
-// concatenation of these relations' projections (allColumns). Building a relation
-// performs the same AccessTable / predicate side-effects the prior walk did.
+// concatenation of these relations' projections (allColumns).
 func (w *spanWalker) buildFromRelations(from []ast.Node) []*relation {
 	var rels []*relation
 	for _, src := range from {
@@ -1404,8 +1161,8 @@ func (w *spanWalker) buildFromRelations(from []ast.Node) []*relation {
 }
 
 // buildFromItem resolves one FROM source (TableExpr / JoinExpr / UnnestExpr) into
-// a relation with its resolved projection, while performing the AccessTable /
-// predicate side-effects. A JoinExpr collapses its two sides into one combined
+// a relation with its resolved projection, while performing the predicate
+// side-effects. A JoinExpr collapses its two sides into one combined
 // relation (the legacy joinTable): both sides' columns keep their plainness,
 // and a USING join coalesces the key columns (fix F1 — see joinParts). An
 // UNNEST source builds a one-column value relation whose element carries the
@@ -1436,7 +1193,6 @@ func (w *spanWalker) buildFromItem(node ast.Node) *relation {
 		w.walkPivotExpressions(n.Pivot)
 		w.walkUnpivotExpressions(n.Unpivot)
 		if n.MatchRecognize != nil {
-			w.walkMatchRecognize(n.MatchRecognize)
 			w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
 		}
 		w.walkSampleExpressions(n.Sample)
@@ -1500,7 +1256,6 @@ func (w *spanWalker) buildJoinPart(b *joinBuilder, top *ast.JoinExpr) joinPart {
 			}
 		}
 		if join.MatchRecognize != nil {
-			w.walkMatchRecognize(join.MatchRecognize)
 			w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
 		}
 		acc = w.joinParts(b, acc, right, join)
@@ -1516,7 +1271,7 @@ func (w *spanWalker) addUsingFilters(keys []string, cols []projColumn, coalesced
 	for i, key := range keys {
 		if coalesced {
 			w.span.filterColumns.add(cols[i].sources)
-		} else if key != "" && !w.tablesOnly {
+		} else if key != "" {
 			w.span.filterColumns.add([]columnRef{{Column: key}})
 		}
 	}
@@ -1534,9 +1289,7 @@ func (w *spanWalker) buildJoinOperand(b *joinBuilder, node ast.Node) joinPart {
 	if rel == nil {
 		return joinPart{start: start}
 	}
-	if !w.tablesOnly {
-		b.cols = append(b.cols, rel.columns...)
-	}
+	b.cols = append(b.cols, rel.columns...)
 	return joinPart{start: start, present: true}
 }
 
@@ -1561,9 +1314,6 @@ func (w *spanWalker) buildJoinOperand(b *joinBuilder, node ast.Node) joinPart {
 // A USING side that cannot be name-partitioned without metadata (a deferred
 // set-op marker in its projection) likewise fails closed.
 func (w *spanWalker) joinParts(b *joinBuilder, left, right joinPart, join *ast.JoinExpr) joinPart {
-	if w.tablesOnly {
-		return joinPart{start: left.start, present: left.present || right.present}
-	}
 	if join.Natural {
 		w.failClosed(fmt.Errorf("NATURAL JOIN cannot be resolved to column lineage without catalog metadata (fail closed)"))
 	} else if len(join.Using) > 0 && left.present && right.present {
@@ -1615,11 +1365,9 @@ func (b *joinBuilder) coalesceUsing(left, right joinPart, keys []string) (joinPa
 // path (a single baseStar projection the consumer expands), a CTE reference (the
 // CTE's retained resolved projection), a parenthesized subquery (its resolved
 // projection), or a TVF / correlated array-path (no resolvable projection). It
-// performs the same AccessTable / predicate side-effects as before: a base path
-// is recorded, a subquery/TVF body is walked, a correlated array path contributes
-// its root as a predicate, and an alias is registered in the FROM scope. A
-// PIVOT or UNPIVOT replaces the source's columns with its own
-// (pivotRelation).
+// also performs the predicate side-effects: a subquery/TVF body is walked, and a
+// correlated array path contributes its root as a predicate. A PIVOT or UNPIVOT
+// replaces the source's columns with its own (pivotRelation).
 func (w *spanWalker) buildTableExpr(n *ast.TableExpr) *relation {
 	if n == nil || (n.Pivot == nil && n.Unpivot == nil) {
 		return w.buildTableSource(n)
@@ -1630,7 +1378,6 @@ func (w *spanWalker) buildTableExpr(n *ast.TableExpr) *relation {
 		return nil
 	}
 	w.addLeaf(rel)
-	w.registerFromAlias(rel.name)
 	return rel
 }
 
@@ -1646,11 +1393,9 @@ func (w *spanWalker) buildTableSource(n *ast.TableExpr) *relation {
 		// A FROM subquery: resolve its projection and expose it under the alias so a
 		// `SELECT *` / `alias.col` over it reproduces the subquery's resolved columns.
 		// A LATERAL subquery may reference columns from preceding FROM items, which
-		// visitSelect's fresh scope does not carry; walk its body for table discovery
-		// (Classify) and fail closed for span lineage.
+		// visitSelect's fresh scope does not carry, so it fails closed.
 		cols := w.visitBody(n.Subquery)
 		ranges := w.outRanges
-		w.registerFromAlias(n.Alias)
 		if n.Lateral {
 			w.fromUnresolved = true
 			w.failClosed(fmt.Errorf("LATERAL subquery cannot be resolved to correlated column lineage (fail closed)"))
@@ -1663,20 +1408,20 @@ func (w *spanWalker) buildTableSource(n *ast.TableExpr) *relation {
 			if n.Alias == "" {
 				for _, r := range ranges {
 					w.addLeaf(r)
-					w.registerFromAlias(r.name)
 				}
 			}
 		}
 	case n.Func != nil:
 		// Table-valued function: its arguments may reference columns and
 		// subqueries. The argument columns are predicate-position references
-		// (they parameterize the TVF), so collect them as predicates AND recurse
-		// any subquery tables. The TVF's OUTPUT columns are unknown without a
-		// function signature, so it contributes no resolved projection — matching the
-		// legacy extractor, which rejected TVFs outright for lack of return-column
-		// info.
+		// (they parameterize the TVF), so collect them as predicates. The TVF's
+		// OUTPUT columns are unknown without a function signature, so it
+		// contributes no resolved projection — matching the legacy extractor,
+		// which rejected TVFs outright for lack of return-column info.
 		w.walkPredicate(n.Func)
-		w.registerFromAlias(n.Alias)
+		if n.Alias != "" {
+			w.unknownRanges[strings.ToLower(n.Alias)] = true
+		}
 		w.fromUnresolved = true
 		if n.Lateral {
 			w.failClosed(fmt.Errorf("LATERAL table-valued function cannot be resolved to correlated column lineage (fail closed)"))
@@ -1685,29 +1430,18 @@ func (w *spanWalker) buildTableSource(n *ast.TableExpr) *relation {
 	case n.GraphTable != nil:
 		// A GRAPH_TABLE(graph MATCH ... [COLUMNS (...)]) source reads from a
 		// property graph whose backing tables and output columns are catalog-
-		// defined (not resolvable from SQL alone). Walk its operators and
-		// COLUMNS expressions through a graph boundary walker so any embedded
-		// SQL subqueries / CALL(TABLE ...) still record their AccessTables for
-		// Classify, and fail closed so syntacticQuerySpan never returns an empty
-		// span to masking or access-check consumers.
-		ew := &exprWalk{w: w, followSub: true}
-		ew.walkGraphNode(n.GraphTable)
-		w.registerFromAlias(n.Alias)
+		// defined (not resolvable from SQL alone).
 		w.fromUnresolved = true
 		w.failClosed(fmt.Errorf("GRAPH_TABLE source cannot be resolved to table/column lineage without graph catalog metadata (fail closed)"))
 		rel = nil
 	case n.Path != nil:
-		// A multi-part path whose ROOT matches an earlier FROM alias/table in this
-		// SELECT is a correlated array/field unnest (`FROM T t, t.arr`), NOT a base
-		// table — the legacy extractor treats the array-path source as a non-table
-		// (it rejected UNNEST/array sources). Record its root as a predicate column
-		// (the lineage still reflects the array column it walks) AND build the same
-		// value relation an explicit UNNEST source gets (fix F2): the element column
-		// carries the array path's resolved lineage, so `SELECT *` keeps its
-		// positions and the element alias resolves. finishUnnestRelation registers
-		// the source's alias so a chained correlated path off it (`t.arr a,
-		// a.child`) is likewise recognized.
-		if len(n.Path.Parts) >= 2 && w.fromAliases[strings.ToLower(n.Path.Parts[0])] {
+		// A path that reads an array of an earlier FROM item is a correlated
+		// array/field unnest (`FROM T t, t.arr`). Record its root as a predicate
+		// column (the lineage still reflects the array column it walks) AND build
+		// the same value relation an explicit UNNEST source gets (fix F2): the
+		// element column carries the array path's resolved lineage, so `SELECT *`
+		// keeps its positions and the element alias resolves.
+		if w.span.named.arrays[n.Path] {
 			w.addPredicateColumn(columnRefFromParts(n.Path.Parts))
 			_, sources := w.resolvePath(n.Path.Parts)
 			elem := projColumn{name: n.Path.Parts[len(n.Path.Parts)-1], sources: sources}
@@ -1725,7 +1459,6 @@ func (w *spanWalker) buildTableSource(n *ast.TableExpr) *relation {
 	w.walkPivotExpressions(n.Pivot)
 	w.walkUnpivotExpressions(n.Unpivot)
 	if n.MatchRecognize != nil {
-		w.walkMatchRecognize(n.MatchRecognize)
 		w.failClosed(fmt.Errorf("MATCH_RECOGNIZE changes a FROM source's output columns, which this walker does not resolve (fail closed)"))
 	}
 	w.walkSampleExpressions(n.Sample)
@@ -1767,10 +1500,8 @@ func (w *spanWalker) unnestElementColumns(array ast.Node) []projColumn {
 // relation); `WITH OFFSET [AS o]` appends the positional companion column —
 // named o, or GoogleSQL's default name `offset` — with NO lineage (it is a
 // position, not data). The relation is registered as a leaf (so `alias.field` /
-// the bare element name resolve) and its name enters the FROM scope (so a
-// chained correlated path off it is recognized). The element columns are not
-// plain fields (an array element is derived data, not a base-column
-// passthrough).
+// the bare element name resolve). The element columns are not plain fields (an
+// array element is derived data, not a base-column passthrough).
 func (w *spanWalker) finishUnnestRelation(cols []projColumn, alias string, withOffset bool, offsetAlias string) *relation {
 	if alias != "" && len(cols) == 1 {
 		cols[0].name = alias
@@ -1791,18 +1522,14 @@ func (w *spanWalker) finishUnnestRelation(cols []projColumn, alias string, withO
 	}
 	rel := &relation{name: strings.ToLower(relName), valueTable: true, columns: cols}
 	w.addLeaf(rel)
-	w.registerFromAlias(relName)
 	return rel
 }
 
-// buildPathRelation resolves a base-table FROM path into a relation and records
-// the access. A bare path naming an in-scope CTE reproduces that CTE's retained
-// resolved projection (renamed to the alias / CTE name); a real physical table
-// becomes a relation with a single baseStar projection element the metadata-aware
-// consumer expands. recordPath keeps the existing AccessTable + FROM-scope
-// side-effects (a CTE reference is excluded from AccessTables there).
+// buildPathRelation resolves a base-table FROM path into a relation. A bare path
+// naming an in-scope CTE reproduces that CTE's retained resolved projection
+// (renamed to the alias / CTE name); a real physical table becomes a relation
+// with a single baseStar projection element the metadata-aware consumer expands.
 func (w *spanWalker) buildPathRelation(path *ast.PathExpr, alias string) *relation {
-	w.recordPath(path, alias)
 	if path == nil || len(path.Parts) == 0 {
 		return nil
 	}
@@ -1842,395 +1569,6 @@ func (w *spanWalker) addLeaf(rel *relation) {
 		return
 	}
 	w.leaves.add(rel)
-}
-
-// registerFromAlias records a derived-relation alias (subquery / TVF / correlated
-// array-path source) in the current SELECT's FROM scope, so a later correlated
-// path off it is recognized as a field path rather than a base table. A no-op
-// when the alias is empty or there is no active FROM scope.
-func (w *spanWalker) registerFromAlias(alias string) {
-	if w.fromAliases == nil || alias == "" {
-		return
-	}
-	w.fromAliases[strings.ToLower(alias)] = true
-}
-
-// ---------------------------------------------------------------------------
-// DML
-// ---------------------------------------------------------------------------
-
-func (w *spanWalker) visitInsert(n *ast.InsertStmt) {
-	if n == nil {
-		return
-	}
-	w.recordTable(n.Target, "")
-	for _, row := range n.Rows {
-		if row == nil {
-			continue
-		}
-		for _, v := range row.Values {
-			w.walkPredicate(v)
-		}
-	}
-	if n.Query != nil {
-		w.visitBody(n.Query)
-	}
-	if n.TableClause != nil {
-		if n.TableClause.Path != nil {
-			w.recordPath(n.TableClause.Path, "")
-		}
-		if n.TableClause.Func != nil {
-			w.walkPredicate(n.TableClause.Func)
-		}
-		w.walkPredicate(n.TableClause.Where)
-	}
-	if n.OnConflict != nil {
-		for _, it := range n.OnConflict.SetItems {
-			if it != nil {
-				w.walkPredicate(it.Value)
-			}
-		}
-		w.walkPredicate(n.OnConflict.Where)
-	}
-	if n.Returning != nil {
-		for _, item := range n.Returning.Items {
-			if item != nil {
-				w.walkSubqueriesOnly(item.Expr)
-			}
-		}
-	}
-}
-
-func (w *spanWalker) visitUpdate(n *ast.UpdateStmt) {
-	if n == nil {
-		return
-	}
-	w.recordTable(n.Target, n.Alias)
-	for _, it := range n.Items {
-		if it == nil {
-			continue
-		}
-		w.walkPredicate(it.Value)
-		if it.Nested != nil {
-			w.analyzeStmt(it.Nested)
-		}
-	}
-	for _, src := range n.From {
-		// UPDATE … FROM sources: walk for AccessTable / predicate side-effects (the
-		// resolved relation is not needed — UPDATE has no result projection).
-		w.buildFromItem(src)
-	}
-	w.walkPredicate(n.Where)
-	if n.Returning != nil {
-		for _, item := range n.Returning.Items {
-			if item != nil {
-				w.walkSubqueriesOnly(item.Expr)
-			}
-		}
-	}
-}
-
-func (w *spanWalker) visitDelete(n *ast.DeleteStmt) {
-	if n == nil {
-		return
-	}
-	w.recordTable(n.Target, n.Alias)
-	w.walkPredicate(n.Where)
-	if n.Returning != nil {
-		for _, item := range n.Returning.Items {
-			if item != nil {
-				w.walkSubqueriesOnly(item.Expr)
-			}
-		}
-	}
-}
-
-func (w *spanWalker) visitMerge(n *ast.MergeStmt) {
-	if n == nil {
-		return
-	}
-	w.recordTable(n.Target, n.Alias)
-	// The USING source is a TableExpr (a table path or a ( query ) subquery). Walk
-	// it for AccessTable / predicate side-effects (MERGE has no result projection).
-	if src, ok := n.Source.(*ast.TableExpr); ok {
-		w.buildTableExpr(src)
-	} else {
-		w.discoverTables(n.Source)
-	}
-	w.walkPredicate(n.On)
-	for _, when := range n.Whens {
-		if when == nil {
-			continue
-		}
-		w.walkPredicate(when.And)
-		if when.Action != nil {
-			if when.Action.InsertRow != nil {
-				for _, v := range when.Action.InsertRow.Values {
-					w.walkPredicate(v)
-				}
-			}
-			for _, it := range when.Action.SetItems {
-				if it != nil {
-					w.walkPredicate(it.Value)
-				}
-			}
-		}
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Generic table discovery (DDL bodies, CTAS, VIEW bodies, merge non-TableExpr)
-// ---------------------------------------------------------------------------
-
-// discoverTables records the tables a DDL statement touches: its (table-like)
-// target name, any source tables it references (CTAS query, LIKE/CLONE/COPY
-// source, INTERLEAVE parent, FOREIGN KEY references), and embedded query bodies.
-// A full per-clause walk is unnecessary — the masking/access concern is purely
-// which tables the statement reads or writes. Embedded queries are routed through
-// the normal CTE-aware path (a raw ast.Inspect would double-count CTE names as
-// base tables).
-//
-// Only TABLE/VIEW objects contribute a target table access; SCHEMA / DATABASE /
-// INDEX names are NOT table references (recording them would pollute AccessTables
-// with non-table objects — Codex finding #3). An index's ON <table> target IS
-// recorded, and its INTERLEAVE parent too.
-func (w *spanWalker) discoverTables(node ast.Node) {
-	if node == nil {
-		return
-	}
-	switch n := node.(type) {
-	case *ast.CreateTableStmt:
-		w.recordTable(n.Name, "")
-		w.visitBody(n.AsQuery)
-		// Source tables a CREATE TABLE references (Codex finding #4).
-		w.recordTable(n.Like, "")
-		w.recordTable(n.Clone, "")
-		w.walkSubqueriesOnly(n.CloneSystemTime)
-		w.walkSubqueriesOnly(n.CloneWhere)
-		w.recordTable(n.Copy, "")
-		w.walkSubqueriesOnly(n.CopySystemTime)
-		w.walkSubqueriesOnly(n.CopyWhere)
-		w.walkOptionsSubqueries(n.Options)
-		w.recordConstraintRefs(n.Constraints)
-		for _, col := range n.Columns {
-			if col != nil && col.ForeignKey != nil {
-				w.recordTable(col.ForeignKey.Table, "")
-			}
-		}
-	case *ast.CreateViewStmt:
-		w.recordTable(n.Name, "")
-		w.visitBody(n.AsQuery)
-	case *ast.CreateIndexStmt:
-		// An index references its target table (ON <table>) and, on Spanner, its
-		// INTERLEAVE parent. The index NAME itself is not a table.
-		w.recordTable(n.Table, "")
-		w.recordTable(n.Interleave, "")
-	case *ast.AlterStmt:
-		// Only ALTER TABLE / ALTER VIEW name a table-like object; ALTER INDEX /
-		// SCHEMA / DATABASE do not (their name is not a table). An ADD CONSTRAINT
-		// FK references another table, recorded regardless of object kind guard
-		// below (the guard only gates the TARGET name).
-		if n.Object == ast.AlterTable || n.Object == ast.AlterView {
-			w.recordTable(n.Name, "")
-		}
-		for _, act := range n.Actions {
-			if act == nil {
-				continue
-			}
-			if act.Constraint != nil && act.Constraint.ForeignKey != nil {
-				w.recordTable(act.Constraint.ForeignKey.Table, "")
-			}
-			if act.Column != nil && act.Column.ForeignKey != nil {
-				w.recordTable(act.Column.ForeignKey.Table, "")
-			}
-		}
-	case *ast.DropStmt:
-		// Only DROP TABLE / DROP VIEW name a table-like object (Codex finding #3:
-		// DROP SCHEMA/DATABASE/INDEX names are not tables).
-		if n.Object == ast.DropTable || n.Object == ast.DropView {
-			w.recordTable(n.Name, "")
-		}
-	case *ast.ExportMetadataStmt:
-		// The exported table is the statement's source; its metadata is read.
-		w.recordTable(n.Path, "")
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.ImportStmt:
-		// IMPORT reads a module, not a table; an OPTIONS value's subquery is still
-		// a read.
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.ModuleStmt:
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CallStmt:
-		// A CALL's tvf_argument list may name tables — positionally (`TABLE t`) or
-		// as a named argument whose value is a table_clause (`arg => TABLE t`) —
-		// and its argument expressions may embed subqueries.
-		for _, arg := range n.Args {
-			w.recordTVFArgument(arg)
-			if na, ok := arg.(*ast.NamedArg); ok {
-				w.walkSubqueriesOnly(na.Value)
-				continue
-			}
-			if _, ok := arg.(*ast.CallArg); ok {
-				// A clause, not an expression.
-				continue
-			}
-			w.walkSubqueriesOnly(arg)
-		}
-	case *ast.UndropStmt:
-		// UNDROP names a schema, not a table; its AS OF expression and OPTIONS
-		// values may embed subqueries.
-		w.walkSubqueriesOnly(n.ForSystemTime)
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateSchemaStmt, *ast.CreateDatabaseStmt:
-		// Schema/Database creates have no table reference of lineage interest.
-	case *ast.DefineTableStmt:
-		w.recordTable(n.Name, "")
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateModelStmt:
-		w.visitBody(n.AsQuery)
-		for _, q := range n.AliasedQueries {
-			if q != nil {
-				w.visitBody(q.Query)
-			}
-		}
-		w.walkPipeItems(n.Transform)
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateConnectionStmt:
-		w.walkOptionsSubqueries(n.Options)
-	case *ast.CreateConstantStmt:
-		w.walkSubqueriesOnly(n.Value)
-	case *ast.PrivilegeRestrictionStmt:
-		if strings.EqualFold(n.ObjectType, "TABLE") || strings.EqualFold(n.ObjectType, "VIEW") {
-			w.recordTable(n.Path, "")
-		}
-	case *ast.AlterRowAccessPolicyStmt:
-		w.recordTable(n.Table, "")
-		for _, act := range n.Actions {
-			if act != nil {
-				w.walkSubqueriesOnly(act.Filter)
-			}
-		}
-	case *ast.BQAlterStmt:
-		if n.OnTable != nil {
-			w.recordTable(n.OnTable, "")
-		}
-		w.walkOptionsSubqueries(n.SetOptions)
-		for _, act := range n.IndexActions {
-			if act != nil {
-				w.walkOptionsSubqueries(act.Options)
-			}
-		}
-	default:
-		// Fallback: re-dispatch known query/DML nodes; otherwise nothing.
-		w.redispatch(node)
-	}
-}
-
-// recordConstraintRefs records the referenced table of every FOREIGN KEY
-// table-constraint in the list.
-func (w *spanWalker) recordConstraintRefs(constraints []*ast.TableConstraint) {
-	for _, c := range constraints {
-		if c != nil && c.ForeignKey != nil {
-			w.recordTable(c.ForeignKey.Table, "")
-		}
-	}
-}
-
-// redispatch routes a node back through analyzeStmt for the node kinds that
-// carry query-span data (used when discoverTables encounters an embedded
-// statement it does not special-case).
-func (w *spanWalker) redispatch(node ast.Node) {
-	switch node.(type) {
-	case *ast.QueryStmt, *ast.SelectStmt, *ast.SetOperation, *ast.ExplainStmt,
-		*ast.InsertStmt, *ast.UpdateStmt, *ast.DeleteStmt, *ast.MergeStmt:
-		w.analyzeStmt(node)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Table recording
-// ---------------------------------------------------------------------------
-
-// recordPath records a base-table reference from a *PathExpr FROM source with an
-// optional alias, AND registers the source's alias + bare table name in the
-// current SELECT's FROM scope so a later correlated array/field path off this
-// source (e.g. `FROM T t, t.arr`) is recognized as a field path rather than a
-// base table (see visitTableExpr).
-func (w *spanWalker) recordPath(path *ast.PathExpr, alias string) {
-	if path == nil {
-		return
-	}
-	w.recordParts(path.Parts, alias, path.Loc)
-	if w.fromAliases != nil {
-		if alias != "" {
-			w.fromAliases[strings.ToLower(alias)] = true
-		}
-		if parts := tablePath(path.Parts); len(parts) > 0 {
-			// The bare (rightmost) table name is also a valid correlation root.
-			w.fromAliases[strings.ToLower(parts[len(parts)-1])] = true
-		}
-	}
-}
-
-// recordTable records a base-table reference from a *PathExpr target (DDL/DML
-// targets are *PathExpr too).
-func (w *spanWalker) recordTable(path *ast.PathExpr, alias string) {
-	if path == nil {
-		return
-	}
-	w.recordParts(path.Parts, alias, path.Loc)
-}
-
-// recordParts buckets the dotted name components per the dialect's metadata
-// model, applies the CTE-shadowing rule for a bare name, dedups, and appends a
-// tableAccess. The qualifier bucketing is shared with column references (see
-// bucketNameParts) so a column's qualifier fields line up with the table's.
-func (w *spanWalker) recordParts(parts []string, alias string, loc ast.Loc) {
-	if len(parts) == 0 {
-		return
-	}
-
-	cat, db, schema, table := bucketNameParts(tablePath(parts))
-
-	ta := tableAccess{
-		Catalog:  cat,
-		Database: db,
-		Schema:   schema,
-		Table:    table,
-		Alias:    alias,
-		Loc:      loc,
-	}
-	key := tableKey{
-		Catalog:  ta.Catalog,
-		Database: ta.Database,
-		Schema:   ta.Schema,
-		Table:    ta.Table,
-		Alias:    ta.Alias,
-	}
-
-	// Bare name matching an in-scope CTE: a CTE reference, NOT a physical table. It
-	// is recorded separately (CTEReferences) — excluded from AccessTables so it is
-	// not column-expanded or counted in the user/system mix — but still surfaced so
-	// the consumer can union it into the table-level SourceColumns (the legacy
-	// access-table listener recorded every FROM table path, CTE references
-	// included). Deduplicated against both sets so the same name is not recorded
-	// twice (a CTE reference and a same-keyed physical access cannot both exist for
-	// one key here — a bare in-scope CTE name always resolves to the CTE).
-	if cat == "" && db == "" && schema == "" && w.scope.isCTE(table) {
-		if w.accessed[key] {
-			return
-		}
-		w.accessed[key] = true
-		w.span.CTEReferences = append(w.span.CTEReferences, ta)
-		return
-	}
-
-	ta.IsSystem = w.tableIsSystem(ta)
-	if w.accessed[key] {
-		return
-	}
-	w.accessed[key] = true
-	w.span.AccessTables = append(w.span.AccessTables, ta)
 }
 
 // tablePath splits a table path's quoted parts at their dots: BigQuery reads
@@ -2310,15 +1648,6 @@ func bucketNameParts(parts []string) (catalog, database, schema, table string) {
 	return catalog, database, schema, table
 }
 
-// tableIsSystem reports whether a recorded tableAccess is a system/information
-// schema reference for the walker's dialect, matching the legacy isSystemResource
-// (BigQuery: Schema EqualFold INFORMATION_SCHEMA; Spanner: INFORMATION_SCHEMA OR
-// SPANNER_SYS). For Spanner, SPANNER_SYS appears as the table's Schema (e.g.
-// SPANNER_SYS.X → Schema=SPANNER_SYS); for both, INFORMATION_SCHEMA does too.
-func (w *spanWalker) tableIsSystem(ta tableAccess) bool {
-	return isSystemSchemaName(ta.Schema)
-}
-
 // ---------------------------------------------------------------------------
 // Expression walking
 // ---------------------------------------------------------------------------
@@ -2335,8 +1664,7 @@ func (w *spanWalker) addPredicateColumn(ref columnRef) {
 
 // walkPredicate walks a predicate-position expression (WHERE / ON / HAVING /
 // QUALIFY / GROUP BY / ORDER BY / VALUES), collecting its column references into
-// PredicateColumns and recursing into nested subqueries (which may reference more
-// base tables).
+// PredicateColumns and recursing into nested subqueries.
 func (w *spanWalker) walkPredicate(expr ast.Node) {
 	if expr == nil {
 		return
@@ -2352,7 +1680,7 @@ func (w *spanWalker) walkPredicate(expr ast.Node) {
 // feeds no relation's output, which is what rangeVariableSources guards. A
 // name of a selectCols column reads that column (selectListColumn).
 func (w *spanWalker) walkFilter(expr ast.Node, selectCols []projColumn) {
-	if expr != nil && !w.tablesOnly {
+	if expr != nil {
 		var paths [][]string
 		var subqueries []ast.Node
 		ew := &exprWalk{
@@ -2379,26 +1707,15 @@ func (w *spanWalker) walkFilter(expr ast.Node, selectCols []projColumn) {
 	w.walkPredicate(expr)
 }
 
-// walkSubqueriesOnly walks an expression purely to discover the base tables
-// inside nested subqueries; column refs are ignored (the direct refs of a select
-// item are captured separately by makeColumnInfo).
+// walkSubqueriesOnly walks an expression purely for its nested subqueries;
+// column refs are ignored (the direct refs of a select item are captured
+// separately by makeColumnInfo).
 func (w *spanWalker) walkSubqueriesOnly(expr ast.Node) {
 	if expr == nil {
 		return
 	}
 	ew := &exprWalk{w: w, followSub: true}
 	ew.walk(expr)
-}
-
-// walkOptionsSubqueries records the tables read by subqueries inside an OPTIONS
-// list's values, which the parser fills (fillSubqueries). Options are metadata
-// rather than lineage, so only their subqueries are followed.
-func (w *spanWalker) walkOptionsSubqueries(opts []*ast.OptionsEntry) {
-	for _, opt := range opts {
-		if opt != nil {
-			w.walkSubqueriesOnly(opt.Value)
-		}
-	}
 }
 
 // walkWindowSpec walks a window specification's PARTITION BY / ORDER BY / frame
@@ -2508,8 +1825,6 @@ func (ew *exprWalk) walk(node ast.Node) {
 		ew.walkList(e.Values)
 		ew.walk(e.Unnest)
 		ew.walk(e.Subquery)
-		// The braced graph subquery RHS (graph_expression's `expr IN { … }`): its
-		// patterns name labels, but a nested scalar subquery is still an access.
 		if e.GraphSubquery != nil {
 			ew.walk(e.GraphSubquery)
 		}
@@ -2580,27 +1895,25 @@ func (ew *exprWalk) walk(node ast.Node) {
 		// A bare '*' (COUNT(*)) carries no column reference.
 
 	// --- Graph subqueries and graph expressions (parser-gql) ---
-	case *ast.GraphSubqueryExpr, *ast.GraphExistsExpr, *ast.GraphCallOp:
-		// A graph subquery is a boundary: the names it invents are not columns.
+	case *ast.GraphSubqueryExpr, *ast.GraphExistsExpr:
+		// A graph subquery is a boundary: the names it invents — element
+		// variables, path and LET variables, RETURN items — are not columns. Only
+		// the SQL subqueries nested in it are walked.
 		if ew.onSubquery != nil {
 			ew.onSubquery()
 		}
-		ew.walkGraph(node)
+		if ew.followSub {
+			ew.w.walkQueries(e)
+		}
 	case *ast.GraphPredicate:
 		// A standalone graph predicate is an ordinary relational comparison —
 		// `SELECT a IS SOURCE b FROM t` reads both columns — so its operands are
-		// walked with the caller's callbacks. (Inside a graph subquery the boundary
-		// walker has none, so a pattern's predicate still invents nothing.)
+		// walked with the caller's callbacks.
 		ew.walk(e.Left)
 		ew.walk(e.Right)
 
 	// --- Leaves: literals, parameters, system vars, typed literals ---
 	default:
-		// A graph operator or pattern holds expressions but is not itself one, so
-		// the parser-gql nodes are routed through walkGraphNode; everything else
-		// here (Literal / TypedLiteral / Parameter / SystemVariable / TypeRef) is a
-		// leaf that carries no column or subquery.
-		ew.walkGraphNode(node)
 	}
 }
 
@@ -2648,231 +1961,6 @@ func (ew *exprWalk) followSubquery(query ast.Node) {
 	// predicates; its output columns are discarded. One whose output is a
 	// lineage expression's value was walked already (subquerySources).
 	ew.w.visitBody(query)
-}
-
-// walkGraph walks a graph subquery's or graph expression's internals as a
-// subquery boundary: the graph's own names — element variables, path and LET
-// variables, RETURN items — are not relational columns, so a fresh walk with no
-// column callbacks is used instead of the caller's. Nested SQL subqueries are
-// still followed, so a scalar subquery inside a graph expression records the
-// tables it reads.
-//
-// A graph subquery's ROWS come from graph element patterns over a graph, not
-// from table paths, so the patterns and the graph name contribute no access
-// table.
-func (ew *exprWalk) walkGraph(node ast.Node) {
-	inner := &exprWalk{w: ew.w, followSub: true, onSubquery: ew.onSubquery}
-	inner.walkGraphNode(node)
-}
-
-// walkGraphCallArgs records what a graph CALL's TVF arguments name — a table
-// (`CALL f(TABLE t)`, positional or named) and the arguments' nested subqueries
-// — and walks their expressions with this boundary walker, so a table argument's
-// filter or pivot expression cannot leak a graph-local name into the enclosing
-// statement's columns. A pipe CALL has no such boundary and uses
-// spanWalker.recordCallTableArgs instead.
-func (ew *exprWalk) walkGraphCallArgs(fc *ast.FuncCall) {
-	if fc == nil {
-		return
-	}
-	for _, arg := range fc.Args {
-		switch a := arg.(type) {
-		case *ast.CallArg:
-			if a.Kind == ast.CallArgTable {
-				ew.w.recordTable(a.Path, "")
-			}
-			ew.walk(a)
-		case *ast.TableClause:
-			ew.walkGraphTableClause(a)
-		case *ast.NamedArg:
-			if tc, ok := a.Value.(*ast.TableClause); ok {
-				ew.walkGraphTableClause(tc)
-			}
-			ew.walk(a)
-		default:
-			ew.walk(arg)
-		}
-	}
-}
-
-// walkGraphTableClause records a table_clause's table (or its nested TVF's
-// arguments) and walks its expressions — the WHERE filter among them — with this
-// boundary walker.
-func (ew *exprWalk) walkGraphTableClause(tc *ast.TableClause) {
-	if tc == nil {
-		return
-	}
-	if tc.Table != nil {
-		if tc.Table.Func != nil {
-			ew.walkGraphCallArgs(tc.Table.Func)
-		} else {
-			ew.w.recordTable(tc.Table.Path, "")
-		}
-		// A PIVOT / UNPIVOT clause is walked for its subqueries only, which is
-		// already a boundary; a TABLESAMPLE's expressions are walked here so a
-		// PARTITION BY naming a graph-local variable adds no outer column.
-		ew.w.walkPivotExpressions(tc.Table.Pivot)
-		ew.w.walkUnpivotExpressions(tc.Table.Unpivot)
-		if sc := tc.Table.Sample; sc != nil {
-			ew.walk(sc.Size)
-			ew.walkList(sc.PartitionBy)
-			ew.walk(sc.Repeatable)
-		}
-	}
-	ew.walk(tc.Where)
-}
-
-// walkGraphNodes is the parser-gql counterpart of the expression walk: it
-// reaches every expression a graph operator or pattern holds, so a subquery
-// inside one records the tables it reads.
-func (ew *exprWalk) walkGraphNodes(nodes []ast.Node) {
-	for _, node := range nodes {
-		ew.walk(node)
-	}
-}
-
-// walkGraphNode walks one graph node's expression-bearing fields. The graph
-// node types are leaves to the generic expression walk (they are not
-// expressions), so each one that holds an expression is listed here.
-func (ew *exprWalk) walkGraphNode(node ast.Node) {
-	switch n := node.(type) {
-	case *ast.GraphTableQuery:
-		ew.walkGraphNodes(n.Ops)
-		for _, item := range n.Columns {
-			if item != nil {
-				ew.walk(item.Expr)
-				if item.Modifiers != nil {
-					for _, r := range item.Modifiers.Replace {
-						if r != nil {
-							ew.walk(r.Value)
-						}
-					}
-				}
-			}
-		}
-	case *ast.GraphSubqueryExpr:
-		ew.walkGraphNodes(n.Blocks)
-	case *ast.GraphExistsExpr:
-		if n.Pattern != nil {
-			ew.walk(n.Pattern)
-		}
-		ew.walkGraphNodes(n.Ops)
-	case *ast.GraphCallOp:
-		if n.Call != nil {
-			// A TVF argument names a table the call reads (`CALL f(TABLE t)`), which
-			// the expression walk cannot see: the argument is a table clause, not an
-			// expression. It is recorded here, with this boundary walker, so a filter
-			// that names a graph-local variable adds no outer column.
-			ew.walkGraphCallArgs(n.Call)
-			ew.walk(n.Call)
-		}
-		if n.Subquery != nil {
-			ew.walk(n.Subquery)
-		}
-	case *ast.GraphPredicate:
-		ew.walk(n.Left)
-		ew.walk(n.Right)
-	case *ast.GraphLinearQuery:
-		ew.walkGraphNodes(n.Operators)
-		if n.Return != nil {
-			ew.walk(n.Return)
-		}
-	case *ast.GraphSetOp:
-		ew.walkGraphNodes(n.Ops)
-	case *ast.GraphMatchOp:
-		if n.Pattern != nil {
-			ew.walk(n.Pattern)
-		}
-	case *ast.GraphPattern:
-		for _, path := range n.Paths {
-			ew.walk(path)
-		}
-		ew.walk(n.Where)
-	case *ast.GraphPathPattern:
-		ew.walkGraphNodes(n.Factors)
-		ew.walk(n.Where)
-	case *ast.GraphNodePattern:
-		if n.Filler != nil {
-			ew.walk(n.Filler)
-		}
-	case *ast.GraphEdgePattern:
-		if n.Filler != nil {
-			ew.walk(n.Filler)
-		}
-	case *ast.GraphPatternFiller:
-		if n.Properties != nil {
-			ew.walk(n.Properties)
-		}
-		ew.walk(n.Where)
-	case *ast.GraphPropertySpec:
-		for _, prop := range n.Properties {
-			if prop != nil {
-				ew.walk(prop.Expr)
-			}
-		}
-	case *ast.GraphLetOp:
-		for _, v := range n.Vars {
-			if v != nil {
-				ew.walk(v.Expr)
-			}
-		}
-	case *ast.GraphFilterOp:
-		ew.walk(n.Expr)
-	case *ast.GraphOrderByOp:
-		ew.walkOrderItems(n.Items)
-	case *ast.GraphWithOp:
-		ew.walkGraphReturnItems(n.Items)
-		if n.GroupBy != nil {
-			ew.walk(n.GroupBy)
-		}
-	case *ast.GroupByClause:
-		// A graph RETURN/WITH `GROUP BY` (and a grouping set's items): the
-		// expressions are predicates, so a subquery inside one is a read.
-		for _, item := range n.Items {
-			if item == nil {
-				continue
-			}
-			ew.walk(item.Expr)
-			ew.walkList(item.Items)
-		}
-	case *ast.GraphForOp:
-		ew.walk(n.Expr)
-	case *ast.GraphSampleOp:
-		ew.walk(n.Size)
-		ew.walkList(n.PartitionBy)
-		ew.walk(n.Repeatable)
-	case *ast.GraphReturnOp:
-		ew.walkGraphReturnItems(n.Items)
-		if n.GroupBy != nil {
-			ew.walk(n.GroupBy)
-		}
-		ew.walkOrderItems(n.OrderBy)
-		if n.Page != nil {
-			ew.walk(n.Page)
-		}
-	case *ast.GraphPageOp:
-		ew.walk(n.Skip)
-		ew.walk(n.Limit)
-	}
-}
-
-// walkOrderItems walks a list of ORDER BY items' expressions.
-func (ew *exprWalk) walkOrderItems(items []*ast.OrderItem) {
-	for _, item := range items {
-		if item != nil {
-			ew.walk(item.Expr)
-			ew.walk(item.Collate)
-		}
-	}
-}
-
-// walkGraphReturnItems walks a graph RETURN/WITH list's expressions.
-func (ew *exprWalk) walkGraphReturnItems(items []*ast.GraphReturnItem) {
-	for _, item := range items {
-		if item != nil {
-			ew.walk(item.Expr)
-		}
-	}
 }
 
 // walkFuncCall walks a function call's arguments, ORDER BY, FILTER, and OVER
@@ -3104,15 +2192,4 @@ func rootName(ref columnRef) string {
 	default:
 		return ref.Column
 	}
-}
-
-// collectAccessTables runs a lightweight access-table-only pass over a statement
-// node and returns its tableAccess set. Used by Classify's isAllSystemQuery to
-// decide SelectInfoSchema without building a full span.
-func collectAccessTables(node ast.Node) []tableAccess {
-	span := &querySpan{}
-	w := newSpanWalker(span)
-	w.tablesOnly = true
-	w.analyzeStmt(node)
-	return span.AccessTables
 }

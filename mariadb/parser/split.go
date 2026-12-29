@@ -53,7 +53,7 @@ func (s Segment) Empty() bool {
 				return false
 			}
 			prev := i
-			i = skipBlockCommentMySQL(t, i)
+			i = skipOrdinaryBlockComment(t, i)
 			if i == prev {
 				return false
 			}
@@ -240,11 +240,10 @@ func caseNeedsOperand(sql string, end int) bool {
 // comments before a DELIMITER directive belong to no segment. Returns nil
 // for empty input.
 func Split(sql string) []Segment {
-	if len(sql) == 0 {
-		return nil
-	}
+	return LexOptions{}.Split(sql)
+}
 
-	var segments []Segment
+func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 	stmtStart := 0
 	i := 0
 	depth := 0   // compound block nesting depth
@@ -324,11 +323,7 @@ func Split(sql string) []Segment {
 		// keywords and COMMENT string literals so a bare IF body opens cleanly.
 		if inRoutineChars && significant {
 			if expectCharString && (b == '\'' || b == '"') {
-				if b == '\'' {
-					i = skipSingleQuoteMySQL(sql, i)
-				} else {
-					i = skipDoubleQuoteMySQL(sql, i)
-				}
+				i = mode.skipQuoted(sql, i)
 				expectCharString = false
 				atStmtStart = true
 				continue
@@ -346,14 +341,8 @@ func Split(sql string) []Segment {
 		// A function's RETURNS clause separates its body from the parameter list.
 		atBodyStart := atStmtStart || beforeFunctionBody && depth == 0 && routineHeaderParen < 0
 		switch {
-		// Single-quoted string — non-stmt-start after.
-		case b == '\'':
-			i = skipSingleQuoteMySQL(sql, i)
-			atStmtStart = false
-
-		// Double-quoted string (MySQL treats as string literal).
-		case b == '"':
-			i = skipDoubleQuoteMySQL(sql, i)
+		case b == '\'', b == '"':
+			i = mode.skipQuoted(sql, i)
 			atStmtStart = false
 
 		// Backtick-quoted identifier.
@@ -363,7 +352,7 @@ func Split(sql string) []Segment {
 
 		// Block comment: transparent to atStmtStart.
 		case b == '/' && i+1 < len(sql) && sql[i+1] == '*':
-			i = skipBlockCommentMySQL(sql, i)
+			i = mode.skipBlockCommentMySQL(sql, i)
 
 		// Dash line comment: transparent to atStmtStart.
 		case isDashComment(sql, i):
@@ -395,9 +384,9 @@ func Split(sql string) []Segment {
 			// BEGIN NOT ATOMIC: the block's first statement follows ATOMIC, whatever
 			// comments stand between the three words.
 			if isCompound {
-				j := skipSpaceAndComments(sql, i)
+				j := mode.skipSpaceAndComments(sql, i)
 				if matchWord(sql, j, "NOT") {
-					k := skipSpaceAndComments(sql, skipToEndOfWord(sql, j))
+					k := mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, j))
 					if matchWord(sql, k, "ATOMIC") {
 						i = skipToEndOfWord(sql, k)
 					}
@@ -411,7 +400,7 @@ func Split(sql string) []Segment {
 		// characteristics is no position atStmtStart knows. No other FOR is followed by a
 		// name and IN.
 		case (b == 'f' || b == 'F') && matchWord(sql, i, "FOR") && !inLexerIdent(sql, i, i+3):
-			if prevWord(sql, i) != "END" && forLoopFollows(sql, skipToEndOfWord(sql, i)) {
+			if prevWord(sql, i) != "END" && mode.forLoopFollows(sql, skipToEndOfWord(sql, i)) {
 				depth++
 				atStmtStart = false
 			} else {
@@ -427,15 +416,15 @@ func Split(sql string) []Segment {
 		// enter the routine header so the body position after the parameter
 		// list is known (including SHOW CREATE PROCEDURE output and SET
 		// STATEMENT ... FOR). Non-CREATE statements and identifiers named
-		// "procedure" elsewhere are excluded by createsPackage(head).
+		// "procedure" elsewhere are excluded by mode.createsPackage(head).
 		case (b == 'p' || b == 'P') && matchWord(sql, i, "PROCEDURE"),
 			(b == 'f' || b == 'F') && matchWord(sql, i, "FUNCTION"):
 			endOfWord := skipToEndOfWord(sql, i)
 			head := sql[stmtStart:i]
-			if setTarget > stmtStart && startsWithWord(sql[stmtStart:setTarget], "SET") {
+			if setTarget > stmtStart && mode.startsWithWord(sql[stmtStart:setTarget], "SET") {
 				head = sql[setTarget:i]
 			}
-			if depth == 0 && routineHeaderParen < 0 && !packageInLongerToken(sql, i, endOfWord) && createsPackage(head) {
+			if depth == 0 && routineHeaderParen < 0 && !packageInLongerToken(sql, i, endOfWord) && mode.createsPackage(head) {
 				routineHeaderParen = 0
 				beforeFunctionBody = b == 'f' || b == 'F'
 			}
@@ -450,10 +439,10 @@ func Split(sql string) []Segment {
 			// longer token, a definer's host such as root@package or root@foo.package.
 			// Under SET STATEMENT ... FOR, the head is the wrapped statement's.
 			head := sql[stmtStart:i]
-			if setTarget > stmtStart && startsWithWord(sql[stmtStart:setTarget], "SET") {
+			if setTarget > stmtStart && mode.startsWithWord(sql[stmtStart:setTarget], "SET") {
 				head = sql[setTarget:i]
 			}
-			if depth == 0 && !packageInLongerToken(sql, i, i+len("PACKAGE")) && createsPackage(head) {
+			if depth == 0 && !packageInLongerToken(sql, i, i+len("PACKAGE")) && mode.createsPackage(head) {
 				inPackage = true
 				depth++
 			}
@@ -493,13 +482,13 @@ func Split(sql string) []Segment {
 
 		// EACH ROW in a trigger: its body follows, so an IF there is the compound one.
 		case (b == 'e' || b == 'E') && matchWord(sql, i, "EACH"):
-			i = skipTriggerOrder(sql, skipToEndOfWord(sql, i))
+			i = mode.skipTriggerOrder(sql, skipToEndOfWord(sql, i))
 			atStmtStart = true
 
 		// HANDLER FOR in a block: the handler's statement follows its conditions,
 		// so an IF there is the compound one.
 		case (b == 'h' || b == 'H') && depth > 0 && matchWord(sql, i, "HANDLER"):
-			i = skipHandlerConditions(sql, skipToEndOfWord(sql, i))
+			i = mode.skipHandlerConditions(sql, skipToEndOfWord(sql, i))
 			atStmtStart = true
 
 		// CASE — always paired with END (expr form) or END CASE (stmt form).
@@ -600,7 +589,9 @@ func Split(sql string) []Segment {
 					ByteStart: stmtStart,
 					ByteEnd:   i,
 				}
-				segments = append(segments, seg)
+				if !yield(seg) {
+					return
+				}
 				i += len(delim)
 				stmtStart = i
 				setTarget = -1
@@ -658,13 +649,8 @@ func Split(sql string) []Segment {
 			ByteStart: stmtStart,
 			ByteEnd:   len(sql),
 		}
-		segments = append(segments, seg)
+		yield(seg)
 	}
-
-	if len(segments) == 0 {
-		return nil
-	}
-	return segments
 }
 
 // createsPackage reports whether head, the text of a statement up to a PACKAGE, PROCEDURE or
@@ -674,8 +660,8 @@ func Split(sql string) []Segment {
 //
 // Ref: create_routine's sp_handler_package_spec and sp_handler_package_body arms, and
 // definer_opt, in MariaDB 11.8 sql/sql_yacc.yy.
-func createsPackage(head string) bool {
-	toks := packageHeadTokens(head)
+func (mode LexOptions) createsPackage(head string) bool {
+	toks := mode.packageHeadTokens(head)
 	if toks == nil {
 		return false
 	}
@@ -732,7 +718,7 @@ const maxPackageHeadTokens = 9
 // holds: a first word other than CREATE, more tokens than maxPackageHeadTokens, or another
 // character. It stops there, so a statement that names package many times is not scanned
 // again from its start at each one.
-func packageHeadTokens(head string) []string {
+func (mode LexOptions) packageHeadTokens(head string) []string {
 	var toks []string
 	// execClose is where the executable comment being read closes, -1 outside one. Executable
 	// comments do not nest: an opener inside one is dropped, as the lexer drops it.
@@ -760,12 +746,12 @@ func packageHeadTokens(head string) []string {
 			switch {
 			case !ok:
 				// An ordinary comment, or a versioned one the server skips.
-				i = skipBlockCommentMySQL(head, i)
+				i = mode.skipBlockCommentMySQL(head, i)
 			case execClose >= 0:
 				i = bodyStart
 			default:
 				// The server reads the text of /*! ... */ and /*M! ... */ as the statement's.
-				end, closed := skipExecutableComment(head, i)
+				end, closed := mode.skipExecutableComment(head, i)
 				execClose = len(head)
 				if closed {
 					execClose = end - 2
@@ -773,11 +759,11 @@ func packageHeadTokens(head string) []string {
 				i = bodyStart
 			}
 		case c == '\'':
-			j := skipSingleQuoteMySQL(head, i)
+			j := mode.skipQuoted(head, i)
 			toks = append(toks, head[i:j])
 			i = j
 		case c == '"':
-			j := skipDoubleQuoteMySQL(head, i)
+			j := mode.skipQuoted(head, i)
 			toks = append(toks, head[i:j])
 			i = j
 		case c == '`':
@@ -805,8 +791,8 @@ func packageHeadTokens(head string) []string {
 }
 
 // startsWithWord reports whether text's first word, after whitespace and comments, is word.
-func startsWithWord(text, word string) bool {
-	return matchWord(text, skipSpaceAndComments(text, 0), word)
+func (mode LexOptions) startsWithWord(text, word string) bool {
+	return matchWord(text, mode.skipSpaceAndComments(text, 0), word)
 }
 
 // packageInLongerToken reports whether sql[start:end], a PACKAGE, is part of a longer name or
@@ -825,7 +811,7 @@ func isPackageHeadIdentByte(b byte) bool {
 
 // skipSpaceAndComments skips whitespace and comments from i. An executable comment is
 // text the server reads, so it stops there.
-func skipSpaceAndComments(sql string, i int) int {
+func (mode LexOptions) skipSpaceAndComments(sql string, i int) int {
 	for i < len(sql) {
 		switch {
 		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
@@ -835,7 +821,7 @@ func skipSpaceAndComments(sql string, i int) int {
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
 		case sql[i] == '/' && i+1 < len(sql) && sql[i+1] == '*' && !isExecutableCommentStart(sql, i):
-			i = skipBlockCommentMySQL(sql, i)
+			i = mode.skipBlockCommentMySQL(sql, i)
 		default:
 			return i
 		}
@@ -852,8 +838,8 @@ func inLexerIdent(sql string, start, end int) bool {
 
 // forLoopFollows reports whether a FOR loop's record and IN follow i, the end of a FOR: a
 // name, bare or quoted, then IN, with comments allowed between.
-func forLoopFollows(sql string, i int) bool {
-	j := skipSpaceAndComments(sql, i)
+func (mode LexOptions) forLoopFollows(sql string, i int) bool {
+	j := mode.skipSpaceAndComments(sql, i)
 	switch {
 	case j < len(sql) && sql[j] == '`':
 		j = skipBacktick(sql, j)
@@ -865,29 +851,27 @@ func forLoopFollows(sql string, i int) bool {
 	default:
 		return false
 	}
-	k := skipSpaceAndComments(sql, j)
+	k := mode.skipSpaceAndComments(sql, j)
 	return matchWord(sql, k, "IN") && !inLexerIdent(sql, k, k+2)
 }
 
 // skipTriggerOrder returns where the body of a trigger starts, given the end of its EACH: past
 // ROW [{FOLLOWS | PRECEDES} trigger_name].
-func skipTriggerOrder(sql string, i int) int {
-	i = skipSpaceAndComments(sql, i)
+func (mode LexOptions) skipTriggerOrder(sql string, i int) int {
+	i = mode.skipSpaceAndComments(sql, i)
 	if !matchWord(sql, i, "ROW") {
 		return i
 	}
-	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	i = mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
 	if !matchWord(sql, i, "FOLLOWS") && !matchWord(sql, i, "PRECEDES") {
 		return i
 	}
-	i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+	i = mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
 	switch {
 	case i < len(sql) && sql[i] == '`':
 		return skipBacktick(sql, i)
-	case i < len(sql) && sql[i] == '\'':
-		return skipSingleQuoteMySQL(sql, i)
-	case i < len(sql) && sql[i] == '"':
-		return skipDoubleQuoteMySQL(sql, i)
+	case i < len(sql) && (sql[i] == '\'' || sql[i] == '"'):
+		return mode.skipQuoted(sql, i)
 	}
 	for i < len(sql) && isIdentChar(sql[i]) {
 		i++
@@ -897,26 +881,24 @@ func skipTriggerOrder(sql string, i int) int {
 
 // skipHandlerConditions returns where the statement of a DECLARE ... HANDLER FOR starts, given
 // the end of its HANDLER: past condition_value [, condition_value] ....
-func skipHandlerConditions(sql string, i int) int {
-	i = skipSpaceAndComments(sql, i)
+func (mode LexOptions) skipHandlerConditions(sql string, i int) int {
+	i = mode.skipSpaceAndComments(sql, i)
 	if !matchWord(sql, i, "FOR") {
 		return i
 	}
 	for {
 		// i is at FOR or at a comma.
-		i = skipSpaceAndComments(sql, max(i+1, skipToEndOfWord(sql, i)))
+		i = mode.skipSpaceAndComments(sql, max(i+1, skipToEndOfWord(sql, i)))
 		switch {
 		case matchWord(sql, i, "NOT"): // NOT FOUND
-			i = skipToEndOfWord(sql, skipSpaceAndComments(sql, skipToEndOfWord(sql, i)))
+			i = skipToEndOfWord(sql, mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, i)))
 		case matchWord(sql, i, "SQLSTATE"): // SQLSTATE [VALUE] 'state'
-			i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+			i = mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
 			if matchWord(sql, i, "VALUE") {
-				i = skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
+				i = mode.skipSpaceAndComments(sql, skipToEndOfWord(sql, i))
 			}
-			if i < len(sql) && sql[i] == '\'' {
-				i = skipSingleQuoteMySQL(sql, i)
-			} else if i < len(sql) && sql[i] == '"' {
-				i = skipDoubleQuoteMySQL(sql, i)
+			if i < len(sql) && (sql[i] == '\'' || sql[i] == '"') {
+				i = mode.skipQuoted(sql, i)
 			}
 		case i < len(sql) && sql[i] == '`':
 			i = skipBacktick(sql, i)
@@ -929,60 +911,32 @@ func skipHandlerConditions(sql string, i int) int {
 				i++
 			}
 		}
-		i = skipSpaceAndComments(sql, i)
+		i = mode.skipSpaceAndComments(sql, i)
 		if i >= len(sql) || sql[i] != ',' {
 			return i
 		}
 	}
 }
 
-// skipSingleQuoteMySQL skips a single-quoted string starting at position i.
-// Handles a doubled quote and a backslash escape. Returns position after the
-// closing quote (or end of input if unterminated).
-func skipSingleQuoteMySQL(sql string, i int) int {
-	i++ // skip opening '
+// Double the delimiter to escape it in either mode. Only strings
+// allow a backslash escape, and only without NO_BACKSLASH_ESCAPES.
+func (mode LexOptions) skipQuoted(sql string, i int) int {
+	quote := sql[i]
+	escapes := mode.backslashEscapes(quote)
+	i++
 	for i < len(sql) {
 		ch := sql[i]
-		if ch == '\\' {
-			i += 2 // skip backslash and escaped char
-			continue
-		}
-		if ch == '\'' {
-			i++
-			if i < len(sql) && sql[i] == '\'' {
-				i++ // escaped ''
-				continue
-			}
-			return i
-		}
 		i++
-	}
-	return i // unterminated
-}
-
-// skipDoubleQuoteMySQL skips a double-quoted string starting at position i.
-// MySQL treats double-quoted strings as string literals (not identifiers).
-// Handles "" escape and \ backslash escape. Returns position after the closing
-// quote (or end of input if unterminated).
-func skipDoubleQuoteMySQL(sql string, i int) int {
-	i++ // skip opening "
-	for i < len(sql) {
-		ch := sql[i]
-		if ch == '\\' {
-			i += 2 // skip backslash and escaped char
-			continue
-		}
-		if ch == '"' {
+		if ch == '\\' && escapes && i < len(sql) {
 			i++
-			if i < len(sql) && sql[i] == '"' {
-				i++ // escaped ""
-				continue
+		} else if ch == quote {
+			if i == len(sql) || sql[i] != quote {
+				return i
 			}
-			return i
+			i++
 		}
-		i++
 	}
-	return i // unterminated
+	return i
 }
 
 // skipBacktick skips a backtick-quoted identifier starting at position i.
@@ -1058,7 +1012,7 @@ func isExecutableCommentStart(sql string, i int) bool {
 // if its content contains further /* sequences; an executable comment
 // (/*!...*/) ends at the first */ outside every token, as the lexer reads
 // it. Returns position after the closing */ (or end of input).
-func skipBlockCommentMySQL(sql string, i int) int {
+func (mode LexOptions) skipBlockCommentMySQL(sql string, i int) int {
 	if skippedComment(sql, i) {
 		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 with the
 		// comments in it; one that never closes keeps the rest in one
@@ -1071,7 +1025,7 @@ func skipBlockCommentMySQL(sql string, i int) int {
 	if isExecutableCommentStart(sql, i) {
 		// MySQL and MariaDB reject an executable comment that never closes, so
 		// the remainder stays in one segment and the lexer reports the error.
-		end, _ := skipExecutableComment(sql, i)
+		end, _ := mode.skipExecutableComment(sql, i)
 		return end
 	}
 	return skipOrdinaryBlockComment(sql, i)
@@ -1097,16 +1051,14 @@ func skipOrdinaryBlockComment(sql string, i int) int {
 // closes nothing. Returns the position after the closing */ and whether one was
 // found. Split has to agree with the lexer here, or a ';' after such a comment
 // is a statement boundary to one and not to the other.
-func skipExecutableComment(sql string, i int) (int, bool) {
+func (mode LexOptions) skipExecutableComment(sql string, i int) (int, bool) {
 	i += 2 // skip /*
 	for i < len(sql) {
 		switch {
 		case sql[i] == '*' && i+1 < len(sql) && sql[i+1] == '/':
 			return i + 2, true
-		case sql[i] == '\'':
-			i = skipSingleQuoteMySQL(sql, i)
-		case sql[i] == '"':
-			i = skipDoubleQuoteMySQL(sql, i)
+		case sql[i] == '\'', sql[i] == '"':
+			i = mode.skipQuoted(sql, i)
 		case sql[i] == '`':
 			i = skipBacktick(sql, i)
 		case isDashComment(sql, i):

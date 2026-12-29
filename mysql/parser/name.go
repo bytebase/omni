@@ -1082,5 +1082,5 @@ func (p *Parser) atUserVarToken() bool {
 
 // ansiQuotedAt reports whether tok is an identifier quoted in '"' under ANSI_QUOTES.
 func (p *Parser) ansiQuotedAt(tok Token) bool {
-	return tok.Type == tokIDENT && p.lexer.ansiQuotes && p.byteAt(tok.Loc) == '"'
+	return tok.Type == tokIDENT && p.lexer.mode.ANSIQuotes && p.byteAt(tok.Loc) == '"'
 }

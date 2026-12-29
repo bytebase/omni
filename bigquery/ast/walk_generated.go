@@ -684,6 +684,9 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.Stmts {
 			Walk(v, item)
 		}
+		for _, item := range n.Unplaced {
+			Walk(v, item)
+		}
 	case *ForInStmt:
 		if n.Var != nil {
 			Walk(v, n.Var)

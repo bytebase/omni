@@ -29,12 +29,6 @@ type resolveOptions struct {
 	// written dataset as the DATABASE and uses its single unnamed schema.
 	SchemaScopedMetadata bool
 
-	// SystemOnlyEmptySpan early-returns an EMPTY SelectInfoSchema span (no
-	// source columns, no results, no metadata access) for a query reading ONLY
-	// system tables — the legacy spanner extractor's behavior. BigQuery instead
-	// keeps the system tables as table-level resources.
-	SystemOnlyEmptySpan bool
-
 	// UppercaseStarMergeName is ignored. It upper-cased a set-operation
 	// star-merge output name (the legacy BigQuery extractor's rendering);
 	// results are now named as BigQuery names them (testdata/span.tsv).
