@@ -412,36 +412,72 @@ func (c *Catalog) CreateTriggerStmt(stmt *nodes.CreateTrigStmt) error {
 
 	// pg: src/backend/commands/trigger.c — CreateTrigger (pg_constraint for constraint triggers)
 	if isConstraint {
-		schema := rel.Schema
-		if schema == nil {
-			schema = c.schemaByName["public"]
-		}
-		conOID := c.oidGen.Next()
-		con := &Constraint{
-			OID:        conOID,
-			Name:       trigName,
-			Type:       ConstraintTrigger,
-			RelOID:     rel.OID,
-			Namespace:  schema.OID,
-			Deferrable: stmt.Deferrable,
-			Deferred:   stmt.Initdeferred,
-			Validated:  true,
-			ConIsLocal: true,
-		}
-		c.registerConstraint(rel.OID, con)
-		// pg: trigger.c:893-905 — trigger depends on its constraint (internal)
-		c.recordDependency('g', trigOID, 0, 'c', conOID, 0, DepInternal)
-		// pg: trigger.c:855-867 — constraint depends on relation (auto)
-		c.recordDependency('c', conOID, 0, 'r', rel.OID, 0, DepAuto)
+		c.makeTriggerConstraint(rel, trig)
 	}
 
-	// Clone FOR EACH ROW triggers onto any existing partitions.
-	// pg: src/backend/commands/trigger.c — CreateTriggerRecurse (line 1143)
-	if rel.RelKind == 'p' && forEachRow && !isConstraint {
+	// Clone FOR EACH ROW triggers, constraint triggers too, onto any
+	// existing partitions.
+	// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (partition_recurse)
+	if rel.RelKind == 'p' && forEachRow {
 		c.cloneSingleTriggerToPartitions(rel, trig)
 	}
 
 	return nil
+}
+
+// makeTriggerConstraint makes the pg_constraint entry of the constraint
+// trigger trig on rel, which depends internally on the trigger and
+// automatically on rel.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (CreateConstraintEntry)
+func (c *Catalog) makeTriggerConstraint(rel *Relation, trig *Trigger) {
+	schema := rel.Schema
+	if schema == nil {
+		schema = c.schemaByName["public"]
+	}
+	con := &Constraint{
+		OID:        c.oidGen.Next(),
+		Name:       trig.Name,
+		Type:       ConstraintTrigger,
+		RelOID:     rel.OID,
+		Namespace:  schema.OID,
+		Deferrable: trig.Deferrable,
+		Deferred:   trig.Initdeferred,
+		Validated:  true,
+		ConIsLocal: true,
+	}
+	c.registerConstraint(rel.OID, con)
+	// pg: trigger.c:893-905 — trigger depends on its constraint (internal)
+	c.recordDependency('g', trig.OID, 0, 'c', con.OID, 0, DepInternal)
+	// pg: trigger.c:855-867 — constraint depends on relation (auto)
+	c.recordDependency('c', con.OID, 0, 'r', rel.OID, 0, DepAuto)
+}
+
+// cloneTriggerDeps records what partTrig, cloned from a trigger to
+// partition, depends on: the partition and the table a constraint trigger
+// names, automatically; its function and the columns it is UPDATE OF; and
+// for a constraint trigger, its own constraint. The clone takes its WHEN
+// condition already analyzed, so what the condition reads gives it no
+// dependency; its partition dependencies on the trigger it was cloned from
+// and on the partition are ParentTriggerOID's.
+//
+// pg: src/backend/commands/trigger.c — CreateTriggerFiringOn (whenRtable is NIL for a clone's cooked WHEN)
+func (c *Catalog) cloneTriggerDeps(partition *Relation, partTrig *Trigger) {
+	c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, 0, DepAuto)
+	if partTrig.ConstraintRelOID != 0 {
+		c.recordDependency('g', partTrig.OID, 0, 'r', partTrig.ConstraintRelOID, 0, DepAuto)
+	}
+	if partTrig.FuncOID != 0 {
+		c.recordDependency('g', partTrig.OID, 0, 'f', partTrig.FuncOID, 0, DepNormal)
+	}
+	for _, attnum := range partTrig.Columns {
+		if attnum > 0 {
+			c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, int32(attnum), DepNormal)
+		}
+	}
+	if partTrig.IsConstraint {
+		c.makeTriggerConstraint(partition, partTrig)
+	}
 }
 
 // refuseForeignConstraintTrigger refuses a constraint trigger on rel, or on
@@ -529,50 +565,44 @@ func (c *Catalog) cloneSingleTriggerToPartitions(parent *Relation, trig *Trigger
 			existing.whenWholeRow = trig.whenWholeRow
 			partTrig = existing
 		} else {
-			partTrig = &Trigger{
-				OID:               c.oidGen.Next(),
-				Name:              trig.Name,
-				RelOID:            partition.OID,
-				FuncOID:           trig.FuncOID,
-				Timing:            trig.Timing,
-				Events:            trig.Events,
-				ForEachRow:        true,
-				WhenExpr:          trig.WhenExpr,
-				Columns:           partCols,
-				Enabled:           trig.Enabled,
-				OldTransitionName: trig.OldTransitionName,
-				NewTransitionName: trig.NewTransitionName,
-				Args:              partArgs,
-				ParentTriggerOID:  trig.OID,
-				whenWholeRow:      trig.whenWholeRow,
-			}
-			c.triggers[partTrig.OID] = partTrig
-			c.triggersByRel[partition.OID] = append(c.triggersByRel[partition.OID], partTrig)
+			partTrig = c.newClonedTrigger(trig, partition, partCols, partArgs)
 		}
-		c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, 0, DepAuto)
-		var colDeps, extDeps []DepEntry
-		for _, d := range c.deps {
-			if d.ObjType != 'g' || d.ObjOID != trig.OID {
-				continue
-			}
-			if d.RefType == 'r' && d.RefOID == parent.OID && d.RefSubID > 0 {
-				colDeps = append(colDeps, d)
-			} else if d.DepType == DepNormal && !(d.RefType == 'r' && d.RefOID == parent.OID) {
-				extDeps = append(extDeps, d)
-			}
-		}
-		for _, d := range colDeps {
-			if m := c.mapColumnAttnums(parent, partition, []int16{int16(d.RefSubID)}); len(m) == 1 && m[0] != 0 {
-				c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, int32(m[0]), d.DepType)
-			}
-		}
-		for _, d := range extDeps {
-			c.recordDependency('g', partTrig.OID, 0, d.RefType, d.RefOID, d.RefSubID, DepNormal)
-		}
+		c.cloneTriggerDeps(partition, partTrig)
 		if partition.RelKind == 'p' {
 			c.cloneSingleTriggerToPartitions(partition, partTrig)
 		}
 	}
+}
+
+// newClonedTrigger makes and registers the clone of trig on partition,
+// whose UPDATE OF columns are partCols.
+//
+// pg: src/backend/commands/tablecmds.c — CloneRowTriggersToPartition
+func (c *Catalog) newClonedTrigger(trig *Trigger, partition *Relation, partCols []int16, partArgs []string) *Trigger {
+	partTrig := &Trigger{
+		OID:               c.oidGen.Next(),
+		Name:              trig.Name,
+		RelOID:            partition.OID,
+		FuncOID:           trig.FuncOID,
+		Timing:            trig.Timing,
+		Events:            trig.Events,
+		ForEachRow:        true,
+		WhenExpr:          trig.WhenExpr,
+		Columns:           partCols,
+		Enabled:           trig.Enabled,
+		OldTransitionName: trig.OldTransitionName,
+		NewTransitionName: trig.NewTransitionName,
+		IsConstraint:      trig.IsConstraint,
+		Deferrable:        trig.Deferrable,
+		Initdeferred:      trig.Initdeferred,
+		ConstraintRelOID:  trig.ConstraintRelOID,
+		Args:              partArgs,
+		ParentTriggerOID:  trig.OID,
+		whenWholeRow:      trig.whenWholeRow,
+	}
+	c.triggers[partTrig.OID] = partTrig
+	c.triggersByRel[partition.OID] = append(c.triggersByRel[partition.OID], partTrig)
+	return partTrig
 }
 
 // removeTrigger removes a trigger from all catalog maps.

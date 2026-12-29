@@ -935,6 +935,11 @@ func (n *namer) depends(rows map[string]*enginecorpus.Row) {
 		self := n.object('g', trg.OID, 0, true)
 		add('g', trg.OID, 0, self, 'r', trg.RelOID, 0, n.object('r', trg.RelOID, 0, false), DepAuto)
 		add('g', trg.OID, 0, self, 'f', trg.FuncOID, 0, n.proc(trg.FuncOID), DepNormal)
+		// A partition's clone goes with the trigger it was cloned from.
+		if parent := c.triggers[trg.ParentTriggerOID]; parent != nil && c.relationByOID[parent.RelOID] != nil {
+			add('g', trg.OID, 0, self, 'g', parent.OID, 0, n.object('g', parent.OID, 0, false), DepPartitionPri)
+			add('g', trg.OID, 0, self, 'r', trg.RelOID, 0, n.object('r', trg.RelOID, 0, false), DepPartitionSec)
+		}
 	}
 	for _, pol := range c.policies {
 		add('p', pol.OID, 0, n.object('p', pol.OID, 0, true), 'r', pol.RelOID, 0, n.object('r', pol.RelOID, 0, false), DepAuto)

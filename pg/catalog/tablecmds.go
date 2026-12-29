@@ -2895,9 +2895,10 @@ func hasWholeRowVar(e AnalyzedExpr) bool {
 	return found
 }
 
-// cloneRowTriggersToPartition clones FOR EACH ROW triggers from parent to
-// partition. Statement-level triggers and constraint triggers are skipped,
-// but a constraint trigger refuses a foreign table it would reach.
+// cloneRowTriggersToPartition clones FOR EACH ROW triggers, constraint
+// triggers included, from parent to partition; a constraint trigger
+// refuses a foreign table it would reach. Statement-level triggers are
+// skipped.
 //
 // pg: src/backend/commands/trigger.c — CloneRowTriggersToPartition
 // (pgddl helper)
@@ -2921,70 +2922,16 @@ func (c *Catalog) cloneRowTriggersToPartition(parent, partition *Relation) error
 		if !trig.ForEachRow {
 			continue
 		}
-		// Skip constraint triggers (cloned via FK cloning path).
-		if trig.IsConstraint {
-			continue
-		}
-
-		// Map columns (UPDATE OF columns).
 		var partCols []int16
 		if trig.Columns != nil {
 			partCols = c.mapColumnAttnums(parent, partition, trig.Columns)
 		}
-
-		// Clone trigger arguments.
 		var partArgs []string
 		if trig.Args != nil {
-			partArgs = make([]string, len(trig.Args))
-			copy(partArgs, trig.Args)
+			partArgs = slices.Clone(trig.Args)
 		}
-
-		partTrig := &Trigger{
-			OID:               c.oidGen.Next(),
-			Name:              trig.Name,
-			RelOID:            partition.OID,
-			FuncOID:           trig.FuncOID,
-			Timing:            trig.Timing,
-			Events:            trig.Events,
-			ForEachRow:        true,
-			WhenExpr:          trig.WhenExpr,
-			Columns:           partCols,
-			Enabled:           trig.Enabled,
-			OldTransitionName: trig.OldTransitionName,
-			NewTransitionName: trig.NewTransitionName,
-			Args:              partArgs,
-			ParentTriggerOID:  trig.OID,
-			whenWholeRow:      trig.whenWholeRow,
-		}
-
-		c.triggers[partTrig.OID] = partTrig
-		c.triggersByRel[partition.OID] = append(c.triggersByRel[partition.OID], partTrig)
-		c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, 0, DepAuto)
-		// The clone depends on the columns its source does: those it is
-		// UPDATE OF and those its WHEN condition reads, plus any external
-		// normal dependencies (trigger function and WHEN functions/operators/types).
-		var colDeps, extDeps []DepEntry
-		for _, d := range c.deps {
-			if d.ObjType != 'g' || d.ObjOID != trig.OID {
-				continue
-			}
-			if d.RefType == 'r' && d.RefOID == parent.OID && d.RefSubID > 0 {
-				colDeps = append(colDeps, d)
-			} else if d.DepType == DepNormal && !(d.RefType == 'r' && d.RefOID == parent.OID) {
-				extDeps = append(extDeps, d)
-			}
-		}
-		for _, d := range colDeps {
-			if m := c.mapColumnAttnums(parent, partition, []int16{int16(d.RefSubID)}); len(m) == 1 && m[0] != 0 {
-				c.recordDependency('g', partTrig.OID, 0, 'r', partition.OID, int32(m[0]), d.DepType)
-			}
-		}
-		if partTrig.FuncOID != 0 {
-			c.recordDependency('g', partTrig.OID, 0, 'f', partTrig.FuncOID, 0, DepNormal)
-		}
-		for _, d := range extDeps {
-			c.recordDependency('g', partTrig.OID, 0, d.RefType, d.RefOID, d.RefSubID, DepNormal)
-		}
+		partTrig := c.newClonedTrigger(trig, partition, partCols, partArgs)
+		c.cloneTriggerDeps(partition, partTrig)
 	}
 	return nil
 }
