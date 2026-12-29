@@ -22,18 +22,16 @@ var update = flag.Bool("update", false, "write what the tapes answer into the go
 const sourceName, targetName = "OMNI_DUMP", "Omni restored"
 
 // TestDumpRestores creates the corpus in a database, syncs and dumps it, runs
-// the dump in a database of another name that holds only the stages, and syncs
-// and dumps that. A statement the account refuses, or one that loses something the sync read,
-// fails here. testdata holds the first sync and its dump. Both databases are
+// the dump in an empty database of another name, and syncs and dumps that. A
+// statement the account refuses, or one that loses something the sync read, fails
+// here. testdata holds the first sync and its dump. Both databases are
 // the test's own, and it leaves neither on the account.
 func TestDumpRestores(t *testing.T) {
 	d := openTape(t)
-	stages, err := os.ReadFile(filepath.Join("testdata", "dump", "stages.sql"))
-	require.NoError(t, err)
 	corpus, err := os.ReadFile(filepath.Join("testdata", "dump", "corpus.sql"))
 	require.NoError(t, err)
 
-	source := createDatabase(t, d, sourceName, string(stages)+string(corpus))
+	source := createDatabase(t, d, sourceName, string(corpus))
 	synced, dumped := syncAndDump(t, source)
 	syncGolden, dumpGolden := filepath.Join("testdata", "sync", sourceName+".json"), filepath.Join("testdata", "dump", sourceName+".sql")
 	if *update {
@@ -51,26 +49,10 @@ func TestDumpRestores(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, string(script), dumped)
 
-	target := createDatabase(t, d, targetName, string(stages)+dumped)
+	target := createDatabase(t, d, targetName, dumped)
 	restored, redumped := syncAndDump(t, target)
 	require.Equal(t, dumped, redumped)
 	require.Empty(t, cmp.Diff(anyDatabase(t, synced), anyDatabase(t, restored), protocmp.Transform()))
-}
-
-// TestDumpOfAnotherRolesDatabase syncs and dumps the database VERIFY.md has the
-// account's administrator create, whose secure view the test's role may read
-// but not see the definition of. The dump says so in its place.
-func TestDumpOfAnotherRolesDatabase(t *testing.T) {
-	d := openTape(t)
-	_, dumped := syncAndDump(t, &Driver{db: d.db, databaseName: "OMNI_OWNED"})
-	require.Equal(t, `create TABLE PUBLIC.T (
-	A NUMBER(38,0)
-);
--- view "PUBLIC"."SV" is not here: Snowflake does not state its definition to the role that read it
-create view PUBLIC.V(
-	A
-) as SELECT A FROM PUBLIC.T;
-`, dumped)
 }
 
 // createDatabase creates a database of the test's own, runs script in it, and
@@ -100,28 +82,42 @@ func syncAndDump(t *testing.T, d *Driver) (*metadatapb.DatabaseSchemaMetadata, s
 	return db, out.String()
 }
 
-// anyDatabase returns db without its name, the IDs the account gives, and the
-// sizes of what it holds.
+// anyDatabase returns db without its name, the IDs and names the account gives,
+// and the sizes of what it holds.
 func anyDatabase(t *testing.T, db *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
 	t.Helper()
 	body, err := protojson.Marshal(db)
 	require.NoError(t, err)
-	// COLUMN_DEFAULT names the database without quoting it, and ALTER DATABASE
-	// names it alone.
-	named := strings.NewReplacer(
-		`\"`+targetName+`\".`, "", targetName+".", "", sourceName+".", "",
-		`alter database \"`+targetName+`\"`, "alter database", "alter database "+sourceName, "alter database",
-	)
+	// COLUMN_DEFAULT names the database without quoting it.
+	named := strings.NewReplacer(`\"`+targetName+`\".`, "", targetName+".", "", sourceName+".", "")
 	out := &metadatapb.DatabaseSchemaMetadata{}
 	require.NoError(t, protojson.Unmarshal([]byte(named.Replace(string(body))), out))
 	out.Name = ""
 	for _, schema := range out.Schemas {
 		for _, table := range schema.Tables {
 			table.RowCount, table.DataSize = 0, 0
+			for _, index := range table.Indexes {
+				index.Name = declaredName(index.Name)
+			}
+			for _, key := range table.ForeignKeys {
+				key.Name = declaredName(key.Name)
+			}
+		}
+		for _, view := range schema.Views {
+			// The CREATE that made the view, which the dump rewrites.
+			view.Definition = ""
 		}
 		for _, task := range schema.Tasks {
 			task.Id = ""
 		}
 	}
 	return out
+}
+
+// declaredName is the name of a constraint, or nothing when Snowflake made it up.
+func declaredName(name string) string {
+	if strings.HasPrefix(name, systemConstraint) {
+		return ""
+	}
+	return name
 }

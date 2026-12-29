@@ -9,63 +9,6 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-func TestSplit(t *testing.T) {
-	kinds := func(script string) (kinds []string) {
-		for _, s := range Split("my db", script) {
-			kinds = append(kinds, s.Kind+"|"+s.Schema+"|"+s.Name+s.Arguments)
-		}
-		return kinds
-	}
-	for _, tc := range []struct {
-		name, script string
-		want         []string
-	}{
-		{"kinds", `create or replace transient database "my db";
-create or replace schema "my db"."a.b";
-create or replace SECURE VIEW "my db"."a.b"."say ""hi""" as select 1;
-CREATE OR REPLACE PROCEDURE "my db"."a.b".P("X" NUMBER(38,0), "Y" VARCHAR)
-RETURNS VARCHAR AS 'begin return 1; end';
-alter schema "my db"."a.b" set tag "my db".PUBLIC.T='v';
-alter database "my db" set tag "my db".PUBLIC.T='v';`, []string{
-			"TRANSIENT DATABASE||", "SCHEMA|a.b|", `SECURE VIEW|a.b|say "hi"`,
-			`PROCEDURE|a.b|P("X" NUMBER(38,0), "Y" VARCHAR)`, "ALTER SCHEMA|a.b|", "ALTER DATABASE||",
-		}},
-		// parser.Split reads the column as the start of a block.
-		{"columns named as blocks are", `create or replace TABLE "my db".S.T (
-	BEGIN DATE,
-	DECLARE DATE
-);
-create or replace TABLE "my db".S.U (A DATE);`, []string{"TABLE|S|T", "TABLE|S|U"}},
-		{"a semicolon in a comment", `create or replace view "my db".S.V as select 1 -- one;
-create or replace view "my db".S.W as select 2 // two;
-`, []string{"VIEW|S|V", "VIEW|S|W"}},
-		{"a scripting body", `create or replace task "my db".S.T
-	as declare x int; begin
-if (1 = 1) then select 1; end if;
-create or replace table "my db".S.X (A int);
-end;
-create or replace task "my db".S.U
-	as begin select 1; end -- done;
-create or replace view "my db".S.V as select 1 as begin;
-create or replace view "my db".S.W as select 1;`, []string{"TASK|S|T", "TASK|S|U", "VIEW|S|V", "VIEW|S|W"}},
-		{"a statement of no known object", `create or replace view "my db".S.V as select 1;
-create or replace gizmo;
-vacuum everything;`, []string{"VIEW|S|V", "|S|", "|S|"}},
-		{"nothing", " \n", nil},
-	} {
-		t.Run(tc.name, func(t *testing.T) { require.Equal(t, tc.want, kinds(tc.script)) })
-	}
-}
-
-// TestSplitKeepsTheText holds each statement to its own text, without the
-// semicolon that ended it.
-func TestSplitKeepsTheText(t *testing.T) {
-	statements := Split("D", "create or replace view D.S.V as select ';' -- a;\ncreate or replace gizmo /* ; */ x;\n;")
-	require.Len(t, statements, 2)
-	require.Equal(t, "create or replace view D.S.V as select ';' -- a", statements[0].Text)
-	require.Equal(t, "create or replace gizmo /* ; */ x", statements[1].Text)
-}
-
 func TestUnqualify(t *testing.T) {
 	for _, tc := range []struct{ name, database, in, want string }{
 		{"names", "D", "create view D.S.V as select D.S.T.A, D.S.F(1) from D.S.T join d.s.u", "create view S.V as select S.T.A, S.F(1) from S.T join s.u"},
@@ -77,6 +20,9 @@ func TestUnqualify(t *testing.T) {
 		// A schema, an alias or a variant can have the database's name.
 		{"what only looks like the database", "D", "create view D.S.V as select D.T.A, D.A, T.V:D.S.T, D.SEQ.NEXTVAL from D.T, S.D", "create view S.V as select D.T.A, D.A, T.V:D.S.T, D.SEQ.NEXTVAL from D.T, S.D"},
 		{"a sequence", "D", "create table D.S.T (A int default D.S.SEQ.NEXTVAL)", "create table S.T (A int default S.SEQ.NEXTVAL)"},
+		// An object can have the name of what reads a sequence.
+		{"a table named as a sequence is read", "D", `create view D.S.V as select * from D.S."NEXTVAL"`, `create view S.V as select * from S."NEXTVAL"`},
+		{"a stage named as a sequence is read", "D", `create pipe D.S.P as copy into D.S."NEXTVAL" from @D.S."NEXTVAL"`, `create pipe S.P as copy into S."NEXTVAL" from @S."NEXTVAL"`},
 		{"a literal that holds a name", "D", "create task D.S.T when SYSTEM$STREAM_HAS_DATA('D.S.STR') as select 'D.S.STR', * from identifier('D.S.T')", "create task S.T when SYSTEM$STREAM_HAS_DATA('S.STR') as select 'D.S.STR', * from identifier('S.T')"},
 		{"a stage and a file format", "D", "create pipe D.S.P as copy into D.S.T from @D.S.STG/D.S.T file_format = (format_name = D.S.CSV)", "create pipe S.P as copy into S.T from @S.STG/D.S.T file_format = (format_name = S.CSV)"},
 		{"a table's stage", "D", "create pipe D.S.P as copy into D.S.T from (select $1 from @D.S.%T/D.S.T)", "create pipe S.P as copy into S.T from (select $1 from @S.%T/D.S.T)"},
@@ -90,7 +36,11 @@ func TestUnqualify(t *testing.T) {
 }
 
 func TestUnqualifyARoutineBody(t *testing.T) {
-	render := func(definition string) string { return newObject("D", "PROCEDURE", "S", "P", definition).stmt }
+	render := func(stmt string) string {
+		d := &definition{database: &metadatapb.DatabaseSchemaMetadata{Name: "D"}}
+		d.add("PROCEDURE", "S", "P", stmt)
+		return d.objects[0].stmt
+	}
 	require.Equal(t,
 		`create procedure S.P() returns int language sql as 'begin -- D.S.T
 let c := ''D.S.T''''s''; delete from S.T; return 1; end'`,
@@ -103,115 +53,195 @@ let c := ''D.S.T''''s''; delete from D.S.T; return 1; end'`))
 	require.Equal(t, "create "+python, render("create or replace "+strings.Replace(python, " S.P", " D.S.P", 1)))
 }
 
-func definition(t *testing.T, db *metadatapb.DatabaseSchemaMetadata) string {
+func render(t *testing.T, db *metadatapb.DatabaseSchemaMetadata) string {
 	t.Helper()
 	text, err := DatabaseDefinition(db)
 	require.NoError(t, err)
 	return text
 }
 
+func database(schemas ...*metadatapb.SchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
+	return &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: schemas}
+}
+
+// standard is what the sync states of an object with nothing of Snowflake's own.
+var standard = &metadatapb.SnowflakeMetadata{}
+
+// TestDatabaseDefinitionOrders writes what an object reads before the object,
+// and the foreign keys of two tables that reference each other after both.
 func TestDatabaseDefinitionOrders(t *testing.T) {
-	const s, public = "create or replace schema D.S", "create or replace schema D.PUBLIC"
-	got := definition(t, &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: []*metadatapb.SchemaMetadata{
-		{Name: "PUBLIC", Definition: public},
-		{
-			Name: "S", Definition: s,
-			Tables: []*metadatapb.TableMetadata{
-				{Name: "A", CreateOptions: "create or replace TABLE D.S.A (\n\tID INT WITH MASKING POLICY D.S.MASK DEFAULT D.S.F(1),\n\tconstraint X foreign key (ID) references D.S.B(ID),\n\tprimary key (ID)\n)"},
-				{Name: "B", CreateOptions: "create or replace TABLE D.S.B (\n\tID INT,\n\tforeign key (ID) references D.S.A(ID)\n)"},
-				{Name: "C", CreateOptions: "create or replace HYBRID TABLE D.S.C (\n\tID INT,\n\tforeign key (ID) references D.S.H(ID)\n)"},
-				{Name: "H", CreateOptions: "create or replace HYBRID TABLE D.S.H (\n\tID INT primary key\n)"},
-				{Name: "MAPPING", CreateOptions: "create or replace TABLE D.S.MAPPING (\n\tID INT\n)"},
-			},
-			Views: []*metadatapb.ViewMetadata{
-				{Name: "A_VIEW", Definition: "create or replace view D.S.A_VIEW as select * from Z_VIEW"},
-				{Name: "Z_VIEW", Definition: "create or replace view D.S.Z_VIEW as select * from D.S.A"},
-			},
-			Functions: []*metadatapb.FunctionMetadata{
-				{Name: "F", Definition: "create or replace function D.S.F(X INT) returns INT as 'D.S.G(X)'"},
-				{Name: "G", Definition: "create or replace function D.S.G(X INT) returns INT as 'X'"},
-			},
-			OtherObjects: []*metadatapb.ObjectMetadata{
-				{Type: "MASKING POLICY", Name: "MASK", Definition: "create or replace masking policy D.S.MASK as (V INT) returns INT -> case when exists (select 1 from D.S.MAPPING) then V end"},
-			},
-		},
-	}})
+	id := &metadatapb.ColumnMetadata{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}
 	require.Equal(t, `create schema S;
-create TABLE S.MAPPING (
-	ID INT
+create table S.MAPPING (
+	ID NUMBER(38,0)
 );
 create masking policy S.MASK as (V INT) returns INT -> case when exists (select 1 from S.MAPPING) then V end;
 create function S.G(X INT) returns INT as 'X';
 create function S.F(X INT) returns INT as 'S.G(X)';
-create TABLE S.A (
-	ID INT WITH MASKING POLICY S.MASK DEFAULT S.F(1),
-	primary key (ID)
+create table S.A (
+	ID NUMBER(38,0) default S.F(1)
 );
-create TABLE S.B (
-	ID INT
+create table S.B (
+	ID NUMBER(38,0)
 );
-create HYBRID TABLE S.H (
-	ID INT primary key
+create hybrid table S.H (
+	ID NUMBER(38,0)
 );
-create HYBRID TABLE S.C (
-	ID INT,
-	foreign key (ID) references S.H(ID)
+create hybrid table S.C (
+	ID NUMBER(38,0),
+	foreign key (ID) references S.H (ID)
 );
-create view S.Z_VIEW as select * from S.A;
-create view S.A_VIEW as select * from Z_VIEW;
-alter table S.A add constraint X foreign key (ID) references S.B(ID);
-alter table S.B add foreign key (ID) references S.A(ID);
-`, got)
+create view S.Z_VIEW
+as select * from S.A;
+create view S.A_VIEW
+as select * from Z_VIEW;
+alter table S.A add constraint X foreign key (ID) references S.B (ID);
+alter table S.B add foreign key (ID) references S.A (ID);
+`, render(t, database(&metadatapb.SchemaMetadata{Name: "PUBLIC"}, &metadatapb.SchemaMetadata{
+		Name: "S",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "A", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.F(1)"}}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "X", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "B", ReferencedColumns: []string{"ID"}}}},
+			{Name: "B", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "SYS_CONSTRAINT_1", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "A", ReferencedColumns: []string{"ID"}}}},
+			{Name: "C", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "HYBRID"}, Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "H", ReferencedColumns: []string{"ID"}}}},
+			{Name: "H", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "HYBRID"}, Columns: []*metadatapb.ColumnMetadata{id}},
+			{Name: "MAPPING", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{id}},
+		},
+		Views: []*metadatapb.ViewMetadata{
+			{Name: "A_VIEW", Definition: "create or replace view D.S.A_VIEW as select * from Z_VIEW"},
+			{Name: "Z_VIEW", Definition: "create or replace view D.S.Z_VIEW as select * from D.S.A"},
+		},
+		Functions: []*metadatapb.FunctionMetadata{
+			{Name: "F", Definition: "create or replace function D.S.F(X INT) returns INT as 'D.S.G(X)'"},
+			{Name: "G", Definition: "create or replace function D.S.G(X INT) returns INT as 'X'"},
+		},
+		OtherObjects: []*metadatapb.ObjectMetadata{
+			{Type: "MASKING POLICY", Name: "MASK", Definition: "create or replace masking policy D.S.MASK as (V INT) returns INT -> case when exists (select 1 from D.S.MAPPING) then V end;"},
+		},
+	})))
 }
 
-// TestDatabaseDefinitionCompletesAStream holds a stream to what GET_DDL leaves
-// out: it states the source's name alone, and no comment.
-func TestDatabaseDefinitionCompletesAStream(t *testing.T) {
+// TestDatabaseDefinitionOrdersOverloads does not take the name a function
+// creates for one it reads.
+func TestDatabaseDefinitionOrdersOverloads(t *testing.T) {
+	require.Equal(t, `create schema S;
+create function S.F(X INT) returns INT as 'X';
+create function S.F(X BOOLEAN) returns INT as 'S.F(1)';
+create function S.Z() returns INT as 'S.F(TRUE)';
+`, render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+		{Name: "F", Definition: "create or replace function D.S.F(X BOOLEAN) returns INT as 'D.S.F(1)';"},
+		{Name: "F", Definition: "create or replace function D.S.F(X INT) returns INT as 'X';"},
+		{Name: "Z", Definition: "create or replace function D.S.Z() returns INT as 'D.S.F(TRUE)';"},
+	}})))
+}
+
+// TestDatabaseDefinitionOfATable writes every part of a table.
+func TestDatabaseDefinitionOfATable(t *testing.T) {
+	text := &metadatapb.ColumnMetadata{Name: "a b", Type: "TEXT(5)", Collation: "en-ci", Comment: "it's"}
+	require.Equal(t, `create schema S;
+create sequence S."q s" start with 1 increment by 1 noorder;
+create transient table S.T (
+	"a b" TEXT(5) collate 'en-ci' not null comment 'it''s',
+	N NUMBER(38,0) autoincrement start 5 increment 2 noorder,
+	Q NUMBER(38,0) default S."q s".NEXTVAL,
+	V NUMBER(38,0) as (N + 1),
+	constraint K primary key ("a b") rely,
+	unique (N, Q) comment 'c',
+	constraint C check (N > 0)
+)
+CLUSTER BY (N)
+CHANGE_TRACKING=TRUE
+COMMENT='\\ D.S.T';
+alter table S.T add foreign key (N) references OTHER.S.T (N) rely;
+alter table S.T SET TAG S.G='D.S.T';
+alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
+`, render(t, database(&metadatapb.SchemaMetadata{
+		Name:      "S",
+		Sequences: []*metadatapb.SequenceMetadata{{Name: "q s"}},
+		Tables: []*metadatapb.TableMetadata{{
+			Name:    "T",
+			Comment: `\ D.S.T`,
+			Columns: []*metadatapb.ColumnMetadata{
+				{Name: text.Name, Type: text.Type, Collation: text.Collation, Comment: text.Comment, Snowflake: &metadatapb.SnowflakeMetadata{Attachments: []string{`SET MASKING POLICY D.S.M USING ("a b", N)`}}},
+				{Name: "N", Type: "NUMBER(38,0)", Nullable: true, IsIdentity: true, IdentitySeed: 5, IdentityIncrement: 2},
+				// INFORMATION_SCHEMA does not quote the names.
+				{Name: "Q", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.q s.NEXTVAL"},
+				{Name: "V", Type: "NUMBER(38,0)", Nullable: true, Generation: &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: "N + 1"}},
+			},
+			Indexes: []*metadatapb.IndexMetadata{
+				{Name: "K", Primary: true, Unique: true, Expressions: []string{"a b"}, Rely: true},
+				{Name: "SYS_CONSTRAINT_1", Unique: true, Expressions: []string{"N", "Q"}, Comment: "c"},
+			},
+			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "C", Expression: "N > 0"}},
+			ForeignKeys:      []*metadatapb.ForeignKeyMetadata{{Columns: []string{"N"}, ReferencedDatabase: "OTHER", ReferencedSchema: "S", ReferencedTable: "T", ReferencedColumns: []string{"N"}, Rely: true}},
+			Snowflake:        &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG D.S.G='D.S.T'"}},
+		}},
+	})))
+}
+
+// TestDatabaseDefinitionOfAView writes a view's query after what is set on the
+// view now, whatever the CREATE its author wrote states.
+func TestDatabaseDefinitionOfAView(t *testing.T) {
+	for _, tc := range []struct {
+		view *metadatapb.ViewMetadata
+		want string
+	}{
+		{&metadatapb.ViewMetadata{Definition: "create view D.S.OLD copy grants as select 1 as A -- D.S.T"}, "create view S.V\nas select 1 as A -- D.S.T\n;\n"},
+		{&metadatapb.ViewMetadata{
+			Definition: "create or replace force view V (A comment 'x as y') as with Q as (select 1) select * from Q;", Comment: "new", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Comment: "x as y"}, {Name: "as"}},
+			Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Options: []string{"CHANGE_TRACKING=TRUE"}},
+		}, "create secure view S.V (\n\tA comment 'x as y',\n\t\"as\"\n)\nCHANGE_TRACKING=TRUE\nCOMMENT='new'\nas with Q as (select 1) select * from Q;\n"},
+		{&metadatapb.ViewMetadata{Definition: "create recursive view V (N) as select 1"}, "create recursive view S.V\nas select 1;\n"},
+		{&metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE"}}, "-- Snowflake does not state the definition of this object to the role that read it: view S.V\n"},
+	} {
+		tc.view.Name = "V"
+		require.Equal(t, "create schema S;\n"+tc.want, render(t, database(&metadatapb.SchemaMetadata{Name: "S", Views: []*metadatapb.ViewMetadata{tc.view}})))
+	}
+}
+
+func TestNotStatedIsOneLine(t *testing.T) {
+	require.Equal(t, `-- Snowflake does not state the definition of this object to the role that read it: view S."a drop table T"`, NotStated("VIEW", "S", "a\ndrop table T"))
+}
+
+func TestDatabaseDefinitionOfAStream(t *testing.T) {
 	for _, tc := range []struct {
 		stream *metadatapb.StreamMetadata
 		want   string
 	}{
-		{&metadatapb.StreamMetadata{Definition: "create or replace stream D.S.X on table T append_only = true", TableName: `D."o s"."t.1"`, Comment: `it's \\`}, `create stream S.X on table "o s"."t.1" append_only = true comment = 'it''s \\\\'`},
-		{&metadatapb.StreamMetadata{Definition: "create or replace stream D.S.X on external table T insert_only = true", TableName: "D.A.T"}, "create stream S.X on external table A.T insert_only = true"},
-		{&metadatapb.StreamMetadata{Definition: "create or replace stream D.S.X on directory(@STG)", TableName: "D.A.STG"}, "create stream S.X on directory(@A.STG)"},
-		{&metadatapb.StreamMetadata{Definition: "create or replace stream D.S.X on view V", TableName: "OTHER.A.V"}, "create stream S.X on view OTHER.A.V"},
-		{&metadatapb.StreamMetadata{Definition: "create or replace stream D.S.X on table T", TableName: "No privilege or table dropped"}, "create stream S.X on table T"},
-		{&metadatapb.StreamMetadata{Definition: "-- not here", TableName: "D.A.T", Comment: "c"}, "-- not here"},
+		{&metadatapb.StreamMetadata{SourceType: "Table", TableName: `D."o s"."t.1"`, Mode: metadatapb.StreamMetadata_MODE_APPEND_ONLY, Comment: `it's \`}, `create stream S.X on table "o s"."t.1" append_only = true COMMENT='it''s \\';`},
+		{&metadatapb.StreamMetadata{SourceType: "External Table", TableName: "D.A.T", Mode: metadatapb.StreamMetadata_MODE_INSERT_ONLY}, "create stream S.X on external table A.T insert_only = true;"},
+		{&metadatapb.StreamMetadata{SourceType: "Stage", TableName: "D.A.STG"}, "create stream S.X on stage A.STG;"},
+		{&metadatapb.StreamMetadata{SourceType: "View", TableName: "OTHER.A.V"}, "create stream S.X on view OTHER.A.V;"},
+		{&metadatapb.StreamMetadata{SourceType: "Table", TableName: "No privilege or table dropped"}, "-- What this object reads is dropped, or not visible to the role that read it: stream S.X"},
 	} {
 		tc.stream.Name = "X"
-		want := tc.want + ";\n"
-		if strings.HasPrefix(want, "--") {
-			want = tc.want + "\n"
-		}
-		require.Equal(t, "create schema S;\n"+want, definition(t, &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: []*metadatapb.SchemaMetadata{
-			{Name: "S", Definition: "create schema D.S", Streams: []*metadatapb.StreamMetadata{tc.stream}},
-		}}))
+		require.Equal(t, "create schema S;\n"+tc.want+"\n", render(t, database(&metadatapb.SchemaMetadata{Name: "S", Streams: []*metadatapb.StreamMetadata{tc.stream}})))
 	}
 }
 
 // TestDatabaseDefinitionAltersWhatIsThere writes what is set on the PUBLIC
-// schema, on a schema and on the database, which the dump does not create or
-// has created.
+// schema and on the database, which the dump does not create, and on a schema
+// after the tables a default collation would change.
 func TestDatabaseDefinitionAltersWhatIsThere(t *testing.T) {
+	db := database(
+		&metadatapb.SchemaMetadata{
+			Name: "PUBLIC", Comment: "of D.PUBLIC",
+			Snowflake:    &metadatapb.SnowflakeMetadata{Options: []string{"WITH MANAGED ACCESS"}, Attachments: []string{"SET TAG D.PUBLIC.T='v'"}},
+			OtherObjects: []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "T"}},
+		},
+		&metadatapb.SchemaMetadata{Name: "S", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"WITH MANAGED ACCESS", "DEFAULT_DDL_COLLATION='en'"}}},
+	)
+	db.Snowflake = &metadatapb.SnowflakeMetadata{Attachments: []string{"SET TAG D.PUBLIC.T='it''s'"}}
 	require.Equal(t, `alter schema PUBLIC enable managed access;
-alter schema PUBLIC set COMMENT='of D.PUBLIC';
+create transient schema S with managed access;
 create tag PUBLIC.T;
+alter schema PUBLIC set COMMENT='of D.PUBLIC';
+alter schema PUBLIC SET TAG PUBLIC.T='v';
+alter schema S set DEFAULT_DDL_COLLATION='en';
 execute immediate 'begin
 	let name := ''"'' || replace(current_database(), ''"'', ''""'') || ''"'';
-	alter database identifier(:name) set tag PUBLIC.T=''it''''s'';
+	alter database identifier(:name) SET TAG PUBLIC.T=''it''''s'';
 end';
-alter schema PUBLIC set tag PUBLIC.T='v';
-`, definition(t, &metadatapb.DatabaseSchemaMetadata{
-		Name:         "D",
-		OtherObjects: []*metadatapb.ObjectMetadata{{Type: "ALTER DATABASE", Definition: "alter database D set tag D.PUBLIC.T='it''s'"}},
-		Schemas: []*metadatapb.SchemaMetadata{{
-			Name: "PUBLIC", Definition: "create or replace schema D.PUBLIC with managed access COMMENT='of D.PUBLIC'",
-			OtherObjects: []*metadatapb.ObjectMetadata{
-				{Type: "TAG", Name: "T", Definition: "create or replace tag D.PUBLIC.T"},
-				{Type: "ALTER SCHEMA", Definition: "alter schema D.PUBLIC set tag D.PUBLIC.T='v'"},
-			},
-		}},
-	}))
+`, render(t, db))
 }
 
 // TestDatabaseDefinitionOrdersTasks writes a root before the tasks that follow
@@ -222,74 +252,63 @@ create task S.ROOT as select 1;
 create task S.A_LAST finalize=S.ROOT as select 1;
 create task S.M after S.ROOT as select 1;
 create task S.B after S.M as select 1;
-`, definition(t, &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: []*metadatapb.SchemaMetadata{{
-		Name: "S", Definition: "create schema D.S",
+`, render(t, database(&metadatapb.SchemaMetadata{
+		Name: "S",
 		Tasks: []*metadatapb.TaskMetadata{
-			{Name: "A_LAST", Definition: "create or replace task D.S.A_LAST finalize=D.S.ROOT as select 1"},
-			{Name: "B", Definition: "create or replace task D.S.B after D.S.M as select 1"},
-			{Name: "M", Definition: "create or replace task D.S.M after D.S.ROOT as select 1"},
-			{Name: "ROOT", Definition: "create or replace task D.S.ROOT as select 1"},
+			{Name: "A_LAST", Definition: "create or replace task D.S.A_LAST finalize=D.S.ROOT as select 1;"},
+			{Name: "B", Definition: "create or replace task D.S.B after D.S.M as select 1;"},
+			{Name: "M", Definition: "create or replace task D.S.M after D.S.ROOT as select 1;"},
+			{Name: "ROOT", Definition: "create or replace task D.S.ROOT as select 1;"},
 		},
-	}}}))
-}
-
-// TestSplitForeignKeysAfterAClusteringKey reads the table's own list, not the
-// first one.
-func TestSplitForeignKeysAfterAClusteringKey(t *testing.T) {
-	create, foreignKeys := splitForeignKeys("create TABLE S.T cluster by (A, B)(\n\tA INT,\n\tforeign key (A) references S.U(A)\n) WITH TAG (S.G='x')")
-	require.Equal(t, "create TABLE S.T cluster by (A, B)(\n\tA INT\n) WITH TAG (S.G='x')", create)
-	require.Equal(t, []string{"foreign key (A) references S.U(A)"}, foreignKeys)
+	})))
 }
 
 // TestDatabaseDefinitionLosesNoCycle renders objects that read each other,
 // which the server does not allow.
 func TestDatabaseDefinitionLosesNoCycle(t *testing.T) {
-	got := definition(t, &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: []*metadatapb.SchemaMetadata{{
-		Name: "S", Definition: "create or replace schema D.S",
-		Views: []*metadatapb.ViewMetadata{
-			{Name: "V", Definition: "create view D.S.V as select * from D.S.W"},
-			{Name: "W", Definition: "create view D.S.W as select * from D.S.V"},
-		},
-	}}})
-	require.Contains(t, got, "create view S.V ")
-	require.Contains(t, got, "create view S.W ")
+	got := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Views: []*metadatapb.ViewMetadata{
+		{Name: "V", Definition: "create view D.S.V as select * from D.S.W"},
+		{Name: "W", Definition: "create view D.S.W as select * from D.S.V"},
+	}}))
+	require.Contains(t, got, "create view S.V")
+	require.Contains(t, got, "create view S.W")
 }
 
 func TestDatabaseDefinitionOfNarrowedMetadata(t *testing.T) {
-	require.Equal(t, "create schema S;\ncreate view S.KEPT as select 1;\n", definition(t, &metadatapb.DatabaseSchemaMetadata{
-		Name:         "D",
-		OtherObjects: []*metadatapb.ObjectMetadata{{SkipDump: true}},
-		Schemas: []*metadatapb.SchemaMetadata{
-			{Name: "SKIPPED", SkipDump: true, Tables: []*metadatapb.TableMetadata{{Name: "T"}}},
-			{
-				Name: "S", Definition: "create or replace schema D.S",
-				Tables:            []*metadatapb.TableMetadata{{Name: "T", SkipDump: true}},
-				ExternalTables:    []*metadatapb.ExternalTableMetadata{{Name: "E", SkipDump: true}},
-				Views:             []*metadatapb.ViewMetadata{{Name: "V", SkipDump: true}, {Name: "KEPT", Definition: "create view D.S.KEPT as select 1"}},
-				MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "M", SkipDump: true}},
-				Sequences:         []*metadatapb.SequenceMetadata{{Name: "Q", SkipDump: true}},
-				Functions:         []*metadatapb.FunctionMetadata{{Name: "F", SkipDump: true}},
-				Procedures:        []*metadatapb.ProcedureMetadata{{Name: "P", SkipDump: true}},
-				OtherObjects:      []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "G", SkipDump: true}},
-			},
+	require.Equal(t, "create schema S;\ncreate view S.KEPT\nas select 1;\n", render(t, database(
+		&metadatapb.SchemaMetadata{Name: "SKIPPED", SkipDump: true, Tables: []*metadatapb.TableMetadata{{Name: "T"}}},
+		&metadatapb.SchemaMetadata{
+			Name:              "S",
+			Tables:            []*metadatapb.TableMetadata{{Name: "T", SkipDump: true}},
+			ExternalTables:    []*metadatapb.ExternalTableMetadata{{Name: "E", SkipDump: true}},
+			Views:             []*metadatapb.ViewMetadata{{Name: "V", SkipDump: true}, {Name: "KEPT", Definition: "create view D.S.KEPT as select 1"}},
+			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "M", SkipDump: true}},
+			Sequences:         []*metadatapb.SequenceMetadata{{Name: "Q", SkipDump: true}},
+			Functions:         []*metadatapb.FunctionMetadata{{Name: "F", SkipDump: true}},
+			Procedures:        []*metadatapb.ProcedureMetadata{{Name: "P", SkipDump: true}},
+			OtherObjects:      []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "G", SkipDump: true}},
 		},
-	}))
+	)))
 }
 
+// TestDatabaseDefinitionWithoutAStatement fails rather than leave out an object
+// the metadata does not say enough of, as one synced before it did.
 func TestDatabaseDefinitionWithoutAStatement(t *testing.T) {
+	const noStatement, notSynced = "its statement is not in the metadata", "the metadata does not say what kind it is: sync the database again"
 	for _, tc := range []struct {
 		schema *metadatapb.SchemaMetadata
 		want   string
 	}{
-		{&metadatapb.SchemaMetadata{Name: "s"}, `schema "s"`},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, `table S."t"`},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T"},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", Views: []*metadatapb.ViewMetadata{{Name: "V"}}}, "view S.V"},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", Streams: []*metadatapb.StreamMetadata{{Name: "SELECT"}}}, `stream S."SELECT"`},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", Tasks: []*metadatapb.TaskMetadata{{Name: "T"}}}, "task S.T"},
-		{&metadatapb.SchemaMetadata{Name: "S", Definition: "x", OtherObjects: []*metadatapb.ObjectMetadata{{Type: "FILE FORMAT", Name: "F"}}}, "file format S.F"},
+		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, `table S."t": ` + notSynced},
+		{&metadatapb.SchemaMetadata{Streams: []*metadatapb.StreamMetadata{{Name: "SELECT"}}}, `stream S."SELECT": ` + notSynced},
+		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T: " + noStatement},
+		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V"}}}, "view S.V: " + noStatement},
+		{&metadatapb.SchemaMetadata{Functions: []*metadatapb.FunctionMetadata{{Name: "F"}}}, "function S.F: " + noStatement},
+		{&metadatapb.SchemaMetadata{Tasks: []*metadatapb.TaskMetadata{{Name: "T"}}}, "task S.T: " + noStatement},
+		{&metadatapb.SchemaMetadata{OtherObjects: []*metadatapb.ObjectMetadata{{Type: "FILE FORMAT", Name: "F"}}}, "file format S.F: " + noStatement},
 	} {
-		_, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: []*metadatapb.SchemaMetadata{tc.schema}})
-		require.EqualError(t, err, tc.want+": its statement is not in the metadata")
+		tc.schema.Name = "S"
+		_, err := DatabaseDefinition(database(tc.schema))
+		require.EqualError(t, err, tc.want)
 	}
 }

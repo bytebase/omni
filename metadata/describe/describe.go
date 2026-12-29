@@ -207,7 +207,13 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 		})
 	}
 	for _, object := range s.GetOtherObjects() {
-		add(strings.ToLower(object.GetType()), object, object.GetDefinition)
+		add(strings.ToLower(object.GetType()), object, func() string {
+			definition := object.GetDefinition()
+			if definition == "" {
+				definition = strings.Join(append([]string{object.GetType() + " " + qualify(schemaName, object.GetName())}, object.GetClauses()...), "\n")
+			}
+			return join(definition, strings.Join(object.GetAttachments(), "\n"))
+		})
 	}
 	for _, enum := range s.GetEnumTypes() {
 		addMember("enum type", enum, func() string {

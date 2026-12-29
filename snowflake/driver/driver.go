@@ -20,33 +20,42 @@
 // cardinality for any of them, so CountAffectedRows has nothing to read and
 // Bytebase's driver never answered one either.
 //
-// SyncDatabase stores with each object the statement GET_DDL states for it, and
-// Dump writes the metadata it is given through snowflake/deparse, without a
-// connection: each statement without the database's name, ordered so that the
-// script restores into an empty database of any name. An object the caller takes
-// out of the metadata is left out of the dump.
+// SyncDatabase reads the parts of each object from INFORMATION_SCHEMA, SHOW and
+// DESCRIBE. GET_DDL states only what those leave out: routines, tasks, external,
+// dynamic, Iceberg and interactive tables, semantic views, agents, streamlits,
+// notebooks, dbt projects, Cortex search services and most policies. Dump writes
+// the metadata it is given through snowflake/deparse, without a connection: each
+// statement without the database's name, ordered so that the script restores into
+// an empty database of any name. An object the caller takes out of the metadata is
+// left out of the dump.
+//
+// Snowflake states the tags of one object at a time, a few objects in a second. A
+// sync asks only in an account that has a tag of its own, so a tag Snowflake
+// defines (SNOWFLAKE.CORE) is missed in an account with no other.
 //
 // # What a restore loses
 //
-// GET_DDL states no stage, secret, network rule, image repository, dataset or
-// git repository, so a dump holds none. A pipe, an external table or a stream that
-// reads a stage restores only once the stage is there, and a streamlit only once
-// its files are in the stage.
+// A dump holds no kind the sync does not read: a secret, a network rule, an image
+// or a git repository, a dataset, a backup set, or a kind Snowflake adds later. A
+// SHOW answers 10,000 rows at most, so what a schema has beyond that of one kind
+// is missing. It holds no grant, no owner, no row, no file of a stage, and no
+// option of the database itself but its tags. A streamlit restores only once its
+// files are in the stage.
 //
-// GET_DDL states an object without its DATA_RETENTION_TIME_IN_DAYS,
-// CHANGE_TRACKING and ENABLE_SCHEMA_EVOLUTION, a schema without its
-// DEFAULT_DDL_COLLATION (the columns that took it state it), and a sequence
-// without its comment.
+// Snowflake states no credential and no encryption key of a stage. The sync does
+// not read a table's search optimization, whether its reclustering is suspended,
+// its own DEFAULT_DDL_COLLATION (the columns that took it state it) and
+// MAX_DATA_EXTENSION_TIME_IN_DAYS, a contact set on an object, a table created
+// with STAGE_FILE_FORMAT, and a tag on a policy or an agent.
 //
-// Snowflake states a secure view only to the role that owns it. A view of another
-// role is a comment in the dump that says so. A secure function or procedure of
-// another role is not in the dump at all, as GET_DDL does not say it is there.
+// Snowflake states a secure view only to the role that owns it. An object whose
+// definition the role may not read is a comment in the dump that says so, and so
+// is a stream whose source was dropped. A parameter of a schema, a tag or a policy
+// set on an object is missing where the role may not read it.
 //
 // A task and an alert are restored suspended, as Snowflake creates them. A stream
-// starts at the restore. A stream whose source was dropped does not restore. A
-// tag or a policy the role may not apply reads #UNKNOWN_TAG or #UNKNOWN_POLICY. A
-// dump holds no grant, no owner, no row, and no option of the database itself but
-// its tags.
+// starts at the restore. A tag or a policy the role may not apply reads
+// #UNKNOWN_TAG or #UNKNOWN_POLICY in a statement GET_DDL states.
 //
 // # The connection
 //

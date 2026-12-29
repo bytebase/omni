@@ -1,0 +1,107 @@
+package driver
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"testing"
+
+	"github.com/snowflakedb/gosnowflake/v2"
+	"github.com/stretchr/testify/require"
+
+	"github.com/bytebase/omni/snowflake/parser"
+)
+
+// TestRefused tells an object the role may not read from a read that failed.
+func TestRefused(t *testing.T) {
+	answer := fmt.Errorf("wrapped: %w", &gosnowflake.SnowflakeError{Number: 2043, SQLState: "02000"})
+	require.True(t, refused(answer, notVisible...))
+	require.False(t, refused(answer, featureNotSupported))
+	require.False(t, refused(errors.New("connection reset"), notVisible...))
+	require.False(t, refused(nil, notVisible...))
+}
+
+func TestArgumentTypes(t *testing.T) {
+	for _, tc := range []struct{ name, arguments, want string }{
+		{"F", "F() RETURN NUMBER", "()"},
+		{"F", "F(NUMBER, DEFAULT VARCHAR) RETURN TABLE (NUMBER)", "(NUMBER, VARCHAR)"},
+		{"f (n", `f (n(DEFAULT VECTOR(FLOAT, 3), D."mixed Case"."my type") RETURN NUMBER`, `(VECTOR(FLOAT, 3), D."mixed Case"."my type")`},
+	} {
+		require.Equal(t, tc.want, argumentTypes(tc.name, tc.arguments))
+	}
+}
+
+func TestStageProperties(t *testing.T) {
+	property := func(parent, name, kind, value, standard string) row {
+		return row{"parent_property": parent, "property": name, "property_type": kind, "property_value": value, "property_default": standard}
+	}
+	require.Equal(t, []string{
+		"URL='s3://b/'", `STORAGE_INTEGRATION="my int"`, "DIRECTORY=(ENABLE=TRUE)",
+		`FILE_FORMAT=(FIELD_DELIMITER='\t' NULL_IF=('', 'x''y') SKIP_HEADER=2)`, "COPY_OPTIONS=(ON_ERROR='CONTINUE')", "COMMENT='c'",
+	}, stageProperties(row{"schema_name": "S", "url": "s3://b/", "storage_integration": "my int", "type": "EXTERNAL", "comment": "c"}, []row{
+		property("STAGE_FILE_FORMAT", "FIELD_DELIMITER", "String", `\t`, ","),
+		property("STAGE_FILE_FORMAT", "NULL_IF", "List", "[, x'y]", `[\N]`),
+		property("STAGE_FILE_FORMAT", "SKIP_HEADER", "Integer", "2", "0"),
+		property("STAGE_FILE_FORMAT", "TRIM_SPACE", "Boolean", "false", "false"),
+		property("STAGE_COPY_OPTIONS", "ON_ERROR", "String", "CONTINUE", "ABORT_STATEMENT"),
+		property("DIRECTORY", "ENABLE", "Boolean", "true", "false"),
+		property("DIRECTORY", "LAST_REFRESHED_ON", "String", "2026-12-29", ""),
+	}))
+}
+
+// TestSetPolicy holds what a policy's references become to the parser, as a
+// Standard Edition account creates no policy to set.
+func TestSetPolicy(t *testing.T) {
+	references := func(column, arguments string) row {
+		return row{"policy_db": "GOV", "policy_schema": "s", "policy_name": "P", "ref_column_name": column, "ref_arg_column_names": arguments}
+	}
+	for _, tc := range []struct {
+		kind int
+		row  row
+		want string
+	}{
+		{0, references("A", ""), `SET MASKING POLICY GOV."s".P`},
+		{0, references("A", `[ "B", "c d" ]`), `SET MASKING POLICY GOV."s".P USING (A, B, "c d")`},
+		{1, references("A", ""), `SET PROJECTION POLICY GOV."s".P`},
+		{2, references("", `[ "A", "B" ]`), `ADD ROW ACCESS POLICY GOV."s".P ON (A, B)`},
+		{3, references("", ""), `SET AGGREGATION POLICY GOV."s".P`},
+	} {
+		got, err := setPolicy(setPolicies[tc.kind].set, setPolicies[tc.kind].columns, tc.row)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, got)
+		alter := "ALTER TABLE T "
+		if tc.row["ref_column_name"] != "" {
+			alter += "MODIFY COLUMN A "
+		}
+		_, err = parser.Parse(alter + got)
+		require.NoError(t, err)
+	}
+}
+
+func TestCheckConstraints(t *testing.T) {
+	checks, ok := checkConstraints("create or replace TABLE D.S.T (\n\tA NUMBER(38,0),\n\tcheck (B<10),\n\tconstraint \"o d\" check ((A IN (1,2)) AND ')' <> ('it''s'))\n);")
+	require.True(t, ok)
+	require.Len(t, checks, 2)
+	require.Equal(t, []string{"", "B<10", "o d", "(A IN (1,2)) AND ')' <> ('it''s')"}, []string{checks[0].Name, checks[0].Expression, checks[1].Name, checks[1].Expression})
+	_, ok = checkConstraints("")
+	require.False(t, ok)
+}
+
+func TestShownType(t *testing.T) {
+	for _, tc := range []struct{ shown, want string }{
+		{`{"type":"ARRAY","nullable":true}`, "ARRAY"},
+		{`{"type":"ARRAY","elementType":{"type":"FIXED","precision":5,"scale":2,"nullable":false}}`, "ARRAY(NUMBER(5,2) NOT NULL)"},
+		{`{"type":"ARRAY","elementType":{"type":"TEXT","length":5,"nullable":true,"udtName":"D.\"s\".T"}}`, `ARRAY(D."s".T)`},
+		{`{"type":"MAP","keyType":{"type":"TEXT","length":9,"nullable":false},"valueType":{"type":"TIMESTAMP_TZ","precision":0,"scale":3,"nullable":true}}`, "MAP(VARCHAR(9), TIMESTAMP_TZ(3))"},
+		{`{"type":"OBJECT","fields":[{"fieldName":"a b","fieldType":{"type":"REAL","nullable":true}},{"fieldName":"X","fieldType":{"type":"DATE","nullable":true}}]}`, `OBJECT("a b" FLOAT, X DATE)`},
+		{`{"type":"VECTOR","vectorElementType":{"type":"REAL"},"dimension":3}`, "VECTOR(FLOAT, 3)"},
+		{`{"type":"BINARY","length":7,"nullable":true}`, "BINARY(7)"},
+		{`{"type":"INTERVAL DAY TO SECOND","precision":3,"scale":2}`, "INTERVAL DAY(3) TO SECOND(2)"},
+		{`{"type":"INTERVAL YEAR TO MONTH","precision":3}`, "INTERVAL YEAR(3) TO MONTH"},
+		{`{"type":"INTERVAL SECOND","precision":4,"scale":1}`, "INTERVAL SECOND(4,1)"},
+	} {
+		var shown shownType
+		require.NoError(t, json.Unmarshal([]byte(tc.shown), &shown))
+		require.Equal(t, tc.want, shown.String())
+	}
+}

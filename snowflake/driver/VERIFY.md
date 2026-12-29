@@ -21,8 +21,6 @@ package asked an account.
 - **`Execute` has no current schema.** A login that names a database and no schema
   leaves `CURRENT_SCHEMA()` NULL, so `CREATE TABLE t` fails with `090106`.
   Bytebase's driver behaved the same; `Session.Query` runs `USE SCHEMA` first.
-- **A synced `TIMESTAMP_NTZ(3)` column reads `TIMESTAMP_NTZ`**: the sync does not
-  read `DATETIME_PRECISION`.
 - An interval reads as its count of months (`INTERVAL '1-2' YEAR TO MONTH` is
   `14`), and a `GEOGRAPHY` as GeoJSON under the type name `OBJECT`.
 
@@ -31,18 +29,25 @@ package asked an account.
 Recorded on `Snowflake 10.44.109`, Standard Edition, when the dump began to render
 the synced metadata.
 
-- **`GET_DDL('DATABASE')` leaves kinds out.** It states no external table, user
-  type, semantic view or agent, though `GET_DDL` states each alone, so the sync
-  reads those one by one. `GET_DDL` refuses a stage, a secret, a network rule and
-  a dataset (`002030 Invalid object type`), so a dump holds none.
-- **A stream's statement names its source without the schema**, even one in
-  another schema, and leaves out its comment. The dump takes both from
-  `SHOW STREAMS`.
-- **It does not state a script ordered to restore**: schemas come in name order, a
-  foreign key follows its table, and names keep the database.
-- **It leaves out** a table's `DATA_RETENTION_TIME_IN_DAYS`, `CHANGE_TRACKING` and
-  `ENABLE_SCHEMA_EVOLUTION`, a schema's `DEFAULT_DDL_COLLATION` and a sequence's
-  comment.
+- **`GET_DDL` is no source for a dump.** It states no stage. It leaves out a table's
+  `DATA_RETENTION_TIME_IN_DAYS`, `CHANGE_TRACKING` and `ENABLE_SCHEMA_EVOLUTION`, a
+  schema's `DEFAULT_DDL_COLLATION`, the comment of a sequence and a stream, the
+  schema of a stream's source, and the tags of a function, a procedure and an
+  external table. It writes an index and a structured type's keys without the quotes
+  they need. One packages policy makes `GET_DDL('DATABASE')` fail for the whole
+  database (`000003`). So the sync reads each object's parts, and `GET_DDL` only
+  where nothing else states them.
+- **`SHOW COLUMNS` is the one exact statement of a type.** `DATA_TYPE_ALIAS` is in
+  upper case, names included, and NULL for a table created from a query; `DESCRIBE`
+  does not quote a structured type's keys. `INFORMATION_SCHEMA.COLUMNS` has no column
+  for the length of a `BINARY`.
+- **`CHECK_CONSTRAINTS` lists the checks of a dropped database** of the same name
+  beside the live ones, so the sync takes a table's checks from `GET_DDL`.
+- **`COLUMN_DEFAULT` names a sequence without quotes**, so the dump finds it among the
+  synced sequences.
+- **Tags are read one object at a time**: `TAG_REFERENCES` takes a constant name and
+  costs 0.4 s for each, in one query or in many. The sync skips it in an account
+  without tags.
 - **`ALTER DATABASE SET TAG` needs the database's name**, where `SET COMMENT` does
   not, so the dump runs it in a block that reads `CURRENT_DATABASE()`.
 - **Snowflake itself drops a foreign key written `ON DELETE CASCADE`**: neither
@@ -50,22 +55,27 @@ the synced metadata.
 - **A streamlit's own statement does not run** until the app's files are in the
   stage it names (`092825 Missing MAIN_FILE`), nor when its `main_file` starts with
   a slash (`092843`). The dump keeps the statement; the corpus holds no streamlit.
-- **`GET_DDL('DATABASE')` leaves out a secure view the role does not own** without a
-  word, and `GET_DDL('VIEW')` refuses it (`002043`), though the role can select from
-  it. The dump holds a comment in its place, so the sync goes on.
-- `SHOW MATERIALIZED VIEWS` fails on Standard Edition (`0A000`), so the sync finds
-  them in `INFORMATION_SCHEMA.TABLES`.
+- **A secure view the role does not own** has a NULL `VIEW_DEFINITION`, though the
+  role can select from it. The dump holds a comment in its place.
+- `SHOW MATERIALIZED VIEWS` fails on Standard Edition (`0A000`), and
+  `SHOW JOIN POLICIES` and `SHOW PRIVACY POLICIES` do not parse there (`42000`). The
+  sync reads both as none.
+
+As an oracle, `GET_DDL('DATABASE')` was compared for the source and the restored
+database, without the packages policy. They differed only in the length of a
+`BINARY`, since fixed, and in the order of unnamed unique keys.
 
 Not verified, because the account refuses them or they bill: masking, row access,
-aggregation and projection policies, materialized views, data metric functions,
-notebooks, Cortex search services, and what `GET_DDL` states of a secure function
-the role does not own.
+aggregation, projection, join and privacy policies and where they are set,
+materialized views, data metric functions, notebooks and Cortex search services.
+Not verified since the sync reads each object's parts, because only ACCOUNTADMIN can
+create it: a database another role owns.
 
 ## What is here, and what is missing
 
 | capability | state |
 | --- | --- |
-| `SyncDatabase` (every kind `GET_DDL` states) | recorded, with a golden in `testdata/sync` |
+| `SyncDatabase` (every kind a dump holds) | recorded, with a golden in `testdata/sync` |
 | `Session.Query` (value kinds, limit, explain, streaming) | recorded |
 | `Execute` (one transaction, its rollback) | recorded |
 | `Dump` (the synced metadata) | restored into a database of another name, with a golden in `testdata/dump` |
@@ -75,7 +85,7 @@ the role does not own.
 
 The unit tests that do run cover the client configuration built from a
 `driver.Config`, the private key decoder, statement classification,
-the value conversions, the statements a sync stores, and the pure helpers
+the value conversions, the clauses a sync writes, and the pure helpers
 (the system-schema predicate, `YES`/`NO`, the stream/task vocabularies,
 `SHOW TASKS`'s predecessor array).
 
@@ -171,24 +181,10 @@ account consumes a share, and skips naming the second account it needs when
 `OMNI_RECORD` can be empty: the query and execute tests create what they need.
 `TestDumpRestores` creates two databases of its own, `OMNI_DUMP` and
 `Omni restored`, and drops both when it ends. Drop them by hand after a run that
-was killed. It fills the first from `testdata/dump/stages.sql` and `corpus.sql`,
-and the second from the same stages and the dump. The tasks and the alert stay
+was killed. It fills the first from `testdata/dump/corpus.sql` and the second from
+the dump. The tasks and the alert stay
 suspended, and the dynamic table has a lag of seven days, so nothing in them bills
 on its own.
-
-`TestDumpOfAnotherRolesDatabase` reads a database the role does not own. Create it
-as ACCOUNTADMIN, and drop it after the recording:
-
-```sql
-CREATE DATABASE OMNI_OWNED;
-CREATE TABLE OMNI_OWNED.PUBLIC.T (A INT);
-CREATE VIEW OMNI_OWNED.PUBLIC.V AS SELECT A FROM OMNI_OWNED.PUBLIC.T;
-CREATE SECURE VIEW OMNI_OWNED.PUBLIC.SV AS SELECT A FROM OMNI_OWNED.PUBLIC.T;
-GRANT USAGE ON DATABASE OMNI_OWNED TO ROLE OMNI_ROLE;
-GRANT USAGE ON SCHEMA OMNI_OWNED.PUBLIC TO ROLE OMNI_ROLE;
-GRANT SELECT ON ALL TABLES IN SCHEMA OMNI_OWNED.PUBLIC TO ROLE OMNI_ROLE;
-GRANT SELECT ON ALL VIEWS IN SCHEMA OMNI_OWNED.PUBLIC TO ROLE OMNI_ROLE;
-```
 
 The inbound-share branch of `getDatabaseNames` is the one path this corpus cannot
 reach: it needs a second account that shares a database in, which `SHOW SHARES`
@@ -222,14 +218,13 @@ run.
 | `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` | a result of three batches, and a call that stops in the first |
 | `TestExecute` | one transaction, and the rollback of a failing script |
 | `TestDumpRestores` | the corpus, a sync and a dump of it, the dump's restore, and a sync and a dump of that |
-| `TestDumpOfAnotherRolesDatabase` | a sync and a dump of a database another role owns |
 
-The times and task IDs in what the dump tests list are new in every recording,
-which a recording over the committed tape refuses, so remove their tapes first. `-update` writes its goldens.
+The times and task IDs in what the dump test lists are new in every recording,
+which a recording over the committed tape refuses, so remove its tape first. `-update` writes its goldens.
 
 ```bash
-rm snowflake/driver/testdata/tapes/TestDump*.tape
-OMNI_RECORD=1 go test ./snowflake/driver/ -run '^TestDump(Restores|OfAnotherRolesDatabase)$' -count=1 -update
+rm snowflake/driver/testdata/tapes/TestDumpRestores.tape
+OMNI_RECORD=1 go test ./snowflake/driver/ -run '^TestDumpRestores$' -count=1 -update
 OMNI_RECORD=1 go test ./snowflake/driver/ -run '^Test(Query|Execute)' -count=1 -v
 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLive' -count=1 -v
 ```
