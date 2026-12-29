@@ -101,7 +101,7 @@ func TestOracleLongTailTableSources(t *testing.T) {
 	opts := oracleLongTailOptions(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(test.statement, opts)
+			span, err := checkedSpan(t, test.statement, opts)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Len(t, span.Results, 1)
@@ -113,7 +113,7 @@ func TestOracleLongTailTableSources(t *testing.T) {
 }
 
 func TestOracleAnalyticCountStarSources(t *testing.T) {
-	span, err := ResolveQuerySpan("SELECT COUNT(*) OVER (PARTITION BY B ORDER BY A) AS C FROM T", oracleLongTailOptions(t))
+	span, err := checkedSpan(t, "SELECT COUNT(*) OVER (PARTITION BY B ORDER BY A) AS C FROM T", oracleLongTailOptions(t))
 	require.NoError(t, err)
 	require.NotNil(t, span)
 	require.Len(t, span.Results, 1)
@@ -188,7 +188,7 @@ func TestOracleUnqualifiedStarExpandsAllCommaSources(t *testing.T) {
 	opts := oracleLongTailOptions(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(test.statement, opts)
+			span, err := checkedSpan(t, test.statement, opts)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Len(t, span.Results, len(test.want))
@@ -273,7 +273,7 @@ func TestOracleCTEScopeAndSetOperations(t *testing.T) {
 	opts := oracleLongTailOptions(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(test.statement, opts)
+			span, err := checkedSpan(t, test.statement, opts)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Equal(t, test.want, span.Results)
@@ -328,7 +328,7 @@ FROM T`,
 			"SELECT COALESCE((SELECT C FROM T2), A) FROM T",
 		}
 		for _, statement := range tests {
-			span, err := ResolveQuerySpan(statement, opts)
+			span, err := checkedSpan(t, statement, opts)
 			require.NoError(t, err, statement)
 			require.NotNil(t, span, statement)
 			require.Equal(t, columnSetFromList([]analysis.ColumnResource{
@@ -339,7 +339,7 @@ FROM T`,
 	})
 
 	t.Run("cursor expression uses subquery scope", func(t *testing.T) {
-		span, err := ResolveQuerySpan("SELECT CURSOR(SELECT C FROM T2) AS CUR FROM T", opts)
+		span, err := checkedSpan(t, "SELECT CURSOR(SELECT C FROM T2) AS CUR FROM T", opts)
 		require.NoError(t, err)
 		require.NotNil(t, span)
 		require.Equal(t, []analysis.QuerySpanResult{
@@ -362,7 +362,7 @@ func TestOracleResourceNotFoundPropagation(t *testing.T) {
 	opts := oracleLongTailOptions(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(test.statement, opts)
+			span, err := checkedSpan(t, test.statement, opts)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Empty(t, span.Results)
@@ -613,7 +613,7 @@ func TestOracleTypedLongTailTableSources(t *testing.T) {
 	opts := oracleLongTailOptions(t)
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			span, err := ResolveQuerySpan(test.statement, opts)
+			span, err := checkedSpan(t, test.statement, opts)
 			require.NoError(t, err)
 			require.NotNil(t, span)
 			require.Equal(t, test.want, span.Results)

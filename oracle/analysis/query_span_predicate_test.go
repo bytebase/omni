@@ -37,7 +37,7 @@ func predicateFixture() []*metadatapb.DatabaseSchemaMetadata {
 
 func predicateSpan(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
-	span, err := ResolveQuerySpan(statement, ResolveOptions{
+	span, err := checkedSpan(t, statement, ResolveOptions{
 		Instance:        corpusInstanceIDA,
 		DefaultDatabase: "APP",
 		Catalog:         corpusCatalog(predicateFixture()),

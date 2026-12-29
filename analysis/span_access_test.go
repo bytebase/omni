@@ -1,6 +1,7 @@
 package analysis_test
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	mssql "github.com/bytebase/omni/mssql/analysis"
 	mysql "github.com/bytebase/omni/mysql/analysis"
 	oceanbase "github.com/bytebase/omni/oceanbase/analysis"
+	oracle "github.com/bytebase/omni/oracle/analysis"
 	pg "github.com/bytebase/omni/pg/analysis"
 	redshift "github.com/bytebase/omni/redshift/analysis"
 	snowflake "github.com/bytebase/omni/snowflake/analysis"
@@ -35,6 +37,8 @@ type accessEngine struct {
 	upper bool
 	// noViewSpans is set where a query of a view has no lineage.
 	noViewSpans bool
+	// use switches the session to the database named after it, by default USE.
+	use string
 	// guesses is set where QuerySpans answers for a query it cannot trace,
 	// from the query's names or a view's synced columns.
 	guesses bool
@@ -77,6 +81,7 @@ var accessResolvers = map[string]accessEngine{
 	"oceanbase": {resolver: oceanbase.Engine},
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
+	"oracle":    {resolver: oracle.Engine, upper: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
 	"pg":        {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
 	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
 	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
@@ -163,7 +168,7 @@ func TestAccesses(t *testing.T) {
 			databases bool
 		}{
 			{statement: "SELECT * FROM t", tables: in("db", "t")},
-			{statement: "SELECT t.id FROM t, " + other + " AS x", tables: append(in("db", "t"), in("db2", "t")...), databases: true},
+			{statement: "SELECT t.id FROM t, " + other + " x", tables: append(in("db", "t"), in("db2", "t")...), databases: true},
 			{statement: "WITH c AS (SELECT id FROM t) SELECT * FROM c", tables: in("db", "t")},
 			{statement: "INSERT INTO t (id) SELECT id FROM u", tables: in("db", "t", "u")},
 			// A view is named, and what it reads is not.
@@ -178,8 +183,8 @@ func TestAccesses(t *testing.T) {
 			{statement: "SELECT * FROM cut", tables: in("db", "cut"), unexpanded: in("db", "cut"), noLineage: true},
 			{statement: "SELECT * FROM hidden", tables: in("db", "hidden"), unexpanded: in("db", "hidden"), noLineage: true},
 			{statement: "SELECT * FROM outerv", tables: in("db", "outerv"), behind: in("db", "cut", "gone", "t"), unexpanded: in("db", "cut", "gone"), noLineage: true},
-			// A column no table has.
-			{statement: "SELECT nosuch FROM t", tables: in("db", "t"), noLineage: true},
+			// The columns of no table.
+			{statement: "SELECT nosuch.* FROM t", tables: in("db", "t"), noLineage: true},
 			{statement: "SELECT id FROM cut WHERE name = 'a'", tables: in("db", "cut"), unexpanded: in("db", "cut"), conditions: true, noLineage: true},
 		} {
 			if tc.databases && e.oneDatabase {
@@ -208,7 +213,7 @@ func TestAccesses(t *testing.T) {
 // TestAccessesHasConditions holds HasConditions to the clauses that decide
 // which rows a query returns, constants aside.
 func TestAccessesHasConditions(t *testing.T) {
-	all := []string{"spanner", "bigquery", "pg", "redshift", "mysql", "mariadb", "oceanbase", "tidb", "snowflake", "mssql"}
+	all := []string{"spanner", "bigquery", "pg", "redshift", "mysql", "mariadb", "oceanbase", "tidb", "snowflake", "mssql", "oracle"}
 	googleSQL, exceptGoogleSQL, exceptMSSQL := all[:2], all[2:], all[:9]
 	for _, tc := range []struct {
 		engines   []string
@@ -229,7 +234,7 @@ func TestAccessesHasConditions(t *testing.T) {
 		{googleSQL, "SELECT id FROM t INTERSECT DISTINCT SELECT id FROM u", true},
 		{googleSQL, "SELECT id FROM t EXCEPT DISTINCT SELECT id FROM u", true},
 		{all, "SELECT (SELECT MAX(u.id) FROM u WHERE u.name = t.name) FROM t", true},
-		{all, "SELECT q.id FROM (SELECT id FROM t WHERE name = 'a') AS q", true},
+		{all, "SELECT q.id FROM (SELECT id FROM t WHERE name = 'a') q", true},
 		{all, "SELECT id FROM t ORDER BY (SELECT MAX(u.id) FROM u WHERE u.name = 'a')", true},
 		// The condition is the view's, written by its owner.
 		{all, "SELECT * FROM v", false},
@@ -245,6 +250,12 @@ func TestAccessesHasConditions(t *testing.T) {
 		{[]string{"mssql"}, "SELECT s.value FROM t CROSS APPLY STRING_SPLIT(t.name, ',') AS s", true},
 		{[]string{"mssql"}, "SELECT s.value FROM STRING_SPLIT('a,b', ',') AS s", false},
 		{[]string{"mssql", "snowflake"}, "SELECT p.k FROM t UNPIVOT (val FOR k IN (id, name)) AS p", true},
+		{[]string{"oracle"}, "SELECT id FROM t WHERE ROWNUM <= 10", false},
+		{[]string{"oracle"}, "SELECT id FROM t ORDER BY id OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY", false},
+		{[]string{"oracle"}, "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 10", false},
+		{[]string{"oracle"}, "SELECT id FROM t CONNECT BY PRIOR id = name", true},
+		{[]string{"oracle"}, "SELECT t.id FROM t JOIN u USING (id)", true},
+		{[]string{"oracle"}, "SELECT j.a FROM t, JSON_TABLE(t.name, '$[*]' COLUMNS (a NUMBER PATH '$')) j", true},
 		{[]string{"snowflake"}, "SELECT * FROM t UNPIVOT INCLUDE NULLS (val FOR k IN (id, name)) AS p", false},
 		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN ('a', 'b')) AS p", false},
 		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN (ANY)) AS p", true},
@@ -284,8 +295,9 @@ func TestAccessesFollowSessionDefaults(t *testing.T) {
 		if e.noUse {
 			continue
 		}
+		use := cmp.Or(e.use, "USE ")
 		t.Run(name, func(t *testing.T) {
-			accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements("SELECT * FROM t", "USE db2", "SELECT * FROM t", "USE db", "SELECT * FROM t"))
+			accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements("SELECT * FROM t", use+"db2", "SELECT * FROM t", use+"db", "SELECT * FROM t"))
 			require.NoError(t, err)
 			var databases, reads []string
 			for _, access := range accesses {
@@ -312,6 +324,7 @@ func TestAccessesRefuse(t *testing.T) {
 	}{
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT * FROM t, information_schema.tables", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"mssql"}, "SELECT * FROM t, sys.objects", analysis.ErrMixUserSystemTables.Error()},
+		{[]string{"oracle"}, "SELECT * FROM t, sys.dba_users", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"spanner", "bigquery"}, "SELECT * FROM t, INFORMATION_SCHEMA.TABLES", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"spanner"}, "SELECT * FROM t, SPANNER_SYS.QUERY_STATS_TOP_MINUTE", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT name INTO @x FROM t", "SELECT ... INTO"},
@@ -354,6 +367,7 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{[]string{"mssql"}, "DECLARE @n INT = (SELECT COUNT(*) FROM sys.objects)", analysis.SelectInfoSchema},
+		{[]string{"oracle"}, "SELECT * FROM sys.dba_users", analysis.SelectInfoSchema},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {

@@ -101,7 +101,7 @@ func testCatalog() Catalog {
 
 func resolve(t *testing.T, statement string) *analysis.ResolvedSpan {
 	t.Helper()
-	span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
+	span, err := checkedSpan(t, statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.NoError(t, err)
 	return span
 }
@@ -292,7 +292,7 @@ func TestResolveQuerySpanSynonym(t *testing.T) {
 	}
 	resolve := func(statement string) *analysis.ResolvedSpan {
 		t.Helper()
-		span, err := ResolveQuerySpan(statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: catalog})
+		span, err := checkedSpan(t, statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: catalog})
 		require.NoError(t, err)
 		return span
 	}
@@ -381,7 +381,7 @@ func TestResolveQuerySpanNotFound(t *testing.T) {
 }
 
 func TestResolveQuerySpanStatementKinds(t *testing.T) {
-	span, err := ResolveQuerySpan("", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
+	span, err := checkedSpan(t, "", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.NoError(t, err)
 	require.Nil(t, span)
 
@@ -393,10 +393,10 @@ func TestResolveQuerySpanStatementKinds(t *testing.T) {
 	require.Equal(t, analysis.ColumnSet{{Database: "DB", Table: "T"}: true}, span.SourceColumns)
 	require.Empty(t, span.Results)
 
-	_, err = ResolveQuerySpan("SELECT * FROM T, SYS.DBA_USERS", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
+	_, err = checkedSpan(t, "SELECT * FROM T, SYS.DBA_USERS", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.Same(t, errMixUserSystemTables, err)
 
-	_, err = ResolveQuerySpan("SELECT * FROM V_MIXED", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
+	_, err = checkedSpan(t, "SELECT * FROM V_MIXED", ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: testCatalog()})
 	require.ErrorIs(t, err, errMixUserSystemTables)
 	require.NotSame(t, errMixUserSystemTables, err)
 }

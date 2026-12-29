@@ -26,7 +26,9 @@ func TestQuerySpanFidelity(t *testing.T) {
 	span.Check(t, span.Suite[*spanFixture]{
 		Pins:    testcontainer.Pins,
 		Queries: span.ReadQueries(t),
-		Omni:    omniSpan,
+		Omni: func(fx *spanFixture, session, statement string) span.Answer {
+			return omniSpan(t, fx, session, statement)
+		},
 		Engine: func(t testing.TB) span.Engine[*spanFixture] {
 			e := &spanEngine{ctx: context.Background(), db: testcontainer.Open(t, "system")}
 			built := false
@@ -58,8 +60,8 @@ const (
 // omniSpan is ResolveQuerySpan's answer, resolved as Bytebase resolves it for
 // Oracle: the session's current schema is DefaultDatabase, against the
 // metadata a sync stores, with names matched exactly.
-func omniSpan(fx *spanFixture, session, statement string) span.Answer {
-	resolved, err := ResolveQuerySpan(statement, ResolveOptions{
+func omniSpan(t testing.TB, fx *spanFixture, session, statement string) span.Answer {
+	resolved, err := checkedSpan(t, statement, ResolveOptions{
 		Instance:        spanInstance,
 		DefaultDatabase: session,
 		Catalog:         fx.catalog(),

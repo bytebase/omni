@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -74,24 +75,42 @@ var _ analysis.QuerySpanResolver = Engine
 // one, before each statement, so a switch then lasts for its own statement
 // alone.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
+	return resolveStatements(ctx, request, statements, resolveQuerySpan, func(span *analysis.ResolvedSpan, database string) {
+		// A statement with no SQL has no span.
+		if span != nil {
+			span.Database = database
+		}
+	})
+}
+
+// resolveStatements resolves the statements of one session in order, carrying
+// the schema each switches to for the next. setDatabase records the schema an
+// earlier statement switched to on the result of one that runs in it.
+func resolveStatements[T any](
+	ctx context.Context,
+	request analysis.QuerySpanRequest,
+	statements []analysis.QuerySpanStatement,
+	resolve func(statement string, opts ResolveOptions) (result T, use string, err error),
+	setDatabase func(result T, database string),
+) ([]T, error) {
 	opts := ResolveOptions{Instance: request.Instance, DefaultDatabase: request.DefaultDatabase, Catalog: spanCatalog(ctx, request.Catalog)}
-	spans := make([]*analysis.ResolvedSpan, 0, len(statements))
+	results := make([]T, 0, len(statements))
 	for _, statement := range statements {
-		span, use, err := resolveQuerySpan(statement.Text, opts)
+		result, use, err := resolve(statement.Text, opts)
 		if err != nil {
 			return nil, syntaxError(statement.Text, statement.Start, err)
 		}
-		if span != nil && opts.DefaultDatabase != request.DefaultDatabase {
-			span.Database = opts.DefaultDatabase
+		if opts.DefaultDatabase != request.DefaultDatabase {
+			setDatabase(result, opts.DefaultDatabase)
 		}
 		if use != "" && request.DefaultSchema == "" {
 			if opts.DefaultDatabase, err = request.Catalog.DatabaseName(ctx, use); err != nil {
 				return nil, err
 			}
 		}
-		spans = append(spans, span)
+		results = append(results, result)
 	}
-	return spans, nil
+	return results, nil
 }
 
 // spanCatalog reads each database of an instance once per script. A nil
@@ -169,7 +188,10 @@ func synonymKey(name string, caseSensitive bool) string {
 	return strings.ToLower(name)
 }
 
-var _ SynonymDatabase = lookupDatabase{}
+var (
+	_ SynonymDatabase = lookupDatabase{}
+	_ routineDatabase = lookupDatabase{}
+)
 
 func (d lookupDatabase) GetSynonym(name string) *metadata.SynonymMetadata {
 	return d.synonyms[synonymKey(name, d.caseSensitive)]
@@ -177,6 +199,18 @@ func (d lookupDatabase) GetSynonym(name string) *metadata.SynonymMetadata {
 
 func (d lookupDatabase) GetPublicSynonym(name string) *metadata.SynonymMetadata {
 	return d.publicSynonyms[synonymKey(name, d.caseSensitive)]
+}
+
+func (d lookupDatabase) HasFunction(name string) bool {
+	return d.schema != nil && slices.ContainsFunc(d.schema.Proto().GetFunctions(), func(function *metadata.FunctionMetadata) bool {
+		return synonymKey(function.GetName(), d.caseSensitive) == synonymKey(name, d.caseSensitive)
+	})
+}
+
+func (d lookupDatabase) HasPackage(name string) bool {
+	return d.schema != nil && slices.ContainsFunc(d.schema.Proto().GetPackages(), func(pkg *metadata.PackageMetadata) bool {
+		return synonymKey(pkg.GetName(), d.caseSensitive) == synonymKey(name, d.caseSensitive)
+	})
 }
 
 func (d lookupDatabase) HasSchema() bool { return d.schema != nil }
