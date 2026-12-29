@@ -390,7 +390,8 @@ type release struct {
 
 	// multirangeOwnerFollowsRange (17): ALTER TYPE ... OWNER TO refuses a
 	// multirange type (42809), whose owner its range type's sets. Before,
-	// it changes the multirange type's alone.
+	// it changes the multirange type's alone, and a range's leaves its
+	// multirange's as it was.
 	//
 	// pg: src/backend/commands/typecmds.c — AlterTypeOwner
 	multirangeOwnerFollowsRange bool
