@@ -53,7 +53,8 @@ type Parser struct {
 	// failed parse also leaves candidates behind (parenQueryFailure).
 	parenQueryReplay map[parenQueryKey]*parenQueryFailure
 
-	depth int // nesting depth of the productions being parsed (see enterNesting)
+	nestingLimit int
+	depth        int // nesting depth of the productions being parsed (see enterNesting)
 
 	inProgram bool // inside the body of a routine, trigger or event (see parseProgramBody)
 
@@ -99,6 +100,9 @@ type ParseOptions struct {
 	// Session, when set, supplies the mode before each statement.
 	Session Session
 	Lex     LexOptions
+	// MaxNestingDepth lowers the recursion limit for callers with a smaller
+	// stack budget. Values outside 1..10000 leave the default in effect.
+	MaxNestingDepth int
 }
 
 // ParseWithOptions parses a script using the supplied lexical settings
@@ -146,6 +150,7 @@ func parseSingle(sql string, baseOffset int, opts ParseOptions) (*nodes.List, er
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
+	p.nestingLimit = opts.MaxNestingDepth
 	p.lexer.mode = opts.Lex
 	p.advance()
 
@@ -260,7 +265,7 @@ func parseFragment[T nodes.Node](text string, parse func(*Parser) (T, error)) (T
 // syntax error looks up. Rebuilding those for each statement read again would
 // make a segment of n such statements quadratic.
 func (p *Parser) restart(pos int, plainExec bool) *Parser {
-	q := &Parser{lexer: p.lexer.restartAt(pos, plainExec), newlines: p.newlines}
+	q := &Parser{lexer: p.lexer.restartAt(pos, plainExec), newlines: p.newlines, nestingLimit: p.nestingLimit}
 	q.advance()
 	return q
 }

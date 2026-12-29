@@ -51,7 +51,8 @@ type Parser struct {
 	// failed parse also leaves candidates behind (parenQueryFailure).
 	parenQueryReplay map[parenQueryKey]*parenQueryFailure
 
-	depth int // nesting depth of the productions being parsed (see enterNesting)
+	nestingLimit int
+	depth        int // nesting depth of the productions being parsed (see enterNesting)
 
 	// lookupRefusal is the first name the statement made the server look up and
 	// not find, which is the code it answers with when the statement does not
@@ -101,6 +102,9 @@ type ParseOptions struct {
 	// Session, when set, supplies the mode before each statement.
 	Session Session
 	Lex     LexOptions
+	// MaxNestingDepth lowers the recursion limit for callers with a smaller
+	// stack budget. Values outside 1..10000 leave the default in effect.
+	MaxNestingDepth int
 }
 
 // ParseWithOptions parses a script using the supplied lexical settings
@@ -180,6 +184,7 @@ func parseSingle(sql string, baseOffset int, opts ParseOptions) (*nodes.List, er
 	p := &Parser{
 		lexer: NewLexerWithOffset(sql, baseOffset),
 	}
+	p.nestingLimit = opts.MaxNestingDepth
 	p.lexer.mode = opts.Lex
 	p.advance()
 
