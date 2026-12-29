@@ -3903,8 +3903,8 @@ type ExternalTableMetadata struct {
 	// The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
 	Comment string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
 	// The statement the engine states for the table (Hive's SHOW CREATE TABLE,
-	// with the constraints it states after it), as TableMetadata.create_options
-	// holds a managed table's. Empty for an engine whose other fields state the
+	// with the constraints it states after it, and Databricks'), as
+	// TableMetadata.create_options holds a managed table's. Empty for an engine whose other fields state the
 	// table.
 	CreateOptions string `protobuf:"bytes,14,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
 	// The partitions of the table (Hive).
@@ -5003,8 +5003,9 @@ type DependencyColumn struct {
 	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
 	// The table is the table of a reference column.
 	Table string `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
-	// The column is the name of a reference column. Empty for Hive, which states
-	// the tables and views a view reaches and not their columns.
+	// The column is the name of a reference column. Empty for Hive and
+	// Databricks, which state the tables and views a view reaches and not their
+	// columns.
 	Column        string `protobuf:"bytes,3,opt,name=column,proto3" json:"column,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

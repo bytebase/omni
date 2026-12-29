@@ -26,13 +26,13 @@ grammar corpus to judge.
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
 | a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement, no transaction control) | verified on the pinned workspace |
-| `Dump` (`SHOW CREATE TABLE` for every object) | verified on the pinned workspace |
-| tapes (`testdata/tapes`) | nine, recorded from the pinned workspace (`TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` and `TestQueryStreamOverInlineLimit` on 2026-12-17); replay without credentials |
+| `Dump` (`databricks/deparse`, from the synced metadata) | verified on the pinned workspace on 2026-12-29: `TestDumpRestores` drops what it dumped and restores it |
+| tapes (`testdata/tapes`) | eight, recorded from the pinned workspace (`TestDumpRestores` on 2026-12-29, `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` and `TestQueryStreamOverInlineLimit` on 2026-12-17); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
-| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestSyncDatabase`, `TestQuery`, `TestExecute`, `TestDump`, `TestPing` |
-| `databricks/catalog` | **does not exist**; there is no metadata → DDL renderer, so `Dump` states the server's own DDL |
+| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestDumpRestores`, `TestPing` |
+| `databricks/catalog` | **does not exist**: the sync stores the server's own statement of each object, and `databricks/deparse` orders them |
 
 The unit tests that do run cover the SDK configuration, the splitter, statement
 classification, the value conversions, the sync conversions and order, and the
@@ -41,7 +41,7 @@ dump's pure helpers.
 ## Step 1 — the account and warehouse
 
 Pin one dedicated, scratch-only workspace. The tests create a schema and a
-table, `Execute` writes, and `Dump` reads every object in the workspace, so it
+table, `Execute` writes, and `TestDumpRestores` drops schemas, so it
 must be a workspace whose contents nobody else depends on.
 
 The account must provide:
@@ -56,8 +56,7 @@ The account must provide:
   (where the workspace supports it) a materialized view is enough. An external
   table needs a cloud storage location the token can read and is optional.
 
-If the token is a service principal's, do not use a production workspace: the
-dump prints every catalog it can list, and the tests create objects.
+Do not use a production workspace: the tests create and drop objects.
 
 The DSN is one variable because every live test needs all four values. The token
 is in the query string, so keep it out of shell history:
@@ -85,49 +84,26 @@ workspace answered `4.2.0 0000000000000000000000000000000000000000`.
 
 ## Step 2 — the fixtures
 
-Load one corpus into the configured catalog before recording, because the sync
-reads whatever is there and a tape of an empty catalog pins nothing:
-
-```sql
-CREATE SCHEMA IF NOT EXISTS `<catalog>`.`omni_record`;
-
-CREATE TABLE `<catalog>`.`omni_record`.`lookup` (
-  id INT,
-  label STRING NOT NULL,
-  amount DECIMAL(12, 2),
-  flag BOOLEAN,
-  seen TIMESTAMP,
-  payload BINARY
-) COMMENT 'a synced comment';
-
-CREATE TABLE `<catalog>`.`omni_record`.`facts` (
-  id BIGINT,
-  lookup_id INT,
-  notes STRING
-) USING DELTA;
-
-COMMENT ON COLUMN `<catalog>`.`omni_record`.`lookup`.`label` IS 'a column comment';
-
-CREATE VIEW `<catalog>`.`omni_record`.`recent` AS
-  SELECT id, lookup_id FROM `<catalog>`.`omni_record`.`facts` WHERE id > 0;
-
--- Optional: requires a workspace that supports materialized views.
-CREATE MATERIALIZED VIEW `<catalog>`.`omni_record`.`totals` AS
-  SELECT lookup_id, SUM(id) AS total
-  FROM `<catalog>`.`omni_record`.`facts`
-  GROUP BY lookup_id;
-```
+Nothing is loaded beforehand and nothing is left behind. `TestDumpRestores`
+creates the schemas of `testdata/dump/corpus.sql`, `omni_dump` and
+`omni_dump_z`, and drops them; `TestExecute` does the same with
+`omni_driver_probe`. The workspace must support materialized views.
 
 The sync keeps a managed table, a view, a materialized view and an external
-table, and skips a streaming table. The corpus above reaches the first three. An
-external table needs a `LOCATION` under cloud storage; record it only when the
-workspace already has a location the token may read, and say so in the PR that
-records.
+table, and skips a streaming table. The corpus reaches the first three; an
+external table needs a `LOCATION` under cloud storage, so `sync_test.go` covers
+it, and the skipped streaming table, on a fake workspace.
 
-The Dump test reads every catalog the token can list. If the workspace holds a
-catalog the token must not see, use a dedicated workspace rather than teaching
-the dump to narrow itself; the dump's contract is the server's DDL, not the
-metadata argument.
+A warehouse is charged while it runs. Stop it when the recording is done, and
+check that no `omni_*` schema is left:
+
+```bash
+curl -X POST -H "Authorization: Bearer $DATABRICKS_TOKEN" "$DATABRICKS_HOST/api/2.0/sql/warehouses/<warehouse-id>/stop" -d '{}'
+```
+
+A workspace that has been idle can refuse to start compute with
+`DENY_NEW_AND_EXISTING_RESOURCES`, reason `INACTIVE`. Signing in to its web
+console and starting the warehouse there wakes it.
 
 ## Step 3 — the pin row
 
@@ -171,8 +147,8 @@ The request/answer tape must narrow what the service makes up:
   `next_chunk_internal_link` and `total_*_count` move with the chunking; keep
   every chunk and its next index, because the driver follows the continuation
   until the result ends or `MaxResultBytes` stops it.
-- `DESC FORMATTED` is no longer part of the dump: the workspace states a
-  materialized view's own `SHOW CREATE TABLE`, so the tape carries that answer.
+- A view's record holds every setting of the session that wrote it; keep only
+  `view.catalogAndNamespace`, which the driver reads.
 - A plan's expression IDs (`n#20318`) move between runs; the harness replaces
   them with `#0`.
 - A presigned URL is a credential. The harness replaces each `external_link`
@@ -184,31 +160,28 @@ The request/answer tape must narrow what the service makes up:
 
 ## Step 5 — record, in this order
 
-Sync first: it is the read-only half and the half Bytebase never tested. Then
-the reads, then the writes, then the dump.
+The reads first, then the writes, then the sync and its dump.
 
 | order | test | what it records |
 | --- | --- | --- |
-| 1 | `TestSyncDatabase` | `Catalogs.ListAll`, `Schemas.ListAll`, `Tables.ListAll`, and the metadata they build: schemas, tables, columns, views, materialized views, external tables, comments |
-| 2 | `TestSyncInstance` | `SELECT VERSION()` and the catalog names |
-| 3 | `TestQuery` | statement classification, every value kind, NULL versus empty STRING, the row limit, the EXPLAIN text, `MaxResultBytes`, a zero-row query, a result across two chunks, a failing statement |
-| 4 | `TestExecute` | `CREATE SCHEMA`, `CREATE TABLE`, `INSERT`, each committing itself, and the drop in cleanup |
-| 5 | `TestDump` | `SHOW CREATE TABLE` for managed tables, external tables, views and a materialized view, and the dump text |
-| 6 | `TestPing` | `Workspace.ListAll` as the connectivity check |
+| 1 | `TestSyncInstance` | `SELECT VERSION()` and the catalog names |
+| 2 | `TestQuery` | statement classification, every value kind, NULL versus empty STRING, the row limit, the EXPLAIN text, `MaxResultBytes`, a zero-row query, a result across two chunks, a failing statement |
+| 3 | `TestExecute` | `CREATE SCHEMA`, `CREATE TABLE`, `INSERT`, each committing itself, and the drop in cleanup |
+| 4 | `TestDumpRestores` | the listings, `SHOW CREATE TABLE` and each view's record, the metadata they build, the dump, and the same after a restore |
+| 5 | `TestPing` | `Workspace.ListAll` as the connectivity check |
 
-The recorded tests are `TestSyncDatabase`, `TestSyncInstance`, `TestQuery`,
-`TestExecute`, `TestDump` and `TestPing`; the live tests `TestLive*` remain for
+The recorded tests are `TestSyncInstance`, `TestQuery`, `TestExecute`,
+`TestDumpRestores` and `TestPing`; the live tests `TestLive*` remain for
 a direct run against `DATABRICKS_DSN`. The recordings were made one test at a
 time so a failure was attributable, then the compiled test binary ran twice
 from the package directory and the tapes hashed identically.
 
 ```bash
 export DATABRICKS_DSN='databricks://...'
-OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestSyncDatabase$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestSyncInstance$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestQuery$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestExecute$' -count=1 -v
-OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDump$' -count=1 -v
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDumpRestores$' -count=1 -v -update
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestPing$' -count=1 -v
 ```
 
@@ -231,36 +204,41 @@ timestamp, and a result chunk boundary. Fix the driver, never the tape.
 
 ## Step 6 — the sync goldens
 
-After the tapes, commit `databricks/driver/testdata/sync/<catalog>.json`: the
-protojson of `SyncDatabase`'s output, compared with `proto.Equal` in the test
-rather than byte-for-byte, because protojson spacing moves between builds. One
-golden per catalog synced by the fixture. `SyncInstance`'s database list is
-catalog names only, so it needs no separate golden beyond the names the test
-asserts.
+`TestDumpRestores -update` writes `databricks/driver/testdata/sync/<catalog>.json`,
+the protojson of `SyncDatabase`'s output, compared as a proto rather than
+byte-for-byte because protojson spacing moves between builds, and
+`databricks/driver/testdata/dump/<catalog>.sql`, its dump. `SyncInstance`'s
+database list is catalog names only, so it needs no golden.
 
 ## Step 7 — the dump
 
-`Dump` is the server's own DDL, not a rendering of the synced metadata, because
-there is no `databricks/catalog` and no metadata → Databricks DDL renderer. The
-recording settles the shape:
+`SyncDatabase` stores the statement `SHOW CREATE TABLE` states for each object,
+and `databricks/deparse` writes them in an order that restores. What the
+recording settled:
 
-- `SHOW CREATE TABLE` for a managed table, an external table, a view and a
-  materialized view.
-- The workspace states a materialized view's own statement, including
-  `AS SELECT ...`. Bytebase's `DESC FORMATTED` rendering has no query and its
-  `TBLPROPERTIES` list carries internal UUIDs, so it is not restorable. This
-  port now uses the server's `SHOW CREATE TABLE`, and the parity harness records
-  the difference.
-- The workspace states a view's target as `schema.view`, so the dump replaces
-  it with the catalog-qualified name before writing the statement.
-- The dump writes `CREATE CATALOG` for every catalog and `CREATE SCHEMA` for
-  every schema but `default`, each terminated so `Execute` can split the dump,
-  and skips the `system` catalog and each catalog's `information_schema`. It
-  writes every schema and base table before any view, then orders views and
-  materialized views by each object's own `view_dependencies`, which the listing
-  does not return, with name order as the tie-break and a cycle fallback.
-- A `TestDumpRestores` is still future work: the dump text is known to apply to
-  the objects it states, but the corpus has not been dropped and replayed.
+- The dump is one catalog: `CREATE CATALOG`, `CREATE SCHEMA` for every schema but
+  `default`, then tables, foreign keys, and views and materialized views after
+  what they read. The `system` catalog and each `information_schema` have no
+  statements.
+- A foreign key is stated inside its table's `CREATE TABLE`, which can name a
+  table not created yet, so the dump adds it with an `ALTER TABLE`.
+- A CHECK constraint is stated as a `delta.constraints` table property, and a
+  `CREATE TABLE` with it restores the constraint.
+- A view is stated as `schema.view`, with its query as it was written. The
+  view's own record names the catalog and schema the query resolves in and what
+  it reads, so the sync completes the names of both.
+- The service chooses table features and `CLUSTER BY AUTO` itself, differently
+  for two tables of one statement, so `TestDumpRestores` leaves them out when it
+  compares the restored tables.
+
+What a restore still loses:
+
+- A materialized view's unqualified names stay as written. Its record states the
+  schema `default` whichever schema it was created from, and names its own
+  storage as what it reads.
+- Functions are not synced, so a table with a column mask or a row filter, or a
+  view that calls a function of its own catalog, needs the function first.
+- Tags and grants are not in `SHOW CREATE TABLE`.
 
 ## Step 8 — the parity harness
 
@@ -294,7 +272,7 @@ skipping without `DATABRICKS_DSN`) and compare:
 | `SyncInstance(ctx)` | `SyncInstance(ctx)` | version text; catalog names and order. Bytebase's `Databases` carry schemas and tables, omni's carry names only: compare names, and record the difference rather than "fixing" it |
 | `QueryConn(ctx, conn, sql, queryContext)` | `Session.Query(ctx, sql, queryOptions)` | one result per statement; column names and `TypeName`s; each cell's kind and value; `AffectedRows`; the statement text; the error's text. Bytebase drops a zero-row query's result, omni keeps its columns |
 | `Execute(ctx, script, executeOptions)` | `Execute(ctx, script, executeOptions)` | total affected rows (both 0), and Bytebase's `TaskRunLog` sequence against a recording `driver.ExecuteLogger` |
-| `Dump(ctx, writer)` | `Dump(ctx, writer, nil)` | the same statements. Bytebase iterates maps, so compare the statements as a set unless the recording shows one order |
+| `Dump(ctx, writer)` | `Dump(ctx, writer, metadata)` | the statements of the one catalog, as a set: Bytebase wrote every catalog and iterates maps |
 
 Then mutation-check the harness, which is the only proof it can fail. Apply each
 mutation in the omni worktree, run the parity test, and require a failure; then
@@ -322,10 +300,6 @@ mutation in the omni worktree, run the parity test, and require a failure; then
   recorded from a corpus that has moved. Re-record; never edit a tape.
 - **The live test fails before it sends anything** (a host, a token, a
   warehouse, a catalog). That is the account or the DSN, not the driver.
-- **The Dump's materialized-view branch is refused.** Bytebase's shape is
-  unconfirmed; fix it against the server's own statement and record the
-  difference. Do not delete the branch to make the dump pass.
-
 ## Step 10 — after the recording landed
 
 - `docs/engine-test-matrix.md` names the pinned workspace, SQL release, tapes,
@@ -358,6 +332,9 @@ settles.
 | `Config.Dial` and `Config.TLS` reach the SDK's HTTP transport | Bytebase had no caller dialer or per-host TLS; the contract does |
 
 ## Result
+
+This records 2026-11-17, when the dump asked the server and the tapes were six.
+`TestDumpRestores` has since replaced `TestDump` and `TestSyncDatabase`.
 
 The six live tests passed against the scratch workspace (`SELECT VERSION()`
 answered `4.2.0`), the six tapes replay without credentials, two consecutive
