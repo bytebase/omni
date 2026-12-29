@@ -37,18 +37,36 @@ func TestStageProperties(t *testing.T) {
 	property := func(parent, name, kind, value, standard string) row {
 		return row{"parent_property": parent, "property": name, "property_type": kind, "property_value": value, "property_default": standard}
 	}
+	var resource stageResource
+	require.NoError(t, json.Unmarshal([]byte(`{"file_format":{"null_if":["","x'y","a, \\"]},"directory_table":{"aws_sns_topic":"arn:aws:sns:r:1:t"}}`), &resource))
 	require.Equal(t, []string{
-		"URL='s3://b/'", `STORAGE_INTEGRATION="my int"`, "DIRECTORY=(ENABLE=TRUE)",
-		`FILE_FORMAT=(FIELD_DELIMITER='\t' NULL_IF=('', 'x''y') SKIP_HEADER=2)`, "COPY_OPTIONS=(ON_ERROR='CONTINUE')", "COMMENT='c'",
+		"URL='s3://b/'", `STORAGE_INTEGRATION="my int"`, "DIRECTORY=(AUTO_REFRESH=TRUE ENABLE=TRUE AWS_SNS_TOPIC='arn:aws:sns:r:1:t')",
+		`FILE_FORMAT=(FIELD_DELIMITER='\t' NULL_IF=('', 'x''y', 'a, \\') SKIP_HEADER=2)`, "COPY_OPTIONS=(ON_ERROR='CONTINUE')", "COMMENT='c'",
 	}, stageProperties(row{"schema_name": "S", "url": "s3://b/", "storage_integration": "my int", "type": "EXTERNAL", "comment": "c"}, []row{
 		property("STAGE_FILE_FORMAT", "FIELD_DELIMITER", "String", `\t`, ","),
-		property("STAGE_FILE_FORMAT", "NULL_IF", "List", "[, x'y]", `[\N]`),
+		property("STAGE_FILE_FORMAT", "NULL_IF", "List", `[, x'y, a, \\]`, `[\N]`),
 		property("STAGE_FILE_FORMAT", "SKIP_HEADER", "Integer", "2", "0"),
 		property("STAGE_FILE_FORMAT", "TRIM_SPACE", "Boolean", "false", "false"),
 		property("STAGE_COPY_OPTIONS", "ON_ERROR", "String", "CONTINUE", "ABORT_STATEMENT"),
+		property("DIRECTORY", "AUTO_REFRESH", "Boolean", "true", "false"),
 		property("DIRECTORY", "ENABLE", "Boolean", "true", "false"),
 		property("DIRECTORY", "LAST_REFRESHED_ON", "String", "2026-12-29", ""),
-	}))
+	}, resource))
+}
+
+func TestPipeClauses(t *testing.T) {
+	for _, tc := range []struct {
+		row  row
+		want []string
+	}{
+		{row{}, []string{"AS copy"}},
+		{row{"notification_channel": "arn:aws:sqs:r:1:q"}, []string{"AUTO_INGEST=TRUE", "AS copy"}},
+		{row{"notification_channel": "arn:aws-cn:sns:r:1:t"}, []string{"AUTO_INGEST=TRUE", "AWS_SNS_TOPIC='arn:aws-cn:sns:r:1:t'", "AS copy"}},
+		{row{"notification_channel": "arn:aws:sns:r:1:t", "integration": "I"}, []string{"AUTO_INGEST=TRUE", "INTEGRATION='I'", "AS copy"}},
+	} {
+		tc.row["definition"] = "copy"
+		require.Equal(t, tc.want, pipeClauses(tc.row))
+	}
 }
 
 // TestSetPolicy holds what a policy's references become to the parser, as a

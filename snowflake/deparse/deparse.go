@@ -30,7 +30,7 @@ var (
 type object struct {
 	kind, schema, name string
 	stmt               string
-	reads              [][]string
+	reads              []reference
 }
 
 // definition is a database being rendered.
@@ -178,7 +178,7 @@ func (d *definition) add(kind, schema, name, stmt string) {
 		o.reads = r.reads
 		// The first name is that of the object itself, which another overload of
 		// a routine shares.
-		if i := slices.IndexFunc(o.reads, func(parts []string) bool { return slices.Equal(parts, []string{schema, name}) }); i >= 0 {
+		if i := slices.IndexFunc(o.reads, func(r reference) bool { return slices.Equal(r.parts, []string{schema, name}) }); i >= 0 {
 			o.reads = slices.Delete(o.reads, i, i+1)
 		}
 	}
@@ -573,8 +573,8 @@ func order(objects []*object) []*object {
 			return
 		}
 		seen[o] = true
-		for _, parts := range o.reads {
-			for _, read := range resolve(named, o.schema, parts) {
+		for _, name := range o.reads {
+			for _, read := range resolve(named, o.schema, name) {
 				visit(read)
 			}
 		}
@@ -586,19 +586,28 @@ func order(objects []*object) []*object {
 	return ordered
 }
 
-// resolve returns the objects a statement of schema can name by parts. A name
+// resolve returns the objects a statement of schema can name by read. A name
 // alone is in the statement's schema, or else in PUBLIC.
 //
 // https://docs.snowflake.com/en/sql-reference/name-resolution
-func resolve(named map[[2]string][]*object, schema string, parts []string) []*object {
-	switch len(parts) {
+func resolve(named map[[2]string][]*object, schema string, read reference) []*object {
+	in := func(schema, name string) []*object {
+		var objects []*object
+		for _, o := range named[[2]string{schema, name}] {
+			if read.canBe(o) {
+				objects = append(objects, o)
+			}
+		}
+		return objects
+	}
+	switch parts := read.parts; len(parts) {
 	case 1:
-		if objects := named[[2]string{schema, parts[0]}]; len(objects) > 0 {
+		if objects := in(schema, parts[0]); len(objects) > 0 {
 			return objects
 		}
-		return named[[2]string{publicSchema, parts[0]}]
+		return in(publicSchema, parts[0])
 	case 2:
-		return named[[2]string{parts[0], parts[1]}]
+		return in(parts[0], parts[1])
 	}
 	return nil
 }

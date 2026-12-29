@@ -1,538 +1,538 @@
 {
-  "name": "OMNI_DUMP",
-  "schemas": [
+  "name":  "OMNI_DUMP",
+  "schemas":  [
     {
-      "name": "A_APP",
-      "tables": [
+      "name":  "A_APP",
+      "tables":  [
         {
-          "name": "A_AUTO",
-          "columns": [
+          "name":  "A_AUTO",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CLUSTER BY AUTO"
             ]
           }
         },
         {
-          "name": "A_CHILD",
-          "columns": [
+          "name":  "A_CHILD",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "default": "OMNI_DUMP.Z_BASE.Z_IDS.NEXTVAL",
-              "type": "NUMBER(38,0)",
-              "comment": "a column comment"
+              "name":  "ID",
+              "position":  1,
+              "default":  "OMNI_DUMP.Z_BASE.Z_IDS.NEXTVAL",
+              "type":  "NUMBER(38,0)",
+              "comment":  "a column comment"
             },
             {
-              "name": "PARENT_ID",
-              "position": 2,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "PARENT_ID",
+              "position":  2,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "SELF_ID",
-              "position": 3,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "SELF_ID",
+              "position":  3,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "REGION",
-              "position": 4,
-              "nullable": true,
-              "type": "TEXT(20)",
-              "snowflake": {
-                "attachments": [
+              "name":  "REGION",
+              "position":  4,
+              "nullable":  true,
+              "type":  "TEXT(20)",
+              "snowflake":  {
+                "attachments":  [
                   "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
                 ]
               }
             },
             {
-              "name": "AMOUNT",
-              "position": 5,
-              "default": "1.5",
-              "nullable": true,
-              "type": "NUMBER(12,2)"
+              "name":  "AMOUNT",
+              "position":  5,
+              "default":  "1.5",
+              "nullable":  true,
+              "type":  "NUMBER(12,2)"
             },
             {
-              "name": "AGE",
-              "position": 6,
-              "nullable": true,
-              "type": "OMNI_DUMP.Z_BASE.Z_AGE"
+              "name":  "AGE",
+              "position":  6,
+              "nullable":  true,
+              "type":  "OMNI_DUMP.Z_BASE.Z_AGE"
             },
             {
-              "name": "FLAG",
-              "position": 7,
-              "nullable": true,
-              "type": "BOOLEAN"
+              "name":  "FLAG",
+              "position":  7,
+              "nullable":  true,
+              "type":  "BOOLEAN"
             },
             {
-              "name": "SEEN",
-              "position": 8,
-              "default": "CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ(3))",
-              "nullable": true,
-              "type": "TIMESTAMP_NTZ(3)"
+              "name":  "SEEN",
+              "position":  8,
+              "default":  "CAST(CURRENT_TIMESTAMP() AS TIMESTAMP_NTZ(3))",
+              "nullable":  true,
+              "type":  "TIMESTAMP_NTZ(3)"
             },
             {
-              "name": "DATA",
-              "position": 9,
-              "nullable": true,
-              "type": "VARIANT"
+              "name":  "DATA",
+              "position":  9,
+              "nullable":  true,
+              "type":  "VARIANT"
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "A_CHILD_PK",
-              "expressions": [
+              "name":  "A_CHILD_PK",
+              "expressions":  [
                 "ID"
               ],
-              "unique": true,
-              "primary": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "primary":  true,
+              "visible":  true,
+              "isConstraint":  true
             },
             {
-              "name": "A_CHILD_UK",
-              "expressions": [
+              "name":  "A_CHILD_UK",
+              "expressions":  [
                 "PARENT_ID",
                 "REGION"
               ],
-              "unique": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "visible":  true,
+              "isConstraint":  true
             }
           ],
-          "comment": "reads the parent",
-          "foreignKeys": [
+          "comment":  "reads the parent",
+          "foreignKeys":  [
             {
-              "name": "A_CHILD_FK",
-              "columns": [
+              "name":  "A_CHILD_FK",
+              "columns":  [
                 "PARENT_ID"
               ],
-              "referencedSchema": "Z_BASE",
-              "referencedTable": "Parent",
-              "referencedColumns": [
+              "referencedSchema":  "Z_BASE",
+              "referencedTable":  "Parent",
+              "referencedColumns":  [
                 "ID"
               ]
             },
             {
-              "name": "A_CHILD_SELF",
-              "columns": [
+              "name":  "A_CHILD_SELF",
+              "columns":  [
                 "SELF_ID"
               ],
-              "referencedSchema": "A_APP",
-              "referencedTable": "A_CHILD",
-              "referencedColumns": [
+              "referencedSchema":  "A_APP",
+              "referencedTable":  "A_CHILD",
+              "referencedColumns":  [
                 "ID"
               ]
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CLUSTER BY (REGION)"
             ],
-            "attachments": [
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
             ]
           }
         },
         {
-          "name": "A_COUNTED",
-          "columns": [
+          "name":  "A_COUNTED",
+          "columns":  [
             {
-              "name": "FLAG",
-              "position": 1,
-              "nullable": true,
-              "type": "BOOLEAN"
+              "name":  "FLAG",
+              "position":  1,
+              "nullable":  true,
+              "type":  "BOOLEAN"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "A_DYNAMIC",
-          "columns": [
+          "name":  "A_DYNAMIC",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "createOptions": "create or replace dynamic table OMNI_DUMP.A_APP.A_DYNAMIC(\n\tID\n) WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH\n as SELECT ID FROM Z_BASE.\"Parent\";",
-          "snowflake": {
-            "kind": "DYNAMIC"
+          "createOptions":  "create or replace dynamic table OMNI_DUMP.A_APP.A_DYNAMIC(\n\tID\n) WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH\n as SELECT ID FROM Z_BASE.\"Parent\";",
+          "snowflake":  {
+            "kind":  "DYNAMIC"
           }
         },
         {
-          "name": "A_EVENTS",
-          "columns": [
+          "name":  "A_EVENTS",
+          "columns":  [
             {
-              "name": "TIMESTAMP",
-              "position": 1,
-              "nullable": true,
-              "type": "TIMESTAMP_NTZ",
-              "comment": "timestamp when event record was added"
+              "name":  "TIMESTAMP",
+              "position":  1,
+              "nullable":  true,
+              "type":  "TIMESTAMP_NTZ",
+              "comment":  "timestamp when event record was added"
             },
             {
-              "name": "START_TIMESTAMP",
-              "position": 2,
-              "nullable": true,
-              "type": "TIMESTAMP_NTZ",
-              "comment": "event period starting timestamp for metrics and spans"
+              "name":  "START_TIMESTAMP",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TIMESTAMP_NTZ",
+              "comment":  "event period starting timestamp for metrics and spans"
             },
             {
-              "name": "OBSERVED_TIMESTAMP",
-              "position": 3,
-              "nullable": true,
-              "type": "TIMESTAMP_NTZ",
-              "comment": "used when capturing logs that do not have an accompanying timestamp"
+              "name":  "OBSERVED_TIMESTAMP",
+              "position":  3,
+              "nullable":  true,
+              "type":  "TIMESTAMP_NTZ",
+              "comment":  "used when capturing logs that do not have an accompanying timestamp"
             },
             {
-              "name": "TRACE",
-              "position": 4,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "tracing context"
+              "name":  "TRACE",
+              "position":  4,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "tracing context"
             },
             {
-              "name": "RESOURCE",
-              "position": 5,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "for future use"
+              "name":  "RESOURCE",
+              "position":  5,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "for future use"
             },
             {
-              "name": "RESOURCE_ATTRIBUTES",
-              "position": 6,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "attributes that identify the source of an event"
+              "name":  "RESOURCE_ATTRIBUTES",
+              "position":  6,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "attributes that identify the source of an event"
             },
             {
-              "name": "SCOPE",
-              "position": 7,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "scope for signals"
+              "name":  "SCOPE",
+              "position":  7,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "scope for signals"
             },
             {
-              "name": "SCOPE_ATTRIBUTES",
-              "position": 8,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "for future use"
+              "name":  "SCOPE_ATTRIBUTES",
+              "position":  8,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "for future use"
             },
             {
-              "name": "RECORD_TYPE",
-              "position": 9,
-              "nullable": true,
-              "type": "TEXT(16777216)",
-              "comment": "type of the value in the RECORD field"
+              "name":  "RECORD_TYPE",
+              "position":  9,
+              "nullable":  true,
+              "type":  "TEXT(16777216)",
+              "comment":  "type of the value in the RECORD field"
             },
             {
-              "name": "RECORD",
-              "position": 10,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "fixed fields for each signal type"
+              "name":  "RECORD",
+              "position":  10,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "fixed fields for each signal type"
             },
             {
-              "name": "RECORD_ATTRIBUTES",
-              "position": 11,
-              "nullable": true,
-              "type": "OBJECT",
-              "comment": "variable attributes for each signal type"
+              "name":  "RECORD_ATTRIBUTES",
+              "position":  11,
+              "nullable":  true,
+              "type":  "OBJECT",
+              "comment":  "variable attributes for each signal type"
             },
             {
-              "name": "VALUE",
-              "position": 12,
-              "nullable": true,
-              "type": "VARIANT",
-              "comment": "primary event value"
+              "name":  "VALUE",
+              "position":  12,
+              "nullable":  true,
+              "type":  "VARIANT",
+              "comment":  "primary event value"
             },
             {
-              "name": "EXEMPLARS",
-              "position": 13,
-              "nullable": true,
-              "type": "ARRAY",
-              "comment": "exemplars for metrics"
+              "name":  "EXEMPLARS",
+              "position":  13,
+              "nullable":  true,
+              "type":  "ARRAY",
+              "comment":  "exemplars for metrics"
             }
           ],
-          "snowflake": {
-            "kind": "EVENT",
-            "options": [
+          "snowflake":  {
+            "kind":  "EVENT",
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "A_HYBRID",
-          "columns": [
+          "name":  "A_HYBRID",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "Z_ID",
-              "position": 2,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "Z_ID",
+              "position":  2,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "SYS_CONSTRAINT_dd55b51c-9a48-4bf3-be4e-198459525ae3",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_4b93eb7a-4ee9-4eb0-9b6a-f5a7b33b1cbd",
+              "expressions":  [
                 "ID"
               ],
-              "unique": true,
-              "primary": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "primary":  true,
+              "visible":  true,
+              "isConstraint":  true
             }
           ],
-          "foreignKeys": [
+          "foreignKeys":  [
             {
-              "name": "SYS_CONSTRAINT_5a4245a8-3053-4505-b7f6-0b660328857e",
-              "columns": [
+              "name":  "SYS_CONSTRAINT_efdfbbac-171d-4069-9f95-f31e77d4f855",
+              "columns":  [
                 "Z_ID"
               ],
-              "referencedSchema": "A_APP",
-              "referencedTable": "Z_HYBRID",
-              "referencedColumns": [
+              "referencedSchema":  "A_APP",
+              "referencedTable":  "Z_HYBRID",
+              "referencedColumns":  [
                 "ID"
               ]
             }
           ],
-          "snowflake": {
-            "kind": "HYBRID"
+          "snowflake":  {
+            "kind":  "HYBRID"
           }
         },
         {
-          "name": "A_ICEBERG",
-          "columns": [
+          "name":  "A_ICEBERG",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(10,0)"
+              "name":  "ID",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(10,0)"
             }
           ],
-          "createOptions": "create or replace ICEBERG TABLE OMNI_DUMP.A_APP.A_ICEBERG (\n\tID INT\n)\n EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'\n ICEBERG_VERSION = 2\n CATALOG = 'SNOWFLAKE';",
-          "snowflake": {
-            "kind": "ICEBERG"
+          "createOptions":  "create or replace ICEBERG TABLE OMNI_DUMP.A_APP.A_ICEBERG (\n\tID INT\n)\n EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'\n ICEBERG_VERSION = 2\n CATALOG = 'SNOWFLAKE';",
+          "snowflake":  {
+            "kind":  "ICEBERG"
           }
         },
         {
-          "name": "A_INTERACTIVE",
-          "columns": [
+          "name":  "A_INTERACTIVE",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "createOptions": "create or replace INTERACTIVE TABLE OMNI_DUMP.A_APP.A_INTERACTIVE cluster by (ID)(\n\tID NUMBER(38,0)\n);",
-          "snowflake": {
-            "kind": "INTERACTIVE"
+          "createOptions":  "create or replace INTERACTIVE TABLE OMNI_DUMP.A_APP.A_INTERACTIVE cluster by (ID)(\n\tID NUMBER(38,0)\n);",
+          "snowflake":  {
+            "kind":  "INTERACTIVE"
           }
         },
         {
-          "name": "A_INTERVALS",
-          "columns": [
+          "name":  "A_INTERVALS",
+          "columns":  [
             {
-              "name": "Y",
-              "position": 1,
-              "nullable": true,
-              "type": "INTERVAL YEAR(9) TO MONTH"
+              "name":  "Y",
+              "position":  1,
+              "nullable":  true,
+              "type":  "INTERVAL YEAR(9) TO MONTH"
             },
             {
-              "name": "D",
-              "position": 2,
-              "nullable": true,
-              "type": "INTERVAL DAY(3) TO SECOND(2)"
+              "name":  "D",
+              "position":  2,
+              "nullable":  true,
+              "type":  "INTERVAL DAY(3) TO SECOND(2)"
             },
             {
-              "name": "S",
-              "position": 3,
-              "nullable": true,
-              "type": "INTERVAL SECOND(4,1)"
+              "name":  "S",
+              "position":  3,
+              "nullable":  true,
+              "type":  "INTERVAL SECOND(4,1)"
             },
             {
-              "name": "YE",
-              "position": 4,
-              "nullable": true,
-              "type": "INTERVAL YEAR(3)"
+              "name":  "YE",
+              "position":  4,
+              "nullable":  true,
+              "type":  "INTERVAL YEAR(3)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "A_KEYS",
-          "columns": [
+          "name":  "A_KEYS",
+          "columns":  [
             {
-              "name": "A",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "A",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "B",
-              "position": 2,
-              "type": "NUMBER(38,0)"
+              "name":  "B",
+              "position":  2,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "C",
-              "position": 3,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "C",
+              "position":  3,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "d e",
-              "position": 4,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "d e",
+              "position":  4,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "SYS_CONSTRAINT_1f597022-7f5d-45d0-a8fe-fdd15a37c52d",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_c5cb55f0-d1fb-461a-a192-c521fe20ae1d",
+              "expressions":  [
                 "B"
               ],
-              "unique": true,
-              "primary": true,
-              "visible": true,
-              "isConstraint": true,
-              "rely": true
+              "unique":  true,
+              "primary":  true,
+              "visible":  true,
+              "isConstraint":  true,
+              "rely":  true
             },
             {
-              "name": "A_NAMED",
-              "expressions": [
+              "name":  "A_NAMED",
+              "expressions":  [
                 "B",
                 "A"
               ],
-              "unique": true,
-              "visible": true,
-              "comment": "a key",
-              "isConstraint": true,
-              "rely": true
+              "unique":  true,
+              "visible":  true,
+              "comment":  "a key",
+              "isConstraint":  true,
+              "rely":  true
             },
             {
-              "name": "SYS_CONSTRAINT_3f45d2c3-190e-458b-860f-b5b23eaa0db9",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_0249147a-e1ac-4de8-a7f8-97b576dcf70c",
+              "expressions":  [
                 "A"
               ],
-              "unique": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "visible":  true,
+              "isConstraint":  true
             },
             {
-              "name": "SYS_CONSTRAINT_1fa05558-d80e-4740-bff8-d46e4f87bccb",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_5be8c4e3-5048-4ae0-a6a4-d795c3cd60d9",
+              "expressions":  [
                 "C",
                 "d e"
               ],
-              "unique": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "visible":  true,
+              "isConstraint":  true
             }
           ],
-          "foreignKeys": [
+          "foreignKeys":  [
             {
-              "name": "A_FAR",
-              "columns": [
+              "name":  "A_FAR",
+              "columns":  [
                 "A"
               ],
-              "referencedSchema": "Z_BASE",
-              "referencedTable": "Parent",
-              "referencedColumns": [
+              "referencedSchema":  "Z_BASE",
+              "referencedTable":  "Parent",
+              "referencedColumns":  [
                 "ID"
               ],
-              "rely": true
+              "rely":  true
             },
             {
-              "name": "SYS_CONSTRAINT_e110ddcf-f342-4ee9-8071-2b4122c52e93",
-              "columns": [
+              "name":  "SYS_CONSTRAINT_09f509e9-2b67-4d6f-8efd-e8acdc0333f7",
+              "columns":  [
                 "C"
               ],
-              "referencedSchema": "A_APP",
-              "referencedTable": "A_KEYS",
-              "referencedColumns": [
+              "referencedSchema":  "A_APP",
+              "referencedTable":  "A_KEYS",
+              "referencedColumns":  [
                 "B"
               ]
             }
           ],
-          "checkConstraints": [
+          "checkConstraints":  [
             {
-              "expression": "B < 10"
+              "expression":  "B < 10"
             },
             {
-              "name": "A_CHECK",
-              "expression": "A > 0"
+              "name":  "A_CHECK",
+              "expression":  "A > 0"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "A_NESTED",
-          "columns": [
+          "name":  "A_NESTED",
+          "columns":  [
             {
-              "name": "O",
-              "position": 1,
-              "nullable": true,
-              "type": "OBJECT(\"a b\" NUMBER(38,0), \"it\"\"s, x\" VARCHAR(3), LOW ARRAY(NUMBER(5,2)))"
+              "name":  "O",
+              "position":  1,
+              "nullable":  true,
+              "type":  "OBJECT(\"a b\" NUMBER(38,0), \"it\"\"s, x\" VARCHAR(3), LOW ARRAY(NUMBER(5,2)))"
             },
             {
-              "name": "A",
-              "position": 2,
-              "nullable": true,
-              "type": "ARRAY(OMNI_DUMP.\"mixed Case\".\"my type\")"
+              "name":  "A",
+              "position":  2,
+              "nullable":  true,
+              "type":  "ARRAY(OMNI_DUMP.\"mixed Case\".\"my type\")"
             },
             {
-              "name": "M",
-              "position": 3,
-              "nullable": true,
-              "type": "MAP(NUMBER(38,0), OBJECT(X TIME(3), F FLOAT, D DATE))"
+              "name":  "M",
+              "position":  3,
+              "nullable":  true,
+              "type":  "MAP(NUMBER(38,0), OBJECT(X TIME(3), F FLOAT, D DATE))"
             },
             {
-              "name": "V",
-              "position": 4,
-              "nullable": true,
-              "type": "VECTOR(INT, 4)"
+              "name":  "V",
+              "position":  4,
+              "nullable":  true,
+              "type":  "VECTOR(INT, 4)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "A_OPTIONS",
-          "columns": [
+          "name":  "A_OPTIONS",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "S",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(16777216)"
+              "name":  "S",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(16777216)"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CLUSTER BY (ID, SUBSTR(S, 1, 2))",
               "DATA_RETENTION_TIME_IN_DAYS=0",
               "CHANGE_TRACKING=TRUE",
@@ -543,784 +543,854 @@
           }
         },
         {
-          "name": "A_SELECTED",
-          "columns": [
+          "name":  "A_SELECTED",
+          "columns":  [
             {
-              "name": "V",
-              "position": 1,
-              "nullable": true,
-              "type": "VECTOR(FLOAT, 3)"
+              "name":  "V",
+              "position":  1,
+              "nullable":  true,
+              "type":  "VECTOR(FLOAT, 3)"
             },
             {
-              "name": "A",
-              "position": 2,
-              "nullable": true,
-              "type": "ARRAY(NUMBER(38,0))"
+              "name":  "A",
+              "position":  2,
+              "nullable":  true,
+              "type":  "ARRAY(NUMBER(38,0))"
             },
             {
-              "name": "M",
-              "position": 3,
-              "nullable": true,
-              "type": "MAP(VARCHAR(16777216), NUMBER(38,0))"
+              "name":  "M",
+              "position":  3,
+              "nullable":  true,
+              "type":  "MAP(VARCHAR(16777216), NUMBER(38,0))"
             },
             {
-              "name": "O",
-              "position": 4,
-              "nullable": true,
-              "type": "OBJECT(X NUMBER(38,0), Y VARCHAR(16777216))"
+              "name":  "O",
+              "position":  4,
+              "nullable":  true,
+              "type":  "OBJECT(X NUMBER(38,0), Y VARCHAR(16777216))"
             },
             {
-              "name": "SA",
-              "position": 5,
-              "nullable": true,
-              "type": "ARRAY"
+              "name":  "SA",
+              "position":  5,
+              "nullable":  true,
+              "type":  "ARRAY"
             },
             {
-              "name": "T",
-              "position": 6,
-              "nullable": true,
-              "type": "TIME(3)"
+              "name":  "T",
+              "position":  6,
+              "nullable":  true,
+              "type":  "TIME(3)"
             },
             {
-              "name": "B",
-              "position": 7,
-              "nullable": true,
-              "type": "BINARY(10)"
+              "name":  "B",
+              "position":  7,
+              "nullable":  true,
+              "type":  "BINARY(10)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "A_TAGGED",
-          "columns": [
+          "name":  "A_TAGGED",
+          "columns":  [
             {
-              "name": "ONLY_ONE",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)",
-              "snowflake": {
-                "attachments": [
+              "name":  "ONLY_ONE",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)",
+              "snowflake":  {
+                "attachments":  [
                   "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
                 ]
               }
             }
           ],
-          "snowflake": {
-            "attachments": [
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
             ]
           }
         },
         {
-          "name": "A_TRANSIENT",
-          "columns": [
+          "name":  "A_TRANSIENT",
+          "columns":  [
             {
-              "name": "WORD",
-              "position": 1,
-              "nullable": true,
-              "type": "TEXT(16777216)"
+              "name":  "WORD",
+              "position":  1,
+              "nullable":  true,
+              "type":  "TEXT(16777216)"
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "options": [
+          "snowflake":  {
+            "kind":  "TRANSIENT",
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "A_TYPES",
-          "columns": [
+          "name":  "A_TYPES",
+          "columns":  [
             {
-              "name": "V",
-              "position": 1,
-              "nullable": true,
-              "type": "VECTOR(FLOAT, 3)"
+              "name":  "V",
+              "position":  1,
+              "nullable":  true,
+              "type":  "VECTOR(FLOAT, 3)"
             },
             {
-              "name": "A",
-              "position": 2,
-              "nullable": true,
-              "type": "ARRAY(NUMBER(38,0))"
+              "name":  "A",
+              "position":  2,
+              "nullable":  true,
+              "type":  "ARRAY(NUMBER(38,0))"
             },
             {
-              "name": "M",
-              "position": 3,
-              "nullable": true,
-              "type": "MAP(VARCHAR(16777216), NUMBER(38,0))"
+              "name":  "M",
+              "position":  3,
+              "nullable":  true,
+              "type":  "MAP(VARCHAR(16777216), NUMBER(38,0))"
             },
             {
-              "name": "O",
-              "position": 4,
-              "nullable": true,
-              "type": "OBJECT(X NUMBER(38,0), Y VARCHAR(16777216))"
+              "name":  "O",
+              "position":  4,
+              "nullable":  true,
+              "type":  "OBJECT(X NUMBER(38,0), Y VARCHAR(16777216))"
             },
             {
-              "name": "SA",
-              "position": 5,
-              "nullable": true,
-              "type": "ARRAY"
+              "name":  "SA",
+              "position":  5,
+              "nullable":  true,
+              "type":  "ARRAY"
             },
             {
-              "name": "SO",
-              "position": 6,
-              "nullable": true,
-              "type": "OBJECT"
+              "name":  "SO",
+              "position":  6,
+              "nullable":  true,
+              "type":  "OBJECT"
             },
             {
-              "name": "B",
-              "position": 7,
-              "nullable": true,
-              "type": "BINARY(10)"
+              "name":  "B",
+              "position":  7,
+              "nullable":  true,
+              "type":  "BINARY(10)"
             },
             {
-              "name": "T",
-              "position": 8,
-              "nullable": true,
-              "type": "TIME(3)"
+              "name":  "T",
+              "position":  8,
+              "nullable":  true,
+              "type":  "TIME(3)"
             },
             {
-              "name": "C",
-              "position": 9,
-              "nullable": true,
-              "type": "TEXT(3)"
+              "name":  "C",
+              "position":  9,
+              "nullable":  true,
+              "type":  "TEXT(3)"
             },
             {
-              "name": "F",
-              "position": 10,
-              "nullable": true,
-              "type": "FLOAT"
+              "name":  "F",
+              "position":  10,
+              "nullable":  true,
+              "type":  "FLOAT"
             },
             {
-              "name": "G",
-              "position": 11,
-              "nullable": true,
-              "type": "GEOGRAPHY"
+              "name":  "G",
+              "position":  11,
+              "nullable":  true,
+              "type":  "GEOGRAPHY"
             },
             {
-              "name": "GM",
-              "position": 12,
-              "nullable": true,
-              "type": "GEOMETRY"
+              "name":  "GM",
+              "position":  12,
+              "nullable":  true,
+              "type":  "GEOMETRY"
             },
             {
-              "name": "L",
-              "position": 13,
-              "nullable": true,
-              "type": "TIMESTAMP_LTZ(6)"
+              "name":  "L",
+              "position":  13,
+              "nullable":  true,
+              "type":  "TIMESTAMP_LTZ(6)"
             },
             {
-              "name": "TZ",
-              "position": 14,
-              "nullable": true,
-              "type": "TIMESTAMP_TZ"
+              "name":  "TZ",
+              "position":  14,
+              "nullable":  true,
+              "type":  "TIMESTAMP_TZ"
             },
             {
-              "name": "D",
-              "position": 15,
-              "nullable": true,
-              "type": "DECFLOAT"
+              "name":  "D",
+              "position":  15,
+              "nullable":  true,
+              "type":  "DECFLOAT"
             },
             {
-              "name": "U",
-              "position": 16,
-              "nullable": true,
-              "type": "UUID"
+              "name":  "U",
+              "position":  16,
+              "nullable":  true,
+              "type":  "UUID"
             },
             {
-              "name": "S",
-              "position": 17,
-              "default": "'it''s.NEXTVAL'",
-              "nullable": true,
-              "type": "TEXT(16777216)"
+              "name":  "S",
+              "position":  17,
+              "default":  "'it''s.NEXTVAL'",
+              "nullable":  true,
+              "type":  "TEXT(16777216)"
             },
             {
-              "name": "N",
-              "position": 18,
-              "default": "-3",
-              "nullable": true,
-              "type": "NUMBER(5,0)"
+              "name":  "N",
+              "position":  18,
+              "default":  "-3",
+              "nullable":  true,
+              "type":  "NUMBER(5,0)"
             },
             {
-              "name": "MINE",
-              "position": 19,
-              "nullable": true,
-              "type": "OMNI_DUMP.\"mixed Case\".\"my type\""
+              "name":  "MINE",
+              "position":  19,
+              "nullable":  true,
+              "type":  "OMNI_DUMP.\"mixed Case\".\"my type\""
             },
             {
-              "name": "VC",
-              "position": 20,
-              "nullable": true,
-              "type": "NUMBER(10,2)",
-              "comment": "virtual",
-              "generation": {
-                "type": "TYPE_VIRTUAL",
-                "expression": "CAST(F AS NUMBER(10,2))"
+              "name":  "VC",
+              "position":  20,
+              "nullable":  true,
+              "type":  "NUMBER(10,2)",
+              "comment":  "virtual",
+              "generation":  {
+                "type":  "TYPE_VIRTUAL",
+                "expression":  "CAST(F AS NUMBER(10,2))"
               }
             },
             {
-              "name": "Q",
-              "position": 21,
-              "default": "OMNI_DUMP.mixed Case.my seq.NEXTVAL",
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "Q",
+              "position":  21,
+              "default":  "OMNI_DUMP.mixed Case.my seq.NEXTVAL",
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "K",
-              "position": 22,
-              "nullable": true,
-              "type": "NUMBER(38,0)",
-              "isIdentity": true,
-              "identitySeed": "5",
-              "identityIncrement": "2"
+              "name":  "K",
+              "position":  22,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)",
+              "isIdentity":  true,
+              "identitySeed":  "5",
+              "identityIncrement":  "2"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "NEXTVAL",
-          "columns": [
+          "name":  "NEXTVAL",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "Z_HYBRID",
-          "columns": [
+          "name":  "Z_HYBRID",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "NOTE",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(10)"
+              "name":  "NOTE",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(10)"
             },
             {
-              "name": "a, b",
-              "position": 3,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "a, b",
+              "position":  3,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "C",
-              "position": 4,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "C",
+              "position":  4,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "D",
-              "position": 5,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "D",
+              "position":  5,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "SYS_CONSTRAINT_e86c18ac-92a2-4d51-ae3b-20420ac1952c",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_ba895ebc-a3c8-443c-b0f9-f918a9ad4e52",
+              "expressions":  [
                 "ID"
               ],
-              "unique": true,
-              "primary": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "primary":  true,
+              "visible":  true,
+              "isConstraint":  true
             },
             {
-              "name": "SYS_CONSTRAINT_899f4b07-bcb7-42eb-aaca-d0fb85ebc030",
-              "expressions": [
+              "name":  "SYS_CONSTRAINT_4d103a22-6a22-4748-8c72-3716e8f4dc23",
+              "expressions":  [
                 "D"
               ],
-              "unique": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "visible":  true,
+              "isConstraint":  true
             },
             {
-              "name": "NOTE_IDX",
-              "expressions": [
+              "name":  "NOTE_IDX",
+              "expressions":  [
                 "NOTE"
               ],
-              "visible": true
+              "visible":  true
             },
             {
-              "name": "i 2",
-              "expressions": [
+              "name":  "i 2",
+              "expressions":  [
                 "a, b",
                 "C"
               ],
-              "visible": true,
-              "storingColumns": [
+              "visible":  true,
+              "storingColumns":  [
                 "D"
               ]
             }
           ],
-          "snowflake": {
-            "kind": "HYBRID"
+          "snowflake":  {
+            "kind":  "HYBRID"
           }
         }
       ],
-      "externalTables": [
+      "externalTables":  [
         {
-          "name": "A_EXTERNAL",
-          "columns": [
+          "name":  "A_EXTERNAL",
+          "columns":  [
             {
-              "name": "VALUE",
-              "position": 1,
-              "nullable": true,
-              "type": "VARIANT",
-              "comment": "The value of this row"
+              "name":  "VALUE",
+              "position":  1,
+              "nullable":  true,
+              "type":  "VARIANT",
+              "comment":  "The value of this row"
             },
             {
-              "name": "C",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(16777216)",
-              "generation": {
-                "type": "TYPE_VIRTUAL",
-                "expression": "CAST(GET(VALUE, 'c1') AS VARCHAR)"
+              "name":  "C",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(16777216)",
+              "generation":  {
+                "type":  "TYPE_VIRTUAL",
+                "expression":  "CAST(GET(VALUE, 'c1') AS VARCHAR)"
               }
             }
           ],
-          "createOptions": "create or replace external table OMNI_DUMP.A_APP.A_EXTERNAL(\n\tC VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))\nlocation=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/\nrefresh_on_create=false\nauto_refresh=false\nfile_format=Z_BASE.Z_CSV\n;",
-          "snowflake": {
-            "attachments": [
+          "createOptions":  "create or replace external table OMNI_DUMP.A_APP.A_EXTERNAL(\n\tC VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))\nlocation=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/\nrefresh_on_create=false\nauto_refresh=false\nfile_format=Z_BASE.Z_CSV\n;",
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         },
         {
-          "name": "A_PARTITIONED",
-          "columns": [
+          "name":  "A_PARTITIONED",
+          "columns":  [
             {
-              "name": "VALUE",
-              "position": 1,
-              "nullable": true,
-              "type": "VARIANT",
-              "comment": "The value of this row"
+              "name":  "VALUE",
+              "position":  1,
+              "nullable":  true,
+              "type":  "VARIANT",
+              "comment":  "The value of this row"
             },
             {
-              "name": "P",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(16777216)"
+              "name":  "P",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(16777216)"
             },
             {
-              "name": "C",
-              "position": 3,
-              "nullable": true,
-              "type": "TEXT(16777216)",
-              "generation": {
-                "type": "TYPE_VIRTUAL",
-                "expression": "CAST(GET(VALUE, 'c1') AS VARCHAR)"
+              "name":  "C",
+              "position":  3,
+              "nullable":  true,
+              "type":  "TEXT(16777216)",
+              "generation":  {
+                "type":  "TYPE_VIRTUAL",
+                "expression":  "CAST(GET(VALUE, 'c1') AS VARCHAR)"
               }
             }
           ],
-          "comment": "partitioned",
-          "createOptions": "create or replace external table OMNI_DUMP.A_APP.A_PARTITIONED(\n\tP VARCHAR(16777216) AS (SPLIT_PART(METADATA$FILENAME, '/', 1)),\n\tC VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))\npartition by (P)\nlocation=@OMNI_DUMP.PUBLIC.Z_BUCKET/\nrefresh_on_create=false\nauto_refresh=false\npattern='.*[.]csvx'\nfile_format=(TYPE=CSV SKIP_HEADER=1)\nCOMMENT='partitioned'\n;",
-          "snowflake": {}
+          "comment":  "partitioned",
+          "createOptions":  "create or replace external table OMNI_DUMP.A_APP.A_PARTITIONED(\n\tP VARCHAR(16777216) AS (SPLIT_PART(METADATA$FILENAME, '/', 1)),\n\tC VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))\npartition by (P)\nlocation=@OMNI_DUMP.PUBLIC.Z_BUCKET/\nrefresh_on_create=false\nauto_refresh=false\npattern='.*[.]csvx'\nfile_format=(TYPE=CSV SKIP_HEADER=1)\nCOMMENT='partitioned'\n;",
+          "snowflake":  {}
         }
       ],
-      "views": [
+      "views":  [
         {
-          "name": "A_RECURSIVE",
-          "definition": "\nCREATE RECURSIVE VIEW A_APP.A_RECURSIVE (N) AS SELECT 1 UNION ALL SELECT N + 1 FROM A_RECURSIVE WHERE N < 3;",
-          "dependencyColumns": [
+          "name":  "A_CTE",
+          "definition":  "\nCREATE VIEW A_APP.A_CTE AS WITH Z_CTE AS (SELECT 1 AS N) SELECT Z_CTE.* FROM Z_CTE;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "A_RECURSIVE",
-              "column": "N"
+              "schema":  "A_APP",
+              "table":  "A_CTE",
+              "column":  "N"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "N",
-              "position": 1,
-              "type": "NUMBER(38,0)"
+              "name":  "N",
+              "position":  1,
+              "type":  "NUMBER(1,0)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "A_RENAMED",
-          "definition": "\nCREATE VIEW A_RENAMED AS WITH Q AS (SELECT ID AS I FROM OMNI_DUMP.A_APP.\"NEXTVAL\") SELECT I AS \"as\" FROM Q;",
-          "comment": "x as y",
-          "dependencyColumns": [
+          "name":  "A_RECURSIVE",
+          "definition":  "\nCREATE RECURSIVE VIEW A_APP.A_RECURSIVE (N) AS SELECT 1 UNION ALL SELECT N + 1 FROM A_RECURSIVE WHERE N < 3;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "A_RENAMED",
-              "column": "as"
+              "schema":  "A_APP",
+              "table":  "A_RECURSIVE",
+              "column":  "N"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "as",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)",
-              "snowflake": {
-                "attachments": [
+              "name":  "N",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
+            }
+          ],
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_RENAMED",
+          "definition":  "\nCREATE VIEW A_RENAMED AS WITH Q AS (SELECT ID AS I FROM OMNI_DUMP.A_APP.\"NEXTVAL\") SELECT I AS \"as\" FROM Q;",
+          "comment":  "x as y",
+          "dependencyColumns":  [
+            {
+              "schema":  "A_APP",
+              "table":  "A_RENAMED",
+              "column":  "as"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "as",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)",
+              "snowflake":  {
+                "attachments":  [
                   "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
                 ]
               }
             }
           ],
-          "snowflake": {
-            "kind": "SECURE",
-            "options": [
+          "snowflake":  {
+            "kind":  "SECURE",
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ],
-            "attachments": [
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         },
         {
-          "name": "A_SECURE",
-          "definition": "\nCREATE SECURE VIEW A_APP.A_SECURE (ONE COMMENT 'first') AS SELECT 'OMNI_DUMP.A_APP.A_VIEW; ' FROM A_APP.A_VIEW /* OMNI_DUMP.A_APP.A_VIEW; */;",
-          "dependencyColumns": [
+          "name":  "A_SECURE",
+          "definition":  "\nCREATE SECURE VIEW A_APP.A_SECURE (ONE COMMENT 'first') AS SELECT 'OMNI_DUMP.A_APP.A_VIEW; ' FROM A_APP.A_VIEW /* OMNI_DUMP.A_APP.A_VIEW; */;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "A_SECURE",
-              "column": "ONE"
+              "schema":  "A_APP",
+              "table":  "A_SECURE",
+              "column":  "ONE"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "ONE",
-              "position": 1,
-              "nullable": true,
-              "type": "TEXT(24)",
-              "comment": "first"
+              "name":  "ONE",
+              "position":  1,
+              "nullable":  true,
+              "type":  "TEXT(24)",
+              "comment":  "first"
             }
           ],
-          "snowflake": {
-            "kind": "SECURE"
+          "snowflake":  {
+            "kind":  "SECURE"
           }
         },
         {
-          "name": "A_STREAMED",
-          "definition": "\nCREATE VIEW A_APP.A_STREAMED AS SELECT FLAG FROM A_APP.A_COUNTED;",
-          "dependencyColumns": [
+          "name":  "A_SHARED",
+          "definition":  "\nCREATE VIEW A_APP.A_SHARED AS SELECT 1 AS N;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "A_STREAMED",
-              "column": "FLAG"
+              "schema":  "A_APP",
+              "table":  "A_SHARED",
+              "column":  "N"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "FLAG",
-              "position": 1,
-              "nullable": true,
-              "type": "BOOLEAN"
+              "name":  "N",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(1,0)"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_STREAMED",
+          "definition":  "\nCREATE VIEW A_APP.A_STREAMED AS SELECT FLAG FROM A_APP.A_COUNTED;",
+          "dependencyColumns":  [
+            {
+              "schema":  "A_APP",
+              "table":  "A_STREAMED",
+              "column":  "FLAG"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "FLAG",
+              "position":  1,
+              "nullable":  true,
+              "type":  "BOOLEAN"
+            }
+          ],
+          "snowflake":  {
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "A_VIEW",
-          "definition": "\nCREATE VIEW A_APP.A_VIEW AS SELECT V.ID, OMNI_DUMP.A_APP.Z_VIEW.REGION FROM Z_VIEW V JOIN OMNI_DUMP.A_APP.Z_VIEW ON V.ID = Z_VIEW.ID;",
-          "dependencyColumns": [
+          "name":  "A_VIEW",
+          "definition":  "\nCREATE VIEW A_APP.A_VIEW AS SELECT V.ID, OMNI_DUMP.A_APP.Z_VIEW.REGION FROM Z_VIEW V JOIN OMNI_DUMP.A_APP.Z_VIEW ON V.ID = Z_VIEW.ID;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "A_VIEW",
-              "column": "ID"
+              "schema":  "A_APP",
+              "table":  "A_VIEW",
+              "column":  "ID"
             },
             {
-              "schema": "A_APP",
-              "table": "A_VIEW",
-              "column": "REGION"
+              "schema":  "A_APP",
+              "table":  "A_VIEW",
+              "column":  "REGION"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)"
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
             },
             {
-              "name": "REGION",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(20)"
+              "name":  "REGION",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(20)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         },
         {
-          "name": "Z_VIEW",
-          "definition": "\n\nCREATE VIEW A_APP.Z_VIEW AS SELECT ID, REGION, AMOUNT FROM OMNI_DUMP.A_APP.A_CHILD WHERE SEEN > '2026-01-01' -- OMNI_DUMP.A_APP.A_CHILD;\n;",
-          "comment": "the first view",
-          "dependencyColumns": [
+          "name":  "Z_CTE",
+          "definition":  "\nCREATE VIEW A_APP.Z_CTE AS SELECT * FROM A_APP.A_CTE;",
+          "dependencyColumns":  [
             {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "ID"
-            },
-            {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "REGION"
-            },
-            {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "AMOUNT"
+              "schema":  "A_APP",
+              "table":  "Z_CTE",
+              "column":  "N"
             }
           ],
-          "columns": [
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)"
-            },
-            {
-              "name": "REGION",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(20)"
-            },
-            {
-              "name": "AMOUNT",
-              "position": 3,
-              "nullable": true,
-              "type": "NUMBER(12,2)"
+              "name":  "N",
+              "position":  1,
+              "type":  "NUMBER(1,0)"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
+        },
+        {
+          "name":  "Z_VIEW",
+          "definition":  "\n\nCREATE VIEW A_APP.Z_VIEW AS SELECT ID, REGION, AMOUNT FROM OMNI_DUMP.A_APP.A_CHILD WHERE SEEN > '2026-01-01' -- OMNI_DUMP.A_APP.A_CHILD;\n;",
+          "comment":  "the first view",
+          "dependencyColumns":  [
+            {
+              "schema":  "A_APP",
+              "table":  "Z_VIEW",
+              "column":  "ID"
+            },
+            {
+              "schema":  "A_APP",
+              "table":  "Z_VIEW",
+              "column":  "REGION"
+            },
+            {
+              "schema":  "A_APP",
+              "table":  "Z_VIEW",
+              "column":  "AMOUNT"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)"
+            },
+            {
+              "name":  "REGION",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(20)"
+            },
+            {
+              "name":  "AMOUNT",
+              "position":  3,
+              "nullable":  true,
+              "type":  "NUMBER(12,2)"
+            }
+          ],
+          "snowflake":  {}
         }
       ],
-      "functions": [
+      "functions":  [
         {
-          "name": "A_OVERLOAD",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" BOOLEAN)\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_OVERLOAD(1)';",
-          "signature": "A_OVERLOAD(BOOLEAN)",
-          "snowflake": {}
+          "name":  "A_OVERLOAD",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" BOOLEAN)\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_OVERLOAD(1)';",
+          "signature":  "A_OVERLOAD(BOOLEAN)",
+          "snowflake":  {}
         },
         {
-          "name": "A_OVERLOAD",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'X::VARCHAR';",
-          "signature": "A_OVERLOAD(NUMBER)",
-          "snowflake": {}
+          "name":  "A_OVERLOAD",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'X::VARCHAR';",
+          "signature":  "A_OVERLOAD(NUMBER)",
+          "snowflake":  {}
         },
         {
-          "name": "A_ROWS",
-          "definition": "CREATE OR REPLACE SECURE FUNCTION OMNI_DUMP.A_APP.A_ROWS()\nRETURNS TABLE (\"ID\" NUMBER(38,0))\nLANGUAGE SQL\nAS 'SELECT ID FROM OMNI_DUMP.A_APP.A_VIEW';",
-          "signature": "A_ROWS()",
-          "snowflake": {}
+          "name":  "A_ROWS",
+          "definition":  "CREATE OR REPLACE SECURE FUNCTION OMNI_DUMP.A_APP.A_ROWS()\nRETURNS TABLE (\"ID\" NUMBER(38,0))\nLANGUAGE SQL\nAS 'SELECT ID FROM OMNI_DUMP.A_APP.A_VIEW';",
+          "signature":  "A_ROWS()",
+          "snowflake":  {}
         },
         {
-          "name": "A_SUM",
-          "definition": "CREATE OR REPLACE AGGREGATE FUNCTION OMNI_DUMP.A_APP.A_SUM(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE PYTHON\nRUNTIME_VERSION = '3.11'\nHANDLER = 'Sum'\nAS '\nclass Sum:\n    \"\"\"OMNI_DUMP.A_APP.A_CHILD\"\"\"\n    def __init__(self): self.sum = 0\n    @property\n    def aggregate_state(self): return self.sum\n    def accumulate(self, x): self.sum += x\n    def merge(self, other): self.sum += other\n    def finish(self): return self.sum\n';",
-          "signature": "A_SUM(NUMBER)",
-          "snowflake": {}
+          "name":  "A_SHARED",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_SHARED()\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_COUNT()';",
+          "signature":  "A_SHARED()",
+          "snowflake":  {}
         },
         {
-          "name": "A_TWICE",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_ONCE(X) * 2';",
-          "signature": "A_TWICE(NUMBER)",
-          "snowflake": {
-            "attachments": [
+          "name":  "A_SUM",
+          "definition":  "CREATE OR REPLACE AGGREGATE FUNCTION OMNI_DUMP.A_APP.A_SUM(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE PYTHON\nRUNTIME_VERSION = '3.11'\nHANDLER = 'Sum'\nAS '\nclass Sum:\n    \"\"\"OMNI_DUMP.A_APP.A_CHILD\"\"\"\n    def __init__(self): self.sum = 0\n    @property\n    def aggregate_state(self): return self.sum\n    def accumulate(self, x): self.sum += x\n    def merge(self, other): self.sum += other\n    def finish(self): return self.sum\n';",
+          "signature":  "A_SUM(NUMBER)",
+          "snowflake":  {}
+        },
+        {
+          "name":  "A_TWICE",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_ONCE(X) * 2';",
+          "signature":  "A_TWICE(NUMBER)",
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         },
         {
-          "name": "A_TWICE",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" VARCHAR, \"Y\" VARCHAR DEFAULT 'y')\nRETURNS VARCHAR\nLANGUAGE JAVASCRIPT\nAS 'return X + Y + \"OMNI_DUMP.A_APP\";';",
-          "signature": "A_TWICE(VARCHAR, VARCHAR)",
-          "snowflake": {}
+          "name":  "A_TWICE",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" VARCHAR, \"Y\" VARCHAR DEFAULT 'y')\nRETURNS VARCHAR\nLANGUAGE JAVASCRIPT\nAS 'return X + Y + \"OMNI_DUMP.A_APP\";';",
+          "signature":  "A_TWICE(VARCHAR, VARCHAR)",
+          "snowflake":  {}
         },
         {
-          "name": "Z_ONCE",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_ONCE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'X';",
-          "signature": "Z_ONCE(NUMBER)",
-          "snowflake": {}
+          "name":  "Z_COUNT",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_COUNT()\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'SELECT COUNT(*) FROM OMNI_DUMP.A_APP.A_SHARED';",
+          "signature":  "Z_COUNT()",
+          "snowflake":  {}
+        },
+        {
+          "name":  "Z_ONCE",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_ONCE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'X';",
+          "signature":  "Z_ONCE(NUMBER)",
+          "snowflake":  {}
         }
       ],
-      "procedures": [
+      "procedures":  [
         {
-          "name": "A_CLEAN",
-          "definition": "CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_CLEAN(\"DAYS\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS CALLER\nAS '\nBEGIN\n  -- from OMNI_DUMP.A_APP.A_CHILD;\n  DELETE FROM OMNI_DUMP.A_APP.A_CHILD WHERE AMOUNT < :DAYS AND REGION <> ''OMNI_DUMP.A_APP.A_CHILD'';\n  RETURN ''done'';\nEND;\n';",
-          "signature": "A_CLEAN(NUMBER)",
-          "snowflake": {
-            "attachments": [
+          "name":  "A_CLEAN",
+          "definition":  "CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_CLEAN(\"DAYS\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS CALLER\nAS '\nBEGIN\n  -- from OMNI_DUMP.A_APP.A_CHILD;\n  DELETE FROM OMNI_DUMP.A_APP.A_CHILD WHERE AMOUNT < :DAYS AND REGION <> ''OMNI_DUMP.A_APP.A_CHILD'';\n  RETURN ''done'';\nEND;\n';",
+          "signature":  "A_CLEAN(NUMBER)",
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         }
       ],
-      "streams": [
+      "streams":  [
         {
-          "name": "A_DYNAMIC_STREAM",
-          "tableName": "OMNI_DUMP.A_APP.A_DYNAMIC",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_DEFAULT",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_DYNAMIC_STREAM on dynamic table A_DYNAMIC;",
-          "sourceType": "Dynamic Table",
-          "snowflake": {}
+          "name":  "A_DYNAMIC_STREAM",
+          "tableName":  "OMNI_DUMP.A_APP.A_DYNAMIC",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_DEFAULT",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_DYNAMIC_STREAM on dynamic table A_DYNAMIC;",
+          "sourceType":  "Dynamic Table",
+          "snowflake":  {}
         },
         {
-          "name": "A_EVENT_STREAM",
-          "tableName": "OMNI_DUMP.A_APP.A_EVENTS",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_APPEND_ONLY",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_EVENT_STREAM on table A_EVENTS append_only = true;",
-          "sourceType": "Table",
-          "snowflake": {}
+          "name":  "A_EVENT_STREAM",
+          "tableName":  "OMNI_DUMP.A_APP.A_EVENTS",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_APPEND_ONLY",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_EVENT_STREAM on table A_EVENTS append_only = true;",
+          "sourceType":  "Table",
+          "snowflake":  {}
         },
         {
-          "name": "A_EXTERNAL_STREAM",
-          "tableName": "OMNI_DUMP.A_APP.A_EXTERNAL",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_INSERT_ONLY",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_EXTERNAL_STREAM on external table A_EXTERNAL insert_only = true;",
-          "sourceType": "External Table",
-          "snowflake": {}
+          "name":  "A_EXTERNAL_STREAM",
+          "tableName":  "OMNI_DUMP.A_APP.A_EXTERNAL",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_INSERT_ONLY",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_EXTERNAL_STREAM on external table A_EXTERNAL insert_only = true;",
+          "sourceType":  "External Table",
+          "snowflake":  {}
         },
         {
-          "name": "A_FAR_STREAM",
-          "tableName": "OMNI_DUMP.Z_BASE.Z_MAPPING",
-          "owner": "OMNI_ROLE",
-          "comment": "of another schema",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_APPEND_ONLY",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_FAR_STREAM on table Z_MAPPING append_only = true;",
-          "sourceType": "Table",
-          "snowflake": {}
+          "name":  "A_FAR_STREAM",
+          "tableName":  "OMNI_DUMP.Z_BASE.Z_MAPPING",
+          "owner":  "OMNI_ROLE",
+          "comment":  "of another schema",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_APPEND_ONLY",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_FAR_STREAM on table Z_MAPPING append_only = true;",
+          "sourceType":  "Table",
+          "snowflake":  {}
         },
         {
-          "name": "A_QUOTED_STREAM",
-          "tableName": "OMNI_DUMP.\"mixed Case\".\"t.1\"",
-          "owner": "OMNI_ROLE",
-          "comment": "it's \\ \"quoted\"",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_DEFAULT",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_QUOTED_STREAM on table \"t.1\";",
-          "sourceType": "Table",
-          "snowflake": {}
+          "name":  "A_QUOTED_STREAM",
+          "tableName":  "OMNI_DUMP.\"mixed Case\".\"t.1\"",
+          "owner":  "OMNI_ROLE",
+          "comment":  "it's \\ \"quoted\"",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_DEFAULT",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_QUOTED_STREAM on table \"t.1\";",
+          "sourceType":  "Table",
+          "snowflake":  {}
         },
         {
-          "name": "A_STAGE_STREAM",
-          "tableName": "OMNI_DUMP.PUBLIC.Z_FILES",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_DEFAULT",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_STAGE_STREAM on directory(@Z_FILES);",
-          "sourceType": "Stage",
-          "snowflake": {}
+          "name":  "A_STAGE_STREAM",
+          "tableName":  "OMNI_DUMP.PUBLIC.Z_FILES",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_DEFAULT",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_STAGE_STREAM on directory(@Z_FILES);",
+          "sourceType":  "Stage",
+          "snowflake":  {}
         },
         {
-          "name": "A_STREAM",
-          "tableName": "OMNI_DUMP.A_APP.A_TRANSIENT",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_DEFAULT",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_STREAM WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n on table A_TRANSIENT;",
-          "sourceType": "Table",
-          "snowflake": {
-            "attachments": [
+          "name":  "A_STREAM",
+          "tableName":  "OMNI_DUMP.A_APP.A_TRANSIENT",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_DEFAULT",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_STREAM WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n on table A_TRANSIENT;",
+          "sourceType":  "Table",
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         },
         {
-          "name": "A_VIEW_STREAM",
-          "tableName": "OMNI_DUMP.A_APP.A_STREAMED",
-          "owner": "OMNI_ROLE",
-          "type": "TYPE_DELTA",
-          "mode": "MODE_DEFAULT",
-          "definition": "create or replace stream OMNI_DUMP.A_APP.A_VIEW_STREAM on view A_STREAMED;",
-          "sourceType": "View",
-          "snowflake": {}
+          "name":  "A_VIEW_STREAM",
+          "tableName":  "OMNI_DUMP.A_APP.A_STREAMED",
+          "owner":  "OMNI_ROLE",
+          "type":  "TYPE_DELTA",
+          "mode":  "MODE_DEFAULT",
+          "definition":  "create or replace stream OMNI_DUMP.A_APP.A_VIEW_STREAM on view A_STREAMED;",
+          "sourceType":  "View",
+          "snowflake":  {}
         }
       ],
-      "tasks": [
+      "tasks":  [
         {
-          "name": "A_LAST",
-          "id": "01c9656a-d744-e7d4-0000-0000000026d4",
-          "owner": "OMNI_ROLE",
-          "warehouse": "OMNI_WH",
-          "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.A_APP.A_LAST\n\twarehouse=OMNI_WH\n\tfinalize=OMNI_DUMP.A_APP.Z_ROOT\n\tas SELECT 1;"
+          "name":  "A_LAST",
+          "id":  "01c965a8-5fba-9979-0000-00000000269a",
+          "owner":  "OMNI_ROLE",
+          "warehouse":  "OMNI_WH",
+          "state":  "STATE_SUSPENDED",
+          "definition":  "create or replace task OMNI_DUMP.A_APP.A_LAST\n\twarehouse=OMNI_WH\n\tfinalize=OMNI_DUMP.A_APP.Z_ROOT\n\tas SELECT 1;"
         },
         {
-          "name": "A_LEAF",
-          "id": "01c9656a-ee9b-d369-0000-000000002756",
-          "owner": "OMNI_ROLE",
-          "comment": "after the root",
-          "warehouse": "OMNI_WH",
-          "predecessors": [
+          "name":  "A_LEAF",
+          "id":  "01c965a8-97c0-9e6e-0000-000000002716",
+          "owner":  "OMNI_ROLE",
+          "comment":  "after the root",
+          "warehouse":  "OMNI_WH",
+          "predecessors":  [
             "OMNI_DUMP.A_APP.Z_ROOT"
           ],
-          "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.A_APP.A_LEAF\n WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n\twarehouse=OMNI_WH\n\tCOMMENT='after the root'\n\tafter OMNI_DUMP.A_APP.Z_ROOT\n\tas BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND;"
+          "state":  "STATE_SUSPENDED",
+          "definition":  "create or replace task OMNI_DUMP.A_APP.A_LEAF\n WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n\twarehouse=OMNI_WH\n\tCOMMENT='after the root'\n\tafter OMNI_DUMP.A_APP.Z_ROOT\n\tas BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND;"
         },
         {
-          "name": "Z_ROOT",
-          "id": "01c9656a-330b-ae4c-0000-000000002755",
-          "owner": "OMNI_ROLE",
-          "warehouse": "OMNI_WH",
-          "schedule": "60 MINUTE",
-          "state": "STATE_SUSPENDED",
-          "condition": "SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')",
-          "definition": "create or replace task OMNI_DUMP.A_APP.Z_ROOT\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\twhen SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')\n\tas INSERT INTO OMNI_DUMP.Z_BASE.Z_MAPPING SELECT 'x', WORD FROM OMNI_DUMP.A_APP.A_STREAM;"
+          "name":  "Z_ROOT",
+          "id":  "01c965a8-6021-c286-0000-000000002759",
+          "owner":  "OMNI_ROLE",
+          "warehouse":  "OMNI_WH",
+          "schedule":  "60 MINUTE",
+          "state":  "STATE_SUSPENDED",
+          "condition":  "SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')",
+          "definition":  "create or replace task OMNI_DUMP.A_APP.Z_ROOT\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\twhen SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')\n\tas INSERT INTO OMNI_DUMP.Z_BASE.Z_MAPPING SELECT 'x', WORD FROM OMNI_DUMP.A_APP.A_STREAM;"
         }
       ],
-      "comment": "reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT",
-      "snowflake": {
-        "attachments": [
+      "comment":  "reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT",
+      "snowflake":  {
+        "attachments":  [
           "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
         ]
       },
-      "otherObjects": [
+      "otherObjects":  [
         {
-          "type": "AGENT",
-          "name": "A_AGENT",
-          "definition": "create or replace agent OMNI_DUMP.A_APP.A_AGENT\ncomment='answers'\nfrom specification\n$$\ninstructions:\n  response: \"Read OMNI_DUMP.A_APP.A_CHILD\"\n$$;"
+          "type":  "AGENT",
+          "name":  "A_AGENT",
+          "definition":  "create or replace agent OMNI_DUMP.A_APP.A_AGENT\ncomment='answers'\nfrom specification\n$$\ninstructions:\n  response: \"Read OMNI_DUMP.A_APP.A_CHILD\"\n$$;"
         },
         {
-          "type": "ALERT",
-          "name": "A_ALERT",
-          "clauses": [
+          "type":  "ALERT",
+          "name":  "A_ALERT",
+          "clauses":  [
             "WAREHOUSE=OMNI_WH",
             "SCHEDULE='60 MINUTE'",
             "IF (EXISTS (\nSELECT 1 FROM A_APP.A_VIEW\n))",
             "THEN\nCALL A_APP.A_CLEAN(2)"
           ],
-          "attachments": [
+          "attachments":  [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         },
         {
-          "type": "CONTACT",
-          "name": "A_MAILED",
-          "clauses": [
+          "type":  "CONTACT",
+          "name":  "A_MAILED",
+          "clauses":  [
             "EMAIL_DISTRIBUTION_LIST='a@example.com'"
           ]
         },
         {
-          "type": "FILE FORMAT",
-          "name": "A_JSON",
-          "clauses": [
+          "type":  "FILE FORMAT",
+          "name":  "A_JSON",
+          "clauses":  [
             "TYPE='JSON'",
             "DATE_FORMAT='AUTO'",
             "TIME_FORMAT='AUTO'",
@@ -1340,9 +1410,9 @@
           ]
         },
         {
-          "type": "FILE FORMAT",
-          "name": "A_PARQUET",
-          "clauses": [
+          "type":  "FILE FORMAT",
+          "name":  "A_PARQUET",
+          "clauses":  [
             "TYPE='PARQUET'",
             "TRIM_SPACE=FALSE",
             "NULL_IF=()",
@@ -1354,9 +1424,9 @@
           ]
         },
         {
-          "type": "FILE FORMAT",
-          "name": "A_XML",
-          "clauses": [
+          "type":  "FILE FORMAT",
+          "name":  "A_XML",
+          "clauses":  [
             "TYPE='XML'",
             "COMPRESSION='AUTO'",
             "IGNORE_UTF8_ERRORS=FALSE",
@@ -1369,247 +1439,261 @@
           ]
         },
         {
-          "type": "PIPE",
-          "name": "A_COMMENTED",
-          "clauses": [
+          "type":  "PIPE",
+          "name":  "A_COMMENTED",
+          "clauses":  [
             "COMMENT='patterned'",
             "AS COPY INTO A_APP.A_TRANSIENT FROM @PUBLIC.Z_STAGE PATTERN = '.*x'"
           ]
         },
         {
-          "type": "PIPE",
-          "name": "A_PIPE",
-          "clauses": [
+          "type":  "PIPE",
+          "name":  "A_PIPE",
+          "clauses":  [
             "AS COPY INTO OMNI_DUMP.Z_BASE.Z_MAPPING FROM @OMNI_DUMP.PUBLIC.Z_STAGE/in FILE_FORMAT = (FORMAT_NAME = 'OMNI_DUMP.Z_BASE.Z_CSV')"
           ],
-          "attachments": [
+          "attachments":  [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         },
         {
-          "type": "SEMANTIC VIEW",
-          "name": "A_SEMANTIC",
-          "definition": "create or replace semantic view OMNI_DUMP.A_APP.A_SEMANTIC\n\ttables (\n\t\tCHILD as OMNI_DUMP.A_APP.A_CHILD primary key (ID)\n\t)\n\tfacts (\n\t\tCHILD.AMT as AMOUNT\n\t)\n\tdimensions (\n\t\tCHILD.REG as REGION\n\t)\n\tmetrics (\n\t\tCHILD.TOTAL as SUM(CHILD.AMT)\n\t);"
+          "type":  "SEMANTIC VIEW",
+          "name":  "A_SEMANTIC",
+          "definition":  "create or replace semantic view OMNI_DUMP.A_APP.A_SEMANTIC\n\ttables (\n\t\tCHILD as OMNI_DUMP.A_APP.A_CHILD primary key (ID)\n\t)\n\tfacts (\n\t\tCHILD.AMT as AMOUNT\n\t)\n\tdimensions (\n\t\tCHILD.REG as REGION\n\t)\n\tmetrics (\n\t\tCHILD.TOTAL as SUM(CHILD.AMT)\n\t);"
         },
         {
-          "type": "STAGE",
-          "name": "A_JSON_FILES",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "A_EMPTY",
+          "clauses":  [
+            "FILE_FORMAT=(NULL_IF=(''))"
+          ]
+        },
+        {
+          "type":  "STAGE",
+          "name":  "A_JSON_FILES",
+          "clauses":  [
             "FILE_FORMAT=(TYPE='JSON' NULL_IF=() STRIP_OUTER_ARRAY=TRUE)",
             "COPY_OPTIONS=(SIZE_LIMIT=100)"
           ]
         },
         {
-          "type": "STAGE",
-          "name": "A_NAMED",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "A_LISTS",
+          "clauses":  [
+            "FILE_FORMAT=(NULL_IF=('a, b', 'c]', '\\\\N'))"
+          ]
+        },
+        {
+          "type":  "STAGE",
+          "name":  "A_NAMED",
+          "clauses":  [
             "FILE_FORMAT=(FORMAT_NAME='Z_BASE.Z_CSV')"
           ]
         }
       ]
     },
     {
-      "name": "A_SET",
-      "tables": [
+      "name":  "A_SET",
+      "tables":  [
         {
-          "name": "A_COLLATED",
-          "columns": [
+          "name":  "A_COLLATED",
+          "columns":  [
             {
-              "name": "S",
-              "position": 1,
-              "nullable": true,
-              "type": "TEXT(16777216)",
-              "collation": "en-ci"
+              "name":  "S",
+              "position":  1,
+              "nullable":  true,
+              "type":  "TEXT(16777216)",
+              "collation":  "en-ci"
             }
           ],
-          "snowflake": {}
+          "snowflake":  {}
         }
       ],
-      "snowflake": {
-        "options": [
+      "snowflake":  {
+        "options":  [
           "DATA_RETENTION_TIME_IN_DAYS=0",
           "DEFAULT_DDL_COLLATION='en-ci'"
         ]
       }
     },
     {
-      "name": "PUBLIC",
-      "comment": "the default schema",
-      "snowflake": {},
-      "otherObjects": [
+      "name":  "PUBLIC",
+      "comment":  "the default schema",
+      "snowflake":  {},
+      "otherObjects":  [
         {
-          "type": "STAGE",
-          "name": "Z_BUCKET",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "Z_BUCKET",
+          "clauses":  [
             "URL='s3://snowflake-docs/'",
             "COMMENT='a public bucket'"
           ]
         },
         {
-          "type": "STAGE",
-          "name": "Z_FILES",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "Z_FILES",
+          "clauses":  [
             "DIRECTORY=(ENABLE=TRUE)"
           ]
         },
         {
-          "type": "STAGE",
-          "name": "Z_STAGE",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "Z_STAGE",
+          "clauses":  [
             "COMMENT='files'"
           ],
-          "attachments": [
+          "attachments":  [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         }
       ]
     },
     {
-      "name": "Z_BASE",
-      "tables": [
+      "name":  "Z_BASE",
+      "tables":  [
         {
-          "name": "Parent",
-          "columns": [
+          "name":  "Parent",
+          "columns":  [
             {
-              "name": "ID",
-              "position": 1,
-              "type": "NUMBER(38,0)",
-              "isIdentity": true,
-              "identitySeed": "1",
-              "identityIncrement": "1",
-              "identityOrder": true
+              "name":  "ID",
+              "position":  1,
+              "type":  "NUMBER(38,0)",
+              "isIdentity":  true,
+              "identitySeed":  "1",
+              "identityIncrement":  "1",
+              "identityOrder":  true
             },
             {
-              "name": "BORN",
-              "position": 2,
-              "nullable": true,
-              "type": "DATE"
+              "name":  "BORN",
+              "position":  2,
+              "nullable":  true,
+              "type":  "DATE"
             },
             {
-              "name": "say \"hi\"",
-              "position": 3,
-              "nullable": true,
-              "type": "TEXT(20)",
-              "collation": "en-ci"
+              "name":  "say \"hi\"",
+              "position":  3,
+              "nullable":  true,
+              "type":  "TEXT(20)",
+              "collation":  "en-ci"
             },
             {
-              "name": "LAST_CHILD",
-              "position": 4,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "LAST_CHILD",
+              "position":  4,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "Parent_PK",
-              "expressions": [
+              "name":  "Parent_PK",
+              "expressions":  [
                 "ID"
               ],
-              "unique": true,
-              "primary": true,
-              "visible": true,
-              "isConstraint": true
+              "unique":  true,
+              "primary":  true,
+              "visible":  true,
+              "isConstraint":  true
             }
           ],
-          "comment": "it's OMNI_DUMP.Z_BASE.\"Parent\"; -- not a comment",
-          "foreignKeys": [
+          "comment":  "it's OMNI_DUMP.Z_BASE.\"Parent\"; -- not a comment",
+          "foreignKeys":  [
             {
-              "name": "Parent_FK",
-              "columns": [
+              "name":  "Parent_FK",
+              "columns":  [
                 "LAST_CHILD"
               ],
-              "referencedSchema": "A_APP",
-              "referencedTable": "A_CHILD",
-              "referencedColumns": [
+              "referencedSchema":  "A_APP",
+              "referencedTable":  "A_CHILD",
+              "referencedColumns":  [
                 "ID"
               ]
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "options": [
+          "snowflake":  {
+            "kind":  "TRANSIENT",
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         },
         {
-          "name": "Z_MAPPING",
-          "columns": [
+          "name":  "Z_MAPPING",
+          "columns":  [
             {
-              "name": "ROLE_NAME",
-              "position": 1,
-              "nullable": true,
-              "type": "TEXT(80)"
+              "name":  "ROLE_NAME",
+              "position":  1,
+              "nullable":  true,
+              "type":  "TEXT(80)"
             },
             {
-              "name": "REGION",
-              "position": 2,
-              "nullable": true,
-              "type": "TEXT(20)"
+              "name":  "REGION",
+              "position":  2,
+              "nullable":  true,
+              "type":  "TEXT(20)"
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "options": [
+          "snowflake":  {
+            "kind":  "TRANSIENT",
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         }
       ],
-      "functions": [
+      "functions":  [
         {
-          "name": "Z_ALLOWED",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.Z_BASE.Z_ALLOWED(\"R\" VARCHAR)\nRETURNS BOOLEAN\nLANGUAGE SQL\nCOMMENT='reads a table'\nAS ' EXISTS (SELECT 1 FROM OMNI_DUMP.Z_BASE.Z_MAPPING M WHERE M.REGION = R AND ''OMNI_DUMP.Z_BASE.Z_MAPPING'' <> '''') ';",
-          "signature": "Z_ALLOWED(VARCHAR)",
-          "snowflake": {}
+          "name":  "Z_ALLOWED",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.Z_BASE.Z_ALLOWED(\"R\" VARCHAR)\nRETURNS BOOLEAN\nLANGUAGE SQL\nCOMMENT='reads a table'\nAS ' EXISTS (SELECT 1 FROM OMNI_DUMP.Z_BASE.Z_MAPPING M WHERE M.REGION = R AND ''OMNI_DUMP.Z_BASE.Z_MAPPING'' <> '''') ';",
+          "signature":  "Z_ALLOWED(VARCHAR)",
+          "snowflake":  {}
         }
       ],
-      "sequences": [
+      "sequences":  [
         {
-          "name": "Z_IDS",
-          "start": "10",
-          "increment": "5",
-          "comment": "ids",
-          "order": true
+          "name":  "Z_IDS",
+          "start":  "10",
+          "increment":  "5",
+          "comment":  "ids",
+          "order":  true
         }
       ],
-      "snowflake": {
-        "kind": "TRANSIENT",
-        "options": [
+      "snowflake":  {
+        "kind":  "TRANSIENT",
+        "options":  [
           "DATA_RETENTION_TIME_IN_DAYS=0"
         ]
       },
-      "otherObjects": [
+      "otherObjects":  [
         {
-          "type": "AUTHENTICATION POLICY",
-          "name": "Z_AUTHENTICATION",
-          "definition": "create or replace authentication policy OMNI_DUMP.Z_BASE.Z_AUTHENTICATION AUTHENTICATION_METHODS=('ALL') CLIENT_TYPES=('ALL') CLIENT_POLICY=() SECURITY_INTEGRATIONS=('ALL') MFA_ENROLLMENT=REQUIRED_PASSWORD_ONLY MFA_POLICY=(ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION='NONE',ALLOWED_METHODS=('ALL')) PAT_POLICY=(DEFAULT_EXPIRY_IN_DAYS=15,REQUIRE_ROLE_RESTRICTION_FOR_PERSON_USERS=false,NETWORK_POLICY_EVALUATION=ENFORCED_REQUIRED,REQUIRE_ROLE_RESTRICTION_FOR_SERVICE_USERS=true,MAX_EXPIRY_IN_DAYS=365,BLOCKED_ROLES_LIST=()) WORKLOAD_IDENTITY_POLICY=(ALLOWED_AWS_PARTITIONS=('ALL'),ALLOWED_OIDC_ISSUERS=('ALL'),ALLOWED_PROVIDERS=('ALL'),ALLOWED_AZURE_ISSUERS=('ALL'),ALLOWED_AWS_ACCOUNTS=('ALL')) COMMENT='any' ;"
+          "type":  "AUTHENTICATION POLICY",
+          "name":  "Z_AUTHENTICATION",
+          "definition":  "create or replace authentication policy OMNI_DUMP.Z_BASE.Z_AUTHENTICATION AUTHENTICATION_METHODS=('ALL') CLIENT_TYPES=('ALL') CLIENT_POLICY=() SECURITY_INTEGRATIONS=('ALL') MFA_ENROLLMENT=REQUIRED_PASSWORD_ONLY MFA_POLICY=(ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION='NONE',ALLOWED_METHODS=('ALL')) PAT_POLICY=(DEFAULT_EXPIRY_IN_DAYS=15,REQUIRE_ROLE_RESTRICTION_FOR_PERSON_USERS=false,NETWORK_POLICY_EVALUATION=ENFORCED_REQUIRED,REQUIRE_ROLE_RESTRICTION_FOR_SERVICE_USERS=true,MAX_EXPIRY_IN_DAYS=365,BLOCKED_ROLES_LIST=()) WORKLOAD_IDENTITY_POLICY=(ALLOWED_AWS_PARTITIONS=('ALL'),ALLOWED_OIDC_ISSUERS=('ALL'),ALLOWED_PROVIDERS=('ALL'),ALLOWED_AZURE_ISSUERS=('ALL'),ALLOWED_AWS_ACCOUNTS=('ALL')) COMMENT='any' ;"
         },
         {
-          "type": "BACKUP POLICY",
-          "name": "Z_BACKUP",
-          "clauses": [
+          "type":  "BACKUP POLICY",
+          "name":  "Z_BACKUP",
+          "clauses":  [
             "SCHEDULE='1440 MINUTE'",
             "EXPIRE_AFTER_DAYS=7",
             "COMMENT='weekly'"
           ]
         },
         {
-          "type": "CONTACT",
-          "name": "Z_CONTACT",
-          "clauses": [
+          "type":  "CONTACT",
+          "name":  "Z_CONTACT",
+          "clauses":  [
             "COMMENT='a contact'"
           ]
         },
         {
-          "type": "FEATURE POLICY",
-          "name": "Z_FEATURE",
-          "definition": "create or replace feature policy OMNI_DUMP.Z_BASE.Z_FEATURE BLOCKED_OBJECT_TYPES_FOR_CREATION=() ;"
+          "type":  "FEATURE POLICY",
+          "name":  "Z_FEATURE",
+          "definition":  "create or replace feature policy OMNI_DUMP.Z_BASE.Z_FEATURE BLOCKED_OBJECT_TYPES_FOR_CREATION=() ;"
         },
         {
-          "type": "FILE FORMAT",
-          "name": "Z_CSV",
-          "clauses": [
+          "type":  "FILE FORMAT",
+          "name":  "Z_CSV",
+          "clauses":  [
             "TYPE='CSV'",
             "RECORD_DELIMITER='\n'",
             "FIELD_DELIMITER='|'",
@@ -1637,9 +1721,9 @@
           ]
         },
         {
-          "type": "PACKAGES POLICY",
-          "name": "Z_PACKAGES",
-          "clauses": [
+          "type":  "PACKAGES POLICY",
+          "name":  "Z_PACKAGES",
+          "clauses":  [
             "LANGUAGE PYTHON",
             "ALLOWLIST=('numpy','pandas==1.2.*')",
             "BLOCKLIST=('x')",
@@ -1647,19 +1731,19 @@
           ]
         },
         {
-          "type": "PASSWORD POLICY",
-          "name": "Z_PASSWORD",
-          "definition": "create or replace password policy OMNI_DUMP.Z_BASE.Z_PASSWORD PASSWORD_MIN_LENGTH=12 PASSWORD_MAX_LENGTH=256 PASSWORD_MIN_UPPER_CASE_CHARS=1 PASSWORD_MIN_LOWER_CASE_CHARS=1 PASSWORD_MIN_NUMERIC_CHARS=1 PASSWORD_MIN_SPECIAL_CHARS=0 PASSWORD_MIN_AGE_DAYS=0 PASSWORD_MAX_AGE_DAYS=90 PASSWORD_MAX_RETRIES=5 PASSWORD_LOCKOUT_TIME_MINS=15 PASSWORD_HISTORY=5 COMMENT='long' ;"
+          "type":  "PASSWORD POLICY",
+          "name":  "Z_PASSWORD",
+          "definition":  "create or replace password policy OMNI_DUMP.Z_BASE.Z_PASSWORD PASSWORD_MIN_LENGTH=12 PASSWORD_MAX_LENGTH=256 PASSWORD_MIN_UPPER_CASE_CHARS=1 PASSWORD_MIN_LOWER_CASE_CHARS=1 PASSWORD_MIN_NUMERIC_CHARS=1 PASSWORD_MIN_SPECIAL_CHARS=0 PASSWORD_MIN_AGE_DAYS=0 PASSWORD_MAX_AGE_DAYS=90 PASSWORD_MAX_RETRIES=5 PASSWORD_LOCKOUT_TIME_MINS=15 PASSWORD_HISTORY=5 COMMENT='long' ;"
         },
         {
-          "type": "SESSION POLICY",
-          "name": "Z_SESSION",
-          "definition": "create or replace session policy OMNI_DUMP.Z_BASE.Z_SESSION SESSION_IDLE_TIMEOUT_MINS=30 SESSION_UI_IDLE_TIMEOUT_MINS=1080 SESSION_MAX_LIFESPAN_MINS=0 SESSION_UI_MAX_LIFESPAN_MINS=0 ALLOWED_SECONDARY_ROLES=('ALL') BLOCKED_SECONDARY_ROLES=() AGENT_RESTRICTED_SESSION_SCOPE=NULL ;"
+          "type":  "SESSION POLICY",
+          "name":  "Z_SESSION",
+          "definition":  "create or replace session policy OMNI_DUMP.Z_BASE.Z_SESSION SESSION_IDLE_TIMEOUT_MINS=30 SESSION_UI_IDLE_TIMEOUT_MINS=1080 SESSION_MAX_LIFESPAN_MINS=0 SESSION_UI_MAX_LIFESPAN_MINS=0 ALLOWED_SECONDARY_ROLES=('ALL') BLOCKED_SECONDARY_ROLES=() AGENT_RESTRICTED_SESSION_SCOPE=NULL ;"
         },
         {
-          "type": "STAGE",
-          "name": "A_OPTIONS",
-          "clauses": [
+          "type":  "STAGE",
+          "name":  "A_OPTIONS",
+          "clauses":  [
             "ENCRYPTION=(TYPE='SNOWFLAKE_SSE')",
             "DIRECTORY=(ENABLE=TRUE)",
             "FILE_FORMAT=(FIELD_DELIMITER='\\t' SKIP_HEADER=2 NULL_IF=('', 'x''y'))",
@@ -1667,91 +1751,91 @@
           ]
         },
         {
-          "type": "STORAGE LIFECYCLE POLICY",
-          "name": "Z_LIFECYCLE",
-          "definition": "create or replace storage lifecycle policy OMNI_DUMP.Z_BASE.Z_LIFECYCLE as (A NUMBER(38,0)) \nreturns BOOLEAN ->\nA > 1\n;"
+          "type":  "STORAGE LIFECYCLE POLICY",
+          "name":  "Z_LIFECYCLE",
+          "definition":  "create or replace storage lifecycle policy OMNI_DUMP.Z_BASE.Z_LIFECYCLE as (A NUMBER(38,0)) \nreturns BOOLEAN ->\nA > 1\n;"
         },
         {
-          "type": "TAG",
-          "name": "Z_TAG",
-          "clauses": [
+          "type":  "TAG",
+          "name":  "Z_TAG",
+          "clauses":  [
             "ALLOWED_VALUES 'a', 'b'",
             "COMMENT='a tag'"
           ]
         },
         {
-          "type": "TYPE",
-          "name": "Z_AGE",
-          "clauses": [
+          "type":  "TYPE",
+          "name":  "Z_AGE",
+          "clauses":  [
             "AS NUMBER(3,0)"
           ],
-          "attachments": [
+          "attachments":  [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         }
       ]
     },
     {
-      "name": "mixed Case",
-      "tables": [
+      "name":  "mixed Case",
+      "tables":  [
         {
-          "name": "t.1",
-          "columns": [
+          "name":  "t.1",
+          "columns":  [
             {
-              "name": "a b",
-              "position": 1,
-              "nullable": true,
-              "type": "NUMBER(38,0)"
+              "name":  "a b",
+              "position":  1,
+              "nullable":  true,
+              "type":  "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "options": [
+          "snowflake":  {
+            "options":  [
               "CHANGE_TRACKING=TRUE"
             ]
           }
         }
       ],
-      "functions": [
+      "functions":  [
         {
-          "name": "f (n",
-          "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.\"mixed Case\".\"f (n\"(\"p, q\" OMNI_DUMP.\"mixed Case\".\"my type\", \"D\" DATE DEFAULT '2026-01-01')\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS '1';",
-          "signature": "f (n(OMNI_DUMP.\"mixed Case\".\"my type\", DATE)",
-          "snowflake": {
-            "attachments": [
+          "name":  "f (n",
+          "definition":  "CREATE OR REPLACE FUNCTION OMNI_DUMP.\"mixed Case\".\"f (n\"(\"p, q\" OMNI_DUMP.\"mixed Case\".\"my type\", \"D\" DATE DEFAULT '2026-01-01')\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS '1';",
+          "signature":  "f (n(OMNI_DUMP.\"mixed Case\".\"my type\", DATE)",
+          "snowflake":  {
+            "attachments":  [
               "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
             ]
           }
         }
       ],
-      "tasks": [
+      "tasks":  [
         {
-          "name": "a task",
-          "id": "01c9656a-9c0b-8709-0000-000000002715",
-          "owner": "OMNI_ROLE",
-          "warehouse": "OMNI_WH",
-          "schedule": "USING CRON 0 0 * * * UTC",
-          "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.\"mixed Case\".\"a task\"\n\twarehouse=OMNI_WH\n\tschedule='USING CRON 0 0 * * * UTC'\n\tconfig='{\"a\":1}'\n\tSUSPEND_TASK_AFTER_NUM_FAILURES=3\n\tTIMEZONE='UTC'\n\tUSER_TASK_TIMEOUT_MS=100000\n\tallow_overlapping_execution=true\n\tas SELECT 1;"
+          "name":  "a task",
+          "id":  "01c965a8-35cb-d298-0000-0000000026d5",
+          "owner":  "OMNI_ROLE",
+          "warehouse":  "OMNI_WH",
+          "schedule":  "USING CRON 0 0 * * * UTC",
+          "state":  "STATE_SUSPENDED",
+          "definition":  "create or replace task OMNI_DUMP.\"mixed Case\".\"a task\"\n\twarehouse=OMNI_WH\n\tschedule='USING CRON 0 0 * * * UTC'\n\tconfig='{\"a\":1}'\n\tSUSPEND_TASK_AFTER_NUM_FAILURES=3\n\tTIMEZONE='UTC'\n\tUSER_TASK_TIMEOUT_MS=100000\n\tallow_overlapping_execution=true\n\tas SELECT 1;"
         }
       ],
-      "sequences": [
+      "sequences":  [
         {
-          "name": "my seq",
-          "start": "1",
-          "increment": "1"
+          "name":  "my seq",
+          "start":  "1",
+          "increment":  "1"
         }
       ],
-      "comment": "managed",
-      "snowflake": {
-        "options": [
+      "comment":  "managed",
+      "snowflake":  {
+        "options":  [
           "WITH MANAGED ACCESS"
         ]
       },
-      "otherObjects": [
+      "otherObjects":  [
         {
-          "type": "TYPE",
-          "name": "my type",
-          "clauses": [
+          "type":  "TYPE",
+          "name":  "my type",
+          "clauses":  [
             "AS VARCHAR(5)",
             "COMMENT='quoted'"
           ]
@@ -1759,8 +1843,8 @@
       ]
     }
   ],
-  "snowflake": {
-    "attachments": [
+  "snowflake":  {
+    "attachments":  [
       "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
     ]
   }

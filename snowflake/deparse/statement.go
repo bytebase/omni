@@ -78,7 +78,26 @@ func readName(tokens []token, i int) (parts []string, end int) {
 type rewritten struct {
 	text string
 	// reads are the names of the objects the server looks up to run it.
-	reads [][]string
+	reads []reference
+}
+
+// reference is the name of an object a statement reads.
+type reference struct {
+	parts []string
+	// kinds are how the kinds the name can be of end, or nil for any kind: a
+	// function and a table can have one name.
+	kinds []string
+}
+
+var (
+	relationKinds = []string{"TABLE", "VIEW", "STREAM"}
+	functionKinds = []string{"FUNCTION", "PROCEDURE"}
+	stageKinds    = []string{"STAGE"}
+	sequenceKinds = []string{"SEQUENCE"}
+)
+
+func (r reference) canBe(o *object) bool {
+	return r.kinds == nil || slices.ContainsFunc(r.kinds, func(kind string) bool { return strings.HasSuffix(o.kind, kind) })
 }
 
 // edit replaces the bytes of a statement from start to end.
@@ -133,12 +152,14 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 			i = max(i, end-1)
 			continue
 		}
+		kinds := names.kinds[t.start]
 		stage := word(tokens, i-1, "@")
 		if stage {
+			kinds = stageKinds
 			if word(tokens, end, "%") && end+1 < len(tokens) {
 				// The stage of a table: @S.%T.
 				if table, ok := tokens[end+1].identifier(); ok {
-					parts, end = append(parts, table), end+2
+					parts, end, kinds = append(parts, table), end+2, relationKinds
 				}
 			}
 			// The path in the stage is not a name.
@@ -150,7 +171,7 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 		object := names.objects[t.start] || stage || word(tokens, i-2, "FORMAT_NAME") || word(tokens, i-2, "FINALIZE")
 		sequence := !object && len(parts) > 1 && parts[len(parts)-1] == "NEXTVAL"
 		if sequence {
-			parts = parts[:len(parts)-1]
+			parts, kinds = parts[:len(parts)-1], sequenceKinds
 		}
 		if parts[0] == database && (len(parts) == 4 || len(parts) == 3 && (!column || sequence)) {
 			e := edit{start: at(t.start), end: at(tokens[i+2].start)}
@@ -160,8 +181,8 @@ func collect(r *rewritten, edits *[]edit, database, text string, sqlBody bool, n
 			*edits = append(*edits, e)
 			parts = parts[1:]
 		}
-		if sequence || !column && (object || names.unknown) {
-			r.reads = append(r.reads, parts)
+		if sequence || !column && !names.bound[t.start] && (object || names.unknown) {
+			r.reads = append(r.reads, reference{parts: parts, kinds: kinds})
 		}
 		i = end - 1
 	}
@@ -224,13 +245,18 @@ var expressionKeywords = []string{
 // parsedNames are the offsets at which a statement names an object and a column.
 type parsedNames struct {
 	objects, columns map[int]bool
+	// bound are the objects that the query itself names: a CTE, or the table
+	// or alias of T.*, which its FROM names too.
+	bound map[int]bool
+	// kinds are the kinds an object can be of, where its place tells.
+	kinds map[int][]string
 	// unknown is whether the parser does not read the statement, so that any
 	// name in it can be an object's.
 	unknown bool
 }
 
 func readNames(text string) parsedNames {
-	names := parsedNames{objects: map[int]bool{}, columns: map[int]bool{}}
+	names := parsedNames{objects: map[int]bool{}, columns: map[int]bool{}, bound: map[int]bool{}, kinds: map[int][]string{}}
 	var nodes []ast.Node
 	if file, err := parser.Parse(text); err == nil {
 		nodes = file.Stmts
@@ -240,17 +266,63 @@ func readNames(text string) parsedNames {
 		names.unknown = true
 		return names
 	}
+	// A CTE hides an object of its name from its own query, which can only
+	// recurse, to the end of the query its WITH is of.
+	type cte struct {
+		name       string
+		start, end int
+	}
+	var ctes []cte
+	ends := map[*ast.SelectStmt]int{}
+	single := map[int]string{}
 	for _, node := range nodes {
 		ast.Inspect(node, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.ObjectName:
 				names.objects[n.Loc.Start] = true
+				if n.Schema.IsEmpty() {
+					single[n.Loc.Start] = n.Name.Normalize()
+				}
 			case *ast.ColumnRef:
 				names.columns[n.Loc.Start] = true
+			case *ast.StarExpr:
+				if n.Qualifier != nil {
+					names.bound[n.Qualifier.Loc.Start] = true
+				}
+			case *ast.TableRef:
+				if n.Name != nil {
+					names.kinds[n.Name.Loc.Start] = relationKinds
+				}
+			case *ast.FuncCallExpr:
+				names.kinds[n.Name.Loc.Start] = functionKinds
+			case *ast.SetOperationStmt:
+				// The WITH of the first query is of the whole operation.
+				var left ast.Node = n
+				for {
+					operation, ok := left.(*ast.SetOperationStmt)
+					if !ok || operation.LeftParen {
+						break
+					}
+					left = operation.Left
+				}
+				if first, ok := left.(*ast.SelectStmt); ok {
+					ends[first] = max(ends[first], n.Loc.End)
+				}
+			case *ast.SelectStmt:
+				for _, with := range n.With {
+					ctes = append(ctes, cte{name: with.Name.Normalize(), start: with.Loc.Start, end: max(ends[n], n.Loc.End)})
+				}
 			default:
 			}
 			return true
 		})
+	}
+	for _, with := range ctes {
+		for offset, name := range single {
+			if name == with.name && offset > with.start && offset < with.end && !slices.Equal(names.kinds[offset], functionKinds) {
+				names.bound[offset] = true
+			}
+		}
 	}
 	return names
 }

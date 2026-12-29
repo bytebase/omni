@@ -41,6 +41,10 @@ the synced metadata.
   upper case, names included, and NULL for a table created from a query; `DESCRIBE`
   does not quote a structured type's keys. `INFORMATION_SCHEMA.COLUMNS` has no column
   for the length of a `BINARY`.
+- **`DESCRIBE STAGE` writes the lists `('a, b')` and `('a', 'b')` alike**, and `('')`
+  as `()`. `DESCRIBE AS RESOURCE STAGE` states them as JSON.
+- **A CTE hides a table of its name from its own query too**: `WITH Z AS (SELECT *
+  FROM Z)` is refused as an invalid recursion (`001100`).
 - **`CHECK_CONSTRAINTS` lists the checks of a dropped database** of the same name
   beside the live ones, so the sync takes a table's checks from `GET_DDL`.
 - **`COLUMN_DEFAULT` names a sequence without quotes**, so the dump finds it among the
@@ -67,8 +71,8 @@ database, without the packages policy. They differed only in the length of a
 
 Not verified, because the account refuses them or they bill: masking, row access,
 aggregation, projection, join and privacy policies and where they are set,
-tag propagation, materialized views, data metric functions, notebooks and Cortex
-search services.
+tag propagation, an SNS topic of a pipe or a stage, materialized views, data metric
+functions, notebooks and Cortex search services.
 Not verified since the sync reads each object's parts, because only ACCOUNTADMIN can
 create it: a database another role owns.
 

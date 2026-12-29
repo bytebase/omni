@@ -850,14 +850,45 @@ func formatClauses(r row) ([]string, error) {
 // stageClauses reads the properties of a stage that are not their defaults. No
 // statement states the credentials or the key of one.
 func (s *databaseSync) stageClauses(ctx context.Context, r row) ([]string, error) {
-	properties, err := s.rows(ctx, "DESCRIBE STAGE "+s.qualified(r["schema_name"], r["name"]))
+	name := s.qualified(r["schema_name"], r["name"])
+	properties, err := s.rows(ctx, "DESCRIBE STAGE "+name)
 	if err != nil {
 		return nil, err
 	}
-	return stageProperties(r, properties), nil
+	var resource stageResource
+	if slices.ContainsFunc(properties, inResource) {
+		described, err := s.rows(ctx, "DESCRIBE AS RESOURCE STAGE "+name)
+		if err != nil {
+			return nil, err
+		}
+		if len(described) != 1 {
+			return nil, fmt.Errorf("stage %s has %d descriptions", name, len(described))
+		}
+		if err := json.Unmarshal([]byte(described[0]["as resource"]), &resource); err != nil {
+			return nil, fmt.Errorf("description of stage %s: %w", name, err)
+		}
+	}
+	return stageProperties(r, properties, resource), nil
 }
 
-func stageProperties(r row, properties []row) []string {
+// stageResource is what DESCRIBE AS RESOURCE states of a stage beyond DESCRIBE,
+// which writes the lists ('a, b') and ('a', 'b') alike.
+type stageResource struct {
+	FileFormat struct {
+		NullIf []string `json:"null_if"`
+	} `json:"file_format"`
+	DirectoryTable struct {
+		Topic string `json:"aws_sns_topic"`
+	} `json:"directory_table"`
+}
+
+// inResource reports whether stageResource completes a row of DESCRIBE STAGE.
+func inResource(p row) bool {
+	return p["property"] == "NULL_IF" && p["property_value"] != p["property_default"] ||
+		p["parent_property"] == "DIRECTORY" && p["property"] == "AUTO_REFRESH" && p["property_value"] == "true"
+}
+
+func stageProperties(r row, properties []row, resource stageResource) []string {
 	clauses := []string{}
 	if r["url"] != "" {
 		clauses = append(clauses, "URL="+sqlLiteral(r["url"]))
@@ -886,18 +917,15 @@ func stageProperties(r row, properties []row) []string {
 			}
 			// DESCRIBE escapes a value as a literal does, but for its quotes.
 			quote := func(value string) string { return "'" + strings.ReplaceAll(value, "'", "''") + "'" }
-			if p["property_type"] == "List" {
-				var values []string
-				if list := strings.TrimSuffix(strings.TrimPrefix(value, "["), "]"); list != "" {
-					for _, v := range strings.Split(list, ", ") {
-						values = append(values, quote(v))
-					}
-				}
-				value = "(" + strings.Join(values, ", ") + ")"
+			if name == "NULL_IF" {
+				value = "(" + literals(resource.FileFormat.NullIf) + ")"
 			} else {
 				value = propertyValue(p["property_type"], quote(value))
 			}
 			set = append(set, name+"="+value)
+		}
+		if topic := resource.DirectoryTable.Topic; topic != "" && group.parent == "DIRECTORY" {
+			set = append(set, "AWS_SNS_TOPIC="+sqlLiteral(topic))
 		}
 		if len(set) > 0 {
 			clauses = append(clauses, group.clause+"=("+strings.Join(set, " ")+")")
@@ -913,6 +941,9 @@ func pipeClauses(r row) []string {
 	}
 	if r["integration"] != "" {
 		clauses = append(clauses, "INTEGRATION="+sqlLiteral(r["integration"]))
+	} else if arn := strings.Split(r["notification_channel"], ":"); len(arn) > 2 && arn[2] == "sns" {
+		// The channel is else the queue Snowflake makes for the stage.
+		clauses = append(clauses, "AWS_SNS_TOPIC="+sqlLiteral(r["notification_channel"]))
 	}
 	if r["error_integration"] != "" {
 		clauses = append(clauses, "ERROR_INTEGRATION="+deparse.QuoteIdentifier(r["error_integration"]))

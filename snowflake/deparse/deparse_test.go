@@ -130,6 +130,60 @@ alter table S.B add foreign key (ID) references S.A (ID);
 	})))
 }
 
+// TestDatabaseDefinitionOrdersByWhatIsRead does not take a name for that of
+// another object: a CTE hides an object, and a function and a view can have one
+// name.
+func TestDatabaseDefinitionOrdersByWhatIsRead(t *testing.T) {
+	view := func(name, query string) *metadatapb.ViewMetadata {
+		return &metadatapb.ViewMetadata{Name: name, Definition: "create view D.S." + name + " as " + query}
+	}
+	function := func(name, body string) *metadatapb.FunctionMetadata {
+		return &metadatapb.FunctionMetadata{Name: name, Definition: "create function D.S." + name + "() returns int as '" + body + "'"}
+	}
+	for _, tc := range []struct {
+		name   string
+		schema *metadatapb.SchemaMetadata
+		// first is created before second.
+		first, second string
+	}{
+		{"a CTE", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with Z as (select 1 as N) select Z.* from Z"), view("Z", "select * from D.S.A"),
+		}}, "view S.A", "view S.Z"},
+		{"a CTE of a union", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with Z as (select 1 as N) select 1 as N union select 2 union select N from Z"), view("Z", "select * from D.S.A"),
+		}}, "view S.A", "view S.Z"},
+		{"a CTE that recurses", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with Z as (select 1 as N union all select N + 1 from Z where N < 3) select * from Z"), view("Z", "select * from D.S.A"),
+		}}, "view S.A", "view S.Z"},
+		{"the view before a CTE of its name", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with B as (select * from Z), Z as (select 1 as N) select * from B"), view("Z", "select 1 as N"),
+		}}, "view S.Z", "view S.A"},
+		{"the view after the query of a CTE", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "(with Z as (select 1 as N) select * from Z) union select * from Z"), view("Z", "select 1 as N"),
+		}}, "view S.Z", "view S.A"},
+		{"a qualified view beside a CTE", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with Z as (select 1 as N) select * from D.S.Z"), view("Z", "select 1 as N"),
+		}}, "view S.Z", "view S.A"},
+		{"an alias", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "select Z.* from T as Z"), view("Z", "select * from D.S.A"),
+		}}, "view S.A", "view S.Z"},
+		{"a view named as a function", &metadatapb.SchemaMetadata{
+			Views:     []*metadatapb.ViewMetadata{view("X", "select 1 as N")},
+			Functions: []*metadatapb.FunctionMetadata{function("A", "select count(*) from D.S.X"), function("X", "D.S.A()")},
+		}, "function S.A", "function S.X"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tc.schema.Name = "S"
+			text := render(t, database(tc.schema))
+			first, second := strings.Index(text, "create "+tc.first+"("), strings.Index(text, "create "+tc.second+"(")
+			if first < 0 {
+				first, second = strings.Index(text, "create "+tc.first+"\n"), strings.Index(text, "create "+tc.second+"\n")
+			}
+			require.True(t, first >= 0 && first < second, text)
+		})
+	}
+}
+
 // TestDatabaseDefinitionOrdersOverloads does not take the name a function
 // creates for one it reads.
 func TestDatabaseDefinitionOrdersOverloads(t *testing.T) {
