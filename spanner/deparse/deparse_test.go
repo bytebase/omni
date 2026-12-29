@@ -178,6 +178,21 @@ func TestCTENames(t *testing.T) {
 	}}}}))
 }
 
+// TestGraphReferences reads the graph each form of a graph query names.
+func TestGraphReferences(t *testing.T) {
+	for _, query := range []string{
+		"GRAPH Family MATCH (n) RETURN n.Id AS Id",
+		"SELECT Id FROM GRAPH_TABLE(Family MATCH (n) RETURN n.Id AS Id)",
+		"SELECT EXISTS { GRAPH Family MATCH (n) } AS HasNodes",
+		"SELECT EXISTS { GRAPH Family MATCH (n) RETURN n.Id AS Id } AS HasNodes",
+		"SELECT ARRAY { GRAPH Family MATCH (n) RETURN n.Id AS Id } AS Ids",
+	} {
+		_, err := parser.Parse(query)
+		require.NoError(t, err, query)
+		require.Contains(t, references(query), ".family", query)
+	}
+}
+
 // TestReferences reads names from a statement the parser refuses by its tokens.
 func TestReferences(t *testing.T) {
 	require.Subset(t, references("SELECT 1 FROM FROM `s`.`T` u"), []string{".t", "s.t", ".u"})

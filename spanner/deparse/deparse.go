@@ -352,6 +352,10 @@ func (v *referenceVisitor) Visit(node ast.Node) ast.Visitor {
 		v.addPath(n.Graph)
 	case *ast.GraphSubqueryExpr:
 		v.addPath(n.Graph)
+	case *ast.GraphExistsExpr:
+		v.addPath(n.Graph)
+	case *ast.GQLStmt:
+		v.addPath(n.Name)
 	}
 	return v
 }
