@@ -18,8 +18,9 @@ Databricks SQL support in `omni`:
 - `databricks/analysis`: lexical SQL statement splitter, row-returning
   statement classifier, and `EXPLAIN FORMATTED` rewrite.
 - `databricks/driver`: Databricks SDK driver syncing Unity Catalog into
-  `omni/metadata`, running statements on a SQL warehouse, and dumping server
-  DDL.
+  `omni/metadata`, running statements on a SQL warehouse, and dumping the synced
+  catalog.
+- `databricks/deparse`: renders synced metadata as the DDL that creates it.
 
 The driver was verified against a scratch workspace on 2026-11-17. Its live
 tests passed, `driver/testdata/tapes` holds the recordings, `driver/testdata/sync`

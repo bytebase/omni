@@ -1024,8 +1024,8 @@ message ExternalTableMetadata {
   string comment = 13;
 
   // The statement the engine states for the table (Hive's SHOW CREATE TABLE,
-  // with the constraints it states after it), as TableMetadata.create_options
-  // holds a managed table's. Empty for an engine whose other fields state the
+  // with the constraints it states after it, and Databricks'), as
+  // TableMetadata.create_options holds a managed table's. Empty for an engine whose other fields state the
   // table.
   string create_options = 14;
 
@@ -1406,8 +1406,9 @@ message DependencyColumn {
   // The table is the table of a reference column.
   string table = 2;
 
-  // The column is the name of a reference column. Empty for Hive, which states
-  // the tables and views a view reaches and not their columns.
+  // The column is the name of a reference column. Empty for Hive and
+  // Databricks, which state the tables and views a view reaches and not their
+  // columns.
   string column = 3;
 }
 

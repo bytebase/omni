@@ -223,3 +223,35 @@ func TestQualifyViewDDL(t *testing.T) {
 		})
 	}
 }
+
+func TestQualifyViewReads(t *testing.T) {
+	reads := []string{"cat.s.t", "cat.other.u", "cat.s.odd-name"}
+	for _, tc := range []struct{ name, ddl, want string }{
+		{
+			name: "one and two part names, and not a column, an alias or a string",
+			ddl:  "CREATE VIEW s.v (\n  a)\nWITH SCHEMA COMPENSATION\nAS SELECT t.a, 'FROM t' FROM T JOIN other.u t2 ON t2.a = t.a WHERE EXISTS (SELECT 1 FROM `odd-name`)",
+			want: "CREATE VIEW s.v (\n  a)\nWITH SCHEMA COMPENSATION\nAS SELECT t.a, 'FROM t' FROM `cat`.`s`.`T` JOIN `cat`.`other`.`u` t2 ON t2.a = t.a WHERE EXISTS (SELECT 1 FROM `cat`.`s`.`odd-name`)",
+		},
+		{
+			name: "a CTE hides a table",
+			ddl:  "CREATE VIEW s.v AS WITH t AS (SELECT * FROM other.u) SELECT * FROM t",
+			want: "CREATE VIEW s.v AS WITH t AS (SELECT * FROM `cat`.`other`.`u`) SELECT * FROM t",
+		},
+		{
+			name: "a full name, and one the view is not stated to read",
+			ddl:  "CREATE VIEW s.v AS SELECT * FROM cat.s.t, unknown",
+			want: "CREATE VIEW s.v AS SELECT * FROM cat.s.t, unknown",
+		},
+		{
+			name: "a statement outside the grammar",
+			ddl:  "CREATE VIEW s.v WITH METRICS LANGUAGE YAML AS $$ source: t $$",
+			want: "CREATE VIEW s.v WITH METRICS LANGUAGE YAML AS $$ source: t $$",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := QualifyViewReads(tc.ddl, "cat", "s", reads); got != tc.want {
+				t.Errorf("QualifyViewReads =\n  %q\nwant:\n  %q", got, tc.want)
+			}
+		})
+	}
+}

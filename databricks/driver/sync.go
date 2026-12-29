@@ -1,29 +1,21 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
+	"google.golang.org/protobuf/proto"
 
+	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
+	"github.com/bytebase/omni/databricks/deparse"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
-
-// tableUnion is one object a sync found, with the metadata kind it becomes.
-type tableUnion struct {
-	externalTable *metadatapb.ExternalTableMetadata
-	table         *metadatapb.TableMetadata
-	view          *metadatapb.ViewMetadata
-	materialView  *metadatapb.MaterializedViewMetadata
-	typeName      catalogapi.TableType
-	name          string
-}
-
-type databricksSchemaMap = map[string][]*tableUnion
-type databricksCatalogMap = map[string]databricksSchemaMap
 
 // SyncInstance reads the SQL version and the workspace's catalog names. A
 // catalog is the unit a caller syncs, so the databases are names only:
@@ -57,18 +49,48 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if d.catalog == "" {
 		return nil, nil
 	}
-	catalogMap, err := d.listCatalogTables(ctx, d.catalog)
+	catalogs, err := d.listCatalogs(ctx)
 	if err != nil {
-		return nil, wrapError("failed to list catalog tables", err)
+		return nil, wrapError("failed to list catalogs", err)
 	}
-	schemaMap, ok := catalogMap[d.catalog]
-	if !ok {
+	if !slices.Contains(catalogs, d.catalog) {
 		return nil, fmt.Errorf("%w: catalog %q", driver.ErrNotFound, d.catalog)
 	}
-	return &metadatapb.DatabaseSchemaMetadata{
-		Name:    d.catalog,
-		Schemas: convertToStorepbSchemas(schemaMap),
-	}, nil
+	schemasInfo, err := d.client.Schemas.ListAll(ctx, catalogapi.ListSchemasRequest{CatalogName: d.catalog})
+	if err != nil {
+		return nil, wrapError("failed to list schemas", err)
+	}
+	slices.SortFunc(schemasInfo, func(a, b catalogapi.SchemaInfo) int { return cmp.Compare(a.Name, b.Name) })
+
+	schemas := make([]*metadatapb.SchemaMetadata, len(schemasInfo))
+	tables := make([][]catalogapi.TableInfo, len(schemasInfo))
+	if err := driver.ForEach(ctx, len(schemasInfo), d.parallel, func(ctx context.Context, i int) error {
+		schemas[i] = &metadatapb.SchemaMetadata{Name: schemasInfo[i].Name}
+		var err error
+		tables[i], err = d.client.Tables.ListAll(ctx, catalogapi.ListTablesRequest{
+			CatalogName: d.catalog,
+			SchemaName:  schemasInfo[i].Name,
+		})
+		slices.SortFunc(tables[i], func(a, b catalogapi.TableInfo) int { return cmp.Compare(a.Name, b.Name) })
+		return err
+	}); err != nil {
+		return nil, wrapError("failed to list tables", err)
+	}
+
+	tablesInfo := slices.Concat(tables...)
+	objects := make([]proto.Message, len(tablesInfo))
+	if err := driver.ForEach(ctx, len(tablesInfo), d.parallel, func(ctx context.Context, i int) error {
+		var err error
+		objects[i], err = d.readObject(ctx, &tablesInfo[i])
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	for i, schema := range schemas {
+		appendObjects(schema, objects[:len(tables[i])])
+		objects = objects[len(tables[i]):]
+	}
+	return &metadatapb.DatabaseSchemaMetadata{Name: d.catalog, Schemas: schemas}, nil
 }
 
 // listCatalogs returns the workspace's catalog names in name order.
@@ -85,105 +107,156 @@ func (d *Driver) listCatalogs(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// listCatalogTables reads the schemas and tables of targetCatalogName, or of
-// every catalog when it is empty. Each catalog map holds every schema the
-// catalog lists, including an empty one, so a schema with no tables still
-// reaches the synced metadata.
-func (d *Driver) listCatalogTables(ctx context.Context, targetCatalogName string) (databricksCatalogMap, error) {
-	catalogMap := make(databricksCatalogMap)
-
-	catalogsInfo, err := d.client.Catalogs.ListAll(ctx, catalogapi.ListCatalogsRequest{})
-	if err != nil {
-		return nil, err
+// readObject reads one object of a listing: what the listing states of it, the
+// statement that creates it, and what a view reads. An object of a type a sync
+// does not keep, such as a streaming table, is nil. The objects Databricks owns
+// have no statement: nothing dumps them.
+func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo) (proto.Message, error) {
+	switch info.TableType {
+	case catalogapi.TableTypeManaged, catalogapi.TableTypeExternal, catalogapi.TableTypeView, catalogapi.TableTypeMaterializedView:
+	default:
+		return nil, nil
 	}
-	sort.Slice(catalogsInfo, func(i, j int) bool { return catalogsInfo[i].Name < catalogsInfo[j].Name })
-
-	for _, catalogInfo := range catalogsInfo {
-		if targetCatalogName != "" && targetCatalogName != catalogInfo.Name {
-			continue
-		}
-		schemasInfo, err := d.client.Schemas.ListAll(ctx, catalogapi.ListSchemasRequest{
-			CatalogName: catalogInfo.Name,
-		})
-		if err != nil {
+	var stmt string
+	var reads []*metadatapb.DependencyColumn
+	if deparse.HasStatements(info.CatalogName, info.SchemaName) {
+		var err error
+		if stmt, err = d.showCreateTable(ctx, info); err != nil {
 			return nil, err
 		}
-		sort.Slice(schemasInfo, func(i, j int) bool { return schemasInfo[i].Name < schemasInfo[j].Name })
-
-		tables := make([][]catalogapi.TableInfo, len(schemasInfo))
-		if err := driver.ForEach(ctx, len(schemasInfo), d.parallel, func(ctx context.Context, i int) error {
-			var err error
-			tables[i], err = d.client.Tables.ListAll(ctx, catalogapi.ListTablesRequest{
-				CatalogName: catalogInfo.Name,
-				SchemaName:  schemasInfo[i].Name,
-			})
-			return err
-		}); err != nil {
-			return nil, err
-		}
-		catalogMap[catalogInfo.Name] = make(databricksSchemaMap)
-		for i, schemaInfo := range schemasInfo {
-			catalogMap[catalogInfo.Name][schemaInfo.Name] = []*tableUnion{}
-			tablesInfo := tables[i]
-			sort.Slice(tablesInfo, func(i, j int) bool { return tablesInfo[i].Name < tablesInfo[j].Name })
-			if err := appendSchemaTables(catalogMap, tablesInfo); err != nil {
+		switch info.TableType {
+		case catalogapi.TableTypeView:
+			if stmt, reads, err = d.completeView(ctx, info, stmt); err != nil {
 				return nil, err
 			}
+		case catalogapi.TableTypeMaterializedView:
+			// The service states the view's own storage as what it reads.
+			reads = convertToDependencyColumns(info.CatalogName, queryReads(info))
+		default:
 		}
 	}
-
-	return catalogMap, nil
+	switch info.TableType {
+	case catalogapi.TableTypeView:
+		return &metadatapb.ViewMetadata{
+			Name:              info.Name,
+			Definition:        cmp.Or(stmt, info.ViewDefinition),
+			Comment:           info.Comment,
+			Columns:           convertToColumnMetadata(info.Columns),
+			DependencyColumns: reads,
+		}, nil
+	case catalogapi.TableTypeMaterializedView:
+		return &metadatapb.MaterializedViewMetadata{
+			Name:              info.Name,
+			Definition:        cmp.Or(stmt, info.ViewDefinition),
+			Comment:           info.Comment,
+			DependencyColumns: reads,
+		}, nil
+	case catalogapi.TableTypeExternal:
+		return &metadatapb.ExternalTableMetadata{Name: info.Name, CreateOptions: stmt}, nil
+	default:
+		return &metadatapb.TableMetadata{
+			Name:          info.Name,
+			Columns:       convertToColumnMetadata(info.Columns),
+			Comment:       info.Comment,
+			CreateOptions: stmt,
+		}, nil
+	}
 }
 
-// appendSchemaTables maps catalog.TableInfo answers into the metadata kinds a
-// sync keeps. A streaming table, and any type Unity Catalog adds later, is
-// skipped as Bytebase skipped it.
-func appendSchemaTables(catalogMap databricksCatalogMap, tablesInfo []catalogapi.TableInfo) error {
-	for _, tableInfo := range tablesInfo {
-		table := tableUnion{
-			typeName: tableInfo.TableType,
-			name:     tableInfo.Name,
+// showCreateTable asks the server for the statement that creates an object.
+func (d *Driver) showCreateTable(ctx context.Context, info *catalogapi.TableInfo) (string, error) {
+	name := deparse.QualifiedName(info.CatalogName, info.SchemaName, info.Name)
+	result, err := d.queryStatement(ctx, "SHOW CREATE TABLE "+name)
+	if err != nil {
+		return "", fmt.Errorf("failed to read the statement of %s: %w", name, err)
+	}
+	if len(result.Rows) != 1 || len(result.Rows[0]) != 1 {
+		return "", fmt.Errorf("invalid SHOW CREATE TABLE result for %s: expected one row with one value", name)
+	}
+	stmt := strings.TrimSpace(result.Rows[0][0].String)
+	if stmt == "" {
+		return "", fmt.Errorf("invalid SHOW CREATE TABLE result for %s: no statement", name)
+	}
+	return stmt, nil
+}
+
+// completeView qualifies the names in a view's statement, which the server
+// states as schema.view and with the query as it was written, and returns what
+// the view reads. Both are in the view's own record and not in a listing.
+func (d *Driver) completeView(ctx context.Context, view *catalogapi.TableInfo, stmt string) (string, []*metadatapb.DependencyColumn, error) {
+	name := view.CatalogName + "." + view.SchemaName + "." + view.Name
+	info, err := d.client.Tables.GetByFullName(ctx, name)
+	if err != nil {
+		return "", nil, fmt.Errorf("failed to read view %s: %w", name, err)
+	}
+	var reads []string
+	if info.ViewDependencies != nil {
+		for _, dependency := range info.ViewDependencies.Dependencies {
+			if dependency.Table != nil {
+				reads = append(reads, dependency.Table.TableFullName)
+			}
 		}
-		switch tableInfo.TableType {
-		case catalogapi.TableTypeView:
-			table.view = &metadatapb.ViewMetadata{
-				Name:              table.name,
-				Definition:        tableInfo.ViewDefinition,
-				Comment:           tableInfo.Comment,
-				DependencyColumns: convertToDependencyColumns(tableInfo.SchemaName, tableInfo.Name, tableInfo.Columns),
-			}
-		case catalogapi.TableTypeMaterializedView:
-			table.materialView = &metadatapb.MaterializedViewMetadata{
-				Name:       table.name,
-				Definition: tableInfo.ViewDefinition,
-				Comment:    tableInfo.Comment,
-			}
-		case catalogapi.TableTypeExternal:
-			table.externalTable = &metadatapb.ExternalTableMetadata{
-				Name: table.name,
-			}
-		case catalogapi.TableTypeManaged:
-			table.table = &metadatapb.TableMetadata{
-				Name:    table.name,
-				Columns: convertToColumnMetadata(tableInfo.Columns),
-				Comment: tableInfo.Comment,
-			}
-		default:
-			// A streaming table, and any type added later, is not synced.
+	}
+	stmt = dbxanalysis.QualifyViewDDL(stmt, deparse.QualifiedName(view.CatalogName, view.SchemaName, view.Name))
+	// The catalog and schema of the session that wrote the query.
+	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
+	if catalog != "" && schema != "" {
+		stmt = dbxanalysis.QualifyViewReads(stmt, catalog, schema, reads)
+	}
+	if len(reads) == 0 {
+		reads = queryReads(view)
+	}
+	return stmt, convertToDependencyColumns(view.CatalogName, reads), nil
+}
+
+// queryReads returns the full names a view's query reads, or none when Spark's
+// grammar does not hold the query. A name that states no schema is taken to be
+// in the view's.
+func queryReads(view *catalogapi.TableInfo) []string {
+	dependencies, err := dbxanalysis.ExtractViewDependencies(view.ViewDefinition, view.CatalogName, view.SchemaName)
+	if err != nil {
+		return nil
+	}
+	var reads []string
+	for _, dependency := range dependencies {
+		reads = append(reads, dependency.FullName())
+	}
+	return reads
+}
+
+// convertToDependencyColumns keeps the full names that are in a catalog, in name
+// order. Unity Catalog stores a name in lower case and allows no dot in one.
+func convertToDependencyColumns(catalog string, names []string) []*metadatapb.DependencyColumn {
+	for i, name := range names {
+		names[i] = strings.ToLower(name)
+	}
+	slices.Sort(names)
+	var reads []*metadatapb.DependencyColumn
+	for _, name := range slices.Compact(names) {
+		parts := strings.Split(name, ".")
+		if len(parts) != 3 || parts[0] != strings.ToLower(catalog) {
 			continue
 		}
-
-		schemaMap, ok := catalogMap[tableInfo.CatalogName]
-		if !ok {
-			return fmt.Errorf("catalog %q was not initialized", tableInfo.CatalogName)
-		}
-		tables, ok := schemaMap[tableInfo.SchemaName]
-		if !ok {
-			return fmt.Errorf("schema %q.%q was not initialized", tableInfo.CatalogName, tableInfo.SchemaName)
-		}
-		catalogMap[tableInfo.CatalogName][tableInfo.SchemaName] = append(tables, &table)
+		reads = append(reads, &metadatapb.DependencyColumn{Schema: parts[1], Table: parts[2]})
 	}
-	return nil
+	return reads
+}
+
+// appendObjects adds objects to the lists of a schema that hold their kinds.
+func appendObjects(schema *metadatapb.SchemaMetadata, objects []proto.Message) {
+	for _, object := range objects {
+		switch object := object.(type) {
+		case *metadatapb.TableMetadata:
+			schema.Tables = append(schema.Tables, object)
+		case *metadatapb.ExternalTableMetadata:
+			schema.ExternalTables = append(schema.ExternalTables, object)
+		case *metadatapb.ViewMetadata:
+			schema.Views = append(schema.Views, object)
+		case *metadatapb.MaterializedViewMetadata:
+			schema.MaterializedViews = append(schema.MaterializedViews, object)
+		default:
+		}
+	}
 }
 
 // convertToColumnMetadata reads a table's columns in position order.
@@ -207,55 +280,6 @@ func convertToColumnMetadata(columnInfo []catalogapi.ColumnInfo) []*metadatapb.C
 	return columns
 }
 
-// convertToDependencyColumns reads a view's columns as its dependencies, in
-// name order so the synced metadata does not depend on the listing's order.
-func convertToDependencyColumns(schema, table string, columnInfo []catalogapi.ColumnInfo) []*metadatapb.DependencyColumn {
-	columns := make([]*metadatapb.DependencyColumn, 0, len(columnInfo))
-	for _, col := range columnInfo {
-		columns = append(columns, &metadatapb.DependencyColumn{
-			Schema: schema,
-			Table:  table,
-			Column: col.Name,
-		})
-	}
-	sort.Slice(columns, func(i, j int) bool { return columns[i].Column < columns[j].Column })
-	return columns
-}
-
-// convertToStorepbSchemas turns one catalog's map into metadata, with schemas
-// and each schema's tables in name order.
-func convertToStorepbSchemas(schemaMap databricksSchemaMap) []*metadatapb.SchemaMetadata {
-	schemaNames := make([]string, 0, len(schemaMap))
-	for schemaName := range schemaMap {
-		schemaNames = append(schemaNames, schemaName)
-	}
-	sort.Strings(schemaNames)
-
-	schemas := make([]*metadatapb.SchemaMetadata, 0, len(schemaNames))
-	for _, schemaName := range schemaNames {
-		schemaMetadata := &metadatapb.SchemaMetadata{Name: schemaName}
-		tables := append([]*tableUnion(nil), schemaMap[schemaName]...)
-		sort.Slice(tables, func(i, j int) bool { return tables[i].name < tables[j].name })
-
-		for _, table := range tables {
-			switch table.typeName {
-			case catalogapi.TableTypeView:
-				schemaMetadata.Views = append(schemaMetadata.Views, table.view)
-			case catalogapi.TableTypeMaterializedView:
-				schemaMetadata.MaterializedViews = append(schemaMetadata.MaterializedViews, table.materialView)
-			case catalogapi.TableTypeExternal:
-				schemaMetadata.ExternalTables = append(schemaMetadata.ExternalTables, table.externalTable)
-			case catalogapi.TableTypeManaged:
-				schemaMetadata.Tables = append(schemaMetadata.Tables, table.table)
-			default:
-				// A streaming table, and any type added later, is not synced.
-			}
-		}
-		schemas = append(schemas, schemaMetadata)
-	}
-	return schemas
-}
-
 // versionFromResult reads the release out of SELECT VERSION(). Databricks
 // answers two words, the SQL release and its build, and Bytebase kept the
 // first.
@@ -272,22 +296,4 @@ func versionFromResult(result *driver.Result) (string, error) {
 		return "", fmt.Errorf("invalid version result %q", value.String)
 	}
 	return fields[0], nil
-}
-
-// getQualifiedTblName quotes a table's parts for SHOW CREATE TABLE. Databricks
-// escapes a backtick inside a part by doubling it.
-func getQualifiedTblName(catalogName, schemaName, tblName string) (string, error) {
-	if tblName == "" || schemaName == "" {
-		return "", fmt.Errorf("table name and schema name must be specified")
-	}
-	qualifiedName := quoteBacktick(schemaName) + "." + quoteBacktick(tblName)
-	if catalogName != "" {
-		qualifiedName = quoteBacktick(catalogName) + "." + qualifiedName
-	}
-	return qualifiedName, nil
-}
-
-// quoteBacktick quotes one Databricks identifier.
-func quoteBacktick(name string) string {
-	return "`" + strings.ReplaceAll(name, "`", "``") + "`"
 }
