@@ -1,0 +1,519 @@
+package analysis
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/oracle/ast"
+)
+
+// routineDatabase is a Database that also knows its functions and packages,
+// which a table function's name resolves through. Without it the name is taken
+// as written.
+type routineDatabase interface {
+	HasFunction(name string) bool
+	HasPackage(name string) bool
+}
+
+// collectionFunctions are Oracle's own functions that return the collection,
+// or one of the collections, they are given. A function of a schema cannot
+// take one of these names unqualified.
+var collectionFunctions = map[string]bool{
+	"COALESCE":                     true,
+	"NULLIF":                       true,
+	"NVL":                          true,
+	"NVL2":                         true,
+	"POWERMULTISET":                true,
+	"POWERMULTISET_BY_CARDINALITY": true,
+	"SET":                          true,
+}
+
+// systemCollectionTypes are the collection types of SYS that every user may
+// construct, which hold what they are given and read nothing.
+var systemCollectionTypes = map[string]bool{
+	"DBMS_DEBUG_VC2COLL": true,
+	"ODCIBFILELIST":      true,
+	"ODCIDATELIST":       true,
+	"ODCIGRANULELIST":    true,
+	"ODCINUMBERLIST":     true,
+	"ODCINUMBERLIST2":    true,
+	"ODCIRAWLIST":        true,
+	"ODCIRIDLIST":        true,
+	"ODCIVARCHAR2LIST":   true,
+}
+
+// tableFunctions returns the table functions root reads rows from, as
+// resources named like its tables, a package's function FN as PKG.FN, and the
+// tables it passes them, which a SQL macro and a polymorphic table function
+// read. What a function itself reads is not known here.
+func (q *querySpanExtractor) tableFunctions(root ast.Node) (functions []analysis.ColumnResource, arguments []accessResource) {
+	c := &tableFunctionCollector{q: q, lookups: maxColumnLookups}
+	c.visit(root, &queryScope{})
+	return c.functions, c.arguments
+}
+
+type tableFunctionCollector struct {
+	q         *querySpanExtractor
+	functions []analysis.ColumnResource
+	arguments []accessResource
+	// lookups bounds the FROM items the column lookups go through, which WITH
+	// elements over each other multiply.
+	lookups int
+}
+
+const maxColumnLookups = 10000
+
+// queryScope is what a name in a query may mean before it is an object of a
+// schema.
+type queryScope struct {
+	outer *queryScope
+	// items are the FROM items of the query read so far, whose columns a table
+	// function's arguments can name.
+	items []ast.TableExpr
+	// elements are the WITH elements, of the enclosing queries too, innermost
+	// last.
+	elements []*ast.CTE
+	// variables is set in PL/SQL, whose variables a name may be.
+	variables bool
+}
+
+// isolated is the scope of an inline view or a WITH element in s, which sees
+// no column of the query around it.
+func (s *queryScope) isolated() *queryScope {
+	return &queryScope{elements: s.elements, variables: s.variables}
+}
+
+// element returns the index of the WITH element an unqualified name means, or
+// -1.
+func (s *queryScope) element(name string) int {
+	for i := len(s.elements) - 1; i >= 0; i-- {
+		if s.elements[i].Name == name {
+			return i
+		}
+	}
+	return -1
+}
+
+// visit collects the table functions under root, which is in scope s.
+func (c *tableFunctionCollector) visit(root ast.Node, s *queryScope) {
+	ast.Inspect(root, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.SelectStmt:
+			c.visitQuery(n, s)
+			return false
+		case *ast.SubqueryRef:
+			c.visit(n.Subquery, s.isolated())
+			return false
+		case *ast.TableCollectionExpr:
+			c.collect(n, s)
+			// Its other fields hold the same expression again.
+			c.visit(n.Expr, s)
+			return false
+		case *ast.PLSQLBlock, *ast.CreateFunctionStmt, *ast.CreateProcedureStmt, *ast.CreatePackageStmt, *ast.CreateTriggerStmt, *ast.CreateTypeStmt:
+			if !s.variables {
+				c.visit(n, &queryScope{variables: true})
+				return false
+			}
+		default:
+		}
+		return true
+	})
+}
+
+func (c *tableFunctionCollector) visitQuery(query *ast.SelectStmt, outer *queryScope) {
+	s := &queryScope{outer: outer, elements: outer.elements, variables: outer.variables}
+	if with := query.WithClause; with != nil {
+		// A declared function sees no element.
+		for _, declaration := range listItems(with.PLSQLDeclarations) {
+			c.visit(declaration, &queryScope{variables: true})
+		}
+		s.elements = slices.Clone(s.elements)
+		for _, item := range listItems(with.CTEs) {
+			if element, ok := item.(*ast.CTE); ok {
+				s.elements = append(s.elements, element)
+				c.visit(element, s.isolated())
+			}
+		}
+	}
+	for _, branch := range []*ast.SelectStmt{query.Larg, query.Rarg} {
+		if branch != nil {
+			c.visitQuery(branch, &queryScope{outer: outer, elements: s.elements, variables: s.variables})
+		}
+	}
+	for _, item := range listItems(query.FromClause) {
+		c.visitItem(item, s)
+	}
+	ast.Inspect(query, func(n ast.Node) bool {
+		switch n {
+		case ast.Node(query):
+			return true
+		case ast.Node(query.WithClause), ast.Node(query.FromClause), ast.Node(query.Larg), ast.Node(query.Rarg):
+		default:
+			c.visit(n, s)
+		}
+		return false
+	})
+}
+
+// visitItem visits one item of s's FROM clause and adds it to those the next
+// ones see.
+func (c *tableFunctionCollector) visitItem(item ast.Node, s *queryScope) {
+	if join, ok := item.(*ast.JoinClause); ok {
+		c.visitItem(join.Left, s)
+		right, ok := join.Right.(*ast.SubqueryRef)
+		if ok && (join.Type == ast.JOIN_CROSS_APPLY || join.Type == ast.JOIN_OUTER_APPLY) {
+			// APPLY's right operand sees the left one.
+			c.visit(right.Subquery, s)
+			s.items = append(s.items, right)
+		} else {
+			c.visitItem(join.Right, s)
+		}
+		ast.Inspect(join, func(n ast.Node) bool {
+			if n != join && n != join.Left && n != join.Right {
+				c.visit(n, s)
+			}
+			return n == join
+		})
+		return
+	}
+	c.visit(item, s)
+	if item, ok := item.(ast.TableExpr); ok {
+		s.items = append(s.items, item)
+	}
+}
+
+// collect adds what the FROM item source, in scope s, reads its rows from.
+func (c *tableFunctionCollector) collect(source *ast.TableCollectionExpr, s *queryScope) {
+	if !isOnly(source) {
+		c.collectCollection(source.Expr, s)
+		return
+	}
+	for _, arg := range listItems(source.FunctionCall.Args) {
+		if name, ok := arg.(*ast.ColumnRef); ok {
+			c.addArgument(name)
+		}
+	}
+}
+
+// isOnly reports whether source is ONLY (view), which reads the view without
+// its subviews. The parser reads it as the call of a function without TABLE.
+func isOnly(source *ast.TableCollectionExpr) bool {
+	call := source.FunctionCall
+	return call != nil && call.Loc.Start == source.Loc.Start && isBuiltin(call, "ONLY")
+}
+
+func isBuiltin(call *ast.FuncCallExpr, name string) bool {
+	return call.FuncName != nil && call.FuncName.Schema == "" && call.FuncName.DBLink == "" && call.FuncName.Name == name
+}
+
+// collectCollection adds the functions that make the collection expr.
+func (c *tableFunctionCollector) collectCollection(expr ast.ExprNode, s *queryScope) {
+	switch expr := expr.(type) {
+	case *ast.FuncCallExpr:
+		c.collectCall(expr, s)
+	case *ast.ColumnRef:
+		// TABLE(fn) calls fn as TABLE(fn()) does, and TABLE(t.c) reads the
+		// nested table in a column.
+		if !s.variables && !c.isColumn(expr, s) {
+			qualifier := expr.Table
+			if expr.Schema != "" {
+				qualifier = expr.Schema + "." + qualifier
+			}
+			c.functions = append(c.functions, c.q.functionResource(&ast.ObjectName{Schema: qualifier, Name: expr.Column}))
+		}
+	case *ast.ParenExpr:
+		c.collectCollection(expr.Expr, s)
+	case *ast.CastExpr:
+		c.collectCollection(expr.Arg, s)
+	case *ast.TreatExpr:
+		c.collectCollection(expr.Expr, s)
+	case *ast.FieldAccessExpr:
+		c.collectCollection(expr.Expr, s)
+	case *ast.MultisetExpr:
+		c.collectCollection(expr.Left, s)
+		c.collectCollection(expr.Right, s)
+	case *ast.CaseExpr:
+		for _, when := range listItems(expr.Whens) {
+			if when, ok := when.(*ast.CaseWhen); ok {
+				c.collectCollection(when.Result, s)
+			}
+		}
+		c.collectCollection(expr.Default, s)
+	case *ast.DecodeExpr:
+		for _, pair := range listItems(expr.Pairs) {
+			if pair, ok := pair.(*ast.DecodePair); ok {
+				c.collectCollection(pair.Result, s)
+			}
+		}
+		c.collectCollection(expr.Default, s)
+	default:
+		// A subquery's tables are the statement's, and a bind variable holds
+		// what its caller read.
+	}
+}
+
+func (c *tableFunctionCollector) collectCall(call *ast.FuncCallExpr, s *queryScope) {
+	name := call.FuncName
+	switch {
+	case name == nil:
+	case name.Schema == "" && collectionFunctions[name.Name]:
+		for _, arg := range listItems(call.Args) {
+			if arg, ok := arg.(ast.ExprNode); ok {
+				c.collectCollection(arg, s)
+			}
+		}
+	// XMLSEQUENCE is Oracle's own function over an XML value or a cursor.
+	case isBuiltin(call, "XMLSEQUENCE"), name.Schema == "SYS" && systemCollectionTypes[name.Name]:
+	default:
+		c.functions = append(c.functions, c.q.functionResource(name))
+		for _, arg := range listItems(call.Args) {
+			c.collectArgument(arg, s)
+		}
+	}
+}
+
+// collectArgument adds the table a table function's argument names. Oracle
+// reads a name as a column of the FROM items before the function first, as a
+// WITH element next, and as a table last, so a name it cannot tell from a
+// table counts as one.
+func (c *tableFunctionCollector) collectArgument(arg ast.Node, s *queryScope) {
+	switch arg := arg.(type) {
+	case *ast.NamedArgExpr:
+		c.collectArgument(arg.Expr, s)
+	case *ast.ParenExpr:
+		c.collectArgument(arg.Expr, s)
+	case *ast.ColumnRef:
+		if s.variables || arg.Schema != "" || arg.Column == "*" || c.isColumn(arg, s) || arg.Table == "" && s.element(arg.Column) >= 0 {
+			return
+		}
+		c.addArgument(arg)
+	default:
+	}
+}
+
+// addArgument adds the table or view name names, unless it is a function or a
+// package's member, called without parentheses.
+func (c *tableFunctionCollector) addArgument(name *ast.ColumnRef) {
+	table := accessResource{Database: name.Table, Table: name.Column}
+	if name.Table == "" {
+		table.Database, table.Unqualified = c.q.defaultDatabase, true
+	}
+	if routines := c.q.routines(); routines != nil && !c.q.existsTableMetadata(table) &&
+		(name.Table == "" && routines.HasFunction(name.Column) || name.Table != "" && routines.HasPackage(name.Table)) {
+		return
+	}
+	c.arguments = append(c.arguments, table)
+}
+
+// isColumn reports whether name is known to be a column, or an attribute of
+// one, of a FROM item in scope s.
+func (c *tableFunctionCollector) isColumn(name *ast.ColumnRef, s *queryScope) bool {
+	for ; s != nil; s = s.outer {
+		for _, item := range s.items {
+			schema, itemName := itemName(item)
+			switch {
+			case name.Table == "":
+				if c.hasColumn(item, name.Column, s) {
+					return true
+				}
+			case name.Schema == "" || name.Schema == schema:
+				if name.Table == itemName && c.hasColumn(item, name.Column, s) {
+					return true
+				}
+			// alias.column.attribute
+			case name.Schema == itemName:
+				if c.hasColumn(item, name.Table, s) {
+					return true
+				}
+			default:
+			}
+		}
+	}
+	return false
+}
+
+// itemName is the name a FROM item's columns are qualified with, and the
+// schema when that is a table's own name.
+func itemName(item ast.TableExpr) (schema, name string) {
+	var alias *ast.Alias
+	switch item := item.(type) {
+	case *ast.TableRef:
+		if item.Alias == nil && item.Name != nil {
+			return item.Name.Schema, item.Name.Name
+		}
+		alias = item.Alias
+	case *ast.SubqueryRef:
+		alias = item.Alias
+	case *ast.LateralRef:
+		alias = item.Alias
+	case *ast.XmlTableRef:
+		alias = item.Alias
+	case *ast.JsonTableRef:
+		alias = item.Alias
+	case *ast.TableCollectionExpr:
+		alias = item.Alias
+	default:
+	}
+	if alias == nil {
+		return "", ""
+	}
+	return "", alias.Name
+}
+
+// hasColumn reports whether item is known to have the column name, from the
+// catalog or the query's own text.
+func (c *tableFunctionCollector) hasColumn(item ast.TableExpr, name string, s *queryScope) bool {
+	if c.lookups--; c.lookups < 0 {
+		return false
+	}
+	switch item := item.(type) {
+	case *ast.TableRef:
+		if item.Name == nil {
+			return false
+		}
+		if link := tableLink(item); item.Name.Schema != "" || link != "" || s.element(item.Name.Name) < 0 {
+			return c.tableHasColumn(accessResource{Database: item.Name.Schema, Table: item.Name.Name, LinkedServer: link}, name)
+		}
+		i := s.element(item.Name.Name)
+		element := s.elements[i]
+		if element.Columns != nil {
+			return slices.Contains(stringList(element.Columns), name)
+		}
+		return c.queryHasColumn(element.Query, name, &queryScope{elements: s.elements[:i]})
+	case *ast.SubqueryRef:
+		return c.queryHasColumn(item.Subquery, name, s)
+	case *ast.LateralRef:
+		return c.queryHasColumn(item.Subquery, name, s)
+	case *ast.JoinClause:
+		return c.hasColumn(item.Left, name, s) || c.hasColumn(item.Right, name, s)
+	case *ast.XmlTableRef:
+		return slices.ContainsFunc(listItems(item.Columns), func(column ast.Node) bool {
+			named, ok := column.(*ast.XmlTableColumn)
+			return ok && named.Name == name
+		})
+	case *ast.JsonTableRef:
+		return slices.ContainsFunc(extractJSONTableColumns(item.Columns, nil), func(column analysis.QuerySpanResult) bool { return column.Name == name })
+	case *ast.TableCollectionExpr:
+		return name == "COLUMN_VALUE"
+	default:
+		return false
+	}
+}
+
+func (c *tableFunctionCollector) tableHasColumn(table accessResource, name string) bool {
+	if table.Database == "" && table.LinkedServer == "" {
+		table.Database, table.Unqualified = c.q.defaultDatabase, true
+	}
+	resolved, err := c.q.resolveAccessTable(table)
+	if err != nil || resolved.database == nil {
+		return false
+	}
+	key := resolved.column.Table
+	columns := resolved.database.GetTable(key).GetColumns()
+	columns = append(columns[:len(columns):len(columns)], resolved.database.GetExternalTable(key).GetColumns()...)
+	columns = append(columns, resolved.database.GetView(key).GetColumns()...)
+	columns = append(columns, resolved.database.GetMaterializedView(key).GetColumns()...)
+	for _, column := range columns {
+		if column.GetName() == name {
+			return true
+		}
+	}
+	return false
+}
+
+// queryHasColumn reports whether query, in scope s, is known to return a
+// column name.
+func (c *tableFunctionCollector) queryHasColumn(query ast.StmtNode, name string, s *queryScope) bool {
+	sel, ok := query.(*ast.SelectStmt)
+	if !ok {
+		return false
+	}
+	inner := &queryScope{elements: slices.Clone(s.elements)}
+	if sel.WithClause != nil {
+		for _, item := range listItems(sel.WithClause.CTEs) {
+			if element, ok := item.(*ast.CTE); ok {
+				inner.elements = append(inner.elements, element)
+			}
+		}
+	}
+	if sel.Larg != nil {
+		return c.queryHasColumn(sel.Larg, name, inner)
+	}
+	for _, item := range listItems(sel.TargetList) {
+		target, ok := item.(*ast.ResTarget)
+		if !ok {
+			continue
+		}
+		column, _ := target.Expr.(*ast.ColumnRef)
+		switch {
+		case target.Name != "":
+			if target.Name == name {
+				return true
+			}
+		case isStar(target.Expr) || column != nil && column.Column == "*":
+			for _, item := range listItems(sel.FromClause) {
+				item, ok := item.(ast.TableExpr)
+				if !ok {
+					continue
+				}
+				if _, itemName := itemName(item); column != nil && column.Table != itemName {
+					continue
+				}
+				if c.hasColumn(item, name, inner) {
+					return true
+				}
+			}
+		case column != nil && column.Column == name:
+			return true
+		default:
+		}
+	}
+	return false
+}
+
+// routines is the current schema's functions and packages, or nil when the
+// catalog does not know them.
+func (q *querySpanExtractor) routines() routineDatabase {
+	database, err := q.getDatabaseMetadata(q.defaultDatabase)
+	if err != nil {
+		return nil
+	}
+	routines, _ := database.(routineDatabase)
+	return routines
+}
+
+// functionResource names the function name calls as a table is named: FN of a
+// schema, or PKG.FN of one for a package's function. Oracle reads the first
+// part of a name as an object of the current schema, then as a public synonym,
+// then as a schema.
+func (q *querySpanExtractor) functionResource(name *ast.ObjectName) analysis.ColumnResource {
+	written := analysis.ColumnResource{Server: name.DBLink, Database: name.Schema, Table: name.Name}
+	if schema, pkg, ok := strings.Cut(name.Schema, "."); ok {
+		written.Database, written.Table = schema, pkg+"."+name.Name
+	}
+	if name.DBLink != "" {
+		if column, err := q.linkedAccessColumn(accessResource{Database: written.Database, Table: written.Table, LinkedServer: name.DBLink}); err == nil {
+			return column
+		}
+		return written
+	}
+	if written.Table != name.Name {
+		return written
+	}
+	object, member := name.Name, ""
+	if name.Schema != "" {
+		object, member = name.Schema, "."+name.Name
+	} else {
+		written.Database = q.defaultDatabase
+	}
+	if routines := q.routines(); routines != nil && (member == "" && routines.HasFunction(object) || member != "" && routines.HasPackage(object)) {
+		return analysis.ColumnResource{Database: q.defaultDatabase, Table: object + member}
+	}
+	source, target, err := q.followSynonyms(accessResource{Database: q.defaultDatabase, Table: object, Unqualified: true})
+	if err != nil || target.column == source.column {
+		return written
+	}
+	target.column.Table += member
+	return target.column
+}

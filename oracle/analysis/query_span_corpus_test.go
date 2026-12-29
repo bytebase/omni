@@ -260,7 +260,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 				require.NoError(t, unmarshaler.Unmarshal([]byte(tc.CrossDatabaseMetadata), crossDB))
 				list = append(list, crossDB)
 			}
-			span, err := ResolveQuerySpan(tc.Statement, ResolveOptions{
+			span, err := checkedSpan(t, tc.Statement, ResolveOptions{
 				Instance:        corpusInstanceIDA,
 				DefaultDatabase: tc.DefaultDatabase,
 				Catalog:         corpusCatalog(list),
@@ -283,10 +283,10 @@ func TestResolveQuerySpanRefusesSystemTableWithLink(t *testing.T) {
 		DefaultDatabase: "PUBLIC",
 		Catalog:         corpusCatalog([]*metadatapb.DatabaseSchemaMetadata{meta}),
 	}
-	_, err := ResolveQuerySpan("SELECT * FROM SYS.DBA_USERS, T@REMOTE;", opts)
+	_, err := checkedSpan(t, "SELECT * FROM SYS.DBA_USERS, T@REMOTE;", opts)
 	require.ErrorIs(t, err, errMixUserSystemTables)
 
-	span, err := ResolveQuerySpan("SELECT * FROM SYS.DBA_USERS@REMOTE;", opts)
+	span, err := checkedSpan(t, "SELECT * FROM SYS.DBA_USERS@REMOTE;", opts)
 	require.NoError(t, err)
 	require.Equal(t, analysis.Select, span.Type)
 }
@@ -317,7 +317,7 @@ func TestResolveQuerySpanParenthesizedQuery(t *testing.T) {
 	}
 	for _, tc := range tests {
 		t.Run(tc.statement, func(t *testing.T) {
-			span, err := ResolveQuerySpan(tc.statement, opts)
+			span, err := checkedSpan(t, tc.statement, opts)
 			require.NoError(t, err)
 			require.Len(t, span.Results, 1)
 			require.Equal(t, "A", span.Results[0].Name)

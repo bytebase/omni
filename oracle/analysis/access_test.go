@@ -1,0 +1,480 @@
+package analysis
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/enginetest/compat"
+	"github.com/bytebase/omni/enginetest/span"
+	"github.com/bytebase/omni/metadata"
+)
+
+// checkedSpan is ResolveQuerySpan, holding resolveAccess to the span it
+// returns. A span names neither the table functions a statement reads rows
+// from nor the tables it passes them, so those are left out of the comparison.
+func checkedSpan(t testing.TB, statement string, opts ResolveOptions) (*analysis.ResolvedSpan, error) {
+	t.Helper()
+	resolved, err := ResolveQuerySpan(statement, opts)
+	if err != nil {
+		return resolved, err
+	}
+	access, _, accessErr := resolveAccess(statement, opts)
+	if resolved == nil {
+		if accessErr != nil || access.Type != analysis.QueryTypeUnknown || len(access.Tables) > 0 {
+			t.Errorf("a statement with no span has the access %+v, %v\n    %s", access, accessErr, statement)
+		}
+		return nil, nil
+	}
+	if accessErr == nil {
+		q := newQuerySpanExtractor(opts.DefaultDatabase, opts.Instance, opts.Catalog)
+		named, err := q.getAccess(statement)
+		if err != nil {
+			t.Fatalf("%q: %v", statement, err)
+		}
+		functions := named.functions
+		for _, name := range named.arguments {
+			table, err := q.resolveAccessTable(name)
+			if err != nil {
+				t.Fatalf("%q: %v", statement, err)
+			}
+			functions = append(functions, table.column)
+		}
+		for _, name := range functions {
+			if !resolved.SourceColumns[name] {
+				delete(access.Tables, name)
+			}
+		}
+	}
+	span.CheckAccess(t, statement, resolved, access, accessErr)
+	return resolved, nil
+}
+
+// accessCatalog is instance A with schemas DB and APP2, and instance B, which
+// link LINK reaches, with schemas R and R2. Link GONE reaches an instance the
+// catalog does not know.
+func accessCatalog() Catalog {
+	table := func(name string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: columns("A", "B")}
+	}
+	view := func(name, definition string) *metadata.ViewMetadata {
+		return &metadata.ViewMetadata{Name: name, Definition: definition, Columns: columns("A", "B")}
+	}
+	synonym := func(name, schema, target, link string) *metadata.SynonymMetadata {
+		return &metadata.SynonymMetadata{Name: name, TargetSchema: schema, TargetName: target, TargetDbLink: link}
+	}
+	public := []*metadata.SynonymMetadata{
+		synonym("PUB_SEC", "APP2", "SEC", ""),
+		synonym("DBA_USERS", "SYS", "DBA_USERS", ""),
+		synonym("DBMS_XPLAN", "SYS", "DBMS_XPLAN", ""),
+		synonym("PUB_FN", "APP2", "FN", ""),
+		synonym("FN", "APP2", "OTHER_FN", ""),
+	}
+	schemas := map[string]*metadata.SchemaMetadata{
+		"A.DB": {
+			Tables: []*metadata.TableMetadata{table("T"), table("T2")},
+			Views: []*metadata.ViewMetadata{
+				view("V", "SELECT A, B FROM T"),
+				view("V_CONDITION", "SELECT A, B FROM T WHERE A = 1"),
+				view("V_OVER_V", "SELECT V.A, SEC.B FROM V, APP2.SEC"),
+				view("V_SELF", "SELECT A, B FROM V_SELF"),
+				view("V_CYCLE", "SELECT A, B FROM V_CYCLE2"),
+				view("V_CYCLE2", "SELECT A, B FROM V_CYCLE, T"),
+				view("V_CUT", "SELECT A, B FROM WHERE"),
+				view("V_COMMENT", "/* not visible */"),
+				view("V_MISSING", "SELECT V_CUT.A, GONE.B FROM V_CUT, GONE"),
+				view("V_MIXED", "SELECT A, USERNAME FROM T, SYS.DBA_USERS"),
+				view("V_LINK", "SELECT A, B FROM RV@LINK"),
+				view("V_GONE", "SELECT A, B FROM T@GONE"),
+				view("V_FN", "SELECT COLUMN_VALUE A, 1 B FROM TABLE(FN(1))"),
+				view("V_MACRO", "SELECT * FROM MAC(APP2.SEC)"),
+				view("V_MV", "SELECT A, B FROM MV"),
+				view("V_SYNONYM", "SELECT A, B FROM S_SEC"),
+				{Name: "V_NO_COLUMNS"},
+				{Name: "V_COLUMNS", Columns: columns("A")},
+			},
+			MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "MV", Definition: "SELECT A, B FROM T"}, {Name: "MV_COMMENT", Definition: "-- not visible"}},
+			ExternalTables:    []*metadata.ExternalTableMetadata{{Name: "EXT", Columns: columns("A")}},
+			Functions:         []*metadata.FunctionMetadata{{Name: "FN"}, {Name: "MAC"}},
+			Packages:          []*metadata.PackageMetadata{{Name: "PKG"}},
+			Synonyms: []*metadata.SynonymMetadata{
+				synonym("S_T", "DB", "T", ""),
+				synonym("S_SEC", "DB", "S_SEC2", ""),
+				synonym("S_SEC2", "APP2", "SEC", ""),
+				synonym("S_UNSYNCED", "APP3", "X", ""),
+				synonym("S_LOOP", "DB", "S_LOOP2", ""),
+				synonym("S_LOOP2", "DB", "S_LOOP", ""),
+				synonym("S_REMOTE", "R", "RT", "LINK"),
+				synonym("S_REMOTE_SYNONYM", "R", "RS", "LINK"),
+				synonym("S_GONE", "R", "RT", "GONE"),
+				synonym("S_PKG", "APP2", "PKG2", ""),
+			},
+		},
+		"A.APP2": {Tables: []*metadata.TableMetadata{table("SEC"), table("T")}},
+		"B.R": {
+			Tables: []*metadata.TableMetadata{table("RT")},
+			Views:  []*metadata.ViewMetadata{view("RV", "SELECT RT.A, R2.X.B FROM RT, R2.X, T@LINK2")},
+			Synonyms: []*metadata.SynonymMetadata{
+				synonym("RS", "R2", "X", ""),
+				synonym("RS_BACK", "DB", "T", "LINK2"),
+			},
+		},
+		"B.R2": {Tables: []*metadata.TableMetadata{table("X")}},
+	}
+	get := func(instance, name string) Database {
+		schema, ok := schemas[instance+"."+name]
+		if !ok {
+			return nil
+		}
+		return catalogDatabase(&analysis.Database{Instance: instance, Name: name, ObjectCaseSensitive: true, Metadata: &metadata.DatabaseSchemaMetadata{
+			Name: name, Schemas: []*metadata.SchemaMetadata{schema}, PublicSynonyms: public,
+		}})
+	}
+	return Catalog{
+		GetDatabase: func(instance, name string) (Database, error) { return get(instance, name), nil },
+		GetLinkedDatabase: func(instance, link, schema string) (string, string, Database, error) {
+			target, user := "", ""
+			switch {
+			case instance == "A" && link == "LINK":
+				target, user = "B", "R"
+			case instance == "B" && link == "LINK2":
+				target, user = "A", "DB"
+			case link == "BROKEN":
+				return "", "", nil, errors.New("the catalog is not reachable")
+			default:
+				return "", "", nil, nil
+			}
+			if schema == "" {
+				schema = user
+			}
+			database := get(target, schema)
+			if database == nil {
+				return "", "", nil, nil
+			}
+			return target, schema, database, nil
+		},
+	}
+}
+
+func accessOptions() ResolveOptions {
+	return ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: accessCatalog()}
+}
+
+// tableSet reads names as resources: SCHEMA.TABLE here, and
+// INSTANCE:LINK:SCHEMA.TABLE through a database link.
+func tableSet(names ...string) analysis.ColumnSet {
+	set := analysis.ColumnSet{}
+	for _, name := range names {
+		var column analysis.ColumnResource
+		if parts := strings.Split(name, ":"); len(parts) == 3 {
+			column.Instance, column.Server, name = parts[0], parts[1], parts[2]
+		}
+		column.Database, column.Table, _ = strings.Cut(name, ".")
+		set[column] = true
+	}
+	return set
+}
+
+func TestResolveAccess(t *testing.T) {
+	names := func(names ...string) []string { return names }
+	for _, tc := range []struct {
+		statement                  string
+		queryType                  analysis.QueryType
+		tables, behind, unexpanded []string
+		conditions                 bool
+	}{
+		// Views, and those whose definition says nothing.
+		{statement: "SELECT * FROM v", tables: names("DB.V"), behind: names("DB.T")},
+		{statement: "SELECT * FROM v_condition", tables: names("DB.V_CONDITION"), behind: names("DB.T")},
+		{statement: "SELECT * FROM v_over_v", tables: names("DB.V_OVER_V"), behind: names("DB.V", "DB.T", "APP2.SEC")},
+		{statement: "SELECT * FROM v_self", tables: names("DB.V_SELF")},
+		{statement: "SELECT * FROM v_cycle", tables: names("DB.V_CYCLE"), behind: names("DB.V_CYCLE2", "DB.T")},
+		{statement: "SELECT * FROM v_cut", tables: names("DB.V_CUT"), unexpanded: names("DB.V_CUT")},
+		{statement: "SELECT * FROM v_comment", tables: names("DB.V_COMMENT"), unexpanded: names("DB.V_COMMENT")},
+		{statement: "SELECT * FROM v_no_columns", tables: names("DB.V_NO_COLUMNS"), unexpanded: names("DB.V_NO_COLUMNS")},
+		{statement: "SELECT * FROM v_columns", tables: names("DB.V_COLUMNS"), unexpanded: names("DB.V_COLUMNS")},
+		{statement: "SELECT * FROM v_missing", tables: names("DB.V_MISSING"), behind: names("DB.V_CUT", "DB.GONE"), unexpanded: names("DB.V_CUT", "DB.GONE")},
+		{statement: "SELECT * FROM v_mixed", tables: names("DB.V_MIXED"), behind: names("DB.T")},
+		{statement: "SELECT * FROM v_fn", tables: names("DB.V_FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM v_macro", tables: names("DB.V_MACRO"), behind: names("APP2.SEC"), unexpanded: names("DB.MAC")},
+		{statement: "SELECT * FROM v_synonym", tables: names("DB.V_SYNONYM"), behind: names("APP2.SEC")},
+		// A materialized view stores its rows.
+		{statement: "SELECT * FROM mv", tables: names("DB.MV")},
+		{statement: "SELECT * FROM mv_comment", tables: names("DB.MV_COMMENT")},
+		{statement: "SELECT * FROM v_mv", tables: names("DB.V_MV"), behind: names("DB.MV")},
+		{statement: "SELECT * FROM ext", tables: names("DB.EXT")},
+
+		// Database links, resolved or not, and behind views.
+		{statement: "SELECT * FROM rt@link", tables: names("B:LINK:R.RT")},
+		{statement: "SELECT * FROM r2.x@link, t", tables: names("B:LINK:R2.X", "DB.T")},
+		{statement: "SELECT nosuch.* FROM rv@link", tables: names("B:LINK:R.RV"), behind: names("B:LINK:R.RT", "B:LINK:R2.X", "A:LINK2:DB.T")},
+		{statement: "SELECT * FROM v_link", tables: names("DB.V_LINK"), behind: names("B:LINK:R.RV", "B:LINK:R.RT", "B:LINK:R2.X", "A:LINK2:DB.T")},
+		{statement: "SELECT * FROM missing@link", tables: names("B:LINK:R.MISSING"), unexpanded: names("B:LINK:R.MISSING")},
+		{statement: "SELECT * FROM t@gone", tables: names(":GONE:.T"), unexpanded: names(":GONE:.T")},
+		{statement: "SELECT * FROM app2.t@gone", tables: names(":GONE:APP2.T"), unexpanded: names(":GONE:APP2.T")},
+		{statement: "SELECT nosuch.* FROM app2.t@gone", tables: names(":GONE:APP2.T"), unexpanded: names(":GONE:APP2.T")},
+		{statement: "SELECT * FROM v_gone", tables: names("DB.V_GONE"), behind: names(":GONE:.T"), unexpanded: names(":GONE:.T")},
+		{statement: "INSERT INTO rt@link SELECT * FROM t", queryType: analysis.DML, tables: names("B:LINK:R.RT", "DB.T")},
+
+		// Synonyms stand for their target, whether the catalog has it or not.
+		{statement: "SELECT * FROM s_t", tables: names("DB.T")},
+		{statement: "SELECT * FROM s_sec", tables: names("APP2.SEC")},
+		{statement: "SELECT * FROM pub_sec", tables: names("APP2.SEC")},
+		{statement: "SELECT * FROM db.pub_sec", tables: names("DB.PUB_SEC"), unexpanded: names("DB.PUB_SEC")},
+		{statement: "SELECT * FROM s_unsynced", tables: names("APP3.X"), unexpanded: names("APP3.X")},
+		{statement: "SELECT * FROM s_loop", tables: names("DB.S_LOOP"), unexpanded: names("DB.S_LOOP")},
+		{statement: "SELECT * FROM s_remote", tables: names("B:LINK:R.RT")},
+		{statement: "SELECT * FROM s_gone", tables: names(":GONE:R.RT"), unexpanded: names(":GONE:R.RT")},
+		{statement: "SELECT * FROM s_remote_synonym", tables: names("B:LINK:R2.X")},
+		{statement: "SELECT * FROM rs@link", tables: names("B:LINK:R2.X")},
+		{statement: "SELECT * FROM rs_back@link", tables: names("A:LINK2:DB.T")},
+		// The dictionary views stay as written, as in a span.
+		{statement: "SELECT * FROM dba_users", tables: names("DB.DBA_USERS"), unexpanded: names("DB.DBA_USERS")},
+		{statement: "SELECT * FROM t, dba_users", tables: names("DB.T", "DB.DBA_USERS"), unexpanded: names("DB.DBA_USERS")},
+
+		// The schemas that count as the system's.
+		{statement: "SELECT * FROM sys.dba_users", queryType: analysis.SelectInfoSchema, tables: names("SYS.DBA_USERS")},
+		{statement: "SELECT * FROM hr.employees, scott.emp", queryType: analysis.SelectInfoSchema, tables: names("HR.EMPLOYEES", "SCOTT.EMP")},
+		{statement: "SELECT * FROM sys.dba_users@link", tables: names(":LINK:SYS.DBA_USERS"), unexpanded: names(":LINK:SYS.DBA_USERS")},
+		{statement: "SELECT * FROM sys.dba_users, TABLE(fn(1))", tables: names("SYS.DBA_USERS", "DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM sys.dba_users, TABLE(DBMS_XPLAN.DISPLAY)", queryType: analysis.SelectInfoSchema, tables: names("SYS.DBA_USERS", "SYS.DBMS_XPLAN.DISPLAY"), unexpanded: names("SYS.DBMS_XPLAN.DISPLAY")},
+		{statement: "SELECT 1 FROM dual"},
+
+		// Table functions: a schema's, a package's, one a synonym gives, and
+		// calls without parentheses or without TABLE.
+		{statement: "SELECT * FROM TABLE(fn(1))", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM TABLE(fn)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM fn(1) f", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM TABLE(app2.fn(1))", tables: names("APP2.FN"), unexpanded: names("APP2.FN")},
+		{statement: "SELECT * FROM TABLE(pkg.fn(1))", tables: names("DB.PKG.FN"), unexpanded: names("DB.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(pkg.fn)", tables: names("DB.PKG.FN"), unexpanded: names("DB.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(app2.pkg.fn(1))", tables: names("APP2.PKG.FN"), unexpanded: names("APP2.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(app2.pkg.fn)", tables: names("APP2.PKG.FN"), unexpanded: names("APP2.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(s_pkg.fn(1))", tables: names("APP2.PKG2.FN"), unexpanded: names("APP2.PKG2.FN")},
+		{statement: "SELECT * FROM TABLE(pub_fn(1))", tables: names("APP2.FN"), unexpanded: names("APP2.FN")},
+		{statement: "SELECT * FROM TABLE(nosuch(1))", tables: names("DB.NOSUCH"), unexpanded: names("DB.NOSUCH")},
+		{statement: "SELECT * FROM TABLE(DBMS_XPLAN.DISPLAY)", tables: names("SYS.DBMS_XPLAN.DISPLAY"), unexpanded: names("SYS.DBMS_XPLAN.DISPLAY")},
+		{statement: "SELECT * FROM TABLE(CAST(fn(1) AS nt))", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM TABLE(SET(fn(1) MULTISET UNION pkg.fn(1)))", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(CASE WHEN 1 = 1 THEN fn(1) ELSE pkg.fn(1) END)", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(DECODE(1, 1, fn(1), pkg.fn(1)))", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN")},
+		{statement: "SELECT * FROM TABLE(fn(1).items)", tables: names("DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "SELECT * FROM t WHERE a IN (SELECT column_value FROM TABLE(fn(1)))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(fn(CURSOR(SELECT * FROM t)))", tables: names("DB.FN", "DB.T"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT a FROM TABLE(fn(1)) UNION ALL SELECT a FROM TABLE(pkg.fn(1))", tables: names("DB.FN", "DB.PKG.FN"), unexpanded: names("DB.FN", "DB.PKG.FN")},
+		// A collection that is none's rows but the statement's own.
+		{statement: "SELECT * FROM TABLE(SYS.ODCIVARCHAR2LIST('a', 'b'))"},
+		{statement: "SELECT * FROM TABLE(:b)"},
+		{statement: "SELECT * FROM TABLE(SELECT a FROM t)", tables: names("DB.T")},
+		{statement: "SELECT * FROM t x, TABLE(x.a) y", tables: names("DB.T")},
+		{statement: "SELECT * FROM t x, TABLE(a) y", tables: names("DB.T")},
+		{statement: "SELECT * FROM ONLY (v)", tables: names("DB.V"), behind: names("DB.T")},
+		{statement: "SELECT * FROM ONLY (app2.sec)", tables: names("APP2.SEC")},
+
+		// A table a function is passed, which it reads, and not a column of an
+		// item before it, a WITH element or a function.
+		{statement: "SELECT * FROM mac(t)", tables: names("DB.MAC", "DB.T"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM TABLE(mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM mac(x => pub_sec, c => COLUMNS(a, b))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM mac(app3.x)", tables: names("DB.MAC", "APP3.X"), unexpanded: names("DB.MAC", "APP3.X"), conditions: true},
+		{statement: "SELECT * FROM mac(sys.x)", tables: names("DB.MAC", "SYS.X"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "WITH w AS (SELECT a FROM t) SELECT * FROM mac(w)", tables: names("DB.MAC", "DB.T"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM t x, TABLE(fn(x.a, b, pkg.c, fn, SYSDATE, USER))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t JOIN TABLE(fn(t.a)) f ON 1 = 1", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t x CROSS APPLY (SELECT * FROM TABLE(fn(x.a)))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT (SELECT COUNT(*) FROM TABLE(fn(x.a))) FROM t x", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "WITH w (sec) AS (SELECT a FROM t) SELECT * FROM (SELECT * FROM w) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t, XMLTABLE('/r' PASSING t.a COLUMNS sec NUMBER PATH 's') app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM t, JSON_TABLE(t.a, '$' COLUMNS (NESTED PATH '$.x' COLUMNS (sec NUMBER PATH '$.s'))) app2, TABLE(fn(app2.sec))", tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		{statement: "SELECT * FROM TABLE(fn(1)) f, TABLE(fn(f.column_value)) g", tables: names("DB.FN"), unexpanded: names("DB.FN"), conditions: true},
+		// The alias has no such column, or its item is not one the function
+		// sees.
+		{statement: "SELECT * FROM t app2, mac(app2.sec)", tables: names("DB.T", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM mac(app2.sec), (SELECT 1 sec FROM dual) app2", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT 1 sec FROM dual) app2, (SELECT * FROM mac(app2.sec))", tables: names("DB.MAC", "APP2.SEC"), unexpanded: names("DB.MAC"), conditions: true},
+		{statement: "SELECT * FROM (SELECT * FROM created) app2, mac(app2.sec)", tables: names("DB.CREATED", "DB.MAC", "APP2.SEC"), unexpanded: names("DB.CREATED", "DB.MAC"), conditions: true},
+
+		// The other table sources, and every clause a subquery stands in.
+		{statement: "SELECT x.* FROM t, XMLTABLE('/r' PASSING t.a COLUMNS c NUMBER PATH 'c') x", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT x.* FROM t, JSON_TABLE(t.a, '$' COLUMNS (c NUMBER PATH '$.c')) x", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT * FROM EXTERNAL ((a NUMBER) TYPE ORACLE_LOADER DEFAULT DIRECTORY d LOCATION ('x.csv')) e"},
+		{statement: "SELECT * FROM t MODEL REFERENCE r ON (SELECT a, b FROM app2.sec) DIMENSION BY (a) MEASURES (b) MAIN m DIMENSION BY (a) MEASURES (b) RULES (b[1] = (SELECT MAX(a) FROM t2))", tables: names("DB.T", "APP2.SEC", "DB.T2")},
+		{statement: "SELECT * FROM t MODEL RETURN UPDATED ROWS DIMENSION BY (a) MEASURES (b) RULES (b[1] = 2)", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT * FROM t PIVOT XML (SUM(a) FOR b IN (SELECT b FROM app2.sec))", tables: names("DB.T", "APP2.SEC")},
+		{statement: "SELECT * FROM t UNPIVOT (v FOR k IN (a, b))", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT * FROM t UNPIVOT INCLUDE NULLS (v FOR k IN (a, b))", tables: names("DB.T")},
+		{statement: "SELECT * FROM t MATCH_RECOGNIZE (ORDER BY a MEASURES x.a AS m PATTERN (x) DEFINE x AS x.b > 1)", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT CURSOR(SELECT a FROM app2.sec) FROM t", tables: names("DB.T", "APP2.SEC")},
+		{statement: "SELECT * FROM CONTAINERS(t)", tables: names("DB.T")},
+		{statement: "SELECT nosuch.* FROM t ORDER BY (SELECT MAX(a) FROM app2.sec)", tables: names("DB.T", "APP2.SEC")},
+		{statement: "SELECT a FROM t UNION SELECT a, b FROM app2.sec", tables: names("DB.T", "APP2.SEC")},
+
+		// Conditions.
+		{statement: "SELECT * FROM t WHERE ROWNUM <= 10", tables: names("DB.T")},
+		{statement: `SELECT * FROM t WHERE "ROWNUM" <= 10`, tables: names("DB.T"), conditions: true},
+		{statement: "SELECT * FROM t ORDER BY a OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY", tables: names("DB.T")},
+		{statement: "SELECT * FROM t FETCH FIRST (SELECT MAX(a) FROM t2) ROWS ONLY", tables: names("DB.T", "DB.T2"), conditions: true},
+		{statement: "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 10"},
+		{statement: "SELECT * FROM t START WITH a = 1 CONNECT BY PRIOR a = b", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT a FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY b) = 1", tables: names("DB.T"), conditions: true},
+		{statement: "SELECT * FROM t JOIN t2 USING (a)", tables: names("DB.T", "DB.T2"), conditions: true},
+		{statement: "SELECT * FROM t NATURAL JOIN t2", tables: names("DB.T", "DB.T2"), conditions: true},
+		{statement: "SELECT a FROM t MINUS SELECT a FROM t2", tables: names("DB.T", "DB.T2"), conditions: true},
+
+		// Statements that return no rows of a table.
+		{statement: "EXPLAIN PLAN FOR SELECT * FROM v WHERE a = 1", queryType: analysis.Explain, tables: names("DB.V"), behind: names("DB.T"), conditions: true},
+		{statement: "MERGE INTO t USING TABLE(fn(1)) f ON (t.a = f.column_value) WHEN MATCHED THEN UPDATE SET b = 1", queryType: analysis.DML, tables: names("DB.T", "DB.FN"), unexpanded: names("DB.FN")},
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM app2.sec; RETURN n; END; SELECT f() FROM t", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		// What TABLE reads in PL/SQL may be a variable.
+		{statement: "BEGIN FOR r IN (SELECT * FROM TABLE(l_rows)) LOOP NULL; END LOOP; END;", queryType: analysis.DML},
+		{statement: "ALTER SESSION SET CURRENT_SCHEMA = app2"},
+		{statement: "ALTER SESSION SET NLS_DATE_FORMAT = 'YYYY'", queryType: analysis.DDL},
+		{statement: "-- nothing", queryType: analysis.QueryTypeUnknown},
+	} {
+		if tc.queryType == analysis.QueryTypeUnknown && tc.statement != "-- nothing" {
+			tc.queryType = analysis.Select
+		}
+		access, _, err := resolveAccess(tc.statement, accessOptions())
+		if err != nil {
+			t.Errorf("%s: %v", tc.statement, err)
+			continue
+		}
+		if access.Type != tc.queryType || access.HasConditions != tc.conditions {
+			t.Errorf("%s: type %s, conditions %t; want %s, %t", tc.statement, access.Type, access.HasConditions, tc.queryType, tc.conditions)
+		}
+		for _, set := range []struct {
+			name string
+			got  analysis.ColumnSet
+			want []string
+		}{{"tables", access.Tables, tc.tables}, {"behind views", access.TablesBehindViews, tc.behind}, {"unexpanded", access.Unexpanded, tc.unexpanded}} {
+			if !maps.Equal(set.got, tableSet(set.want...)) {
+				t.Errorf("%s: %s are %v, want %v", tc.statement, set.name, set.got, set.want)
+			}
+		}
+		// The span is held to the access where there is one, and a statement
+		// that has none is what the access is for.
+		_, _ = checkedSpan(t, tc.statement, accessOptions())
+	}
+}
+
+func TestResolveAccessRefuses(t *testing.T) {
+	for _, tc := range []struct{ statement, want string }{
+		{"SELECT * FROM t, sys.dba_users", errMixUserSystemTables.Error()},
+		{"SELECT * FROM rt@link, sys.dba_users", errMixUserSystemTables.Error()},
+		{"SELECT a FROM t; SELECT b FROM t", "single statement"},
+		{"SELECT a FROM t@broken", "the catalog is not reachable"},
+		{"SELECT a FROM WHERE", "syntax error"},
+	} {
+		access, _, err := resolveAccess(tc.statement, accessOptions())
+		if err == nil || !strings.Contains(err.Error(), tc.want) {
+			t.Errorf("%s: got %+v, %v; want an error with %q", tc.statement, access, err, tc.want)
+		}
+	}
+}
+
+// TestResolveQuerySpanViewWithoutQuery reads a view whose stored definition
+// holds no query: an error of the statement's lineage.
+func TestResolveQuerySpanViewWithoutQuery(t *testing.T) {
+	for _, statement := range []string{"SELECT * FROM v_comment", "SELECT * FROM mv_comment"} {
+		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil || !strings.Contains(err.Error(), "holds no query") {
+			t.Errorf("%s: got %+v, %v", statement, span, err)
+		}
+	}
+}
+
+// TestResolveQuerySpanTableFunctionBesideSystemTables holds the span of a
+// query over system tables and a user's table function to a Select, whose
+// lineage says what the function returns or fails.
+func TestResolveQuerySpanTableFunctionBesideSystemTables(t *testing.T) {
+	for _, statement := range []string{"SELECT * FROM sys.dba_users, TABLE(fn(1))", "SELECT * FROM TABLE(SYS.F(app2.sec)), sys.dba_users"} {
+		if span, err := ResolveQuerySpan(statement, accessOptions()); err == nil && span.Type != analysis.Select {
+			t.Errorf("%s: the span is %s", statement, span.Type)
+		}
+	}
+}
+
+// TestTableFunctionColumnLookups bounds the work of WITH elements that each
+// read the one before twice.
+func TestTableFunctionColumnLookups(t *testing.T) {
+	script := "WITH w0 AS (SELECT * FROM t)"
+	for i := range 60 {
+		script += fmt.Sprintf(", w%d AS (SELECT * FROM w%d x, w%d y)", i+1, i, i)
+	}
+	access, _, err := resolveAccess(script+" SELECT * FROM w60, TABLE(fn(w60.nosuch))", accessOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := tableSet("DB.T", "DB.FN", "W60.NOSUCH"); !maps.Equal(access.Tables, want) {
+		t.Errorf("got %v, want %v", access.Tables, want)
+	}
+}
+
+// anyDatabase has every name, as a table or as a view over one more table,
+// with the columns a statement writes.
+type anyDatabase struct {
+	*fakeDatabase
+	views   bool
+	columns []*metadata.ColumnMetadata
+}
+
+func (d *anyDatabase) GetTable(name string) *metadata.TableMetadata {
+	if d.views && !strings.HasPrefix(name, "BASE_") {
+		return nil
+	}
+	return &metadata.TableMetadata{Name: name, Columns: d.columns}
+}
+
+func (d *anyDatabase) GetView(name string) *metadata.ViewMetadata {
+	if !d.views || strings.HasPrefix(name, "BASE_") {
+		return nil
+	}
+	var names []string
+	for _, column := range d.columns {
+		names = append(names, quote(column.GetName()))
+	}
+	return &metadata.ViewMetadata{Name: name, Definition: "SELECT " + strings.Join(names, ", ") + " FROM " + quote("BASE_"+name), Columns: d.columns}
+}
+
+// TestAccessCompatCorpus holds access to the span of every statement of the
+// parser's compat.tsv omni accepts, each name in it being a table, and then a
+// view.
+func TestAccessCompatCorpus(t *testing.T) {
+	f, err := compat.ReadFile(filepath.Join("..", "parser", "testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	identifier := regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_$#]*`)
+	checked := 0
+	for _, row := range f.Rows {
+		if _, err := Parse(row.Statement); err != nil {
+			continue
+		}
+		var words []string
+		for _, word := range identifier.FindAllString(row.Statement, 60) {
+			words = append(words, strings.ToUpper(word))
+		}
+		for _, views := range []bool{false, true} {
+			database := &anyDatabase{fakeDatabase: &fakeDatabase{}, views: views, columns: columns(words...)}
+			resolved, err := checkedSpan(t, row.Statement, ResolveOptions{Instance: "A", DefaultDatabase: "DB", Catalog: Catalog{
+				GetDatabase: func(string, string) (Database, error) { return database, nil },
+				GetLinkedDatabase: func(_, _, schema string) (string, string, Database, error) {
+					if schema == "" {
+						schema = "R"
+					}
+					return "B", schema, database, nil
+				},
+			}})
+			if err == nil && resolved != nil && resolved.NotFoundError == nil {
+				checked++
+			}
+		}
+	}
+	if checked < 20000 {
+		t.Errorf("checked %d spans", checked)
+	}
+}

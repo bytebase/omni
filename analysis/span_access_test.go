@@ -1,8 +1,10 @@
 package analysis_test
 
 import (
+	"cmp"
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -13,23 +15,41 @@ import (
 	mssql "github.com/bytebase/omni/mssql/analysis"
 	mysql "github.com/bytebase/omni/mysql/analysis"
 	oceanbase "github.com/bytebase/omni/oceanbase/analysis"
+	oracle "github.com/bytebase/omni/oracle/analysis"
 	tidb "github.com/bytebase/omni/tidb/analysis"
 )
 
-// accessResolvers is every engine that states a statement's access, with the
-// schema its unqualified names are in.
-var accessResolvers = map[string]struct {
+// accessEngine is an engine that states a statement's access.
+type accessEngine struct {
 	resolver interface {
 		analysis.AccessResolver
 		analysis.QuerySpanResolver
 	}
+	// schema is the schema its unqualified names are in.
 	schema string
-}{
+	// upper spells every identifier in upper case, as a case-folding engine
+	// stores it.
+	upper bool
+	// use switches the session to the database named after it, by default USE.
+	use string
+}
+
+// ident is name as the engine stores it.
+func (e accessEngine) ident(name string) string {
+	if e.upper {
+		return strings.ToUpper(name)
+	}
+	return name
+}
+
+// accessResolvers is every engine that states a statement's access.
+var accessResolvers = map[string]accessEngine{
 	"mysql":     {resolver: mysql.Engine},
 	"mariadb":   {resolver: mariadb.Engine},
 	"oceanbase": {resolver: oceanbase.Engine},
 	"tidb":      {resolver: tidb.Engine},
 	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
+	"oracle":    {resolver: oracle.Engine, upper: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
 }
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
@@ -37,24 +57,24 @@ var accessResolvers = map[string]struct {
 // the comment a sync stores for one the server does not show, view outerv,
 // which reads t, cut and a table gone that no longer exists, and view mixedv
 // over t and a system table.
-func accessCatalog(schema string) analysis.Catalog {
-	columns := []*metadata.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "name", Type: "text"}}
+func accessCatalog(e accessEngine) analysis.Catalog {
+	columns := []*metadata.ColumnMetadata{{Name: e.ident("id"), Type: "int"}, {Name: e.ident("name"), Type: "text"}}
 	view := func(name, query string) *metadata.ViewMetadata {
-		if schema != "" {
-			query = fmt.Sprintf("CREATE VIEW %s.%s AS %s", schema, name, query)
+		if e.schema != "" {
+			query = fmt.Sprintf("CREATE VIEW %s.%s AS %s", e.schema, name, query)
 		}
-		return &metadata.ViewMetadata{Name: name, Definition: query, Columns: columns}
+		return &metadata.ViewMetadata{Name: e.ident(name), Definition: query, Columns: columns}
 	}
-	tables := []*metadata.TableMetadata{{Name: "t", Columns: columns}, {Name: "u", Columns: columns}}
+	tables := []*metadata.TableMetadata{{Name: e.ident("t"), Columns: columns}, {Name: e.ident("u"), Columns: columns}}
 	databases := map[string]*metadata.DatabaseSchemaMetadata{
-		"db": {Name: "db", Schemas: []*metadata.SchemaMetadata{{Name: schema, Tables: tables, Views: []*metadata.ViewMetadata{
+		e.ident("db"): {Name: e.ident("db"), Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables, Views: []*metadata.ViewMetadata{
 			view("v", "SELECT id, name FROM t"),
 			view("cut", "SELECT id, name FROM WHERE"),
-			{Name: "hidden", Definition: "/* the definition is not visible */", Columns: columns},
+			{Name: e.ident("hidden"), Definition: "/* the definition is not visible */", Columns: columns},
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
 			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),
 		}}}},
-		"db2": {Name: "db2", Schemas: []*metadata.SchemaMetadata{{Name: schema, Tables: tables}}},
+		e.ident("db2"): {Name: e.ident("db2"), Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables}}},
 	}
 	get := func(_ context.Context, name string) (*analysis.Database, error) {
 		database, ok := databases[name]
@@ -64,7 +84,7 @@ func accessCatalog(schema string) analysis.Catalog {
 		return &analysis.Database{Name: name, Metadata: database, ObjectCaseSensitive: true}, nil
 	}
 	return analysis.Catalog{
-		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"db", "db2"}, nil },
+		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{e.ident("db"), e.ident("db2")}, nil },
 		GetDatabase:       get,
 		GetInstanceDatabase: func(ctx context.Context, _, name string) (*analysis.Database, error) {
 			return get(ctx, name)
@@ -72,8 +92,8 @@ func accessCatalog(schema string) analysis.Catalog {
 	}
 }
 
-func accessRequest(schema string) analysis.QuerySpanRequest {
-	return analysis.QuerySpanRequest{Instance: "instance", DefaultDatabase: "db", DefaultSchema: schema, Catalog: accessCatalog(schema)}
+func accessRequest(e accessEngine) analysis.QuerySpanRequest {
+	return analysis.QuerySpanRequest{Instance: "instance", DefaultDatabase: e.ident("db"), DefaultSchema: e.schema, Catalog: accessCatalog(e)}
 }
 
 func accessStatements(script ...string) []analysis.QuerySpanStatement {
@@ -97,7 +117,7 @@ func TestAccesses(t *testing.T) {
 				if e.schema != "" {
 					table = e.schema + "." + table
 				}
-				names = append(names, database+"."+table)
+				names = append(names, e.ident(database+"."+table))
 			}
 			return names
 		}
@@ -114,7 +134,7 @@ func TestAccesses(t *testing.T) {
 			noLineage bool
 		}{
 			{statement: "SELECT * FROM t", tables: in("db", "t")},
-			{statement: "SELECT t.id FROM t, " + other + " AS x", tables: append(in("db", "t"), in("db2", "t")...)},
+			{statement: "SELECT t.id FROM t, " + other + " x", tables: append(in("db", "t"), in("db2", "t")...)},
 			{statement: "WITH c AS (SELECT id FROM t) SELECT * FROM c", tables: in("db", "t")},
 			{statement: "INSERT INTO t (id) SELECT id FROM u", tables: in("db", "t", "u")},
 			// A view is named, and what it reads is not.
@@ -129,12 +149,12 @@ func TestAccesses(t *testing.T) {
 			{statement: "SELECT * FROM cut", tables: in("db", "cut"), unexpanded: in("db", "cut"), noLineage: true},
 			{statement: "SELECT * FROM hidden", tables: in("db", "hidden"), unexpanded: in("db", "hidden"), noLineage: true},
 			{statement: "SELECT * FROM outerv", tables: in("db", "outerv"), behind: in("db", "cut", "gone", "t"), unexpanded: in("db", "cut", "gone"), noLineage: true},
-			// A column no table has.
-			{statement: "SELECT nosuch FROM t", tables: in("db", "t"), noLineage: true},
+			// The columns of no table.
+			{statement: "SELECT nosuch.* FROM t", tables: in("db", "t"), noLineage: true},
 			{statement: "SELECT id FROM cut WHERE name = 'a'", tables: in("db", "cut"), unexpanded: in("db", "cut"), conditions: true, noLineage: true},
 		} {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
-				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Len(t, accesses, 1)
 				access := accesses[0]
@@ -143,7 +163,7 @@ func TestAccesses(t *testing.T) {
 				require.Equal(t, tc.unexpanded, sortedTables(access.Unexpanded))
 				require.Equal(t, tc.conditions, access.HasConditions)
 
-				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.Equal(t, tc.noLineage, err != nil || spans[0].Type == analysis.Select && len(spans[0].Results) == 0, "%v", err)
 			})
 		}
@@ -153,7 +173,7 @@ func TestAccesses(t *testing.T) {
 // TestAccessesHasConditions holds HasConditions to the clauses that decide
 // which rows a query returns, constants aside.
 func TestAccessesHasConditions(t *testing.T) {
-	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql"}
+	all := []string{"mysql", "mariadb", "oceanbase", "tidb", "mssql", "oracle"}
 	mysqlFamily := all[:4]
 	for _, tc := range []struct {
 		engines   []string
@@ -171,7 +191,7 @@ func TestAccessesHasConditions(t *testing.T) {
 		{all, "SELECT id FROM t INTERSECT SELECT id FROM u", true},
 		{all, "SELECT id FROM t EXCEPT SELECT id FROM u", true},
 		{all, "SELECT (SELECT MAX(u.id) FROM u WHERE u.name = t.name) FROM t", true},
-		{all, "SELECT q.id FROM (SELECT id FROM t WHERE name = 'a') AS q", true},
+		{all, "SELECT q.id FROM (SELECT id FROM t WHERE name = 'a') q", true},
 		{all, "SELECT id FROM t ORDER BY (SELECT MAX(u.id) FROM u WHERE u.name = 'a')", true},
 		// The condition is the view's, written by its owner.
 		{all, "SELECT * FROM v", false},
@@ -187,11 +207,17 @@ func TestAccessesHasConditions(t *testing.T) {
 		{[]string{"mssql"}, "SELECT s.value FROM t CROSS APPLY STRING_SPLIT(t.name, ',') AS s", true},
 		{[]string{"mssql"}, "SELECT s.value FROM STRING_SPLIT('a,b', ',') AS s", false},
 		{[]string{"mssql"}, "SELECT p.k FROM t UNPIVOT (val FOR k IN (id, name)) AS p", true},
+		{[]string{"oracle"}, "SELECT id FROM t WHERE ROWNUM <= 10", false},
+		{[]string{"oracle"}, "SELECT id FROM t ORDER BY id OFFSET 5 ROWS FETCH NEXT 10 ROWS ONLY", false},
+		{[]string{"oracle"}, "SELECT LEVEL FROM dual CONNECT BY LEVEL <= 10", false},
+		{[]string{"oracle"}, "SELECT id FROM t CONNECT BY PRIOR id = name", true},
+		{[]string{"oracle"}, "SELECT t.id FROM t JOIN u USING (id)", true},
+		{[]string{"oracle"}, "SELECT j.a FROM t, JSON_TABLE(t.name, '$[*]' COLUMNS (a NUMBER PATH '$')) j", true},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
 				e := accessResolvers[name]
-				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Equal(t, tc.want, accesses[0].HasConditions)
 			})
@@ -203,8 +229,9 @@ func TestAccessesHasConditions(t *testing.T) {
 // database from one statement to the next, as QuerySpans does.
 func TestAccessesFollowSessionDefaults(t *testing.T) {
 	for name, e := range accessResolvers {
+		use := cmp.Or(e.use, "USE ")
 		t.Run(name, func(t *testing.T) {
-			accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements("SELECT * FROM t", "USE db2", "SELECT * FROM t", "USE db", "SELECT * FROM t"))
+			accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements("SELECT * FROM t", use+"db2", "SELECT * FROM t", use+"db", "SELECT * FROM t"))
 			require.NoError(t, err)
 			var databases, reads []string
 			for _, access := range accesses {
@@ -213,8 +240,8 @@ func TestAccessesFollowSessionDefaults(t *testing.T) {
 					reads = append(reads, table.Database)
 				}
 			}
-			require.Equal(t, []string{"", "", "db2", "db2", ""}, databases)
-			require.Equal(t, []string{"db", "db2", "db"}, reads)
+			require.Equal(t, []string{"", "", e.ident("db2"), e.ident("db2"), ""}, databases)
+			require.Equal(t, []string{e.ident("db"), e.ident("db2"), e.ident("db")}, reads)
 		})
 	}
 }
@@ -230,6 +257,7 @@ func TestAccessesRefuse(t *testing.T) {
 	}{
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT * FROM t, information_schema.tables", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"mssql"}, "SELECT * FROM t, sys.objects", analysis.ErrMixUserSystemTables.Error()},
+		{[]string{"oracle"}, "SELECT * FROM t, sys.dba_users", analysis.ErrMixUserSystemTables.Error()},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT name INTO @x FROM t", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT name FROM cut INTO @x", "SELECT ... INTO"},
 		{[]string{"mysql", "mariadb", "oceanbase", "tidb"}, "SELECT name FROM cut INTO OUTFILE '/tmp/x'", "SELECT ... INTO"},
@@ -245,7 +273,7 @@ func TestAccessesRefuse(t *testing.T) {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
 				e := accessResolvers[name]
-				_, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				_, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.ErrorContains(t, err, tc.want)
 			})
 		}
@@ -265,11 +293,12 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{[]string{"mssql"}, "DECLARE @n INT = (SELECT COUNT(*) FROM sys.objects)", analysis.SelectInfoSchema},
+		{[]string{"oracle"}, "SELECT * FROM sys.dba_users", analysis.SelectInfoSchema},
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
 				e := accessResolvers[name]
-				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e.schema), accessStatements(tc.statement))
+				accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Equal(t, tc.want, accesses[0].Type)
 			})
@@ -300,7 +329,7 @@ func TestAccessesNameTablesInAnyClause(t *testing.T) {
 	} {
 		for _, name := range tc.engines {
 			t.Run(name+"/"+tc.statement, func(t *testing.T) {
-				accesses, err := accessResolvers[name].resolver.Accesses(context.Background(), accessRequest(""), accessStatements(tc.statement))
+				accesses, err := accessResolvers[name].resolver.Accesses(context.Background(), accessRequest(accessResolvers[name]), accessStatements(tc.statement))
 				require.NoError(t, err)
 				require.Equal(t, []string{"db.t", "db.u"}, sortedTables(accesses[0].Tables))
 			})

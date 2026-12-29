@@ -98,25 +98,32 @@ func (q *querySpanExtractor) resolveSynonym(database, table string, unqualified 
 		if db != nil && db.HasSchema() && holdsTable(db, current.Table) {
 			return current, hop > 0
 		}
-		synonyms, _ := db.(SynonymDatabase)
-		var synonym *metadata.SynonymMetadata
-		if synonyms != nil {
-			synonym = synonyms.GetSynonym(current.Table)
-		}
-		if synonym == nil && hop == 0 && unqualified {
-			if public, ok := q.publicSynonyms(); ok {
-				synonym = public.GetPublicSynonym(current.Table)
-			}
-		}
-		if synonym == nil || synonym.GetTargetName() == "" {
+		if current, ok = q.synonymTarget(db, current.Table, hop == 0 && unqualified); !ok {
 			return accessResource{}, false
 		}
-		current = accessResource{Database: synonym.GetTargetSchema(), Table: synonym.GetTargetName(), LinkedServer: synonym.GetTargetDbLink()}
 		if current.LinkedServer != "" {
 			return current, true
 		}
 	}
 	return accessResource{}, false
+}
+
+// synonymTarget returns the object the synonym name of db stands for, or, for
+// an unqualified name db has no synonym of, the public synonym of that name.
+func (q *querySpanExtractor) synonymTarget(db Database, name string, unqualified bool) (target accessResource, ok bool) {
+	var synonym *metadata.SynonymMetadata
+	if synonyms, ok := db.(SynonymDatabase); ok {
+		synonym = synonyms.GetSynonym(name)
+	}
+	if synonym == nil && unqualified {
+		if public, ok := q.publicSynonyms(); ok {
+			synonym = public.GetPublicSynonym(name)
+		}
+	}
+	if synonym.GetTargetName() == "" {
+		return accessResource{}, false
+	}
+	return accessResource{Database: synonym.GetTargetSchema(), Table: synonym.GetTargetName(), LinkedServer: synonym.GetTargetDbLink()}, true
 }
 
 // publicSynonyms is the connected database, through which the instance's
@@ -468,6 +475,9 @@ func (q *querySpanExtractor) getColumnsForView(instance, link, defaultDatabase, 
 	if err != nil {
 		return nil, fmt.Errorf("failed to get query span for view definition: %s: %w", definition, err)
 	}
+	if span == nil {
+		return nil, fmt.Errorf("the definition of view %q holds no query", name)
+	}
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
 	}
@@ -496,6 +506,9 @@ func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultData
 	if err != nil {
 		return nil, fmt.Errorf("failed to get query span for materialized view definition: %s: %w", definition, err)
 	}
+	if span == nil {
+		return nil, fmt.Errorf("the definition of materialized view %q holds no query", name)
+	}
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
 	}
@@ -505,36 +518,15 @@ func (q *querySpanExtractor) getColumnsForMaterializedView(instance, defaultData
 func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedSpan, error) {
 	q.source = statement
 
-	list, err := Parse(statement)
-	if err != nil {
+	named, err := q.getAccess(statement)
+	if err != nil || named == nil {
 		return nil, err
 	}
-	if list == nil || len(list.Items) == 0 {
-		return nil, nil
+	if _, only := currentSchema(named.stmt); only {
+		return &analysis.ResolvedSpan{Type: named.queryType, SourceColumns: analysis.ColumnSet{}, Results: []analysis.QuerySpanResult{}}, nil
 	}
-	if len(list.Items) > 1 {
-		return nil, fmt.Errorf("query span extraction only supports single statement, got %d statements", len(list.Items))
-	}
-	raw, ok := list.Items[0].(*oracleast.RawStmt)
-	if !ok || raw.Stmt == nil {
-		return nil, nil
-	}
-	if schema, only := currentSchema(raw.Stmt); schema != "" {
-		q.use = schema
-		if only {
-			return &analysis.ResolvedSpan{Type: analysis.Select, SourceColumns: analysis.ColumnSet{}, Results: []analysis.QuerySpanResult{}}, nil
-		}
-	}
-
-	accessTables, linkedTables := collectAccessTables(q.defaultDatabase, raw.Stmt)
-	accessTables, linkedTables = q.resolveSynonyms(accessTables, linkedTables)
-	allSystem, mixed := isMixedQuery(accessTables, linkedTables)
-	if mixed {
-		return nil, errMixUserSystemTables
-	}
-
-	queryType := queryType(raw.Stmt, allSystem)
-	if queryType != analysis.Select {
+	accessTables, linkedTables := named.local, named.linked
+	if named.queryType != analysis.Select {
 		sourceColumns := make(analysis.ColumnSet)
 		for _, resource := range accessTables {
 			sourceColumns[analysis.ColumnResource{Database: resource.Database, Table: resource.Table}] = true
@@ -549,7 +541,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 			sourceColumns[column] = true
 		}
 		return &analysis.ResolvedSpan{
-			Type:             queryType,
+			Type:             named.queryType,
 			SourceColumns:    sourceColumns,
 			Results:          []analysis.QuerySpanResult{},
 			PredicateColumns: analysis.ColumnSet{},
@@ -573,9 +565,9 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 		}
 		columnSet[column] = true
 	}
-	selectStmt, ok := raw.Stmt.(*oracleast.SelectStmt)
+	selectStmt, ok := named.stmt.(*oracleast.SelectStmt)
 	if !ok {
-		return nil, fmt.Errorf("expected SELECT statement, got %T", raw.Stmt)
+		return nil, fmt.Errorf("expected SELECT statement, got %T", named.stmt)
 	}
 	q.accessTables = accessTables
 	tableSource, err := q.extractSelect(selectStmt)
@@ -602,7 +594,7 @@ func (q *querySpanExtractor) getQuerySpan(statement string) (*analysis.ResolvedS
 	if tableSource != nil {
 		results = tableSource.GetQuerySpanResult()
 	}
-	if resourceNotFound := q.findMissingAccessTable(raw.Stmt, accessTables); resourceNotFound != nil {
+	if resourceNotFound := q.findMissingAccessTable(named.stmt, accessTables); resourceNotFound != nil {
 		if len(columnSet) == 0 {
 			columnSet[analysis.ColumnResource{
 				Database: q.defaultDatabase,
