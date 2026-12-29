@@ -53,7 +53,8 @@ func checkedSpan(t testing.TB, statement string, opts ResolveOptions) (*analysis
 
 // accessCatalog is instance A with schemas DB and APP2, and instance B, which
 // link LINK reaches, with schemas R and R2. Link GONE reaches an instance the
-// catalog does not know.
+// catalog does not know, as MISSING does, whose lookup says so with an error,
+// and the lookup of link BROKEN fails.
 func accessCatalog() Catalog {
 	table := func(name string) *metadata.TableMetadata {
 		return &metadata.TableMetadata{Name: name, Columns: columns("A", "B")}
@@ -153,6 +154,8 @@ func accessCatalog() Catalog {
 				target, user = "B", "R"
 			case instance == "B" && link == "LINK2":
 				target, user = "A", "DB"
+			case link == "MISSING":
+				return "", "", nil, &analysis.ResourceNotFoundError{Database: &schema}
 			case link == "BROKEN":
 				return "", "", nil, errors.New("the catalog is not reachable")
 			default:
@@ -461,6 +464,11 @@ func TestResolveAccess(t *testing.T) {
 		{statement: "UPDATE t x SET b = 1 FROM (SELECT 1 sec FROM dual) app2, TABLE(fn(app2.sec, x.a)) y", queryType: analysis.DML, tables: names("DB.T", "DB.FN", "X.A"), unexpanded: names("DB.FN", "X.A"), conditions: true},
 		{statement: "MERGE INTO t x USING app2.sec y ON (x.a = 1) WHEN MATCHED THEN UPDATE SET b = (SELECT MAX(column_value) FROM TABLE(fn(x.a, y.a)))", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC", "DB.FN"), unexpanded: names("DB.FN"), conditions: true},
 		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM app2.sec; RETURN n; END; SELECT f() FROM t", queryType: analysis.DML, tables: names("DB.T", "APP2.SEC")},
+		// Such a function reads the schema's table under the name of an element,
+		// also through a link the catalog does not know.
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM s_gone; RETURN n; END; s_gone AS (SELECT 1 a FROM dual) SELECT f() FROM s_gone", queryType: analysis.DML, tables: names(":GONE:R.RT"), unexpanded: names(":GONE:R.RT")},
+		{statement: "WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM t@missing; RETURN n; END; w AS (SELECT 1 a FROM dual) SELECT f() FROM w", queryType: analysis.DML, tables: names(":MISSING:.T"), unexpanded: names(":MISSING:.T")},
+		{statement: "SELECT * FROM t@missing", tables: names(":MISSING:.T"), unexpanded: names(":MISSING:.T")},
 		// The statement's own function is no object of the schema, whatever it
 		// calls or is passed; the schema's of the same name takes its schema.
 		{statement: "WITH FUNCTION fn RETURN nt IS BEGIN RETURN nt(1); END; w AS (SELECT * FROM TABLE(fn)) SELECT * FROM w, TABLE(fn()), (SELECT * FROM fn(app2.sec))", queryType: analysis.DML, tables: names("APP2.SEC"), conditions: true},
@@ -540,6 +548,7 @@ func TestResolveAccessRefuses(t *testing.T) {
 		{"SELECT a FROM t; SELECT b FROM t", "single statement"},
 		{"SELECT a FROM t@broken", "the catalog is not reachable"},
 		{"SELECT a FROM s_broken", "the catalog is not reachable"},
+		{"WITH FUNCTION f RETURN NUMBER IS n NUMBER; BEGIN SELECT MAX(a) INTO n FROM s_broken; RETURN n; END; s_broken AS (SELECT 1 a FROM dual) SELECT f() FROM s_broken", "the catalog is not reachable"},
 		{"SELECT a FROM WHERE", "syntax error"},
 	} {
 		access, _, err := resolveAccess(tc.statement, accessOptions())

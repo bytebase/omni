@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -40,10 +41,12 @@ func resolveAccess(statement string, opts ResolveOptions) (*analysis.StatementAc
 		Tables:        analysis.ColumnSet{},
 		HasConditions: named.conditional || hasConditions(named.stmt),
 	}
-	// A span fails where the catalog cannot look up the link of a table the
-	// statement names, and not where it cannot look up one behind that.
+	// The statement fails where the lookup of the link of a table it names
+	// fails, as its span does. A link the catalog does not know fails nothing,
+	// and neither does one behind that table.
 	for _, name := range named.linked {
-		if _, err := q.linkedAccessColumn(name); err != nil {
+		var unknown *analysis.ResourceNotFoundError
+		if _, err := q.linkedAccessColumn(name); err != nil && !errors.As(err, &unknown) {
 			return nil, "", err
 		}
 	}
