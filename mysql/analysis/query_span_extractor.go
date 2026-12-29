@@ -398,6 +398,11 @@ func (q *querySpanExtractor) getColumnsForView(databaseName, viewName, definitio
 	if span.NotFoundError != nil {
 		return nil, span.NotFoundError
 	}
+	// information_schema.VIEWS gives an empty definition to an account that may
+	// not see it, though the account may query the view.
+	if span.Type == analysis.Select && len(span.Results) == 0 {
+		return nil, fmt.Errorf("the synced definition of view %q holds no query", viewName)
+	}
 	return span.Results, nil
 }
 
