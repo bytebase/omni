@@ -1732,6 +1732,9 @@ type Token struct {
 
 // Lexer implements a MySQL SQL lexer.
 type Lexer struct {
+	// Non-nil only while collecting executable comment ranges.
+	comments *[]ExecutableComment
+
 	input        string
 	pos          int
 	start        int
@@ -2193,6 +2196,9 @@ func (l *Lexer) skipWhitespaceAndComments() {
 					l.setError("unterminated comment", commentStart)
 					return
 				}
+				if l.execStack == nil {
+					l.recordComment(commentStart, end, true)
+				}
 				l.pos = end
 				continue
 			}
@@ -2224,6 +2230,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 				}
 				// Lex the body in place: step over "/*!NNNNN" and remember where
 				// the comment closes, so tokens keep their offsets in the input.
+				l.recordComment(commentStart, closeStart+2, false)
 				l.enterExecComment(vpos, closeStart)
 				continue
 			}
