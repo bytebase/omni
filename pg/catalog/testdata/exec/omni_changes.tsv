@@ -141,13 +141,10 @@ at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table
 at.drop_column/kind:rel.t_plain=rel.t_partitioned	12-18	pg	- pg_attribute  table rel.t_partitioned column b
 at.drop_constraint.only_partitioned	18	omni	- pg_constraint  table constraint ck_a on rel.t_check_partition
 at.drop_constraint.only_partitioned	18	omni	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (a)
+at.drop_constraint.only_partitioned	18	omni	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
 at.drop_constraint.only_partitioned	18	omni	~ pg_class  table rel.t_check_partition  relchecks = 0
 at.drop_constraint.only_partitioned	18	pg	~ pg_constraint  table constraint ck_a on rel.t_check_partition  coninhcount = 0
 at.drop_constraint.only_partitioned	18	pg	~ pg_constraint  table constraint ck_a on rel.t_check_partition  conislocal = true
-at.drop_constraint.parent	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_child → table column rel.t_check_child.a (n)
-at.drop_constraint.partitioned	12-18	pg	- pg_depend  table constraint ck_a on rel.t_check_partition → table column rel.t_check_partition.a (n)
-at.drop_constraint/dependent:rel.t_check:child	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
-at.drop_constraint/dependent:rel.t_check:child+cascade	12-18	pg	- pg_depend  table constraint ck_a on rel.dep_child → table column rel.dep_child.a (n)
 at.set_compression.indexed	14-18	pg	~ pg_attribute  index rel.i_b column b  attcompression = p
 at.set_compression.matview/dependent:rel.mv_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
 at.set_compression/dependent:rel.t_plain.b:index	14-18	pg	~ pg_attribute  index rel.dep_index column b  attcompression = p
@@ -516,32 +513,17 @@ ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-17	omni	+ pg_inheri
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	18	omni	+ pg_inherits  table rel.t_ct_new 1  inhparent = #13016
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
 ct.create.inherits/system:rel.t_plain=pg_catalog.pg_class	12-18	pg	+ pg_inherits  table rel.t_ct_new 1  inhparent = table pg_catalog.pg_class
-ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_merge	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_merge	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_not_valid	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.inherits_check_two_parents_same	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
 ct.create.like/nameres:rel.t_plain=catalog_pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	omni	+ pg_attribute  table rel.t_ct_new column relacl  attalign = d
 ct.create.like/system:rel.t_plain=pg_catalog.pg_class	12-15	pg	+ pg_attribute  table rel.t_ct_new column relacl  attalign = i
-ct.create.like_constraints	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_default_inherits_generated	12-14	pg	+ pg_depend  table column rel.t_ct_new.c → table column rel.t_ct_new.a (a)
-ct.create.like_excluding	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_foreign	12-18	pg	+ pg_depend  table constraint ck_nv on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.like_identity_serial	12-18	pg	+ pg_depend  default value for rel.t_ct_new.a → sequence rel.t_ct_serial_a_seq (n)
-ct.create.like_including_all	12-18	pg	+ pg_depend  table constraint ck_ct_like on rel.t_ct_new → table column rel.t_ct_new.a (n)
-ct.create.like_partitioned	12-18	pg	+ pg_depend  table constraint ck_a on rel.t_ct_new → table column rel.t_ct_new.a (n)
 ct.create.primary_key_options	12-18	omni	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = Unique_ConstraintTrigger_#
 ct.create.primary_key_options	12-18	pg	+ pg_depend  trigger "PK_ConstraintTrigger_#" on rel.t_ct_new → table constraint pk_ct on rel.t_ct_new (i)
 ct.create.primary_key_options	12-18	pg	+ pg_trigger  internal trigger of table constraint pk_ct on rel.t_ct_new 21  tgname = PK_ConstraintTrigger_#
 ct.create.unique_table	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct on rel.t_ct_new (i)
 ct.create.unique_table/long:uq_ct	12-18	pg	+ pg_depend  trigger "Unique_ConstraintTrigger_#" on rel.t_ct_new → table constraint uq_ct_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx on rel.t_ct_new (i)
-ct.create_foreign_table.like	18	pg	+ pg_depend  table constraint ck_ct_like on rel.ft_ct_new → foreign table column rel.ft_ct_new.a (n)
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column a
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_attribute  table pg_temp.t_ctas_temp column b
 ctas.create_table_as.temp_drop	12-18	omni	+ pg_class  table pg_temp.t_ctas_temp
@@ -562,7 +544,6 @@ ctp.on_commit_drop	12-18	omni	+ pg_type  type pg_temp.t_cp_on_commit[]
 ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel.t_cp_new (i)
 ctp.partition_by	12-18	pg	+ pg_depend  table column rel.t_cp_new.k → table rel.t_cp_new (i)
 ctp.partition_by.function	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
-ctp.partition_by.like	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.a → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table column rel.t_cp_new.b → table rel.t_cp_new (i)
 ctp.partition_by.pseudo_column	12-18	pg	+ pg_depend  table rel.t_cp_new → type ty.ty_comp_other (n)
@@ -595,21 +576,17 @@ ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a
 ctp.partition_of.identity_parent	17-18	omni	+ pg_depend  sequence rel.t_cp_new_a_seq → table column rel.t_cp_new.a (i)
 ctp.partition_of.identity_parent	17-18	omni	+ pg_sequence  sequence rel.t_cp_new_a_seq
 ctp.partition_of.inherits	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
-ctp.partition_of.inherits	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.inherits	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.inherits	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
 ctp.partition_of.inherits_matching	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
-ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.inherits_matching	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
 ctp.partition_of.inherits_subpartitioned	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
-ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table rel.t_cp_new (S)
 ctp.partition_of.inherits_subpartitioned	12-18	pg	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → trigger trg_cp_parent on rel.t_cp_parent (P)
 ctp.partition_of.referenced	12-18	omni	+ pg_depend  trigger trg_cp_parent on rel.t_cp_new → table column rel.t_cp_new.a (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing
 ctp.partition_of.referenced	18	pg	+ pg_constraint  table constraint t_cp_referencing_a_k_fkey_1 on rel.t_cp_referencing
-ctp.partition_of.referenced	12-18	pg	+ pg_depend  table constraint ck_cp_b on rel.t_cp_new → table column rel.t_cp_new.b (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing → index rel.t_cp_new_a_k_key (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing → table column rel.t_cp_new.a (n)
 ctp.partition_of.referenced	12-17	pg	+ pg_depend  table constraint t_cp_referencing_a_k_fkey1 on rel.t_cp_referencing → table column rel.t_cp_new.k (n)

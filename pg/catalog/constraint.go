@@ -1220,6 +1220,15 @@ func (c *Catalog) addCheckConstraint(rel *Relation, def ConstraintDef) error {
 	for _, e := range read {
 		c.recordDependencyOnSingleRelExpr('c', con.OID, e, rel.OID, DepNormal, DepNormal)
 	}
+	// A copy that holds its parent's text alone, as INHERITS and LIKE make
+	// it, depends on what the text reads on rel as the parent's does on the
+	// parent: StoreRelCheck records the expression it was handed.
+	// pg: src/backend/catalog/heap.c — StoreRelCheck (CreateConstraintEntry's conExpr)
+	if con.CheckAnalyzed == nil && read == nil {
+		if e := c.checkTreeForMerge(rel, nil, con.CheckExpr); e != nil {
+			c.recordDependencyOnSingleRelExpr('c', con.OID, e, rel.OID, DepNormal, DepNormal)
+		}
+	}
 
 	return nil
 }
