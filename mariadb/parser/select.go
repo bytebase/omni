@@ -94,6 +94,19 @@ func (p *Parser) parseWithClause() ([]*nodes.CommonTableExpr, error) {
 			return nil, err
 		}
 
+		// MariaDB sql_yacc.yy: with_list_element ends in opt_cycle.
+		// The clause belongs to this element, before the next CTE.
+		if recursive && p.cur.Type == kwCYCLE {
+			p.advance()
+			cols, err := p.parseIdentList()
+			if err != nil {
+				return nil, err
+			}
+			if _, err := p.expect(kwRESTRICT); err != nil {
+				return nil, err
+			}
+			cte.CycleColumns = cols
+		}
 		cte.Loc.End = p.prev.End
 		ctes = append(ctes, cte)
 
