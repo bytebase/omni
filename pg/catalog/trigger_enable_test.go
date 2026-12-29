@@ -98,9 +98,14 @@ CREATE TABLE up1 PARTITION OF up FOR VALUES FROM (0) TO (10)`, `ALTER TABLE up D
 			if tc.setup != "" {
 				execSQL(t, c, tc.setup)
 			}
+			before := state(c)
 			var got string
 			if err := execSQLErr(c, tc.sql); err != nil {
 				got = errorVerdict(err)
+				// A refused statement changes nothing.
+				if after := state(c); after != before {
+					t.Errorf("%s on %d: refused, yet the triggers went from\n  %s\n  to %s", tc.name, v, before, after)
+				}
 			} else {
 				got = state(c)
 			}
