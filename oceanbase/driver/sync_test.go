@@ -11,6 +11,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -18,10 +19,12 @@ import (
 	gomysql "github.com/go-sql-driver/mysql"
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/oceanbase/catalog"
 	"github.com/bytebase/omni/oceanbase/internal/testcontainer"
 )
 
@@ -366,21 +369,18 @@ func TestTemporalDefaultWithPrecision(t *testing.T) {
 	}
 }
 
-// TestEscapeEventComment pins how a comment information_schema.EVENTS states becomes a
-// string literal under the event's own sql_mode.
-func TestEscapeEventComment(t *testing.T) {
-	const strictMode = "STRICT_ALL_TABLES,NO_ZERO_IN_DATE,NO_AUTO_CREATE_USER"
-	for _, tc := range []struct {
-		comment, sqlMode, want string
-	}{
-		{"owner's once", strictMode, "owner''s once"},
-		{`C:\new path`, strictMode, `C:\\new path`},
-		{`trailing\`, strictMode, `trailing\\`},
-		{`C:\new path`, "NO_BACKSLASH_ESCAPES," + strictMode, `C:\new path`},
-		{`owner's \new`, "NO_BACKSLASH_ESCAPES", `owner''s \new`},
+// TestEventBody pins the statement an event runs, from the EVENT_DEFINITION OceanBase
+// states, which leaves out the BEGIN ... END around several statements.
+func TestEventBody(t *testing.T) {
+	for _, tc := range []struct{ definition, want string }{
+		{"", ""},
+		{"DELETE FROM t", "DELETE FROM t"},
+		{"DELETE FROM t;", "DELETE FROM t"},
+		{"DELETE FROM t WHERE a = ';'", "DELETE FROM t WHERE a = ';'"},
+		{"DELETE FROM t;DELETE FROM u;", "BEGIN DELETE FROM t;DELETE FROM u; END"},
 	} {
-		if got := escapeEventComment(tc.comment, tc.sqlMode); got != tc.want {
-			t.Errorf("escapeEventComment(%q, %q) = %q, want %q", tc.comment, tc.sqlMode, got, tc.want)
+		if got := eventBody(tc.definition); got != tc.want {
+			t.Errorf("eventBody(%q) = %q, want %q", tc.definition, got, tc.want)
 		}
 	}
 }
@@ -410,7 +410,7 @@ type eventRows struct {
 }
 
 func (r *eventRows) Columns() []string {
-	return []string{"EVENT_NAME", "EVENT_TYPE", "EXECUTE_AT", "INTERVAL_VALUE", "INTERVAL_FIELD", "STARTS", "ENDS", "STATUS", "ON_COMPLETION", "EVENT_COMMENT", "TIME_ZONE", "SQL_MODE", "EVENT_DEFINITION"}
+	return []string{"EVENT_NAME", "DEFINER", "EXECUTE_AT", "INTERVAL_VALUE", "INTERVAL_FIELD", "STARTS", "ENDS", "STATUS", "ON_COMPLETION", "EVENT_COMMENT", "TIME_ZONE", "SQL_MODE", "EVENT_DEFINITION"}
 }
 func (r *eventRows) Close() error { return nil }
 func (r *eventRows) Next(dest []sqldriver.Value) error {
@@ -423,8 +423,8 @@ func (r *eventRows) Next(dest []sqldriver.Value) error {
 }
 
 var testEventRows = [][]sqldriver.Value{
-	{"e", "RECURRING", "", "1", "DAY", "2030-01-01 00:00:00", "", "DISABLED", "PRESERVE", "", "SYSTEM", "ONLY_FULL_GROUP_BY", "INSERT INTO t VALUES (1)"},
-	{"e", "RECURRING", "", "1", "DAY", "2030-01-01 00:00:00", "", "DISABLED", "PRESERVE", "", "SYSTEM", "ONLY_FULL_GROUP_BY", "INSERT INTO t VALUES (1)"},
+	{"e", "root@%", "", "1", "DAY", "2030-01-01 00:00:00", "", "DISABLED", "PRESERVE", "", "SYSTEM", "ONLY_FULL_GROUP_BY", "INSERT INTO t VALUES (1)"},
+	{"e", "root@%", "", "1", "DAY", "2030-01-01 00:00:00", "", "DISABLED", "PRESERVE", "", "SYSTEM", "ONLY_FULL_GROUP_BY", "INSERT INTO t VALUES (1)"},
 }
 
 // TestGetEventListDeduplicatesRecreatedDatabaseEvents pins the case
@@ -654,5 +654,39 @@ func TestSyncIgnoresSessionSQLMode(t *testing.T) {
 	}
 	if after := sessionSQLMode(t, d.db); after != mode {
 		t.Errorf("sync left the session sql_mode %q, want %q", after, mode)
+	}
+}
+
+// TestUpgradedEventsAreAsSynced upgrades the events of the corpus as a sync
+// stored them before it stated their parts, and holds them to the parts and to
+// a migration that finds nothing to do. That sync did not state who an event runs as.
+func TestUpgradedEventsAreAsSynced(t *testing.T) {
+	upgraded := readGolden(t, filepath.Join("testdata", "events_as_statements.json"))
+	catalog.UpgradeMetadata(upgraded)
+	synced := readGolden(t, filepath.Join("testdata", "sync", "default.json"))
+	events := &metadatapb.SchemaMetadata{}
+	for _, got := range upgraded.GetSchemas()[0].GetEvents() {
+		i := slices.IndexFunc(synced.GetSchemas()[0].GetEvents(), func(e *metadatapb.EventMetadata) bool { return e.GetName() == got.GetName() })
+		if i < 0 {
+			t.Fatalf("no synced event is named %s", got.GetName())
+		}
+		want := synced.GetSchemas()[0].GetEvents()[i]
+		events.Events = append(events.Events, want)
+		want = proto.CloneOf(want)
+		want.Definer = ""
+		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+			t.Errorf("event %s (-synced +upgraded):\n%s", got.GetName(), diff)
+		}
+	}
+	load := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		c := catalog.New()
+		report, err := c.LoadMetadataInto(context.Background(), meta, "db")
+		if err != nil || len(report.Degraded) > 0 {
+			t.Fatalf("load: %v, degraded %v", err, report.Degraded)
+		}
+		return c
+	}
+	if diff := catalog.Diff(load(upgraded), load(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{events}})); !diff.IsEmpty() {
+		t.Errorf("upgraded and synced events differ: %+v", diff.Events)
 	}
 }

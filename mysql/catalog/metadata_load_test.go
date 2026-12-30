@@ -667,10 +667,10 @@ func TestLoadMetadataInstallsTriggers(t *testing.T) {
 
 func TestLoadMetadataInstallsEvents(t *testing.T) {
 	c, report := loadMySQLSnapshot(t, snapshot(&metadata.SchemaMetadata{Events: []*metadata.EventMetadata{
-		{Name: "myevent", Definition: "CREATE EVENT `myevent` ON SCHEDULE AT CURRENT_TIMESTAMP + INTERVAL 1 HOUR DO UPDATE mytable SET mycol = mycol + 1"},
-		{Name: "e_hourly", Definition: "CREATE EVENT `e_hourly` ON SCHEDULE EVERY 1 HOUR COMMENT 'Clears out sessions table each hour.' DO DELETE FROM site_activity.sessions", TimeZone: "+08:00"},
-		{Name: "e_daily", Definition: "CREATE EVENT `e_daily` ON SCHEDULE EVERY 1 DAY STARTS CURRENT_TIMESTAMP + INTERVAL 5 HOUR COMMENT 'Saves total then clears each day' " +
-			"DO BEGIN INSERT INTO totals (time, total) SELECT NOW(), COUNT(*) FROM sessions; DELETE FROM sessions; END"},
+		{Name: "myevent", ExecuteAt: "CURRENT_TIMESTAMP + INTERVAL 1 HOUR", Body: "UPDATE mytable SET mycol = mycol + 1"},
+		{Name: "e_hourly", IntervalValue: "1", IntervalField: "HOUR", Comment: "Clears out sessions table each hour.", Body: "DELETE FROM site_activity.sessions", TimeZone: "+08:00"},
+		{Name: "e_daily", IntervalValue: "1", IntervalField: "DAY", Starts: "CURRENT_TIMESTAMP + INTERVAL 5 HOUR", Comment: "Saves total then clears each day",
+			Body: "BEGIN INSERT INTO totals (time, total) SELECT NOW(), COUNT(*) FROM sessions; DELETE FROM sessions; END"},
 	}}))
 	requireReport(t, report, nil, nil)
 
@@ -698,7 +698,7 @@ func TestLoadMetadataKeepsProgramsThatSetUnknownVariables(t *testing.T) {
 		}},
 		Functions:  []*metadata.FunctionMetadata{{Name: "f", Definition: "CREATE FUNCTION `f`() RETURNS int DETERMINISTIC BEGIN SET vendor_var = 1; RETURN 1; END"}},
 		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "CREATE PROCEDURE `p`() SET vendor_var = 1"}},
-		Events:     []*metadata.EventMetadata{{Name: "e", Definition: "CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY DO SET vendor_var = 1"}},
+		Events:     []*metadata.EventMetadata{{Name: "e", IntervalValue: "1", IntervalField: "DAY", Body: "SET vendor_var = 1"}},
 	}))
 	requireReport(t, report, nil, nil)
 	db := snapshotDatabase(t, c)
@@ -1167,8 +1167,8 @@ func TestLoadMetadataInstallsReplicaDisabledEventFromMySQL84(t *testing.T) {
 	c := New()
 	report, err := c.LoadMetadata(context.Background(), snapshot(&metadata.SchemaMetadata{
 		Events: []*metadata.EventMetadata{{
-			Name:       "e",
-			Definition: "CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE EVERY 1 HOUR STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON REPLICA DO SELECT 1",
+			Name:          "e",
+			IntervalValue: "1", IntervalField: "HOUR", Starts: "2030-01-01 00:00:00", Status: metadata.EventMetadata_STATUS_REPLICA_DISABLED, Body: "SELECT 1",
 		}},
 	}))
 	if err != nil {

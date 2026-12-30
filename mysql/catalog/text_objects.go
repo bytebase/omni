@@ -397,14 +397,16 @@ func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 	var blanked []byte
 	scratch := New()
 	sqlMode, database := "", defaultDB
-	for _, seg := range mysqlparser.Split(sql) {
+	// The splitter reads each statement under the sql_mode set before it.
+	var lex mysqlparser.LexOptions
+	for seg := range lex.Segments(sql) {
 		if seg.Empty() {
 			continue
 		}
-		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) && splitsAsWritten(seg.Text, sqlMode) {
+		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) {
 			// The text ends at its last token: a comment before the ';' is no part of it.
 			text := seg.Text[h.start:]
-			if tokens := mysqlparser.Tokenize(text); len(tokens) > 0 {
+			if tokens := lex.Tokenize(text); len(tokens) > 0 {
 				text = text[:tokens[len(tokens)-1].End]
 			}
 			h.bodyStart -= h.start
@@ -439,6 +441,7 @@ func sdlTexts(sql, defaultDB string) ([]sdlText, string) {
 			_ = scratch.processUtility(stmt, seg.Text)
 			sqlMode = scratch.session.SQLMode
 		}
+		lex = sqlModeLexOptions(sqlMode)
 	}
 	if blanked == nil {
 		return nil, sql
@@ -486,25 +489,6 @@ func setsOnlySQLMode(text string) bool {
 	scope := setScopeSession
 	for _, asgn := range set.Assignments {
 		if normalizeSetVariableName(asgn.Column) != "sql_mode" || resolveSetAssignmentScope(asgn, &scope) != setScopeSession {
-			return false
-		}
-	}
-	return true
-}
-
-// splitsAsWritten reports whether the splitter, which reads a backslash as an
-// escape, ends a statement where the server does under mode: no '"' identifier
-// holds a backslash, nor, under NO_BACKSLASH_ESCAPES, a string. Otherwise the
-// splitter can read on past the quote that ends it, so the statement is parsed
-// instead, which reports where it goes wrong.
-func splitsAsWritten(text, mode string) bool {
-	noEscapes := strings.Contains(","+strings.ToUpper(strings.ReplaceAll(mode, " ", ""))+",", ",NO_BACKSLASH_ESCAPES,")
-	for _, tok := range mysqlparser.Tokenize(text) {
-		if tok.End <= tok.Loc {
-			continue
-		}
-		quoted := text[tok.Loc:tok.End]
-		if (quoted[0] == '"' || (noEscapes && quoted[0] == '\'')) && strings.Contains(quoted, "\\") {
 			return false
 		}
 	}

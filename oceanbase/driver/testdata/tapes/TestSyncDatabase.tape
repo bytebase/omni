@@ -127,6 +127,9 @@
 | CREATE EVENT ev_once ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE ENABLE COMMENT 'owner''s \\new once' DO DELETE FROM orders;
 < ok 0 0
 > exec
+| CREATE EVENT ev_window ON SCHEDULE EVERY 90 MINUTE STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' DISABLE DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%');
+< ok 0 0
+> exec
 | CREATE VIEW v_mv_emails AS SELECT email FROM mv_accounts;
 < ok 0 0
 > exec
@@ -1847,7 +1850,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -1866,7 +1869,7 @@
 | omni_sync_corpus
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -1882,7 +1885,7 @@
 : bytes
 | ev_cleanup
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -1909,7 +1912,7 @@
 : bytes
 | ev_daily_check
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -1936,7 +1939,7 @@
 : bytes
 | ev_once
 : bytes
-| ONE TIME
+| root@%
 : bytes
 | 2030-06-01 12:00:00
 : bytes
@@ -1959,6 +1962,33 @@
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
 : bytes
 | DELETE FROM orders;
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 90
+: bytes
+| MINUTE
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
+: bytes
+| DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%');
 > query
 |
 | 		SELECT

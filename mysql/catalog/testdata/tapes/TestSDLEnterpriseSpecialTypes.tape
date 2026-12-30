@@ -188,6 +188,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -200,6 +209,15 @@
 | entsdl_a3_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -610,6 +628,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -622,6 +649,15 @@
 | entsdl_a3_20
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1093,6 +1129,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1105,6 +1150,15 @@
 | entsdl_a3_21
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1587,6 +1641,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1599,6 +1662,15 @@
 | entsdl_a3_21
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2092,6 +2164,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -2104,6 +2185,15 @@
 | entsdl_a3_21
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2575,6 +2665,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -2587,6 +2686,15 @@
 | entsdl_a3_22
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2997,6 +3105,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3009,6 +3126,15 @@
 | entsdl_a3_22
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -3438,6 +3564,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3450,6 +3585,15 @@
 | entsdl_a3_22
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -3954,6 +4098,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3966,6 +4119,15 @@
 | entsdl_a3_23
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -4461,6 +4623,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -4473,6 +4644,15 @@
 | entsdl_a3_23
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -4977,6 +5157,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -4989,6 +5178,15 @@
 | entsdl_a3_23
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -5417,6 +5615,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -5429,6 +5636,15 @@
 | entsdl_a3_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -5857,6 +6073,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -5869,6 +6094,15 @@
 | entsdl_a3_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -6306,6 +6540,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -6318,6 +6561,15 @@
 | entsdl_a3_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -6719,6 +6971,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -6731,6 +6992,15 @@
 | entsdl_a3_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -7123,6 +7393,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -7135,6 +7414,15 @@
 | entsdl_a3_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -7514,6 +7802,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -7526,6 +7823,15 @@
 | entsdl_a3_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -7940,6 +8246,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -7952,6 +8267,15 @@
 | entsdl_a3_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -8353,6 +8677,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -8365,6 +8698,15 @@
 | entsdl_a3_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -8757,6 +9099,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -8769,6 +9120,15 @@
 | entsdl_a3_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -9192,6 +9552,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -9204,6 +9573,15 @@
 | entsdl_a3_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -9627,6 +10005,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -9639,6 +10026,15 @@
 | entsdl_a3_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10053,6 +10449,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10065,6 +10470,15 @@
 | entsdl_a3_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10448,6 +10862,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10460,6 +10883,15 @@
 | entsdl_a3_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10874,6 +11306,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10886,6 +11327,15 @@
 | entsdl_a3_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -11288,6 +11738,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -11300,6 +11759,15 @@
 | entsdl_a3_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -11693,6 +12161,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -11705,6 +12182,15 @@
 | entsdl_a3_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -12107,6 +12593,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -12119,6 +12614,15 @@
 | entsdl_a3_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -12521,6 +13025,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -12533,6 +13046,15 @@
 | entsdl_a3_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -12926,6 +13448,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -12938,6 +13469,15 @@
 | entsdl_a3_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -13349,6 +13889,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -13361,6 +13910,15 @@
 | entsdl_a3_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -13763,6 +14321,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -13775,6 +14342,15 @@
 | entsdl_a3_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -14168,6 +14744,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -14180,6 +14765,15 @@
 | entsdl_a3_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -14582,6 +15176,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -14594,6 +15197,15 @@
 | entsdl_a3_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -15019,6 +15631,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -15031,6 +15652,15 @@
 | entsdl_a3_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -15447,6 +16077,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -15459,6 +16098,15 @@
 | entsdl_a3_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -15882,6 +16530,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -15894,6 +16551,15 @@
 | entsdl_a3_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -16310,6 +16976,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -16322,6 +16997,15 @@
 | entsdl_a3_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -16723,6 +17407,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -16735,6 +17428,15 @@
 | entsdl_a3_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -17127,6 +17829,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -17139,6 +17850,15 @@
 | entsdl_a3_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -17540,6 +18260,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -17552,6 +18281,15 @@
 | entsdl_a3_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -17975,6 +18713,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -17987,6 +18734,15 @@
 | entsdl_a3_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -18401,6 +19157,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -18413,6 +19178,15 @@
 | entsdl_a3_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -18853,6 +19627,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -18865,6 +19648,15 @@
 | entsdl_a3_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -19289,6 +20081,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -19301,6 +20102,15 @@
 | entsdl_a3_13
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -19716,6 +20526,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -19728,6 +20547,15 @@
 | entsdl_a3_13
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -20156,6 +20984,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -20168,6 +21005,15 @@
 | entsdl_a3_13
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -20570,6 +21416,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -20582,6 +21437,15 @@
 | entsdl_a3_14
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -20975,6 +21839,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -20987,6 +21860,15 @@
 | entsdl_a3_14
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -21366,6 +22248,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -21378,6 +22269,15 @@
 | entsdl_a3_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -21771,6 +22671,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -21783,6 +22692,15 @@
 | entsdl_a3_14
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -22185,6 +23103,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -22197,6 +23124,15 @@
 | entsdl_a3_15
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -22590,6 +23526,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -22602,6 +23547,15 @@
 | entsdl_a3_15
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -23004,6 +23958,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -23016,6 +23979,15 @@
 | entsdl_a3_15
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -23439,6 +24411,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -23451,6 +24432,15 @@
 | entsdl_a3_16
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -23865,6 +24855,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -23877,6 +24876,15 @@
 | entsdl_a3_16
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -24260,6 +25268,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -24272,6 +25289,15 @@
 | entsdl_a3_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -24686,6 +25712,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -24698,6 +25733,15 @@
 | entsdl_a3_16
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -25123,6 +26167,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -25135,6 +26188,15 @@
 | entsdl_a3_17
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -25551,6 +26613,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -25563,6 +26634,15 @@
 | entsdl_a3_17
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -25992,6 +27072,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -26004,6 +27093,15 @@
 | entsdl_a3_17
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -26423,6 +27521,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -26435,6 +27542,15 @@
 | entsdl_a3_18
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -26845,6 +27961,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -26857,6 +27982,15 @@
 | entsdl_a3_18
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -27285,6 +28419,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -27297,6 +28440,15 @@
 | entsdl_a3_18
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -27716,6 +28868,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -27728,6 +28889,15 @@
 | entsdl_a3_19
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -28190,6 +29360,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -28202,6 +29381,15 @@
 | entsdl_a3_19
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -28676,6 +29864,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -28688,6 +29885,15 @@
 | entsdl_a3_19
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -29179,6 +30385,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -29191,6 +30406,15 @@
 | entsdl_a3_20
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -29673,6 +30897,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -29685,6 +30918,15 @@
 | entsdl_a3_20
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"

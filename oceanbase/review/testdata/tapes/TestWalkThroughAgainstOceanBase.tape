@@ -565,7 +565,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -584,7 +584,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -600,7 +600,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -608,7 +608,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:13
+| 2026-12-30 22:30:27
 : bytes
 |
 : bytes
@@ -2097,7 +2097,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -2116,7 +2116,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -2132,7 +2132,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -2140,7 +2140,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:33
+| 2026-12-30 22:26:50
 : bytes
 |
 : bytes
@@ -3555,7 +3555,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -3574,7 +3574,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -3590,7 +3590,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -3598,7 +3598,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:18
+| 2026-12-30 22:30:31
 : bytes
 |
 : bytes
@@ -5856,7 +5856,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -5875,7 +5875,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -5891,7 +5891,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -5899,7 +5899,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:50
+| 2026-12-30 22:29:02
 : bytes
 |
 : bytes
@@ -9657,7 +9657,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -9676,7 +9676,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -9692,7 +9692,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -9700,7 +9700,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:38
+| 2026-12-30 22:31:36
 : bytes
 |
 : bytes
@@ -11279,7 +11279,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -11298,7 +11298,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -11314,7 +11314,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -11322,7 +11322,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:56
+| 2026-12-30 22:31:52
 : bytes
 |
 : bytes
@@ -12779,7 +12779,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -12798,7 +12798,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -12814,7 +12814,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -12822,7 +12822,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:02
+| 2026-12-30 22:27:19
 : bytes
 |
 : bytes
@@ -14325,7 +14325,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -14344,7 +14344,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -14360,7 +14360,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -14368,7 +14368,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:13
+| 2026-12-30 22:27:29
 : bytes
 |
 : bytes
@@ -15858,7 +15858,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -15877,7 +15877,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -15893,7 +15893,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -15901,7 +15901,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:13
+| 2026-12-30 22:29:30
 : bytes
 |
 : bytes
@@ -17226,7 +17226,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -17245,7 +17245,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -17261,7 +17261,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -17269,7 +17269,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:33
+| 2026-12-30 22:29:50
 : bytes
 |
 : bytes
@@ -18552,7 +18552,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -18571,7 +18571,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -18587,7 +18587,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -18595,7 +18595,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:22
+| 2026-12-30 22:31:24
 : bytes
 |
 : bytes
@@ -20245,7 +20245,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -20264,7 +20264,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -20280,7 +20280,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -20288,7 +20288,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:19
+| 2026-12-30 22:31:21
 : bytes
 |
 : bytes
@@ -21662,7 +21662,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -21681,7 +21681,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -21697,7 +21697,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -21705,7 +21705,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:05
+| 2026-12-30 22:27:22
 : bytes
 |
 : bytes
@@ -23116,7 +23116,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -23135,7 +23135,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -23151,7 +23151,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -23159,7 +23159,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:15
+| 2026-12-30 22:31:18
 : bytes
 |
 : bytes
@@ -24828,7 +24828,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -24847,7 +24847,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -24863,7 +24863,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -24871,7 +24871,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:53
+| 2026-12-30 22:28:11
 : bytes
 |
 : bytes
@@ -26683,7 +26683,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -26702,7 +26702,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -26718,7 +26718,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -26726,7 +26726,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:12
+| 2026-12-30 22:32:04
 : bytes
 |
 : bytes
@@ -28544,7 +28544,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -28563,7 +28563,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -28579,7 +28579,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -28587,7 +28587,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:17
+| 2026-12-30 22:32:08
 : bytes
 |
 : bytes
@@ -30047,7 +30047,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -30066,7 +30066,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -30082,7 +30082,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -30090,7 +30090,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:57
+| 2026-12-30 22:30:13
 : bytes
 |
 : bytes
@@ -31597,7 +31597,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -31616,7 +31616,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -31632,7 +31632,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -31640,7 +31640,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:29
+| 2026-12-30 22:30:41
 : bytes
 |
 : bytes
@@ -33574,7 +33574,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -33593,7 +33593,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -33609,7 +33609,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -33617,7 +33617,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:03
+| 2026-12-30 22:30:18
 : bytes
 |
 : bytes
@@ -35029,7 +35029,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -35048,7 +35048,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -35064,7 +35064,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -35072,7 +35072,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:06
+| 2026-12-30 22:30:21
 : bytes
 |
 : bytes
@@ -36661,7 +36661,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -36680,7 +36680,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -36696,7 +36696,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -36704,7 +36704,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:34
+| 2026-12-30 22:30:45
 : bytes
 |
 : bytes
@@ -38396,7 +38396,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -38415,7 +38415,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -38431,7 +38431,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -38439,7 +38439,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:50
+| 2026-12-30 22:27:06
 : bytes
 |
 : bytes
@@ -39808,7 +39808,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -39827,7 +39827,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -39843,7 +39843,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -39851,7 +39851,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:10
+| 2026-12-30 22:27:27
 : bytes
 |
 : bytes
@@ -41262,7 +41262,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -41281,7 +41281,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -41297,7 +41297,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -41305,7 +41305,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:05
+| 2026-12-30 22:31:10
 : bytes
 |
 : bytes
@@ -42637,7 +42637,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -42656,7 +42656,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -42672,7 +42672,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -42680,7 +42680,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:26
+| 2026-12-30 22:31:27
 : bytes
 |
 : bytes
@@ -44180,7 +44180,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -44199,7 +44199,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -44215,7 +44215,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -44223,7 +44223,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:53
+| 2026-12-30 22:31:01
 : bytes
 |
 : bytes
@@ -45639,7 +45639,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -45658,7 +45658,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -45674,7 +45674,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -45682,7 +45682,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:32
+| 2026-12-30 22:32:22
 : bytes
 |
 : bytes
@@ -47150,7 +47150,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -47169,7 +47169,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -47185,7 +47185,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -47193,7 +47193,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:07
+| 2026-12-30 22:27:24
 : bytes
 |
 : bytes
@@ -48566,7 +48566,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -48585,7 +48585,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -48601,7 +48601,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -48609,7 +48609,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:11
+| 2026-12-30 22:31:15
 : bytes
 |
 : bytes
@@ -50311,7 +50311,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -50330,7 +50330,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -50346,7 +50346,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -50354,7 +50354,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:30
+| 2026-12-30 22:28:46
 : bytes
 |
 : bytes
@@ -52934,7 +52934,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -52953,7 +52953,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -52969,7 +52969,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -52977,7 +52977,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:08
+| 2026-12-30 22:32:01
 : bytes
 |
 : bytes
@@ -52996,7 +52996,7 @@
 : bytes
 | eé
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -53004,7 +53004,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:09
+| 2026-12-30 22:32:02
 : bytes
 |
 : bytes
@@ -54869,7 +54869,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -54888,7 +54888,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -54904,7 +54904,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -54912,7 +54912,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:41
+| 2026-12-30 22:30:51
 : bytes
 |
 : bytes
@@ -56834,7 +56834,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -56853,7 +56853,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -56869,7 +56869,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -56877,7 +56877,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:38
+| 2026-12-30 22:30:48
 : bytes
 |
 : bytes
@@ -58347,7 +58347,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -58366,7 +58366,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -58382,7 +58382,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -58390,7 +58390,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:56
+| 2026-12-30 22:27:12
 : bytes
 |
 : bytes
@@ -60210,7 +60210,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -60229,7 +60229,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -60245,7 +60245,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -60253,7 +60253,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:46
+| 2026-12-30 22:30:55
 : bytes
 |
 : bytes
@@ -62865,7 +62865,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -62884,7 +62884,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -62900,7 +62900,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -62908,7 +62908,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:56
+| 2026-12-30 22:29:07
 : bytes
 |
 : bytes
@@ -64948,7 +64948,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -64967,7 +64967,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -64983,7 +64983,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -64991,7 +64991,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:00
+| 2026-12-30 22:30:16
 : bytes
 |
 : bytes
@@ -66487,7 +66487,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -66506,7 +66506,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -66522,7 +66522,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -66530,7 +66530,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:00
+| 2026-12-30 22:29:11
 : bytes
 |
 : bytes
@@ -67882,7 +67882,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -67901,7 +67901,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -67917,7 +67917,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -67925,7 +67925,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:33
+| 2026-12-30 22:27:50
 : bytes
 |
 : bytes
@@ -67944,7 +67944,7 @@
 : bytes
 | gh
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -67952,7 +67952,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:34
+| 2026-12-30 22:27:52
 : bytes
 |
 : bytes
@@ -68911,7 +68911,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -68930,7 +68930,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -68946,7 +68946,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -68954,7 +68954,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:26
+| 2026-12-30 22:26:43
 : bytes
 |
 : bytes
@@ -71385,7 +71385,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -71404,7 +71404,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -71420,7 +71420,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -71428,7 +71428,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:25
+| 2026-12-30 22:30:37
 : bytes
 |
 : bytes
@@ -73184,7 +73184,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -73203,7 +73203,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -73219,7 +73219,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -73227,7 +73227,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:57
+| 2026-12-30 22:31:03
 : bytes
 |
 : bytes
@@ -74644,7 +74644,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -74663,7 +74663,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -74679,7 +74679,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -74687,7 +74687,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:47
+| 2026-12-30 22:27:03
 : bytes
 |
 : bytes
@@ -76329,7 +76329,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -76348,7 +76348,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -76364,7 +76364,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -76372,7 +76372,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:52
+| 2026-12-30 22:27:09
 : bytes
 |
 : bytes
@@ -78378,7 +78378,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -78397,7 +78397,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -78413,7 +78413,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -78421,7 +78421,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:08
+| 2026-12-30 22:28:26
 : bytes
 |
 : bytes
@@ -80859,7 +80859,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -80878,7 +80878,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -80894,7 +80894,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -80902,7 +80902,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:12
+| 2026-12-30 22:26:29
 : bytes
 |
 : bytes
@@ -82676,7 +82676,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -82695,7 +82695,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -82711,7 +82711,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -82719,7 +82719,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:43
+| 2026-12-30 22:26:59
 : bytes
 |
 : bytes
@@ -84177,7 +84177,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -84196,7 +84196,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -84212,7 +84212,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -84220,7 +84220,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:53
+| 2026-12-30 22:31:49
 : bytes
 |
 : bytes
@@ -85802,7 +85802,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -85821,7 +85821,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -85837,7 +85837,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -85845,7 +85845,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:31
+| 2026-12-30 22:26:47
 : bytes
 |
 : bytes
@@ -87260,7 +87260,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -87279,7 +87279,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -87295,7 +87295,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -87303,7 +87303,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:59
+| 2026-12-30 22:31:54
 : bytes
 |
 : bytes
@@ -89049,7 +89049,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -89068,7 +89068,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -89084,7 +89084,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -89092,7 +89092,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:04
+| 2026-12-30 22:31:58
 : bytes
 |
 : bytes
@@ -90557,7 +90557,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -90576,7 +90576,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -90592,7 +90592,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -90600,7 +90600,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:10
+| 2026-12-30 22:30:25
 : bytes
 |
 : bytes
@@ -91970,7 +91970,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -91989,7 +91989,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -92005,7 +92005,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -92013,7 +92013,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:59
+| 2026-12-30 22:27:16
 : bytes
 |
 : bytes
@@ -93624,7 +93624,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -93643,7 +93643,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -93659,7 +93659,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -93667,7 +93667,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:03
+| 2026-12-30 22:29:14
 : bytes
 |
 : bytes
@@ -95005,7 +95005,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -95024,7 +95024,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -95040,7 +95040,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -95048,7 +95048,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:26:53
+| 2026-12-30 22:30:10
 : bytes
 |
 : bytes
@@ -96877,7 +96877,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -96896,7 +96896,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -96912,7 +96912,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -96920,7 +96920,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:39
+| 2026-12-30 22:28:54
 : bytes
 |
 : bytes
@@ -99058,7 +99058,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -99077,7 +99077,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -99093,7 +99093,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -99101,7 +99101,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:44
+| 2026-12-30 22:28:57
 : bytes
 |
 : bytes
@@ -102924,7 +102924,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -102943,7 +102943,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -102959,7 +102959,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -102967,7 +102967,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:00
+| 2026-12-30 22:31:06
 : bytes
 |
 : bytes
@@ -104642,7 +104642,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -104661,7 +104661,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -104677,7 +104677,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -104685,7 +104685,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:27:22
+| 2026-12-30 22:30:34
 : bytes
 |
 : bytes
@@ -106265,7 +106265,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -106284,7 +106284,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -106300,7 +106300,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -106308,7 +106308,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:49
+| 2026-12-30 22:31:46
 : bytes
 |
 : bytes
@@ -108530,7 +108530,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -108549,7 +108549,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -108565,7 +108565,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -108573,7 +108573,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:35
+| 2026-12-30 22:28:50
 : bytes
 |
 : bytes
@@ -111019,7 +111019,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -111038,7 +111038,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -111054,7 +111054,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -111062,7 +111062,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:16
+| 2026-12-30 22:28:33
 : bytes
 |
 : bytes
@@ -115725,7 +115725,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -115744,7 +115744,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -115760,7 +115760,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -115768,7 +115768,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:59
+| 2026-12-30 22:28:17
 : bytes
 |
 : bytes
@@ -118787,7 +118787,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -118806,7 +118806,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -118822,7 +118822,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -118830,7 +118830,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:33
+| 2026-12-30 22:31:33
 : bytes
 |
 : bytes
@@ -120465,7 +120465,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -120484,7 +120484,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -120500,7 +120500,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -120508,7 +120508,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:30
+| 2026-12-30 22:31:30
 : bytes
 |
 : bytes
@@ -122096,7 +122096,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -122115,7 +122115,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -122131,7 +122131,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -122139,7 +122139,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:36
+| 2026-12-30 22:26:52
 : bytes
 |
 : bytes
@@ -124413,7 +124413,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -124432,7 +124432,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -124448,7 +124448,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -124456,7 +124456,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:24:56
+| 2026-12-30 22:28:14
 : bytes
 |
 : bytes
@@ -125868,7 +125868,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -125887,7 +125887,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -125903,7 +125903,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -125911,7 +125911,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:45
+| 2026-12-30 22:31:43
 : bytes
 |
 : bytes
@@ -127697,7 +127697,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -127716,7 +127716,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -127732,7 +127732,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -127740,7 +127740,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:25:26
+| 2026-12-30 22:28:42
 : bytes
 |
 : bytes
@@ -129850,7 +129850,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -129869,7 +129869,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -129885,7 +129885,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -129893,7 +129893,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:29:21
+| 2026-12-30 22:32:11
 : bytes
 |
 : bytes
@@ -131801,7 +131801,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -131820,7 +131820,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -131836,7 +131836,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -131844,7 +131844,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:23:18
+| 2026-12-30 22:26:35
 : bytes
 |
 : bytes
@@ -133513,7 +133513,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -133532,7 +133532,7 @@
 | shop
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -133548,7 +133548,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -133556,7 +133556,7 @@
 : bytes
 | DAY
 : bytes
-| 2026-12-28 20:28:42
+| 2026-12-30 22:31:40
 : bytes
 |
 : bytes

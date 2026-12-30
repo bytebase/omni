@@ -144,18 +144,7 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 
 	for _, eName := range sortedMapKeys(db.Events) {
 		e := db.Events[eName]
-		evMeta := &metadata.EventMetadata{
-			Name:       e.Name,
-			Definition: c.ShowCreateEvent(dbName, e.Name),
-			Comment:    e.Comment,
-		}
-		if e.HasSessionContext {
-			evMeta.SqlMode = e.SQLMode
-			evMeta.CharacterSetClient = e.CharacterSetClient
-			evMeta.CollationConnection = e.CollationConnection
-			evMeta.TimeZone = e.TimeZone
-		}
-		schemaMeta.Events = append(schemaMeta.Events, evMeta)
+		schemaMeta.Events = append(schemaMeta.Events, eventMetadata(e))
 	}
 
 	dbMeta.Schemas = append(dbMeta.Schemas, schemaMeta)

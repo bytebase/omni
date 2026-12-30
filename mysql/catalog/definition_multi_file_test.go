@@ -159,9 +159,11 @@ func TestMultiFileDefinition_AllObjectKindsAndConcatEquivalence(t *testing.T) {
 				Definition: "CREATE PROCEDURE `touch_audit`()\nBEGIN\n\tSELECT 1;\nEND",
 			}},
 			Events: []*metadata.EventMetadata{{
-				Name:       "purge_audit",
-				Definition: "CREATE EVENT `purge_audit` ON SCHEDULE EVERY 1 DAY ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM audit_log WHERE created_at < (NOW() - INTERVAL 30 DAY)",
-				TimeZone:   "SYSTEM",
+				Name:          "purge_audit",
+				IntervalValue: "1",
+				IntervalField: "DAY",
+				Body:          "DELETE FROM audit_log WHERE created_at < (NOW() - INTERVAL 30 DAY)",
+				TimeZone:      "SYSTEM",
 			}},
 		}},
 	}

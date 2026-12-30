@@ -178,7 +178,7 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	for _, event := range s.GetEvents() {
 		add("event", event, func() string {
 			context := createdWith("sql_mode", event.GetSqlMode(), "character_set_client", event.GetCharacterSetClient(), "collation_connection", event.GetCollationConnection(), "time_zone", event.GetTimeZone())
-			return join(event.GetDefinition(), context, plainFact("COMMENT", event.GetComment()))
+			return join(plainEvent(schemaName, event), context, plainFact("COMMENT", event.GetComment()))
 		})
 	}
 	for _, stream := range s.GetStreams() {

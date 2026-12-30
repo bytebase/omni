@@ -458,16 +458,18 @@ func sdlTexts(sql string) ([]sdlText, string) {
 	scratch := New()
 	var session SessionContext
 	modeSet, database := false, ""
-	for _, seg := range mariadbparser.Split(sql) {
+	// The splitter reads each statement under the sql_mode set before it.
+	var lex mariadbparser.LexOptions
+	for seg := range lex.Segments(sql) {
 		if seg.Empty() {
 			continue
 		}
 		h, ok := scanCreateHeader(seg.Text)
-		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) && splitsAsWritten(seg.Text, session.SQLMode) {
+		if ok && (h.isPackage || sqlModeReadsAsText(session.SQLMode)) {
 			// The text ends at its last token: a comment before the ';' is no part
 			// of it, and would swallow a terminator written after it.
 			text := seg.Text[h.start:]
-			if tokens := mariadbparser.Tokenize(text); len(tokens) > 0 {
+			if tokens := lex.Tokenize(text); len(tokens) > 0 {
 				text = text[:tokens[len(tokens)-1].End]
 			}
 			h.bodyStart -= h.start
@@ -510,30 +512,12 @@ func sdlTexts(sql string) ([]sdlText, string) {
 				session.CharacterSetClient, session.CollationConnection = after.CharsetClient, after.CollationConnection
 			}
 		}
+		lex = sqlModeLexOptions(session.SQLMode)
 	}
 	if blanked == nil {
 		return nil, sql
 	}
 	return texts, string(blanked)
-}
-
-// splitsAsWritten reports whether the splitter, which reads a backslash as an
-// escape, ends a statement where the server does under mode: no '"' identifier
-// holds a backslash, nor, under NO_BACKSLASH_ESCAPES, a string. Otherwise the
-// splitter can read on past the quote that ends it, so the statement is parsed
-// instead, which reports where it goes wrong.
-func splitsAsWritten(text, mode string) bool {
-	noEscapes := strings.Contains(","+strings.ToUpper(strings.ReplaceAll(mode, " ", ""))+",", ",NO_BACKSLASH_ESCAPES,")
-	for _, tok := range mariadbparser.Tokenize(text) {
-		if tok.End <= tok.Loc {
-			continue
-		}
-		quoted := text[tok.Loc:tok.End]
-		if (quoted[0] == '"' || (noEscapes && quoted[0] == '\'')) && strings.Contains(quoted, "\\") {
-			return false
-		}
-	}
-	return true
 }
 
 // installSDLText installs a statement LoadSDL held as text, in the database

@@ -3,6 +3,8 @@ package catalog
 import (
 	"sort"
 	"strings"
+
+	"github.com/bytebase/omni/metadata"
 )
 
 // diffEvents compares the events of two catalogs, keyed by (database, name). Two
@@ -98,16 +100,36 @@ type eventKey struct {
 // eventCanonicalKey returns the comparison key of an event: schedule, ON
 // COMPLETION, status, comment and body. The definer is left out.
 func eventCanonicalKey(e *Event, n *Normalizer) string {
+	kind := "parts"
 	if e.Definition != "" {
-		return encodeKeyFields("text", e.Definition)
+		// An event held as text is compared by the parts its text states.
+		parts, err := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
+		if err != nil {
+			return encodeKeyFields("text", e.Definition)
+		}
+		kind = "text"
+		e = &Event{
+			Schedule:     eventSchedule(parts),
+			OnCompletion: onCompletion(parts),
+			Enable:       eventStatusText(parts.GetStatus()),
+			Comment:      parts.GetComment(),
+			Body:         parts.GetBody(),
+			SQLMode:      e.SQLMode,
+		}
+	} else if e.Schedule != "" {
+		parts := &metadata.EventMetadata{}
+		setEventSchedule(parts, e.Schedule)
+		e = &Event{Schedule: eventSchedule(parts), OnCompletion: e.OnCompletion, Enable: e.Enable, Comment: e.Comment, Body: e.Body}
 	}
-	return encodeKeyFields(
+	key := encodeKeyFields(
+		"kind", kind,
 		"schedule", canonicalizeSchedule(e.Schedule),
 		"oncompletion", canonicalOnCompletion(e.OnCompletion),
 		"status", canonicalEventStatus(e.Enable),
 		"comment", n.CanonicalComment(e.Comment),
 		"body", trimSQLSpace(e.Body),
 	)
+	return key
 }
 
 // sameTimeZone compares two events' time zones. An SDL states none, so an

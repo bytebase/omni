@@ -1050,7 +1050,9 @@ func TestWriteEventAndTriggerPreservesEmptySQLMode(t *testing.T) {
 		CollationConnection: "utf8mb4_0900_ai_ci",
 		SqlMode:             "",
 		TimeZone:            "SYSTEM",
-		Definition:          "CREATE EVENT `ev_empty_mode` ON SCHEDULE EVERY 1 DAY DO SELECT 1",
+		IntervalValue:       "1",
+		IntervalField:       "DAY",
+		Body:                "SELECT 1",
 	}))
 	require.Contains(t, evBuf.String(), "SET sql_mode = '';\n")
 

@@ -1030,9 +1030,11 @@ func TestSDLViewStatesColumnList(t *testing.T) {
 func TestWriteEventSessionSettings(t *testing.T) {
 	var buf strings.Builder
 	require.NoError(t, writeEvent(&buf, &metadata.EventMetadata{
-		Name:       "ev",
-		Definition: "CREATE EVENT `ev` ON SCHEDULE EVERY 1 DAY DO DELETE FROM t",
-		TimeZone:   "SYSTEM",
+		Name:          "ev",
+		IntervalValue: "1",
+		IntervalField: "DAY",
+		Body:          "DELETE FROM t",
+		TimeZone:      "SYSTEM",
 	}))
 	got := buf.String()
 	require.NotContains(t, got, "SET character_set_client = utf")
@@ -1043,7 +1045,9 @@ func TestWriteEventSessionSettings(t *testing.T) {
 	buf.Reset()
 	require.NoError(t, writeEvent(&buf, &metadata.EventMetadata{
 		Name:                "ev",
-		Definition:          "CREATE EVENT `ev` ON SCHEDULE EVERY 1 DAY DO DELETE FROM t",
+		IntervalValue:       "1",
+		IntervalField:       "DAY",
+		Body:                "DELETE FROM t",
 		TimeZone:            "+08:00",
 		SqlMode:             "STRICT_ALL_TABLES",
 		CharacterSetClient:  "utf8mb4",

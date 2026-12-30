@@ -3938,6 +3938,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3950,6 +3959,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -3957,6 +3975,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 12
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+| twice a day
 : bytes
 | SYSTEM
 : bytes
@@ -3969,6 +4005,24 @@
 : bytes
 | ev_new
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| WEEK
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -3980,6 +4034,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -3990,6 +4062,24 @@
 < row
 : bytes
 | ev_replica
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -6976,6 +7066,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -6988,6 +7087,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10756,6 +10864,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10768,6 +10885,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10775,6 +10901,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -10787,6 +10931,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -10798,6 +10960,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -10808,6 +10988,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -19863,7 +20061,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
+| CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END;
 < ok 0 0
@@ -19899,7 +20097,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'one shot' DO DELETE FROM trig_log;
+| CREATE EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'one shot' DO DELETE FROM trig_log;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -19933,7 +20131,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_replica` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON SLAVE DO DELETE FROM trig_log WHERE id = 0;
+| CREATE EVENT `ev_replica` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON SLAVE DO DELETE FROM trig_log WHERE id = 0;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -19967,7 +20165,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY 2 HOUR STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM trig_log WHERE id < 0;
+| CREATE EVENT `ev_window` ON SCHEDULE EVERY 2 HOUR STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM trig_log WHERE id < 0;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -23340,6 +23538,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -23352,6 +23559,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -23359,6 +23575,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -23371,6 +23605,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -23382,6 +23634,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -23392,6 +23662,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -27001,7 +27289,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
+| CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END;
 < ok 0 0
@@ -27037,7 +27325,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'one shot' DO DELETE FROM trig_log;
+| CREATE EVENT `ev_once` ON SCHEDULE AT '2030-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'one shot' DO DELETE FROM trig_log;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -27071,7 +27359,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_replica` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON SLAVE DO DELETE FROM trig_log WHERE id = 0;
+| CREATE EVENT `ev_replica` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON SLAVE DO DELETE FROM trig_log WHERE id = 0;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -27105,7 +27393,7 @@
 | SET time_zone = 'SYSTEM';
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY 2 HOUR STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM trig_log WHERE id < 0;
+| CREATE EVENT `ev_window` ON SCHEDULE EVERY 2 HOUR STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM trig_log WHERE id < 0;
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone;
@@ -30491,6 +30779,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -30503,6 +30800,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -30510,6 +30816,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -30522,6 +30846,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -30533,6 +30875,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -30543,6 +30903,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -37150,6 +37528,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -37162,6 +37549,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -37169,6 +37565,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -37181,6 +37595,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -37192,6 +37624,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -37202,6 +37652,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -43854,6 +44322,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -43866,6 +44343,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -43873,6 +44359,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -43885,6 +44389,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -43896,6 +44418,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -43906,6 +44446,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -50847,6 +51405,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -50859,6 +51426,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -50866,6 +51442,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 12
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+| twice a day
 : bytes
 | SYSTEM
 : bytes
@@ -50878,6 +51472,24 @@
 : bytes
 | ev_new
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| WEEK
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -50889,6 +51501,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -50899,6 +51529,24 @@
 < row
 : bytes
 | ev_replica
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -57821,6 +58469,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -57833,6 +58490,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -57840,6 +58506,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 12
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+| twice a day
 : bytes
 | SYSTEM
 : bytes
@@ -57852,6 +58536,24 @@
 : bytes
 | ev_new
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| WEEK
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -57863,6 +58565,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -57873,6 +58593,24 @@
 < row
 : bytes
 | ev_replica
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -64436,6 +65174,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -64448,6 +65195,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -64455,6 +65211,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -64467,6 +65241,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -64478,6 +65270,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -64488,6 +65298,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -71049,6 +71877,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -71061,6 +71898,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -77259,6 +78105,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -77271,6 +78126,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -77278,6 +78142,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -77290,6 +78172,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -77301,6 +78201,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -77311,6 +78229,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -83870,6 +84806,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -83882,6 +84827,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -83889,6 +84843,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -83901,6 +84873,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -83912,6 +84902,24 @@
 : bytes
 | ev_replica
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -83922,6 +84930,24 @@
 < row
 : bytes
 | ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 2
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -90863,6 +91889,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -90875,6 +91910,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -90882,6 +91926,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 12
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+| twice a day
 : bytes
 | SYSTEM
 : bytes
@@ -90894,6 +91956,24 @@
 : bytes
 | ev_new
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| WEEK
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -90905,6 +91985,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -90915,6 +92013,24 @@
 < row
 : bytes
 | ev_replica
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -97837,6 +98953,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -97849,6 +98974,15 @@
 | omni_mysql57
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "VARCHAR" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -97856,6 +98990,24 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 12
+: bytes
+| HOUR
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+| twice a day
 : bytes
 | SYSTEM
 : bytes
@@ -97868,6 +99020,24 @@
 : bytes
 | ev_new
 : bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| WEEK
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+|
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -97879,6 +99049,24 @@
 : bytes
 | ev_once
 : bytes
+| root@%
+: bytes
+| 2030-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| PRESERVE
+: bytes
+| one shot
+: bytes
 | SYSTEM
 : bytes
 | ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
@@ -97889,6 +99077,24 @@
 < row
 : bytes
 | ev_replica
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
