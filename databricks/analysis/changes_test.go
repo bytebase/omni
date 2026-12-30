@@ -155,7 +155,7 @@ func TestChangedRows(t *testing.T) {
 		"CREATE TEMPORARY TABLE Tmp AS SELECT 1 AS id; INSERT INTO t SELECT * FROM tmp; DELETE FROM tmp; DELETE FROM u; DROP TEMPORARY TABLE tmp; INSERT INTO t SELECT * FROM tmp": {
 			dml: 4, statements: []string{"DELETE FROM u", "INSERT INTO t SELECT * FROM tmp"},
 		},
-		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":              {dml: 2, statements: []string{"DELETE FROM u"}},
+		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":          {dml: 2, statements: []string{"DELETE FROM u"}},
 		"CREATE TEMPORARY FUNCTION f() RETURN 1; UPDATE t SET a = 1 WHERE b = F(); DELETE FROM u":                       {dml: 2, statements: []string{"DELETE FROM u"}},
 		"BEGIN CREATE TEMP VIEW v AS SELECT 1 AS id; MERGE INTO t USING v ON t.id = v.id WHEN MATCHED THEN DELETE; END": {dml: 1},
 		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                               {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
