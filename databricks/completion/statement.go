@@ -65,7 +65,11 @@ func (s *scope) inStatement(sp span, e *env) place {
 	default:
 		grants := s.is(lo, "GRANT") || s.is(lo, "REVOKE") || s.is(lo, "DENY") // of SELECT
 		if query := s.queryAfter(span{lo + 1, sp.hi}); x >= query && !grants {
-			return s.inQuery(span{query, sp.hi}, e)
+			p = s.inQuery(span{query, sp.hi}, e)
+			if s.is(query-1, "RETURN") {
+				p.outer = s.listed(span{lo, query})
+			}
+			return p
 		}
 		p = s.inObject(span{lo, sp.hi}, x, e)
 	}

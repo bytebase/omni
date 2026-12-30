@@ -3,6 +3,7 @@ package completion
 import (
 	"context"
 	"errors"
+	"math/rand/v2"
 	"os"
 	"regexp"
 	"slices"
@@ -83,6 +84,8 @@ func TestNames(t *testing.T) {
 		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS ‸", want{ofFunction: "has_tag() has_tag_value()"}},
 		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS has_tag('a') AS k, ‸", want{ofFunction: "has_tag() has_tag_value()"}},
 		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS has_tag('a') ‸", want{ofFunction: ""}},
+		{"FROM t |> SELECT . ‸", want{ofTable: ""}},
+		{"FROM t |> SELECT . |> SELECT ‸", want{ofTable: ""}},
 		{"SELECT 'a ‸' FROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
 		{"SELECT \"a ‸\" FROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
 		{"SELECT a -- ‸\nFROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
@@ -311,6 +314,55 @@ func TestEveryCaret(t *testing.T) {
 		}
 	}
 	require.Greater(t, carets, 5000)
+}
+
+// TestBrokenStatements completes in statements that miss, repeat or swap words:
+// none panics.
+func TestBrokenStatements(t *testing.T) {
+	statements := slices.Concat(columnCases, relationCases)
+	var words []string
+	for _, sql := range statements {
+		words = append(words, strings.Fields(regexp.MustCompile(`[(),.]|\|>|->`).ReplaceAllString(sql, " $0 "))...)
+	}
+	marks := []string{".", ".", ",", "(", ")", "|>", "SELECT", "FROM", "AS", "BY", "WITH", "JOIN", "LATERAL", "PIVOT", "IN", "ON"}
+	random := rand.New(rand.NewPCG(1, 2))
+	word := func() string {
+		if random.IntN(2) == 0 {
+			return marks[random.IntN(len(marks))]
+		}
+		return words[random.IntN(len(words))]
+	}
+	cat := newCatalog(context.Background(), fixtureRequest())
+	for range 20000 {
+		at := random.IntN(len(words) - 25)
+		stmt := slices.Clone(words[at : at+5+random.IntN(20)])
+		for range 1 + random.IntN(3) {
+			i := random.IntN(len(stmt))
+			switch random.IntN(3) {
+			case 0:
+				stmt = slices.Delete(stmt, i, i+1)
+			case 1:
+				stmt[i] = word()
+			case 2:
+				stmt = slices.Insert(stmt, i, word())
+			}
+		}
+		i := random.IntN(len(stmt) + 1)
+		before, _ := parser.Tokenize(strings.ReplaceAll(strings.Join(stmt[:i], " "), "‸", " "))
+		after, _ := parser.Tokenize(strings.ReplaceAll(strings.Join(stmt[i:], " "), "‸", " "))
+		sql := strings.Join(stmt[:i], " ") + " ‸ " + strings.Join(stmt[i:], " ")
+		func() {
+			defer func() {
+				if r := recover(); r != nil {
+					t.Fatalf("%s: %v", sql, r)
+				}
+			}()
+			s := newScope(newOutline(before[:max(0, len(before)-1)], after[:max(0, len(after)-1)]), cat)
+			p, levels := s.atCaret()
+			_, qualifier := s.caretChain()
+			(&collector{scope: s}).names(p, levels, qualifier)
+		}()
+	}
 }
 
 // TestPlacesMatchTheParser holds the place of each name the parser reads in the

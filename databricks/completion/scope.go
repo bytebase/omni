@@ -43,6 +43,8 @@ type place struct {
 	// begins says that the expression starts at the caret, whatever comes before.
 	begins bool
 	env    *env
+	// outer are the parameters of the routine around the query.
+	outer []*source
 }
 
 // env holds the CTEs visible at a place, the innermost first.
@@ -73,6 +75,7 @@ func (e *env) with(q query, n int) *env {
 // column is a column visible at a place.
 type column struct {
 	name, definition, comment string
+	typ                       string // when it is known
 }
 
 // source is an item of a FROM clause, or the target of a DML statement.
@@ -116,7 +119,7 @@ func newScope(o *outline, cat *catalog) *scope {
 func (s *scope) atCaret() (place, [][]*source) {
 	whole := s.statement()
 	p := s.inStatement(whole, nil)
-	levels := [][]*source{p.sources}
+	levels := [][]*source{p.sources, p.outer}
 	for _, b := range s.open {
 		if b < whole.lo || !s.startsQuery(b+1) || s.caret == b+1 {
 			continue
@@ -215,7 +218,7 @@ func (s *scope) relation(parts []string, alias string, e *env) *source {
 		}
 		var out []column
 		for _, c := range r.columns {
-			out = append(out, column{name: c.GetName(), definition: r.schema + "." + r.name + " | " + c.GetType(), comment: c.GetComment()})
+			out = append(out, column{name: c.GetName(), definition: r.schema + "." + r.name + " | " + c.GetType(), comment: c.GetComment(), typ: c.GetType()})
 		}
 		return out
 	}
@@ -308,7 +311,7 @@ func (s *scope) piped(in []*source, stages []span, e *env) []*source {
 		body := span{st.lo + 1, st.hi}
 		switch {
 		case s.is(st.lo, "SELECT"):
-			in = []*source{{columns: fixed(s.selected(s.clauses(st)[0].span, in, false))}}
+			in = []*source{{columns: fixed(s.selected(s.selectList(st), in, false))}}
 		case s.is(st.lo, "EXTEND"):
 			in = append(slices.Clone(in), &source{columns: fixed(s.selected(body, in, false))})
 		case s.is(st.lo, "AGGREGATE"):
@@ -346,6 +349,14 @@ func (s *scope) piped(in []*source, stages []span, e *env) []*source {
 	return in
 }
 
+// selectList returns the list of a pipe's SELECT, which a GROUP BY can follow.
+func (s *scope) selectList(st span) span {
+	if clauses := s.clauses(st); len(clauses) > 0 {
+		return clauses[0].span
+	}
+	return span{st.lo + 1, st.hi}
+}
+
 func without(columns []column, names map[string]bool) []column {
 	return slices.DeleteFunc(slices.Clone(columns), func(c column) bool { return names[strings.ToLower(c.name)] })
 }
@@ -368,17 +379,19 @@ func (s *scope) selected(list span, from []*source, aliasesOnly bool) []column {
 			if aliasesOnly {
 				continue
 			}
-			excluded := map[string]bool{}
+			var excluded [][]string
 			for i := item.lo; i < item.hi; i = s.next(i) {
 				if s.is(i, "EXCEPT") && s.text(i+1) == "(" {
 					for _, x := range s.split(span{i + 2, s.match[i+1]}) {
-						excluded[strings.ToLower(s.toks[x.lo].name)] = true
+						if name, _ := s.chain(x.lo); len(name) > 0 {
+							excluded = append(excluded, name)
+						}
 					}
 				}
 			}
 			for _, src := range from {
 				if len(parts) == 0 || src.namedBy(parts) {
-					out = append(out, without(src.columns(), excluded)...)
+					out = append(out, src.except(excluded)...)
 				}
 			}
 		case end == item.hi:
@@ -386,8 +399,10 @@ func (s *scope) selected(list span, from []*source, aliasesOnly bool) []column {
 				continue
 			}
 			out = append(out, resolve(parts, from))
-		case s.text(end) == "(" && s.next(end) == item.hi && len(parts) == 1 && !aliasesOnly && tableFunctionColumns[strings.ToLower(parts[0])] != nil:
-			out = append(out, s.functionColumns(parts)...) // a generator without an alias
+		case s.text(end) == "(" && s.next(end) == item.hi && len(parts) == 1:
+			if !aliasesOnly { // a generator names its own
+				out = append(out, s.builtinColumns(parts[0], end, from)...)
+			}
 		case s.text(item.hi-1) == ")" && s.in(item.hi-1):
 			// AS (a, b) names what a generator returns.
 			for i := item.lo; i < item.hi; i = s.next(i) {
@@ -399,11 +414,28 @@ func (s *scope) selected(list span, from []*source, aliasesOnly bool) []column {
 			}
 		case s.isName(item.hi-1) && item.hi-1 != s.caret && s.text(item.hi-2) != ".":
 			if s.is(item.hi-2, "AS") || s.endsOperand(item.hi-2) && !s.is(item.hi-1, "END") {
-				out = append(out, column{name: s.toks[item.hi-1].name})
+				c := column{name: s.toks[item.hi-1].name}
+				if s.isMap(s.unaliased(item), from) {
+					c.typ = "MAP"
+				}
+				out = append(out, c)
 			}
 		}
 	}
 	return out
+}
+
+// except returns the source's columns without the ones * EXCEPT names. A field
+// of a struct leaves the struct.
+func (s *source) except(names [][]string) []column {
+	excluded := map[string]bool{}
+	for _, name := range names {
+		last := len(name) - 1
+		if last == 0 || s.namedBy(name[:last]) {
+			excluded[strings.ToLower(name[last])] = true
+		}
+	}
+	return without(s.columns(), excluded)
 }
 
 // resolve returns the column a name reads, with the name it was written with.
@@ -611,7 +643,7 @@ func (s *scope) inStage(st span, x int, in []*source, e *env) place {
 		}
 		list := span{st.lo + 1, st.hi}
 		if s.is(st.lo, "SELECT") {
-			if list = s.clauses(st)[0].span; x >= list.hi { // in its GROUP BY
+			if list = s.selectList(st); x >= list.hi { // in its GROUP BY
 				p.aliases = s.selected(list, in, true)
 				return p
 			}
@@ -724,7 +756,7 @@ func (s *scope) from(sp span, before []*source, e *env) ([]*source, *place) {
 				at = &place{kind: kindRelation, from: true}
 			}
 			i = s.next(end)
-			src := &source{}
+			src, seen := &source{}, slices.Clone(sources)
 			if s.isName(i) && !s.is(i, "AS") && !s.oneOf(i, joinWords) && !s.is(i, "LATERAL") {
 				src.alias = s.toks[i].name
 				i++
@@ -739,7 +771,7 @@ func (s *scope) from(sp span, before []*source, e *env) ([]*source, *place) {
 					i++
 				}
 			}
-			src.columns = func() []column { return renamed(s.functionColumns(parts), names) }
+			src.columns = func() []column { return renamed(s.functionColumns(parts, end, seen), names) }
 			sources = append(sources, src)
 		case s.is(i, "LATERAL"):
 			i, lateral = i+1, true
@@ -845,8 +877,9 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 					at = &place{kind: kindRelation, from: true}
 				}
 			}
+			open := end
 			end = s.next(end)
-			items = []*source{{parts: parts, columns: func() []column { return s.functionColumns(parts) }}}
+			items = []*source{{parts: parts, columns: func() []column { return s.functionColumns(parts, open, inside.sources) }}}
 		} else {
 			items = []*source{s.relation(parts, "", e)}
 		}
@@ -1059,26 +1092,81 @@ func (s *scope) unaliased(item span) span {
 	return item
 }
 
-// tableFunctionColumns are what the built-in table functions name their columns.
-var tableFunctionColumns = map[string][]string{
-	"range": {"id"}, "explode": {"col"}, "explode_outer": {"col"}, "posexplode": {"pos", "col"}, "posexplode_outer": {"pos", "col"},
-	"variant_explode": {"pos", "key", "value"}, "variant_explode_outer": {"pos", "key", "value"}, "sql_keywords": {"keyword", "isReserved"},
+// builtinColumns returns the columns of a built-in generator or table function,
+// whose arguments are in the brackets at open and read sources.
+func (s *scope) builtinColumns(name string, open int, sources []*source) []column {
+	var names []string
+	args := s.split(span{open + 1, min(s.match[open], len(s.toks))})
+	name = strings.ToLower(name)
+	switch name {
+	case "range":
+		names = []string{"id"}
+	case "sql_keywords":
+		names = []string{"keyword", "isReserved"}
+	case "variant_explode", "variant_explode_outer":
+		names = []string{"pos", "key", "value"}
+	case "explode", "explode_outer", "posexplode", "posexplode_outer":
+		names = []string{"col"}
+		if len(args) > 0 && s.isMap(args[0], sources) {
+			names = []string{"key", "value"}
+		}
+		if strings.HasPrefix(name, "pos") {
+			names = append([]string{"pos"}, names...)
+		}
+	case "json_tuple":
+		for i := 1; i < len(args); i++ {
+			names = append(names, "c"+strconv.Itoa(i-1))
+		}
+	case "stack": // of so many rows, and their values
+		if len(args) > 1 {
+			if rows, err := strconv.Atoi(s.text(args[0].lo)); err == nil && rows > 0 {
+				for i := 0; i*rows < len(args)-1; i++ {
+					names = append(names, "col"+strconv.Itoa(i))
+				}
+			}
+		}
+	}
+	var out []column
+	for _, n := range names {
+		out = append(out, column{name: n, definition: name})
+	}
+	return out
 }
 
-// functionColumns returns the columns of the table function named by parts.
-func (s *scope) functionColumns(parts []string) []column {
-	var out []column
+var mapFunctions = map[string]bool{
+	"map": true, "map_from_arrays": true, "map_from_entries": true, "map_concat": true, "map_filter": true, "map_zip_with": true,
+	"transform_keys": true, "transform_values": true, "str_to_map": true,
+}
+
+// isMap reports whether the expression at sp is known to be a MAP.
+func (s *scope) isMap(sp span, sources []*source) bool {
+	if s.isName(sp.lo) && s.text(sp.lo+1) == "=>" {
+		sp.lo += 2
+	}
+	parts, end := s.chain(sp.lo)
+	switch {
+	case len(parts) == 0:
+		return false
+	case s.text(end) != "(":
+		return end >= sp.hi && strings.HasPrefix(strings.ToUpper(resolve(parts, sources).typ), "MAP")
+	case s.is(sp.lo, "CAST") || s.is(sp.lo, "TRY_CAST"):
+		return s.find(span{end + 1, s.match[end]}, func(i int) bool { return s.is(i, "AS", "MAP") }) < s.match[end]
+	}
+	return len(parts) == 1 && mapFunctions[strings.ToLower(parts[0])]
+}
+
+// functionColumns returns the columns of the table function named by parts,
+// called with the arguments in the brackets at open.
+func (s *scope) functionColumns(parts []string, open int, sources []*source) []column {
 	if len(parts) == 0 {
 		return nil
 	}
-	if len(parts) == 1 {
-		for _, c := range tableFunctionColumns[strings.ToLower(parts[0])] {
-			out = append(out, column{name: c, definition: strings.ToLower(parts[0])})
-		}
-		if out != nil {
+	if len(parts) == 1 && s.text(open) == "(" {
+		if out := s.builtinColumns(parts[0], open, sources); out != nil {
 			return out
 		}
 	}
+	var out []column
 	for _, f := range s.cat.schemaAt(parts[:len(parts)-1]).GetFunctions() {
 		if !strings.EqualFold(f.GetName(), parts[len(parts)-1]) {
 			continue
@@ -1088,7 +1176,7 @@ func (s *scope) functionColumns(parts []string) []column {
 		for i := range def.toks {
 			if def.is(i, "RETURNS", "TABLE") && def.text(i+2) == "(" {
 				for _, c := range def.declarations(span{i + 3, def.match[i+2]}) {
-					out = append(out, column{name: def.toks[c.lo].name, definition: f.GetName()})
+					out = append(out, column{name: def.toks[c.lo].name, definition: f.GetName(), typ: def.text(c.lo + 1)})
 				}
 				return out
 			}

@@ -194,6 +194,21 @@ var columnCases = []string{
 	"FROM t |> SELECT 1 AS k, b GROUP BY ‸, b",
 	"SELECT ‸ AS x FROM (FROM t |> SELECT b, count(*) AS n GROUP BY b)",
 	"SELECT ‸ AS x FROM nested(1)",
+	"WITH qualify AS (SELECT 1 AS k) SELECT ‸ AS x FROM qualify AS q",
+	"WITH offset AS (SELECT 1 AS k) SELECT ‸ AS x FROM t JOIN offset ON true",
+	"SELECT ‸ AS x FROM (SELECT qualify, limit AS l, offset FROM (SELECT 1 AS qualify, 2 AS limit, 3 AS offset)) q",
+	"SELECT ‸ AS x FROM t WHERE left(b, 1) = 'x' LIMIT 1 OFFSET 0",
+	"SELECT ‸ AS key FROM explode(map('k', 1))",
+	"SELECT ‸ AS key FROM (SELECT posexplode(map('k', 1)))",
+	"SELECT ‸ AS key FROM (SELECT map(1, 2) AS m) LATERAL VIEW explode(m) e",
+	"SELECT ‸ AS key FROM explode(CAST(NULL AS MAP<INT, INT>))",
+	"SELECT ‸ AS x FROM nested(1) n, LATERAL explode(n.payload.y)",
+	"SELECT ‸ AS x FROM (SELECT * EXCEPT (s.f) FROM (SELECT named_struct('f', 1, 'g', 2) AS s, 3 AS k))",
+	"SELECT ‸ AS x FROM (SELECT * EXCEPT (z.a, z.b) FROM t AS z)",
+	"CREATE OR REPLACE FUNCTION g1(p INT) RETURNS TABLE (x STRING) RETURN SELECT ‸ AS x",
+	"CREATE OR REPLACE FUNCTION g2(p INT) RETURNS TABLE (x STRING) RETURN SELECT ‸ AS x FROM t",
+	"CREATE OR REPLACE FUNCTION g3(p INT) RETURNS TABLE (x STRING) RETURN SELECT 'x' AS x FROM t WHERE a IN (SELECT ‸ FROM u)",
+	"CREATE OR REPLACE FUNCTION g4(p INT) RETURNS STRING RETURN (SELECT max(‸) FROM t)",
 	"(SELECT 1 AS k) ORDER BY ‸",
 	"(SELECT a AS k FROM t UNION ALL SELECT a FROM u) ORDER BY ‸",
 	"(SELECT a AS k FROM t) UNION ALL SELECT ‸ FROM u",
@@ -300,9 +315,10 @@ var callCases = []struct{ sql, call string }{
 
 // scopeGaps are the names completion misses, or offers where none is found.
 var scopeGaps = map[string]string{
-	// Their columns depend on the types and the number of the arguments.
+	// Its columns depend on the type of the argument.
 	"SELECT ‸ AS x FROM inline(array(struct(1, 2)))": "col1",
-	"SELECT ‸ AS x FROM stack(2, 1, 2, 3, 4)":        "col1",
+	// The type of a struct's field is not read.
+	"SELECT ‸ AS x FROM nested(1) n, LATERAL explode(n.payload.y)": "col",
 	// A subquery of ORDER BY reads what the query returns, not its tables.
 	"SELECT a AS k FROM t ORDER BY (SELECT max(‸) FROM u)": "`Mixed Case`",
 }

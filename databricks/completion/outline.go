@@ -315,6 +315,29 @@ func (o *outline) clauses(s span) []clause {
 	return out
 }
 
+// nameWords come before a name in a query.
+var nameWords = map[string]bool{"SELECT": true, "DISTINCT": true, "FROM": true, "JOIN": true, "BY": true, "LATERAL": true, "WITH": true}
+
+// noOperandWords go on after an operand, so that the word before them is one.
+var noOperandWords = map[string]bool{
+	"AS": true, "FROM": true, "WHERE": true, "HAVING": true, "GROUP": true, "ORDER": true, "SORT": true, "CLUSTER": true, "DISTRIBUTE": true,
+	"ON": true, "USING": true, "JOIN": true, "INNER": true, "CROSS": true, "FULL": true, "SEMI": true, "ANTI": true, "NATURAL": true,
+	"LATERAL": true, "PIVOT": true, "UNPIVOT": true, "TABLESAMPLE": true, "UNION": true, "INTERSECT": true, "EXCEPT": true, "MINUS": true,
+	"AND": true, "OR": true, "IS": true, "IN": true, "LIKE": true, "ILIKE": true, "RLIKE": true, "BETWEEN": true, "ASC": true, "DESC": true,
+}
+
+// startsOperand reports whether an expression can start at i.
+func (o *outline) startsOperand(i int) bool {
+	if !o.in(i) || o.oneOf(i, noOperandWords) || (o.is(i, "LEFT") || o.is(i, "RIGHT")) && o.text(i+1) != "(" {
+		return false
+	}
+	switch o.text(i) {
+	case ",", ")", "]", ";", ".", "=", "==", "<", ">", "<=", ">=", "<>", "!=", "<=>", "/", "%", "||", "|", "&", "^", "|>", "::":
+		return false
+	}
+	return true
+}
+
 func (o *outline) clauseAt(i, lo int) (string, int) {
 	w := o.toks[i].word
 	if w == "" || o.text(i+1) == "." || i > lo && (o.text(i-1) == "." || o.is(i-1, "AS")) {
@@ -330,8 +353,12 @@ func (o *outline) clauseAt(i, lo int) (string, int) {
 			return "", 0
 		}
 		return w, 1
-	case "WHERE", "HAVING", "LIMIT", "OFFSET", "QUALIFY":
-		if t := o.text(i + 1); i+1 < len(o.toks) && t != "," && t != ")" && t != "=" {
+	case "WHERE", "HAVING":
+		if o.startsOperand(i + 1) {
+			return w, 1
+		}
+	case "LIMIT", "OFFSET", "QUALIFY": // or the name of a table or a column
+		if o.startsOperand(i+1) && o.text(i-1) != "," && !o.oneOf(i-1, nameWords) {
 			return w, 1
 		}
 	case "GROUP", "ORDER", "SORT", "CLUSTER", "DISTRIBUTE":
