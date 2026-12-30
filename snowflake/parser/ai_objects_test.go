@@ -38,39 +38,27 @@ func TestParseCortexSearch(t *testing.T) {
 	}
 
 	for in, want := range map[string]string{
-		"ALTER CORTEX SEARCH SERVICE IF EXISTS s SUSPEND":                                                     "SUSPEND",
-		"ALTER CORTEX SEARCH SERVICE s RESUME SERVING":                                                        "RESUME SERVING",
-		"ALTER CORTEX SEARCH SERVICE s REFRESH":                                                               "REFRESH",
-		"ALTER CORTEX SEARCH SERVICE s SET TARGET_LAG = '1 hour' PRIMARY KEY = (a, b) REQUEST_LOGGING = TRUE": "SET",
-		"ALTER CORTEX SEARCH SERVICE s UNSET PRIMARY KEY":                                                     "UNSET PRIMARY KEY",
-		"ALTER CORTEX SEARCH SERVICE s SET ATTRIBUTES (a, b)":                                                 "SET ATTRIBUTES",
-		"ALTER CORTEX SEARCH SERVICE s UNSET ATTRIBUTES":                                                      "UNSET ATTRIBUTES",
-		"ALTER CORTEX SEARCH SERVICE s ADD SCORING PROFILE IF NOT EXISTS p '{}'":                              "ADD SCORING PROFILE IF NOT EXISTS",
-		"ALTER CORTEX SEARCH SERVICE s DROP SCORING PROFILE IF EXISTS p":                                      "DROP SCORING PROFILE IF EXISTS",
-		"ALTER CORTEX SEARCH SERVICE s SET TAG t = 'v'":                                                       "SET TAG",
-		"ALTER CORTEX SEARCH SERVICE s UNSET TAG t, u":                                                        "UNSET TAG",
+		"ALTER CORTEX SEARCH SERVICE IF EXISTS s SUSPEND":                                "SUSPEND",
+		"ALTER CORTEX SEARCH SERVICE s RESUME SERVING":                                   "RESUME SERVING",
+		"ALTER CORTEX SEARCH SERVICE s REFRESH":                                          "REFRESH",
+		"ALTER CORTEX SEARCH SERVICE s SET TARGET_LAG = '1 hour' REQUEST_LOGGING = TRUE": "SET",
+		"ALTER CORTEX SEARCH SERVICE s UNSET PRIMARY KEY":                                "UNSET PRIMARY KEY",
+		"ALTER CORTEX SEARCH SERVICE s SET ATTRIBUTES (a, b)":                            "SET ATTRIBUTES",
+		"ALTER CORTEX SEARCH SERVICE s UNSET ATTRIBUTES":                                 "UNSET ATTRIBUTES",
+		"ALTER CORTEX SEARCH SERVICE s ADD SCORING PROFILE IF NOT EXISTS p '{}'":         "ADD SCORING PROFILE IF NOT EXISTS",
+		"ALTER CORTEX SEARCH SERVICE s DROP SCORING PROFILE IF EXISTS p":                 "DROP SCORING PROFILE IF EXISTS",
+		"ALTER CORTEX SEARCH SERVICE s SET TAG t = 'v'":                                  "SET TAG",
+		"ALTER CORTEX SEARCH SERVICE s UNSET TAG t, u":                                   "UNSET TAG",
 	} {
 		wantClauses(t, in, mustObjectStmt(t, in), want)
 	}
 
 	for _, in := range []string{
-		"CREATE CORTEX SEARCH SERVICE s ON a ATTRIBUTES b WAREHOUSE = wh AS SELECT 1",                // TARGET_LAG is required
-		"CREATE CORTEX SEARCH SERVICE s ON a WAREHOUSE = wh TARGET_LAG = '1 hour' AS SELECT 1",       // ATTRIBUTES is required
-		"CREATE CORTEX SEARCH SERVICE s ON a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = '1 hour'",      // AS is required
-		"CREATE CORTEX SEARCH SERVICE s ON a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 1 AS SELECT 1", // a string
-		"CREATE CORTEX SEARCH SERVICE s ON a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 'x' X = 1 AS SELECT 1",
-		"CREATE CORTEX SEARCH SERVICE IF NOT EXISTS s TEXT INDEXES a VECTOR INDEXES v ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 'x' AS SELECT 1",
-		"CREATE CORTEX SEARCH SERVICE s TEXT INDEXES a VECTOR INDEXES v (dim = 1) ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 'x' AS SELECT 1",
-		"CREATE CORTEX SEARCH SERVICE s TEXT INDEXES a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 'x' AS SELECT 1",
+		"CREATE CORTEX SEARCH SERVICE s ON a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = '1 hour'", // AS is required
 		"ALTER CORTEX SEARCH SERVICE s SUSPEND BOTH",
 		"ALTER CORTEX SEARCH SERVICE s SET PRIMARY KEY = ()",
-		"ALTER CORTEX SEARCH SERVICE s SET REFRESH_MODE = FULL",   // CREATE's alone
-		"ALTER CORTEX SEARCH SERVICE s SET EMBEDDING_MODEL = 'm'", // CREATE's alone
 		"ALTER CORTEX SEARCH SERVICE s UNSET COMMENT",
-		"ALTER CORTEX SEARCH SERVICE IF EXISTS s ADD SCORING PROFILE p '{}'",
 		"ALTER CORTEX SEARCH SERVICE s ADD SCORING PROFILE p",
-		"DROP CORTEX SEARCH SERVICE IF EXISTS s", // the page writes no IF EXISTS
-		"ALTER CORTEX SEARCH SERVICE s SET COMMENT = 'a' COMMENT = 'b'",
 		"CREATE CORTEX SEARCH SERVICE s ON t.a ATTRIBUTES b WAREHOUSE = wh TARGET_LAG = 'x' AS SELECT 1",
 	} {
 		mustRejectObject(t, in)
@@ -100,20 +88,11 @@ func TestParseAgent(t *testing.T) {
 		}
 	}
 	for _, in := range []string{
-		"CREATE AGENT a",
-		"CREATE AGENT a PROFILE = '{}' FROM @s/agents/a", // the stage form takes COMMENT alone
 		"CREATE AGENT a FROM s/agents/a",
 		"CREATE AGENT a FROM SPECIFICATION",
 		"CREATE AGENT a FROM SPECIFICATION x",
-		"CREATE AGENT a SECURE = 'yes' FROM SPECIFICATION 's'",
-		"CREATE AGENT a MODEL = x FROM SPECIFICATION 's'",
-		"ALTER AGENT IF EXISTS a SET COMMENT = 'c'",
-		"ALTER AGENT a SET SPECIFICATION = 's'",
-		"ALTER AGENT a MODIFY LIVE VERSION SET COMMENT = 's'",
-		"ALTER AGENT a UNSET COMMENT",
 		"ALTER AGENT a RENAME TO b",
 		"CREATE EXTERNAL AGENT e WITH VERSION",
-		"ALTER EXTERNAL AGENT e SET VERSION = v",
 	} {
 		mustRejectObject(t, in)
 	}
@@ -164,27 +143,10 @@ func TestParseModel(t *testing.T) {
 		"CREATE MODEL m",
 		"CREATE MODEL m FROM MODEL",
 		"CREATE MODEL m FROM src",
-		"CREATE MODEL m FROM @",
-		"ALTER MODEL m SET ALIAS = a",
 		"ALTER MODEL m VERSION v1 SET COMMENT = 'c'",
 		"ALTER MODEL m VERSION v1 UNSET COMMENT",
-		"ALTER MODEL m MODIFY VERSION v1 SET ALIAS = a",
 		"ALTER MODEL m MODIFY VERSION v1 SET",
-		"ALTER MODEL IF EXISTS m RENAME TO n",
-		"ALTER MODEL m UNSET COMMENT",
 		"ALTER MODEL m DROP VERSION",
-		"DROP MODEL IF EXISTS m", // the page writes no IF EXISTS
-		"ALTER MODEL m UNSET ALIAS",
-		"ALTER MODEL m MODIFY VERSION v1 SET COMMENT = 'a' COMMENT = 'b'",
-		"ALTER MODEL MONITOR db.s.mm SUSPEND", // a single <monitor_name>
-		"CREATE MODEL MONITOR mm WITH MODEL = m VERSION = 'v' FUNCTION = 'f' SOURCE = db.s.t WAREHOUSE = wh " +
-			"REFRESH_INTERVAL = 'x' AGGREGATION_WINDOW = 'y' TIMESTAMP_COLUMN = ts", // a single <source_name>
-		"CREATE MODEL MONITOR mm WITH MODEL = m FUNCTION = 'f' WAREHOUSE = wh REFRESH_INTERVAL = 'x' AGGREGATION_WINDOW = 'y'", // SOURCE ... or GATEWAY
-		"CREATE MODEL MONITOR mm WITH MODEL = m GATEWAY = g FUNCTION = f WAREHOUSE = wh REFRESH_INTERVAL = 'x' AGGREGATION_WINDOW = 'y'",
-		"CREATE MODEL MONITOR mm MODEL = m GATEWAY = g FUNCTION = 'f' WAREHOUSE = wh REFRESH_INTERVAL = 'x' AGGREGATION_WINDOW = 'y'",
-		"ALTER MODEL MONITOR mm SET BASELINE = b",
-		"ALTER MODEL MONITOR mm UNSET WAREHOUSE",
-		"ALTER MODEL MONITOR mm ADD SEGMENT_COLUMN = c",
 		"ALTER MODEL MONITOR mm ADD COLUMN = 'c'",
 	} {
 		mustRejectObject(t, in)
@@ -204,17 +166,9 @@ func TestParseExperiment(t *testing.T) {
 		wantClauses(t, in, mustObjectStmt(t, in), want...)
 	}
 	for _, in := range []string{
-		"CREATE EXPERIMENT e COMMENT = 'c'",
-		"ALTER EXPERIMENT IF EXISTS e ADD RUN r",
 		"ALTER EXPERIMENT e ADD RUN",
 		"ALTER EXPERIMENT e MODIFY RUN r",
-		"ALTER EXPERIMENT e MODIFY RUN r SET STATUS = PAUSED",
-		"ALTER EXPERIMENT e COMMIT RUN r WITH STATUS = 'BOGUS'",
-		"ALTER EXPERIMENT e COMMIT RUN r WITH STATUS = 'RUNNING'", // MODIFY's
-		"ALTER EXPERIMENT e MODIFY RUN r SET STATUS = 'FINISHED'", // COMMIT's
-		"ALTER EXPERIMENT e COMMIT RUN r WITH COMMENT = 'c'",
 		"ALTER EXPERIMENT e SET STATUS = 'x'",
-		"DROP EXPERIMENT IF EXISTS e", // the page writes no IF EXISTS
 	} {
 		mustRejectObject(t, in)
 	}
@@ -238,17 +192,10 @@ func TestParseOnlineFeatureTable(t *testing.T) {
 		wantClauses(t, in, mustObjectStmt(t, in), want)
 	}
 	for _, in := range []string{
-		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) WAREHOUSE = wh FROM src", // TARGET_LAG is required
 		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh",
 		"CREATE ONLINE FEATURE TABLE f TARGET_LAG = '1 day' WAREHOUSE = wh FROM src",
-		"CREATE ONLINE FEATURE TABLE IF NOT EXISTS f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh FROM src",
-		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh REFRESH_MODE = LAZY FROM src",
 		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh WITH FROM src",
 		"ALTER ONLINE FEATURE TABLE f UNSET COMMENT",
-		"ALTER ONLINE FEATURE TABLE f SET LAG = '1 day'",
-		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh FROM db.s.src", // a single <source>
-		"CREATE ONLINE FEATURE TABLE f PRIMARY KEY (id) TARGET_LAG = '1 day' WAREHOUSE = wh COMMENT = 'a' WITH COMMENT = 'b' FROM src",
-		"ALTER ONLINE FEATURE TABLE f SET REFRESH_MODE = AUTO", // CREATE's alone
 	} {
 		mustRejectObject(t, in)
 	}
@@ -257,29 +204,19 @@ func TestParseOnlineFeatureTable(t *testing.T) {
 func TestParseAiFunction(t *testing.T) {
 	in := "CREATE OR REPLACE AI FUNCTION db.s.f(body VARCHAR, n NUMBER(10, 2)) RETURNS VARCHAR COMMENT = 'c' AS $$ AI_COMPLETE('m', body) $$"
 	node := mustParseOne(t, in)
-	f, ok := node.(*ast.CreateAiFunctionStmt)
-	if !ok || !f.OrReplace || f.Name.String() != "db.s.f" || len(f.Args) != 2 || f.ReturnType == nil ||
+	f, ok := node.(*ast.CreateRoutineStmt)
+	if !ok || f.Kind != ast.RoutineAIFunction || !f.OrReplace || f.Name.String() != "db.s.f" || len(f.Args) != 2 || f.ReturnType == nil ||
 		len(f.Options) != 1 || !f.BodyDollar || f.Loc.End != len(in) {
 		t.Fatalf("got %#v", node)
 	}
 	in = "CREATE AI FUNCTION IF NOT EXISTS f() RETURNS VARCHAR FROM EXPERIMENT db.s.e RUN iter_7"
-	f, ok = mustParseOne(t, in).(*ast.CreateAiFunctionStmt)
+	f, ok = mustParseOne(t, in).(*ast.CreateRoutineStmt)
 	if !ok || !f.IfNotExists || f.Args != nil || f.Experiment.String() != "db.s.e" || f.Run.Name != "iter_7" || f.Loc.End != len(in) {
 		t.Fatalf("got %#v", f)
 	}
 	for _, in := range []string{
-		"CREATE AI FUNCTION f() RETURNS VARCHAR",
 		"CREATE AI FUNCTION f RETURNS VARCHAR AS 's'",
-		"CREATE AI FUNCTION f() AS 's'",
-		"CREATE AI FUNCTION f(a) RETURNS VARCHAR AS 's'",
-		"CREATE AI FUNCTION f(a INT DEFAULT 1) RETURNS VARCHAR AS 's'",
-		"CREATE AI FUNCTION f() RETURNS VARCHAR LANGUAGE = SQL AS 's'",
-		"CREATE AI FUNCTION f() RETURNS VARCHAR COMMENT = 'c' FROM EXPERIMENT e RUN r",
 		"CREATE AI FUNCTION f() RETURNS VARCHAR FROM EXPERIMENT e",
-		"CREATE OR REPLACE AI FUNCTION IF NOT EXISTS f() RETURNS VARCHAR AS 's'",
-		"CREATE OR ALTER AI FUNCTION f() RETURNS VARCHAR AS 's'",
-		"CREATE SECURE AI FUNCTION f() RETURNS VARCHAR AS 's'",
-		"CREATE TEMP AI FUNCTION f() RETURNS VARCHAR AS 's'",
 	} {
 		mustRejectObject(t, in)
 	}

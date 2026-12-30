@@ -9,45 +9,14 @@ import "github.com/bytebase/omni/snowflake/ast"
 func init() {
 	registerObject(&objectForm{
 		words:  []string{"APPLICATION", "SERVICE"},
-		create: applicationTagless(parseCreateApplicationService, ""),
-		alter:  applicationTagless(parseAlterApplicationService, "SET"),
+		create: parseCreateApplicationService,
+		alter:  parseAlterApplicationService,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-application-service
-		orAlter: true,
+		mods: modOrAlter | modOrAlterIfNotExists,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-application-service
-		drop:       true,
-		props:      applicationServiceProps,
-		alterProps: applicationServiceAlterProps,
-		unset: []string{"AUTO_RESUME", "AUTO_SUSPEND_SECS", "EXTERNAL_ACCESS_INTEGRATIONS",
-			"QUERY_WAREHOUSE", "MIN_INSTANCES", "MAX_INSTANCES", "COMMENT"},
+		strictDrop: true,
 	})
 }
-
-// applicationServiceProps are the properties CREATE APPLICATION SERVICE and
-// ALTER APPLICATION SERVICE ... SET document. EXECUTE_AS_ROLE and
-// SPECIFICATION are CREATE's alone.
-var applicationServiceProps = objectProps{
-	"EXTERNAL_ACCESS_INTEGRATIONS": propNames,
-	"QUERY_WAREHOUSE":              propName,
-	"EXECUTE_AS_ROLE":              propName,
-	"AUTO_RESUME":                  propBool,
-	"AUTO_SUSPEND_SECS":            propNumber,
-	"MIN_INSTANCES":                propNumber,
-	"MAX_INSTANCES":                propNumber,
-	"COMMENT":                      propString,
-	"SPECIFICATION":                propString,
-}
-
-// applicationServiceAlterProps are ALTER APPLICATION SERVICE ... SET's:
-// CREATE's but EXECUTE_AS_ROLE and SPECIFICATION.
-var applicationServiceAlterProps = func() objectProps {
-	m := objectProps{}
-	for k, v := range applicationServiceProps {
-		if k != "EXECUTE_AS_ROLE" && k != "SPECIFICATION" {
-			m[k] = v
-		}
-	}
-	return m
-}()
 
 // parseCreateApplicationService reads what follows the name of
 //
@@ -64,9 +33,6 @@ var applicationServiceAlterProps = func() objectProps {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-application-service
 func parseCreateApplicationService(p *Parser, s *ast.ObjectStmt) error {
-	if err := rejectApplicationOrAlterIfNotExists(s); err != nil {
-		return err
-	}
 	start := p.cur.Loc.Start
 	if err := p.expectWords("FROM", "ARTIFACT", "REPOSITORY"); err != nil {
 		return err
@@ -80,32 +46,19 @@ func parseCreateApplicationService(p *Parser, s *ast.ObjectStmt) error {
 	if err := p.expectWords("PACKAGE"); err != nil {
 		return err
 	}
-	if _, err := p.parseApplicationNamedClause(s, "PACKAGE", start); err != nil {
+	pkg, err := p.parseObjectName()
+	if err != nil {
 		return err
 	}
+	p.addObjectKeywordsClause(s, "PACKAGE", start).Names = []*ast.ObjectName{pkg}
 	if start := p.cur.Loc.Start; p.curIsWord("VERSION") && !p.nextIs('=') {
 		p.advance() // consume VERSION
 		if _, err := p.parseApplicationNamedClause(s, "VERSION", start); err != nil {
 			return err
 		}
 	}
-	props, err := p.parseObjectProperties(s, "", false)
-	if err != nil {
-		return err
-	}
-	if !s.OrAlter {
-		return nil
-	}
-	// CREATE OR ALTER takes COMMENT and the required SPECIFICATION alone.
-	if err := p.requireObjectProperties(props, "SPECIFICATION"); err != nil {
-		return err
-	}
-	for _, o := range props.Options {
-		if o.Name != "COMMENT" && o.Name != "SPECIFICATION" {
-			return applicationOptionError(o)
-		}
-	}
-	return nil
+	_, err = p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterApplicationService reads what follows the name of
@@ -132,7 +85,7 @@ func parseAlterApplicationService(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "UPGRADE", start)
 		return nil
 	}
-	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset)
+	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset|actRename)
 	if err != nil || ok {
 		return err
 	}

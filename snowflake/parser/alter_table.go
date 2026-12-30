@@ -339,7 +339,7 @@ func (p *Parser) parseAlterTableAction(iceberg bool) (*ast.AlterTableAction, err
 		switch {
 		case p.curIs(kwTAG):
 			// SET TAG name = 'val' [, ...] | SET TAG (name = 'val', ...)
-			tags, err := p.parseSetTagClause()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -397,7 +397,7 @@ func (p *Parser) parseAlterTableAction(iceberg bool) (*ast.AlterTableAction, err
 		switch {
 		case p.curIs(kwTAG):
 			// UNSET TAG name [, ...] | UNSET TAG (name, ...)
-			names, err := p.parseUnsetTagClause()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1076,7 +1076,7 @@ func (p *Parser) parseColumnSpecificOp(action *ast.AlterTableAction, colName ast
 		case p.nextIs(kwTAG):
 			// SET TAG name = 'val' [, ...] | SET TAG (name = 'val', ...)
 			p.advance() // consume SET
-			tags, err := p.parseSetTagClause()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return err
 			}
@@ -1124,7 +1124,7 @@ func (p *Parser) parseColumnSpecificOp(action *ast.AlterTableAction, colName ast
 		case p.nextIs(kwTAG):
 			// UNSET TAG name [, ...] | UNSET TAG (name, ...)
 			p.advance() // consume UNSET
-			names, err := p.parseUnsetTagClause()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return err
 			}

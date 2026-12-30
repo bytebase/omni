@@ -6,23 +6,17 @@ import "github.com/bytebase/omni/snowflake/ast"
 // PROVISIONED THROUGHPUT (Cortex AI), read as an ast.ObjectStmt
 // ---------------------------------------------------------------------------
 //
-// The command reference documents CREATE alone, with no IF NOT EXISTS, no
-// tags, and every property required.
+// The command reference documents CREATE alone.
 
 func init() {
 	registerObject(&objectForm{
 		words:  []string{"PROVISIONED", "THROUGHPUT"},
+		with:   true,
 		create: parseCreateProvisionedThroughput,
+		alter:  func(p *Parser, s *ast.ObjectStmt) error { return p.parseAlterObjectActions(s, actRename) },
 		// https://docs.snowflake.com/en/sql-reference/sql/create-provisioned-throughput
-		orReplace:     true,
-		noIfNotExists: true,
-		props: objectProps{
-			"CLOUD_PROVIDER": propString,
-			"MODEL":          propString,
-			"PTUS":           propNumber,
-			"TERM_START":     propString,
-			"TERM_END":       propString,
-		},
+		mods: modOrReplace,
+		drop: true,
 	})
 }
 
@@ -37,15 +31,8 @@ func init() {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-provisioned-throughput
 func parseCreateProvisionedThroughput(p *Parser, s *ast.ObjectStmt) error {
-	c, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
+	if _, err := p.parseObjectProperties(s, "", true); err != nil {
 		return err
 	}
-	if len(c.Tags) > 0 {
-		return &ParseError{
-			Position: c.Tags[0].Name.Loc.Start, End: c.Tags[0].Name.Loc.End,
-			Message: "syntax error: PROVISIONED THROUGHPUT does not take tags",
-		}
-	}
-	return p.requireObjectProperties(c, "CLOUD_PROVIDER", "MODEL", "PTUS", "TERM_START", "TERM_END")
+	return p.parseObjectTags(s)
 }

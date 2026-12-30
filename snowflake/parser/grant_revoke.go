@@ -598,40 +598,24 @@ func (p *Parser) parseGrantTargetFor(inherited bool) (*ast.GrantTarget, error) {
 // while every preceding unit forms the object type. This needs no fixed type
 // vocabulary, so new Snowflake object types parse without code changes.
 func (p *Parser) parseGrantTargetObject(startLoc ast.Loc) (*ast.GrantTarget, error) {
-	// Collect the type words (everything before the final name unit). We read
-	// one name unit, then keep reading while another name unit follows, shifting
-	// the previous unit into the type. The final unit is the object name.
-	var typeWords []string
-	typed := p.curIs(kwTABLE) // reserved, so never the name itself
-	name, err := p.parseGrantNameUnit()
+	if !p.isObjectTypeWord(p.cur.Type) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	objectType, name, err := p.parseTypedName(p.startsGrantNameUnit)
 	if err != nil {
 		return nil, err
 	}
-
-	for p.startsGrantNameUnit() {
-		// The unit we just parsed is actually part of the type; absorb it and
-		// read the next unit as the new (tentative) name.
-		typeWords = append(typeWords, objectNameToType(name))
-		name, err = p.parseGrantNameUnit()
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if typed && len(typeWords) == 0 {
-		return nil, p.syntaxErrorAtCur()
-	}
 	target := &ast.GrantTarget{
 		Kind:       ast.GrantTargetObject,
-		ObjectType: strings.Join(typeWords, " "),
+		ObjectType: objectType,
 		Name:       name,
 		Loc:        ast.Loc{Start: startLoc.Start},
 	}
 
 	// Optional FUNCTION/PROCEDURE argument-type signature. A name with no type
 	// before it is a table's.
-	if p.curIs('(') && len(typeWords) > 0 {
-		sig, err := p.parseGrantSignature()
+	if p.curIs('(') && objectType != "" {
+		sig, err := p.parseSignature()
 		if err != nil {
 			return nil, err
 		}
@@ -652,26 +636,6 @@ func (p *Parser) startsGrantNameUnit() bool {
 		return false
 	}
 	return p.isObjectTypeWord(p.cur.Type)
-}
-
-// parseGrantNameUnit parses one space-separated name unit: a dotted identifier
-// path (one or more name parts joined by dots). Mirrors parseObjectName but is
-// used to walk the ON target word-by-word. The type-vs-name split is decided by
-// the caller; this only consumes a single dotted unit.
-func (p *Parser) parseGrantNameUnit() (*ast.ObjectName, error) {
-	if !p.isObjectTypeWord(p.cur.Type) {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return p.parseObjectName()
-}
-
-// objectNameToType renders a single-word object-type unit (parsed as an
-// ObjectName) back to its uppercased source word. Object-type words are always
-// single, unquoted identifiers/keywords, so the unit's Name part carries the
-// text. A dotted unit here would be malformed input; we still render it
-// faithfully so the error surfaces downstream rather than silently dropping it.
-func objectNameToType(n *ast.ObjectName) string {
-	return strings.ToUpper(n.String())
 }
 
 // parseGrantTargetContainer parses the tail of an ALL/FUTURE target:
@@ -774,36 +738,6 @@ func (p *Parser) isObjectTypeWord(tokType int) bool {
 		return true
 	}
 	return tokType >= 700
-}
-
-// parseGrantSignature parses a FUNCTION/PROCEDURE argument-type signature
-// following the object name: ( [ data_type [, data_type ...] ] ). Each argument
-// is a full Snowflake data type, so it reuses parseDataType and therefore
-// handles parameterized and multi-word types such as NUMBER(38,0),
-// VARCHAR(100), DOUBLE PRECISION, and ARRAY. Returns a non-nil (possibly empty)
-// slice so callers can distinguish "()" from "no signature". On entry cur is
-// '('.
-func (p *Parser) parseGrantSignature() ([]*ast.TypeName, error) {
-	p.advance() // consume '('
-
-	sig := []*ast.TypeName{}
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		dt, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		sig = append(sig, dt)
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return sig, nil
 }
 
 // parseGrantee parses the recipient after TO (GRANT) or the subject after FROM

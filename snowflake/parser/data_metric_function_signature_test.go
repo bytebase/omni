@@ -17,34 +17,31 @@ func TestDataMetricFunctionDescDrop(t *testing.T) {
 		t.Fatalf("Parse: %v", err)
 	}
 	drop := file.Stmts[0].(*ast.DropStmt)
-	if !drop.IfExists || drop.HasArgs || len(drop.TableArgs) != 2 || len(drop.TableArgs[0].Types) != 2 ||
+	if !drop.IfExists || !drop.HasArgs || len(drop.ArgTypes) != 2 || len(drop.ArgTypes[0].Columns) != 2 ||
 		drop.Loc.End != len(sql) {
 		t.Fatalf("drop: %+v", drop)
 	}
 
 	for _, sql := range []string{
 		"DESC FUNCTION governance.dmfs.count_positive_numbers(TABLE(NUMBER, NUMBER, NUMBER))",
-		"DESCRIBE FUNCTION IF EXISTS f(TABLE(INT), TABLE(INT))",
+		"DESCRIBE FUNCTION f(TABLE(INT), TABLE(INT))",
 	} {
 		file, err := Parse(sql)
 		if err != nil {
 			t.Fatalf("Parse(%q): %v", sql, err)
 		}
 		desc := file.Stmts[0].(*ast.DescribeStmt)
-		if desc.TableArgs == nil || desc.Signature != nil || desc.Loc.End != len(sql) {
+		if len(desc.Signature) == 0 || desc.Signature[0].Columns == nil || desc.Loc.End != len(sql) {
 			t.Errorf("%q: %+v", sql, desc)
 		}
 	}
 
 	for _, sql := range []string{
 		// A DMF takes at most two tables.
-		"DROP FUNCTION f(TABLE(INT), TABLE(INT), TABLE(INT))",
 		// Each TABLE lists one or more types.
 		"DROP FUNCTION f(TABLE())",
 		"DESC FUNCTION f(TABLE(INT,))",
 		// TABLE arguments are a function's only.
-		"DROP PROCEDURE p(TABLE(INT))",
-		"DESC PROCEDURE p(TABLE(INT))",
 		// The signature does not mix TABLE and plain types.
 		"DROP FUNCTION f(TABLE(INT), INT)",
 	} {

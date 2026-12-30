@@ -281,7 +281,7 @@ func (p *Parser) parseViewColChain(col *ast.ViewColumn) error {
 			return nil
 
 		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return err
 			}
@@ -337,8 +337,7 @@ func (p *Parser) parseViewProperties(stmt interface{}) error {
 			switch {
 			case p.nextIs(kwTAG):
 				// WITH TAG (name = 'val', ...)
-				p.advance() // consume WITH
-				tags, err := p.parseTagAssignments()
+				tags, err := p.parseWithTags()
 				if err != nil {
 					return err
 				}
@@ -354,7 +353,7 @@ func (p *Parser) parseViewProperties(stmt interface{}) error {
 
 		case p.curIs(kwTAG):
 			// TAG (...) without WITH prefix
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return err
 			}
@@ -459,17 +458,17 @@ func (p *Parser) parseRowAccessPolicyClause() (*ast.RowAccessPolicy, error) {
 // CREATE MATERIALIZED VIEW
 // ---------------------------------------------------------------------------
 
-// parseCreateMaterializedViewStmt parses the body of a CREATE [OR REPLACE]
-// [SECURE] [INTERACTIVE] MATERIALIZED VIEW statement. The CREATE keyword and OR
-// REPLACE / SECURE / INTERACTIVE modifiers have already been consumed;
-// MATERIALIZED has also been consumed. start is the Loc of the CREATE token.
-func (p *Parser) parseCreateMaterializedViewStmt(start ast.Loc, orReplace, orAlter, secure, interactive bool) (ast.Node, error) {
+// parseCreateMaterializedViewStmt parses CREATE [ OR REPLACE ] [ SECURE ]
+// [ INTERACTIVE ] MATERIALIZED VIEW ... cur is the first keyword after the
+// modifiers; start is the CREATE token's Loc.
+func (p *Parser) parseCreateMaterializedViewStmt(start ast.Loc, m createMods) (ast.Node, error) {
+	interactive := p.acceptWords("INTERACTIVE")
+	p.advance() // consume MATERIALIZED
 	p.advance() // consume VIEW
 
 	stmt := &ast.CreateMaterializedViewStmt{
-		OrReplace:   orReplace,
-		OrAlter:     orAlter,
-		Secure:      secure,
+		OrReplace:   m.has(modOrReplace),
+		Secure:      m.has(modSecure),
 		Interactive: interactive,
 		Loc:         ast.Loc{Start: start.Start},
 	}
@@ -628,7 +627,7 @@ func (p *Parser) parseAlterViewStmt() (ast.Node, error) {
 
 		case p.curIs(kwTAG):
 			// SET TAG name = 'val' [, ...] | SET TAG (name = 'val', ...)
-			tags, err := p.parseSetTagClause()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -687,7 +686,7 @@ func (p *Parser) parseAlterViewStmt() (ast.Node, error) {
 
 		case p.curIs(kwTAG):
 			// UNSET TAG name [, ...] | UNSET TAG (name, ...)
-			names, err := p.parseUnsetTagClause()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -918,10 +917,7 @@ func (p *Parser) parseAlterViewAddColumn(stmt *ast.AlterViewStmt) error {
 		}
 	}
 	if withThen("TAG") {
-		if p.curIs(kwWITH) {
-			p.advance() // consume WITH
-		}
-		if stmt.Tags, err = p.parseTagAssignments(); err != nil {
+		if stmt.Tags, err = p.parseWithTags(); err != nil {
 			return err
 		}
 	}
@@ -990,7 +986,7 @@ func (p *Parser) parseAlterViewColumnAction() (*ast.AlterViewColumnAction, error
 			}
 
 		case p.curIs(kwTAG):
-			tags, err := p.parseSetTagClause()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1028,7 +1024,7 @@ func (p *Parser) parseAlterViewColumnAction() (*ast.AlterViewColumnAction, error
 			action.Action = ast.AlterViewColumnUnsetMaskingPolicy
 
 		case p.curIs(kwTAG):
-			names, err := p.parseUnsetTagClause()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return nil, err
 			}

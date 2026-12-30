@@ -609,7 +609,7 @@ func TestAlterTable_UnsetProps(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestAlterTable_SetTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SET TAG (my_tag = 'v1', other_tag = 'v2')")
+	stmt := requireAlterTable(t, "ALTER TABLE t SET TAG my_tag = 'v1', other_tag = 'v2'")
 	a := requireAction(t, stmt, 0)
 	if a.Kind != ast.AlterTableSetTag {
 		t.Fatalf("kind = %v, want AlterTableSetTag", a.Kind)
@@ -623,7 +623,7 @@ func TestAlterTable_SetTag(t *testing.T) {
 }
 
 func TestAlterTable_UnsetTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t UNSET TAG (my_tag, other_tag)")
+	stmt := requireAlterTable(t, "ALTER TABLE t UNSET TAG my_tag, other_tag")
 	a := requireAction(t, stmt, 0)
 	if a.Kind != ast.AlterTableUnsetTag {
 		t.Fatalf("kind = %v, want AlterTableUnsetTag", a.Kind)
@@ -709,7 +709,7 @@ func TestAlterTable_AddSearchOptimizationOnEquality(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestAlterTable_SetColumnTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c SET TAG (sensitivity = 'pii')")
+	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c SET TAG sensitivity = 'pii'")
 	a := requireAction(t, stmt, 0)
 	if a.Kind != ast.AlterTableSetColumnTag {
 		t.Fatalf("kind = %v, want AlterTableSetColumnTag", a.Kind)
@@ -723,7 +723,7 @@ func TestAlterTable_SetColumnTag(t *testing.T) {
 }
 
 func TestAlterTable_UnsetColumnTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c UNSET TAG (sensitivity)")
+	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c UNSET TAG sensitivity")
 	a := requireAction(t, stmt, 0)
 	if a.Kind != ast.AlterTableUnsetColumnTag {
 		t.Fatalf("kind = %v, want AlterTableUnsetColumnTag", a.Kind)

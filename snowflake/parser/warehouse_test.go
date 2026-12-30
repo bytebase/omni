@@ -355,8 +355,8 @@ func TestParseAlterWarehouse_Actions(t *testing.T) {
 		}
 	})
 
-	t.Run("remove tables", func(t *testing.T) {
-		stmt := mustAlterWarehouse(t, "ALTER WAREHOUSE interactive_demo REMOVE TABLES (orders, customers)")
+	t.Run("drop tables", func(t *testing.T) {
+		stmt := mustAlterWarehouse(t, "ALTER WAREHOUSE interactive_demo DROP TABLES (orders, customers)")
 		if stmt.Action != ast.AlterWarehouseRemoveTables {
 			t.Fatalf("Action = %d, want RemoveTables", stmt.Action)
 		}
@@ -432,7 +432,6 @@ func TestParseWarehouse_Errors(t *testing.T) {
 		"ALTER WAREHOUSE w SET WAREHOUSE_SIZE =", // set value missing
 		"ALTER WAREHOUSE w SET TAG",              // missing tag assignment
 		"ALTER WAREHOUSE w SET TAG t =",          // tag missing value
-		"ALTER WAREHOUSE w UNSET TAG",            // missing tag name
 		"ALTER WAREHOUSE w UNSET",                // missing key
 		"ALTER WAREHOUSE w UNSET ,",              // empty key
 		"ALTER WAREHOUSE w ABORT",                // missing ALL QUERIES

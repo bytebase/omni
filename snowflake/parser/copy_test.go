@@ -464,6 +464,42 @@ func findOption(opts []*ast.CopyOption, name string) *ast.CopyOption {
 	return nil
 }
 
+// optionsText writes opts as SQL: A = 1, B = 's', C = (x, y).
+func optionsText(opts []*ast.CopyOption) string {
+	var texts []string
+	for _, o := range opts {
+		text := o.Name
+		if value := optionValue(o); value != "" {
+			text = strings.TrimPrefix(text+" = "+value, " = ")
+		}
+		texts = append(texts, text)
+	}
+	return strings.Join(texts, ", ")
+}
+
+// optionValue writes o's value as SQL, "" for none.
+func optionValue(o *ast.CopyOption) string {
+	literal := func(l *ast.Literal) string {
+		if l.Kind == ast.LitString {
+			return "'" + l.Value + "'"
+		}
+		return l.Value
+	}
+	switch {
+	case o.Lit != nil:
+		return literal(o.Lit)
+	case o.List != nil:
+		var values []string
+		for _, l := range o.List {
+			values = append(values, literal(l))
+		}
+		return "(" + strings.Join(values, ", ") + ")"
+	case o.Group != nil:
+		return "(" + optionsText(o.Group) + ")"
+	}
+	return o.Words
+}
+
 // ---------------------------------------------------------------------------
 // Official docs corpus — every COPY / PUT / GET / LIST statement in the
 // copy-into-table, copy-into-location, put, and get corpora must parse with

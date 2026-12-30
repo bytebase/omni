@@ -13,12 +13,10 @@ func init() {
 		create: parseCreateEventRoutingTable,
 		alter:  parseAlterEventRoutingTable,
 		// The CREATE and ALTER pages write no IF [ NOT ] EXISTS.
-		noIfNotExists: true,
-		noIfExists:    true,
+		noIfExists: true,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-event-routing-table
 		// writes no IF EXISTS.
-		drop:           true,
-		dropNoIfExists: true,
+		strictDrop: true,
 	})
 }
 
@@ -103,18 +101,8 @@ func parseAlterEventRoutingTable(p *Parser, s *ast.ObjectStmt) error {
 		if err != nil {
 			return err
 		}
-		var settings []*ast.CopyOption
-		for range 3 {
-			if !p.startsObjectProperty() {
-				return p.syntaxErrorAtCur()
-			}
-			o, err := p.parseObjectProperty()
-			if err != nil {
-				return err
-			}
-			settings = append(settings, o)
-		}
-		if err := checkEventRuleSettings(settings, ast.Loc{Start: start, End: p.prev.Loc.End}); err != nil {
+		settings, err := p.parseEventRuleSettings(false)
+		if err != nil {
 			return err
 		}
 		c := p.addObjectKeywordsClause(s, "SET RULE", start)
@@ -154,7 +142,7 @@ func parseAlterEventRoutingTable(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "RENAME TO", renameStart).Names = []*ast.ObjectName{newName}
 		return nil
 	}
-	return p.parseObjectAlterCommentOrRename(s, actRename)
+	return p.parseAlterObjectActions(s, actRename)
 }
 
 // startsEventRuleName reports whether cur can be a rule's name: an
@@ -189,43 +177,53 @@ func (p *Parser) parseEventRule() (*ast.CopyOption, error) {
 	if _, err := p.expect('='); err != nil {
 		return nil, err
 	}
-	if !p.curIs('(') {
-		return nil, p.syntaxErrorAtCur()
+	if _, err := p.expect('('); err != nil {
+		return nil, err
 	}
-	if err := p.parseObjectValueParen(rule); err != nil {
+	if rule.Group, err = p.parseEventRuleSettings(true); err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
 	rule.Loc.End = p.prev.Loc.End
-	if err := checkEventRuleSettings(rule.Group, rule.Loc); err != nil {
-		return nil, err
-	}
 	return rule, nil
 }
 
-// checkEventRuleSettings holds a rule's settings to the pages' three, in
-// their order: REGION_GROUP = <region_group> (a name; the CREATE page's
-// example quotes it), REGIONS = ( '<region>' [ , ... ] ) and
-// DESTINATION_ACCOUNT = <organization>.<account_name>.
-func checkEventRuleSettings(settings []*ast.CopyOption, loc ast.Loc) error {
-	want := []string{"REGION_GROUP", "REGIONS", "DESTINATION_ACCOUNT"}
-	for i, o := range settings {
-		ok := i < len(want) && o.Name == want[i]
-		if ok {
-			switch o.Name {
-			case "REGION_GROUP":
-				ok = propStringOr().matches(o) || propName.matches(o)
-			case "REGIONS":
-				ok = propStrings.matches(o)
-			case "DESTINATION_ACCOUNT":
-				ok = o.Words != "" && nameParts(o.Words) == 2
+// parseEventRuleSettings reads the three settings of a rule in the pages' order,
+// with commas between them in SET RULES and none in SET RULE:
+//
+//	REGION_GROUP = <region_group>              (a name; CREATE's example quotes it)
+//	REGIONS = ( '<region>' [ , ... ] )
+//	DESTINATION_ACCOUNT = <organization>.<account_name>
+func (p *Parser) parseEventRuleSettings(commas bool) ([]*ast.CopyOption, error) {
+	var settings []*ast.CopyOption
+	for i, key := range []string{"REGION_GROUP", "REGIONS", "DESTINATION_ACCOUNT"} {
+		if commas && i > 0 {
+			if _, err := p.expect(','); err != nil {
+				return nil, err
 			}
 		}
-		if !ok {
-			return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error at or near " + o.Name}
+		if !p.curWord(key) || !p.startsProperty() {
+			return nil, p.syntaxErrorAtCur()
 		}
+		o, err := p.parseProperty()
+		if err != nil {
+			return nil, err
+		}
+		ok := false
+		switch key {
+		case "REGION_GROUP":
+			ok = propString.matches(o) || propName.matches(o)
+		case "REGIONS":
+			ok = propStrings.matches(o)
+		case "DESTINATION_ACCOUNT":
+			ok = o.Words != "" && nameParts(o.Words) == 2
+		}
+		if !ok {
+			return nil, propertyError(o)
+		}
+		settings = append(settings, o)
 	}
-	if len(settings) != len(want) {
-		return &ParseError{Position: loc.Start, End: loc.End, Message: "syntax error: a rule sets REGION_GROUP, REGIONS and DESTINATION_ACCOUNT"}
-	}
-	return nil
+	return settings, nil
 }

@@ -8,31 +8,21 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"AGENT"},
-		create:    parseCreateAgent,
-		alter:     parseAlterAgent,
-		orReplace: true,
-		temp:      true,
-		secure:    true,
-		// https://docs.snowflake.com/en/sql-reference/sql/alter-agent writes no
-		// IF EXISTS.
-		noIfExists: true,
+		words:  []string{"AGENT"},
+		with:   true,
+		create: parseCreateAgent,
+		alter:  parseAlterAgent,
+		mods:   modOrReplace | modTemp | modSecure | modTempSecure,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-agent
 		drop: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/undrop-agent
-		undrop: true,
-		props:  objectProps{"SECURE": propBool, "COMMENT": propString, "PROFILE": propString},
-		unset:  []string{},
 	})
 	registerObject(&objectForm{
-		words:     []string{"EXTERNAL", "AGENT"},
-		create:    parseCreateExternalAgent,
-		alter:     parseAlterExternalAgent,
-		orReplace: true,
+		words:  []string{"EXTERNAL", "AGENT"},
+		create: parseCreateExternalAgent,
+		alter:  parseAlterExternalAgent,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-external-agent
-		drop:  true,
-		props: objectProps{"COMMENT": propString},
-		unset: []string{},
+		drop: true,
 	})
 }
 
@@ -52,42 +42,38 @@ func init() {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-agent
 //
+// The server takes a CREATE AGENT with no FROM too, and COPY GRANTS after the
+// properties.
+//
 // The FROM SPECIFICATION clause holds the specification as its one nameless
 // option; a FROM clause holds the stage path the same way, verbatim in Words.
 func parseCreateAgent(p *Parser, s *ast.ObjectStmt) error {
-	if start := p.cur.Loc.Start; p.acceptWords("COPY", "GRANTS") {
-		p.addObjectKeywordsClause(s, "COPY GRANTS", start)
+	copyGrants := func() {
+		if start := p.cur.Loc.Start; p.acceptWords("COPY", "GRANTS") {
+			p.addObjectKeywordsClause(s, "COPY GRANTS", start)
+		}
 	}
-	props, err := p.parseObjectProperties(s, "", false)
-	if err != nil {
+	copyGrants()
+	if _, err := p.parseObjectProperties(s, "", false); err != nil {
 		return err
+	}
+	if len(s.Clauses) > 0 && s.Clauses[0].Keywords != "COPY GRANTS" {
+		copyGrants()
 	}
 	start := p.cur.Loc.Start
-	if _, err := p.expect(kwFROM); err != nil {
-		return err
+	if !p.curIs(kwFROM) {
+		return nil
 	}
-	if p.curIs('@') {
-		// The stage form takes neither TEMP/TEMPORARY nor properties other than COMMENT.
-		if s.Temporary {
-			return &ParseError{Position: start, End: p.cur.Loc.End, Message: "syntax error: TEMPORARY is not documented with FROM @stage"}
-		}
-		if props != nil {
-			if err := aiCheckOptions(props.Options, objectProps{"COMMENT": propString}); err != nil {
-				return err
-			}
-		}
-		return p.parseAiStageFrom(s, start)
+	p.advance() // consume FROM
+	read, keywords := p.parseObjectStage, "FROM"
+	if p.acceptWords("SPECIFICATION") {
+		read, keywords = p.parseObjectStringValue, "FROM SPECIFICATION"
 	}
-	if err := p.expectWords("SPECIFICATION"); err != nil {
-		return err
-	}
-	// The text may be a $$ string.
-	text, err := p.expect(tokString)
+	src, err := read()
 	if err != nil {
 		return err
 	}
-	spec := &ast.CopyOption{Lit: &ast.Literal{Kind: ast.LitString, Value: text.Str, Loc: text.Loc}, Loc: text.Loc}
-	p.addObjectKeywordsClause(s, "FROM SPECIFICATION", start).Options = []*ast.CopyOption{spec}
+	p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{src}
 	return nil
 }
 
@@ -99,33 +85,85 @@ func parseCreateAgent(p *Parser, s *ast.ObjectStmt) error {
 //	ALTER AGENT <name> SET TAG <tag_name> = '<tag_value>' [ , ... ]
 //	ALTER AGENT <name> UNSET TAG <tag_name> [ , ... ]
 //
-// The specification is a quoted (or dollar-quoted) YAML or JSON string. The
-// page writes no IF EXISTS.
+// The specification is a quoted (or dollar-quoted) YAML or JSON string.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-agent
 func parseAlterAgent(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
-	if p.acceptWords("MODIFY", "LIVE", "VERSION", "SET") {
-		if !p.curIsWord("SPECIFICATION") || !p.startsObjectProperty() {
-			return p.syntaxErrorAtCur()
+	switch {
+	case p.acceptWords("MODIFY"):
+		c := &ast.ObjectClause{Keywords: "MODIFY LIVE VERSION"}
+		if !p.acceptWords("LIVE", "VERSION") {
+			c.Keywords = "MODIFY VERSION"
+			if err := p.expectWords("VERSION"); err != nil {
+				return err
+			}
+			name, err := p.parseVersionName()
+			if err != nil {
+				return err
+			}
+			c.Names = []*ast.ObjectName{name}
 		}
-		spec, err := p.parseObjectProperty()
+		if p.acceptWords("UNSET", "ALIAS") {
+			c.Keywords += " UNSET"
+			c.Keys = []string{"ALIAS"}
+		} else {
+			c.Keywords += " SET"
+			if err := p.expectWords("SET"); err != nil {
+				return err
+			}
+			if err := p.parseAgentVersionProperties(c); err != nil {
+				return err
+			}
+		}
+		c.Loc = ast.Loc{Start: start, End: p.prev.Loc.End}
+		s.Clauses = append(s.Clauses, c)
+		return nil
+	case p.atWords("DROP", "VERSION"):
+		return p.parseObjectDropVersion(s)
+	}
+	if err := p.parseAlterObjectActions(s, actSet|actUnset|actTags|actVersions); err != nil {
+		return err
+	}
+	// The server takes SET's properties, unlike UNSET's, only by these names.
+	if c := s.Clauses[len(s.Clauses)-1]; c.Keywords == "SET" {
+		for _, o := range c.Options {
+			switch o.Name {
+			case "COMMENT", "PROFILE", "SPECIFICATION", "DEFAULT_VERSION":
+				if propString.matches(o) {
+					continue
+				}
+			case "SECURE":
+				if propString.matches(o) || propBool.matches(o) {
+					continue
+				}
+			}
+			return propertyError(o)
+		}
+	}
+	return nil
+}
+
+// parseAgentVersionProperties reads the comma-separated properties MODIFY
+// VERSION ... SET takes, whose names the server reads as keywords.
+func (p *Parser) parseAgentVersionProperties(c *ast.ObjectClause) error {
+	for {
+		key, shape := "ALIAS", propItem
+		for _, k := range []string{"SPECIFICATION", "COMMENT"} {
+			if p.curWord(k) {
+				key, shape = k, propString
+			}
+		}
+		opt, err := p.parseNamedProperty(key, shape)
 		if err != nil {
 			return err
 		}
-		if !propString.matches(spec) {
-			return &ParseError{Position: spec.Loc.Start, End: spec.Loc.End, Message: "syntax error: a specification is a string"}
+		c.Options = append(c.Options, opt)
+		if !p.curIs(',') {
+			return nil
 		}
-		if err := aiCheckOptions([]*ast.CopyOption{spec}, nil); err != nil {
-			return err
-		}
-		p.addObjectKeywordsClause(s, "MODIFY LIVE VERSION SET", start).Options = []*ast.CopyOption{spec}
-		return nil
+		p.advance() // consume ','
 	}
-	if ok, err := p.parseObjectAlterCommon(s, actSet|actTags); ok || err != nil {
-		return err
-	}
-	return p.syntaxErrorAtCur()
 }
 
 // parseCreateExternalAgent reads what follows the name of
@@ -141,8 +179,14 @@ func parseCreateExternalAgent(p *Parser, s *ast.ObjectStmt) error {
 			return err
 		}
 	}
-	_, err := p.parseObjectProperties(s, "", false)
-	return err
+	if p.curWord("COMMENT") {
+		comment, err := p.parseNamedProperty("COMMENT", propString)
+		if err != nil {
+			return err
+		}
+		p.addObjectKeywordsClause(s, "", comment.Loc.Start).Options = []*ast.CopyOption{comment}
+	}
+	return nil
 }
 
 // parseAlterExternalAgent reads what follows the name of
@@ -155,6 +199,9 @@ func parseAlterExternalAgent(p *Parser, s *ast.ObjectStmt) error {
 	if start := p.cur.Loc.Start; p.acceptWords("ADD", "VERSION") {
 		return p.parseAiNameClause(s, "ADD VERSION", start)
 	}
+	if start := p.cur.Loc.Start; !s.IfExists && p.acceptWords("DROP", "VERSION") {
+		return p.parseAiNameClause(s, "DROP VERSION", start)
+	}
 	if ok, err := p.parseObjectAlterCommon(s, actSet); ok || err != nil {
 		return err
 	}
@@ -164,7 +211,7 @@ func parseAlterExternalAgent(p *Parser, s *ast.ObjectStmt) error {
 // parseAiNameClause reads one name (a version, run or column) into a clause of keywords,
 // begun at start and already consumed.
 func (p *Parser) parseAiNameClause(s *ast.ObjectStmt, keywords string, start int) error {
-	name, err := p.parseAiSingleName()
+	name, err := p.parseObjectSimpleName()
 	if err != nil {
 		return err
 	}

@@ -215,14 +215,6 @@ func (p *Parser) parseCopyIntoLocation(start ast.Loc) (ast.Node, error) {
 // COPY FILES
 // ---------------------------------------------------------------------------
 
-// copyFilesProps are COPY FILES' options. A FROM ( SELECT ... ) copy takes
-// DETAILED_OUTPUT alone.
-var copyFilesProps = objectProps{
-	"FILES":           propStrings,
-	"PATTERN":         propString,
-	"DETAILED_OUTPUT": propBool,
-}
-
 // parseCopyFiles parses
 //
 //	COPY FILES INTO @[<namespace>.]<stage_name>[/<path>/]
@@ -239,7 +231,7 @@ func (p *Parser) parseCopyFiles(start ast.Loc) (ast.Node, error) {
 	p.advance() // consume FILES
 	p.advance() // consume INTO
 	stmt := &ast.CopyFilesStmt{Loc: ast.Loc{Start: start.Start}}
-	into, err := p.parseCopyFilesStage()
+	into, err := p.parseStageLocation()
 	if err != nil {
 		return nil, err
 	}
@@ -261,36 +253,17 @@ func (p *Parser) parseCopyFiles(start ast.Loc) (ast.Node, error) {
 		}
 		stmt.FromQuery = q
 	} else {
-		from, err := p.parseCopyFilesStage()
+		from, err := p.parseStageLocation()
 		if err != nil {
 			return nil, err
 		}
 		stmt.From = from
 	}
-	seen := map[string]bool{}
-	for p.startsObjectProperty() {
-		o, err := p.parseObjectProperty()
-		if err != nil {
-			return nil, err
-		}
-		v, ok := copyFilesProps[o.Name]
-		if !ok || !v.matches(o) || seen[o.Name] || (stmt.FromQuery != nil && o.Name != "DETAILED_OUTPUT") {
-			return nil, &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error at or near " + o.Name}
-		}
-		seen[o.Name] = true
-		stmt.Options = append(stmt.Options, o)
+	if stmt.Options, err = p.parseProperties(); err != nil {
+		return nil, err
 	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
-}
-
-// parseCopyFilesStage reads a COPY FILES stage: '@' and a stage, never an
-// external location.
-func (p *Parser) parseCopyFilesStage() (*ast.StageLocation, error) {
-	if !p.curIs('@') {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return p.parseStageLocation()
 }
 
 // ---------------------------------------------------------------------------
@@ -354,17 +327,15 @@ func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 }
 
 // parseStageRef reads a stage reference verbatim from the source, because a path
-// holds text the lexer reads otherwise (@s/dt=2024-01-01//a.csv). On entry cur
-// is '@'.
+// holds text the lexer reads otherwise (@s/dt=2024-01-01//a.csv). The server
+// reads a lone '@' as one.
 func (p *Parser) parseStageRef() (*ast.StageLocation, error) {
+	if !p.curIs('@') {
+		return nil, p.syntaxErrorAtCur()
+	}
 	start := p.cur.Loc.Start - p.base
 	i := stageRefEnd(p.input, start)
 	if i < len(p.input) && (p.input[i] == '"' || p.input[i] == '\'') {
-		return nil, p.syntaxErrorAtCur()
-	}
-	if i == start+1 {
-		// A lone '@' names no stage.
-		p.advance()
 		return nil, p.syntaxErrorAtCur()
 	}
 	stage := &ast.StageLocation{

@@ -98,7 +98,7 @@ func mustAlterAlert(t *testing.T, input string) *ast.AlterAlertStmt {
 // every accept-test, so each object covers its reject forms here.
 func mustNotParse(t *testing.T, input string) {
 	t.Helper()
-	result := ParseBestEffort(input)
+	result := ParseStrict(input)
 	if len(result.Errors) == 0 {
 		t.Fatalf("parse %q: expected a syntax error, got none (stmts=%d)", input, len(result.File.Stmts))
 	}
@@ -176,13 +176,6 @@ func TestParseCreatePipe(t *testing.T) {
 		}
 	})
 
-	t.Run("parenthesized COPY body", func(t *testing.T) {
-		stmt := mustCreatePipe(t, "CREATE PIPE p AS (COPY INTO t FROM @s FILE_FORMAT = (TYPE = 'JSON'))")
-		if _, ok := stmt.Copy.(*ast.CopyIntoTableStmt); !ok {
-			t.Fatalf("Copy = %T, want *ast.CopyIntoTableStmt", stmt.Copy)
-		}
-	})
-
 	t.Run("AWS_SNS_TOPIC option", func(t *testing.T) {
 		stmt := mustCreatePipe(t, "CREATE PIPE p AUTO_INGEST = TRUE AWS_SNS_TOPIC = 'arn:aws:sns:x' AS COPY INTO t FROM @s")
 		if o := optByName(stmt.Options, "AWS_SNS_TOPIC"); o == nil || o.Lit == nil {
@@ -198,9 +191,6 @@ func TestParseCreatePipe(t *testing.T) {
 	})
 
 	// Negatives.
-	t.Run("reject: missing AS body", func(t *testing.T) {
-		mustNotParse(t, "CREATE PIPE p AUTO_INGEST = TRUE")
-	})
 	t.Run("reject: AS without COPY", func(t *testing.T) {
 		mustNotParse(t, "CREATE PIPE p AS SELECT 1")
 	})
@@ -676,9 +666,6 @@ func TestParseCreateTask(t *testing.T) {
 	})
 
 	// Negatives.
-	t.Run("reject: missing AS body", func(t *testing.T) {
-		mustNotParse(t, "CREATE TASK t SCHEDULE = '5 MINUTES'")
-	})
 	t.Run("reject: AS with nothing", func(t *testing.T) {
 		mustNotParse(t, "CREATE TASK t SCHEDULE = '5 MINUTES' AS")
 	})

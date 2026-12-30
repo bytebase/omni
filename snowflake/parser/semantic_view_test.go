@@ -113,8 +113,8 @@ func TestParseCreateTag_Modifiers(t *testing.T) {
 		if stmt.OrReplace || stmt.IfNotExists {
 			t.Errorf("unexpected modifier: %+v", stmt)
 		}
-		if stmt.AllowedValues != nil || len(stmt.Options) != 0 {
-			t.Errorf("expected no allowed values/options, got %+v / %+v", stmt.AllowedValues, stmt.Options)
+		if len(stmt.Options) != 0 {
+			t.Errorf("expected no options, got %+v", stmt.Options)
 		}
 	})
 
@@ -165,28 +165,22 @@ func TestParseCreateTag_Modifiers(t *testing.T) {
 func TestParseCreateTag_AllowedValues(t *testing.T) {
 	t.Run("single value", func(t *testing.T) {
 		stmt := mustCreateTag(t, "CREATE TAG t ALLOWED_VALUES 'red'")
-		if len(stmt.AllowedValues) != 1 || stmt.AllowedValues[0] != "red" {
-			t.Errorf("AllowedValues = %v, want [red]", stmt.AllowedValues)
+		if optionsText(stmt.Options) != "ALLOWED_VALUES = ('red')" {
+			t.Errorf("AllowedValues = %v, want [red]", optionsText(stmt.Options))
 		}
 	})
 
 	t.Run("multiple values", func(t *testing.T) {
 		stmt := mustCreateTag(t, "CREATE TAG t ALLOWED_VALUES 'finance', 'engineering', 'sales'")
-		want := []string{"finance", "engineering", "sales"}
-		if len(stmt.AllowedValues) != len(want) {
-			t.Fatalf("AllowedValues = %v, want %v", stmt.AllowedValues, want)
-		}
-		for i, v := range want {
-			if stmt.AllowedValues[i] != v {
-				t.Errorf("AllowedValues[%d] = %q, want %q", i, stmt.AllowedValues[i], v)
-			}
+		if got := optionsText(stmt.Options); got != "ALLOWED_VALUES = ('finance', 'engineering', 'sales')" {
+			t.Errorf("options = %s", got)
 		}
 	})
 
 	t.Run("allowed values then comment", func(t *testing.T) {
 		stmt := mustCreateTag(t, "CREATE TAG t ALLOWED_VALUES 'a', 'b' COMMENT = 'note'")
-		if len(stmt.AllowedValues) != 2 {
-			t.Fatalf("AllowedValues = %v", stmt.AllowedValues)
+		if len(findOption(stmt.Options, "ALLOWED_VALUES").List) != 2 {
+			t.Fatalf("AllowedValues = %v", optionsText(stmt.Options))
 		}
 		c := findOption(stmt.Options, "COMMENT")
 		if c == nil || c.Lit == nil || c.Lit.Value != "note" {
@@ -208,8 +202,8 @@ func TestParseCreateTag_Options(t *testing.T) {
 		// example_02 from the create-tag corpus. PROPAGATE / ON_CONFLICT are not in
 		// the legacy g4 create_tag rule (flagged divergence: docs win).
 		stmt := mustCreateTag(t, "CREATE TAG my_tag ALLOWED_VALUES 'blue', 'red' PROPAGATE = ON_DEPENDENCY ON_CONFLICT = ALLOWED_VALUES_SEQUENCE")
-		if len(stmt.AllowedValues) != 2 {
-			t.Fatalf("AllowedValues = %v", stmt.AllowedValues)
+		if len(findOption(stmt.Options, "ALLOWED_VALUES").List) != 2 {
+			t.Fatalf("AllowedValues = %v", optionsText(stmt.Options))
 		}
 		prop := findOption(stmt.Options, "PROPAGATE")
 		if prop == nil || prop.Words != "ON_DEPENDENCY" {
@@ -273,8 +267,8 @@ func TestParseAlterTag_AllowedValues(t *testing.T) {
 		if stmt.Action != ast.AlterTagAddAllowedValues {
 			t.Errorf("Action = %v, want AddAllowedValues", stmt.Action)
 		}
-		if len(stmt.AllowedValues) != 2 {
-			t.Errorf("AllowedValues = %v", stmt.AllowedValues)
+		if len(findOption(stmt.Options, "ALLOWED_VALUES").List) != 2 {
+			t.Errorf("AllowedValues = %v", optionsText(stmt.Options))
 		}
 	})
 
@@ -292,8 +286,8 @@ func TestParseAlterTag_Set(t *testing.T) {
 		if stmt.Action != ast.AlterTagSet {
 			t.Errorf("Action = %v, want Set", stmt.Action)
 		}
-		if len(stmt.AllowedValues) != 2 {
-			t.Errorf("AllowedValues = %v", stmt.AllowedValues)
+		if len(findOption(stmt.Options, "ALLOWED_VALUES").List) != 2 {
+			t.Errorf("AllowedValues = %v", optionsText(stmt.Options))
 		}
 	})
 
@@ -348,11 +342,11 @@ func TestParseAlterTag_Unset(t *testing.T) {
 func TestParseAlterTag_MaskingPolicy(t *testing.T) {
 	t.Run("set single", func(t *testing.T) {
 		stmt := mustAlterTag(t, "ALTER TAG t SET MASKING POLICY p")
-		if stmt.Action != ast.AlterTagSetMaskingPolicy {
-			t.Errorf("Action = %v, want SetMaskingPolicy", stmt.Action)
+		if stmt.Action != ast.AlterTagSetPolicy {
+			t.Errorf("Action = %v, want SetPolicy", stmt.Action)
 		}
-		if len(stmt.MaskingPolicies) != 1 || stmt.MaskingPolicies[0].String() != "p" {
-			t.Errorf("MaskingPolicies = %v", stmt.MaskingPolicies)
+		if len(stmt.Policies) != 1 || stmt.Policies[0].String() != "p" {
+			t.Errorf("Policies = %v", stmt.Policies)
 		}
 		if stmt.Force {
 			t.Error("Force should be false")
@@ -361,8 +355,8 @@ func TestParseAlterTag_MaskingPolicy(t *testing.T) {
 
 	t.Run("set multiple", func(t *testing.T) {
 		stmt := mustAlterTag(t, "ALTER TAG t SET MASKING POLICY p1, MASKING POLICY p2")
-		if len(stmt.MaskingPolicies) != 2 {
-			t.Errorf("MaskingPolicies = %v, want 2", stmt.MaskingPolicies)
+		if len(stmt.Policies) != 2 {
+			t.Errorf("Policies = %v, want 2", stmt.Policies)
 		}
 	})
 
@@ -375,18 +369,18 @@ func TestParseAlterTag_MaskingPolicy(t *testing.T) {
 
 	t.Run("unset single", func(t *testing.T) {
 		stmt := mustAlterTag(t, "ALTER TAG t UNSET MASKING POLICY p")
-		if stmt.Action != ast.AlterTagUnsetMaskingPolicy {
-			t.Errorf("Action = %v, want UnsetMaskingPolicy", stmt.Action)
+		if stmt.Action != ast.AlterTagUnsetPolicy {
+			t.Errorf("Action = %v, want UnsetPolicy", stmt.Action)
 		}
-		if len(stmt.MaskingPolicies) != 1 {
-			t.Errorf("MaskingPolicies = %v", stmt.MaskingPolicies)
+		if len(stmt.Policies) != 1 {
+			t.Errorf("Policies = %v", stmt.Policies)
 		}
 	})
 
 	t.Run("unset multiple", func(t *testing.T) {
 		stmt := mustAlterTag(t, "ALTER TAG t UNSET MASKING POLICY p1, MASKING POLICY p2")
-		if len(stmt.MaskingPolicies) != 2 {
-			t.Errorf("MaskingPolicies = %v, want 2", stmt.MaskingPolicies)
+		if len(stmt.Policies) != 2 {
+			t.Errorf("Policies = %v, want 2", stmt.Policies)
 		}
 	})
 }

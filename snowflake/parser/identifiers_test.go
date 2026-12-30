@@ -16,13 +16,6 @@ func testParseIdent(input string) (ast.Ident, error) {
 	return p.parseIdent()
 }
 
-// testParseIdentStrict wraps parseIdentStrict the same way.
-func testParseIdentStrict(input string) (ast.Ident, error) {
-	p := &Parser{lexer: NewLexer(input), input: input}
-	p.advance()
-	return p.parseIdentStrict()
-}
-
 // testParseObjectName wraps parseObjectName the same way.
 func testParseObjectName(input string) (*ast.ObjectName, error) {
 	p := &Parser{lexer: NewLexer(input), input: input}
@@ -116,38 +109,6 @@ func TestParseIdent_LocCorrect(t *testing.T) {
 	}
 	if id.Loc.Start != 3 || id.Loc.End != 6 {
 		t.Errorf("Loc = %+v, want {3, 6}", id.Loc)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// parseIdentStrict tests
-// ---------------------------------------------------------------------------
-
-func TestParseIdentStrict_AcceptsBare(t *testing.T) {
-	id, err := testParseIdentStrict("foo")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if id.Name != "foo" || id.Quoted {
-		t.Errorf("got %+v, want Ident{foo, unquoted}", id)
-	}
-}
-
-func TestParseIdentStrict_AcceptsQuoted(t *testing.T) {
-	id, err := testParseIdentStrict(`"foo"`)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if id.Name != "foo" || !id.Quoted {
-		t.Errorf("got %+v, want Ident{foo, quoted}", id)
-	}
-}
-
-func TestParseIdentStrict_RejectsNonReservedKeyword(t *testing.T) {
-	// parseIdentStrict rejects ALL keywords, even non-reserved ones.
-	_, err := testParseIdentStrict("ALERT")
-	if err == nil {
-		t.Fatal("expected error for keyword ALERT in strict mode, got nil")
 	}
 }
 

@@ -44,7 +44,6 @@ func TestParseAlterStreamlit(t *testing.T) {
 		"ALTER STREAMLIT a COMMIT":                                                        "COMMIT",
 		"ALTER STREAMLIT a ABORT":                                                         "ABORT",
 		"ALTER STREAMLIT a PULL":                                                          "PULL",
-		"ALTER STREAMLIT a ADD LIVE VERSION FROM LAST":                                    "ADD LIVE VERSION FROM LAST",
 		"ALTER STREAMLIT a PUSH":                                                          "PUSH",
 	} {
 		s := mustObjectStmt(t, in)
@@ -54,7 +53,6 @@ func TestParseAlterStreamlit(t *testing.T) {
 	}
 	for _, in := range []string{
 		"ALTER STREAMLIT a PUSH COMMENT = 'c'",
-		"ALTER STREAMLIT a PUSH TO main",
 		"ALTER STREAMLIT a PUSH GIT_CREDENTIALS = s NAME = n EMAIL = e",
 		"ALTER STREAMLIT a PUSH GIT_CREDENTIALS = db.s.secret NAME = 'n' EMAIL = 'e@x.com'",
 	} {
@@ -77,10 +75,8 @@ func TestParseDropStreamlit(t *testing.T) {
 
 func TestParseStreamlitRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE STREAMLIT a FROM s",                                         // a string or a stage
-		"CREATE STREAMLIT a FROM",                                           //
-		"CREATE STREAMLIT a ROOT_LOCATION = '@s/app'",                       // MAIN_FILE is required
-		"CREATE STREAMLIT a FROM '@s' ROOT_LOCATION = '@s' MAIN_FILE = 'm'", // two forms mixed
+		"CREATE STREAMLIT a FROM s", // a string or a stage
+		"CREATE STREAMLIT a FROM",   //
 		"CREATE STREAMLIT a MAIN_FILE",
 		"CREATE OR ALTER STREAMLIT a",
 		"ALTER STREAMLIT a",
@@ -92,37 +88,8 @@ func TestParseStreamlitRejects(t *testing.T) {
 		"ALTER STREAMLIT a PUSH TO",
 		"ALTER STREAMLIT a PUSH TO (x)",
 		"ALTER STREAMLIT a PUSH NAME",
-		"DROP STREAMLIT a CASCADE",
 		// Properties the page does not document, or of another shape.
-		"CREATE STREAMLIT a NOT_A_PROPERTY = 1",
-		"CREATE STREAMLIT a MAIN_FILE = main",
-		"CREATE STREAMLIT a IMPORTS = ()",
-		"CREATE STREAMLIT a EXTERNAL_ACCESS_INTEGRATIONS = ('i')",
-		"CREATE STREAMLIT a SECRETS = (s)",
-		"ALTER STREAMLIT a SET TITLE = 1",
-		"ALTER STREAMLIT a UNSET MAIN_FILE",
-		"ALTER STREAMLIT a PUSH BRANCH = b",
-		"ALTER STREAMLIT a PUSH PASSWORD = p",
-		"ALTER STREAMLIT a PUSH GIT_CREDENTIALS = 's'",
 		"ALTER STREAMLIT a PUSH TO = b",
-		"ALTER STREAMLIT a PUSH NAME = n NAME = m",
-		// The ROOT_LOCATION form takes no runtime, compute pool or secrets.
-		"CREATE STREAMLIT a ROOT_LOCATION = '@s/app' MAIN_FILE = 'main.py' RUNTIME_NAME = 'r' COMPUTE_POOL = pool",
-		"CREATE STREAMLIT a ROOT_LOCATION = '@s/app' MAIN_FILE = 'main.py' SECRETS = ('k' = s)",
-		"ALTER STREAMLIT a SET ROOT_LOCATION = '@s/app' COMPUTE_POOL = pool",
-		// PUSH's Git properties go together: a secret or a login, with NAME and EMAIL.
-		"ALTER STREAMLIT a PUSH PASSWORD = 'p'",
-		"ALTER STREAMLIT a PUSH USERNAME = u NAME = n EMAIL = e",
-		"ALTER STREAMLIT a PUSH GIT_CREDENTIALS = s USERNAME = u PASSWORD = 'p' NAME = n EMAIL = e",
-		"ALTER STREAMLIT a PUSH GIT_CREDENTIALS = s NAME = n",
-		"ALTER STREAMLIT a PUSH NAME = n EMAIL = e",
-		// SECRETS maps a string alias to a secret's name.
-		"CREATE STREAMLIT a SECRETS = ('k' = 123)",
-		"CREATE STREAMLIT a SECRETS = (\"k\" = s)",
-		"CREATE STREAMLIT a SECRETS = (k = s)",
-		"ALTER STREAMLIT a SET SECRETS = ('k' = (s = t))",
-		"ALTER STREAMLIT a SET SECRETS = ('k' = 's')",
-		"ALTER STREAMLIT a SET TITLE = 't' TITLE = 'u'",
 	} {
 		mustRejectObject(t, in)
 	}

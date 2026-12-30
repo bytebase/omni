@@ -2,6 +2,7 @@ package parser
 
 import (
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -217,11 +218,8 @@ func TestCreateDatabase_WithDataRetention(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if stmt.Props.DataRetention == nil {
-		t.Fatal("expected DataRetention to be set")
-	}
-	if *stmt.Props.DataRetention != 7 {
-		t.Errorf("DataRetention = %d, want 7", *stmt.Props.DataRetention)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DATA_RETENTION_TIME_IN_DAYS = 7") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -231,11 +229,8 @@ func TestCreateDatabase_WithComment(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if stmt.Props.Comment == nil {
-		t.Fatal("expected Comment to be set")
-	}
-	if *stmt.Props.Comment != "my database" {
-		t.Errorf("Comment = %q, want %q", *stmt.Props.Comment, "my database")
+	if got := optionsText(stmt.Options); !strings.Contains(got, "COMMENT = 'my database'") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -266,17 +261,17 @@ func TestCreateDatabase_FullProps(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if stmt.Props.DataRetention == nil || *stmt.Props.DataRetention != 30 {
-		t.Errorf("DataRetention = %v, want 30", stmt.Props.DataRetention)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DATA_RETENTION_TIME_IN_DAYS = 30") {
+		t.Errorf("options = %s", got)
 	}
-	if stmt.Props.MaxDataExt == nil || *stmt.Props.MaxDataExt != 90 {
-		t.Errorf("MaxDataExt = %v, want 90", stmt.Props.MaxDataExt)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "MAX_DATA_EXTENSION_TIME_IN_DAYS = 90") {
+		t.Errorf("options = %s", got)
 	}
-	if stmt.Props.DefaultDDLCol == nil || *stmt.Props.DefaultDDLCol != "en_US" {
-		t.Errorf("DefaultDDLCol = %v, want en_US", stmt.Props.DefaultDDLCol)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DEFAULT_DDL_COLLATION = 'en_US'") {
+		t.Errorf("options = %s", got)
 	}
-	if stmt.Props.Comment == nil || *stmt.Props.Comment != "full test" {
-		t.Errorf("Comment = %v, want 'full test'", stmt.Props.Comment)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "COMMENT = 'full test'") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -359,8 +354,8 @@ func TestCreateSchema_ManagedAccessWithProps(t *testing.T) {
 	if !stmt.ManagedAccess {
 		t.Error("expected ManagedAccess=true")
 	}
-	if stmt.Props.DataRetention == nil || *stmt.Props.DataRetention != 7 {
-		t.Errorf("DataRetention = %v, want 7", stmt.Props.DataRetention)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DATA_RETENTION_TIME_IN_DAYS = 7") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -432,11 +427,8 @@ func TestAlterDatabase_SetComment(t *testing.T) {
 	if stmt.Action != ast.AlterDBSet {
 		t.Errorf("action = %v, want AlterDBSet", stmt.Action)
 	}
-	if stmt.SetProps == nil {
-		t.Fatal("SetProps is nil")
-	}
-	if stmt.SetProps.Comment == nil || *stmt.SetProps.Comment != "new comment" {
-		t.Errorf("comment = %v, want 'new comment'", stmt.SetProps.Comment)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "COMMENT = 'new comment'") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -449,14 +441,14 @@ func TestAlterDatabase_SetDataRetention(t *testing.T) {
 	if stmt.Action != ast.AlterDBSet {
 		t.Errorf("action = %v, want AlterDBSet", stmt.Action)
 	}
-	if stmt.SetProps.DataRetention == nil || *stmt.SetProps.DataRetention != 14 {
-		t.Errorf("DataRetention = %v, want 14", stmt.SetProps.DataRetention)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DATA_RETENTION_TIME_IN_DAYS = 14") {
+		t.Errorf("options = %s", got)
 	}
 }
 
 func TestAlterDatabase_SetTag(t *testing.T) {
 	stmt, errs := testParseAlterDatabase(
-		"ALTER DATABASE mydb SET TAG (env = 'production')")
+		"ALTER DATABASE mydb SET TAG env = 'production'")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -499,7 +491,7 @@ func TestAlterDatabase_UnsetMultiple(t *testing.T) {
 }
 
 func TestAlterDatabase_UnsetTag(t *testing.T) {
-	stmt, errs := testParseAlterDatabase("ALTER DATABASE mydb UNSET TAG (env)")
+	stmt, errs := testParseAlterDatabase("ALTER DATABASE mydb UNSET TAG env")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -600,8 +592,8 @@ func TestAlterSchema_SetComment(t *testing.T) {
 	if stmt.Action != ast.AlterSchemaSet {
 		t.Errorf("action = %v, want AlterSchemaSet", stmt.Action)
 	}
-	if stmt.SetProps.Comment == nil || *stmt.SetProps.Comment != "test schema" {
-		t.Errorf("comment = %v", stmt.SetProps.Comment)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "COMMENT = 'test schema'") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -614,8 +606,8 @@ func TestAlterSchema_SetDataRetention(t *testing.T) {
 	if stmt.Action != ast.AlterSchemaSet {
 		t.Errorf("action = %v, want AlterSchemaSet", stmt.Action)
 	}
-	if stmt.SetProps.DataRetention == nil || *stmt.SetProps.DataRetention != 5 {
-		t.Errorf("DataRetention = %v, want 5", stmt.SetProps.DataRetention)
+	if got := optionsText(stmt.Options); !strings.Contains(got, "DATA_RETENTION_TIME_IN_DAYS = 5") {
+		t.Errorf("options = %s", got)
 	}
 }
 
@@ -633,7 +625,7 @@ func TestAlterSchema_UnsetComment(t *testing.T) {
 }
 
 func TestAlterSchema_SetTag(t *testing.T) {
-	stmt, errs := testParseAlterSchema("ALTER SCHEMA myschema SET TAG (env = 'dev')")
+	stmt, errs := testParseAlterSchema("ALTER SCHEMA myschema SET TAG env = 'dev'")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -646,7 +638,7 @@ func TestAlterSchema_SetTag(t *testing.T) {
 }
 
 func TestAlterSchema_UnsetTag(t *testing.T) {
-	stmt, errs := testParseAlterSchema("ALTER SCHEMA myschema UNSET TAG (env)")
+	stmt, errs := testParseAlterSchema("ALTER SCHEMA myschema UNSET TAG env")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}

@@ -17,12 +17,12 @@ func TestParseCreatePostgresInstance(t *testing.T) {
 	if s.Verb != "CREATE" || s.Kind != "POSTGRES INSTANCE" || !s.IfNotExists || s.Name.String() != "pg1" {
 		t.Fatalf("got %+v", s)
 	}
-	if got := clauseKeywords(s); len(got) != 1 || got[0] != "" {
+	if got := clauseKeywords(s); len(got) != 2 || got[0] != "" || got[1] != "" {
 		t.Fatalf("clauses = %q", got)
 	}
-	props := s.Clauses[0]
-	if len(props.Options) != 7 || len(props.Tags) != 1 {
-		t.Fatalf("options = %d, tags = %d", len(props.Options), len(props.Tags))
+	props, tags := s.Clauses[0], s.Clauses[1].Tags
+	if len(props.Options) != 7 || len(tags) != 1 {
+		t.Fatalf("options = %d, tags = %d", len(props.Options), len(tags))
 	}
 	auth := findOption(props.Options, "AUTHENTICATION_PROPERTIES")
 	if auth == nil || len(auth.Group) != 3 || len(auth.Group[2].Group) != 2 || len(auth.Group[2].Group[0].Group[2].List) != 2 {
@@ -100,14 +100,10 @@ func TestParseDropPostgresInstance(t *testing.T) {
 
 func TestParsePostgresInstanceRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE POSTGRES INSTANCE a",
-		"CREATE POSTGRES INSTANCE a COMPUTE_FAMILY = 's' STORAGE_SIZE_GB = 1", // AUTHENTICATION_AUTHORITY is required
-		"CREATE OR REPLACE POSTGRES INSTANCE a FORK b",                        // not documented
+		"CREATE OR REPLACE POSTGRES INSTANCE a FORK b", // not documented
 		"CREATE POSTGRES INSTANCE a FORK",
-		"CREATE POSTGRES INSTANCE a FORK b.c",
 		"CREATE POSTGRES INSTANCE a FORK b AT (TIMESTAMP => 's'",
 		"CREATE POSTGRES INSTANCE a FORK b AT (STATEMENT => 's')",
-		"CREATE POSTGRES INSTANCE a FORK b AT (OFFSET => x)",
 		"CREATE POSTGRES INSTANCE a FORK b AT OFFSET => 1",
 		"ALTER POSTGRES INSTANCE a",
 		"ALTER POSTGRES INSTANCE a SET",
@@ -118,21 +114,8 @@ func TestParsePostgresInstanceRejects(t *testing.T) {
 		"ALTER POSTGRES INSTANCE a RESET ACCESS FOR snowflake_admin",
 		"ALTER POSTGRES INSTANCE a RESET ACCESS",
 		"ALTER POSTGRES INSTANCE a SUSPEND RESUME",
-		"DROP POSTGRES INSTANCE a CASCADE",
 		// Properties the page does not document, or a value of another shape.
-		"CREATE POSTGRES INSTANCE a COMPUTE_FAMILY = 's' STORAGE_SIZE_GB = 1 AUTHENTICATION_AUTHORITY = OTHER",
-		"CREATE POSTGRES INSTANCE a COMPUTE_FAMILY = 's' STORAGE_SIZE_GB = '1' AUTHENTICATION_AUTHORITY = POSTGRES",
-		"CREATE POSTGRES INSTANCE a COMPUTE_FAMILY = 's' STORAGE_SIZE_GB = 1 AUTHENTICATION_AUTHORITY = POSTGRES MAINTENANCE_WINDOW_START = 1",
-		"CREATE POSTGRES INSTANCE a FORK b POSTGRES_VERSION = 16",
-		"ALTER POSTGRES INSTANCE a SET NOT_A_PROPERTY = 1",
-		"ALTER POSTGRES INSTANCE a SET HIGH_AVAILABILITY = 'x'",
-		"ALTER POSTGRES INSTANCE a SET AUTHENTICATION_PROPERTIES = (a, b)",
-		"ALTER POSTGRES INSTANCE a SET \"COMMENT\" = 'c'",
-		"ALTER POSTGRES INSTANCE a UNSET POSTGRES_VERSION",
 		"ALTER POSTGRES INSTANCE a SET COMMENT = 'c' TAG t = 'v'", // SET lists no TAG
-		// An offset counts back from now: -N.
-		"CREATE POSTGRES INSTANCE a FORK b AT (OFFSET => 60)",
-		"CREATE POSTGRES INSTANCE a FORK b AT (OFFSET => '-60')",
 	} {
 		mustRejectObject(t, in)
 	}

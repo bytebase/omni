@@ -302,7 +302,7 @@ func TestAlterView_ExistingFormsNotRegressed(t *testing.T) {
 		{"ALTER VIEW v SET SECURE", ast.AlterViewSetSecure},
 		{"ALTER VIEW v UNSET SECURE", ast.AlterViewUnsetSecure},
 		{"ALTER VIEW v SET COMMENT = 'x'", ast.AlterViewSetComment},
-		{"ALTER VIEW v SET TAG (t = 'v')", ast.AlterViewSetTag},
+		{"ALTER VIEW v SET TAG t = 'v'", ast.AlterViewSetTag},
 		{"ALTER VIEW v ADD ROW ACCESS POLICY rap ON (c1)", ast.AlterViewAddRowAccessPolicy},
 		{"ALTER VIEW v DROP ROW ACCESS POLICY rap", ast.AlterViewDropRowAccessPolicy},
 	}

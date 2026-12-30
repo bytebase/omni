@@ -42,19 +42,22 @@ import (
 
 // parseCreateIcebergTableStmt parses CREATE ICEBERG TABLE. CREATE and the
 // optional OR REPLACE / TRANSIENT have been consumed; cur is ICEBERG.
-func (p *Parser) parseCreateIcebergTableStmt(start ast.Loc, orReplace, transient bool) (ast.Node, error) {
+func (p *Parser) parseCreateIcebergTableStmt(start ast.Loc, m createMods) (ast.Node, error) {
 	p.advance() // consume ICEBERG
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
 
 	stmt := &ast.CreateTableStmt{
-		OrReplace: orReplace,
-		Transient: transient,
+		OrReplace: m.has(modOrReplace),
+		OrAlter:   m.has(modOrAlter),
+		Transient: m.has(modTransient),
+		Temporary: m.has(modTemp),
+		Volatile:  m.has(modVolatile),
 		Iceberg:   true,
 		Loc:       ast.Loc{Start: start.Start},
 	}
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
 	name, err := p.parseObjectName()
@@ -64,7 +67,7 @@ func (p *Parser) parseCreateIcebergTableStmt(start ast.Loc, orReplace, transient
 	stmt.Name = name
 
 	if p.curIs(kwFROM) {
-		if orReplace || transient || stmt.IfNotExists {
+		if m != 0 || stmt.IfNotExists {
 			return nil, p.syntaxErrorAtCur()
 		}
 		p.advance() // consume FROM
@@ -186,7 +189,7 @@ func (p *Parser) parseIcebergTableProperties(stmt *ast.CreateTableStmt) error {
 			s := tok.Str
 			stmt.Comment = &s
 		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return err
 			}

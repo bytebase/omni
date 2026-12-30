@@ -7,236 +7,13 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// Tag / semantic-view / dataset DDL — CREATE / ALTER (T4.9)
+// Semantic view and dataset DDL — CREATE / ALTER
 // ---------------------------------------------------------------------------
 //
-// Three governance / semantic-layer objects, all following the merged STAGE
-// (T4.1) / FILE FORMAT (T4.2) / integration (T4.7) open-ended philosophy: the
-// option vocabularies are large and version-growing, so every clause after a
-// structural anchor is captured as an open-ended `KEY = <value>` CopyOption and
-// the catalog/semantic layer (not the parser) validates legality.
-//
-//   - TAG: CREATE carries an ALLOWED_VALUES string list (the one anchor the docs
-//     pin to first position) plus PROPAGATE / ON_CONFLICT / COMMENT options. The
-//     legacy ANTLR create_tag rule modeled only `tag_allowed_values?
-//     comment_clause?` and so lacks PROPAGATE / ON_CONFLICT — both present in the
-//     official docs and the create-tag corpus (example_02). The docs (truth1)
-//     win: trailing clauses are open-ended. ALTER TAG mirrors the docs' richer
-//     surface (RENAME / ADD|DROP ALLOWED_VALUES / SET / UNSET multi-property /
-//     SET|UNSET MASKING POLICY [FORCE] / UNSET DCM PROJECT), which exceeds the
-//     legacy alter_tag_opts rule.
-//   - SEMANTIC VIEW: the TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
-//     AI_VERIFIED_QUERIES sections are comma-separated definition lists whose
-//     inner grammar is large and version-growing; each section's body is captured
-//     as a balanced raw group rather than fully modeled. The scalar trailing
-//     clauses (COMMENT, AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION) are
-//     open-ended options; [WITH] TAG and COPY GRANTS are the remaining anchors.
-//     The legacy create_semantic_view rule lacks the AI_* clauses and the
-//     [WITH] TAG clause (docs win).
-//   - DATASET: a newer ML object whose CREATE is, per both the docs and the
-//     legacy grammar, just a name.
-
-// ---------------------------------------------------------------------------
-// CREATE TAG
-// ---------------------------------------------------------------------------
-
-// parseCreateTagStmt parses
-//
-//	CREATE [ OR REPLACE ] TAG [ IF NOT EXISTS ] <name>
-//	  [ ALLOWED_VALUES '<v1>' [ , '<v2>' ... ] ]
-//	  [ PROPAGATE = ... [ ON_CONFLICT = ... ] ]
-//	  [ COMMENT = '<string_literal>' ]
-//
-// The CREATE keyword and the optional OR REPLACE modifier have already been
-// consumed by parseCreateStmt; start is the Loc of the CREATE token, and cur is
-// the TAG keyword.
-func (p *Parser) parseCreateTagStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
-	p.advance() // consume TAG
-
-	stmt := &ast.CreateTagStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
-	if err := p.parseOptionalIfNotExists(&stmt.IfNotExists); err != nil {
-		return nil, err
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// Optional ALLOWED_VALUES '<v>' [, ...] — the one anchor the docs require
-	// first. PROPAGATE is NOT a starter for ALLOWED_VALUES, so it is captured as
-	// an ordinary option below.
-	if p.curIs(kwALLOWED_VALUES) {
-		p.advance() // consume ALLOWED_VALUES
-		values, err := p.parseTagStringList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.AllowedValues = values
-	}
-
-	// Trailing PROPAGATE / ON_CONFLICT / COMMENT clauses, each an open-ended
-	// KEY = value option. The loop ends at a statement boundary or any token that
-	// does not begin an option.
-	for p.startsCopyOption() {
-		opt, err := p.parseCopyOption()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Options = append(stmt.Options, opt)
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// ---------------------------------------------------------------------------
-// ALTER TAG
-// ---------------------------------------------------------------------------
-
-// parseAlterTagStmt parses ALTER TAG [ IF EXISTS ] <name> <action>.
-// The ALTER keyword has already been consumed; cur is the TAG keyword.
-//
-//	RENAME TO <new_name>
-//	{ ADD | DROP } ALLOWED_VALUES '<v>' [ , ... ]
-//	SET [ ALLOWED_VALUES '<v>' [ , ... ] ] [ PROPAGATE = ... [ ON_CONFLICT = ... ] ] [ COMMENT = '...' ]
-//	SET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ] [ FORCE ]
-//	UNSET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ]
-//	UNSET { ALLOWED_VALUES | PROPAGATE | ON_CONFLICT | COMMENT | DCM PROJECT }
-func (p *Parser) parseAlterTagStmt() (ast.Node, error) {
-	altTok := p.advance() // consume TAG (anchors Loc.Start, ALTER convention)
-	stmt := &ast.AlterTagStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
-
-	p.parseOptionalIfExists(&stmt.IfExists)
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	switch {
-	case p.curIs(kwRENAME):
-		// RENAME TO <new_name>
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
-			return nil, err
-		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterTagRename
-		stmt.NewName = newName
-
-	case p.curIs(kwADD), p.curIs(kwDROP):
-		// { ADD | DROP } ALLOWED_VALUES '<v>' [ , ... ]
-		add := p.curIs(kwADD)
-		p.advance() // consume ADD / DROP
-		if _, err := p.expect(kwALLOWED_VALUES); err != nil {
-			return nil, err
-		}
-		values, err := p.parseTagStringList()
-		if err != nil {
-			return nil, err
-		}
-		if add {
-			stmt.Action = ast.AlterTagAddAllowedValues
-		} else {
-			stmt.Action = ast.AlterTagDropAllowedValues
-		}
-		stmt.AllowedValues = values
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		if p.curIs(kwMASKING) {
-			// SET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ] [ FORCE ]
-			policies, err := p.parseMaskingPolicyList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterTagSetMaskingPolicy
-			stmt.MaskingPolicies = policies
-			if p.curIs(kwFORCE) {
-				p.advance() // consume FORCE
-				stmt.Force = true
-			}
-			break
-		}
-		// SET [ ALLOWED_VALUES ... ] [ PROPAGATE ... ] [ COMMENT ... ]
-		if err := p.parseAlterTagSet(stmt); err != nil {
-			return nil, err
-		}
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		if p.curIs(kwMASKING) {
-			// UNSET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ]
-			policies, err := p.parseMaskingPolicyList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterTagUnsetMaskingPolicy
-			stmt.MaskingPolicies = policies
-			break
-		}
-		// UNSET { ALLOWED_VALUES | PROPAGATE | ON_CONFLICT | COMMENT | DCM PROJECT }
-		// — an open-ended property list (DCM PROJECT is two words), reusing the
-		// STAGE UNSET-property reader.
-		props, err := p.parseStageUnsetProps()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterTagUnset
-		stmt.UnsetProps = props
-
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseAlterTagSet parses the SET branch's options:
-//
-//	SET [ ALLOWED_VALUES '<v>' [ , ... ] ] [ PROPAGATE = ... [ ON_CONFLICT = ... ] ] [ COMMENT = '...' ]
-//
-// ALLOWED_VALUES is lifted into AllowedValues; every other clause is open-ended.
-// SET with nothing settable is a syntax error. cur is positioned just past SET.
-func (p *Parser) parseAlterTagSet(stmt *ast.AlterTagStmt) error {
-	if p.curIs(kwALLOWED_VALUES) {
-		p.advance() // consume ALLOWED_VALUES
-		values, err := p.parseTagStringList()
-		if err != nil {
-			return err
-		}
-		stmt.AllowedValues = values
-	}
-
-	var opts []*ast.CopyOption
-	for p.startsCopyOption() {
-		opt, err := p.parseCopyOption()
-		if err != nil {
-			return err
-		}
-		opts = append(opts, opt)
-	}
-	stmt.Options = opts
-
-	if stmt.AllowedValues == nil && len(opts) == 0 {
-		// SET with nothing settable is a syntax error.
-		return p.syntaxErrorAtCur()
-	}
-	stmt.Action = ast.AlterTagSet
-	return nil
-}
+// The TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
+// AI_VERIFIED_QUERIES sections of a SEMANTIC VIEW are comma-separated definition
+// lists whose inner grammar is large; each section's body is captured as a
+// balanced raw group.
 
 // ---------------------------------------------------------------------------
 // CREATE SEMANTIC VIEW
@@ -265,7 +42,7 @@ func (p *Parser) parseCreateSemanticViewStmt(start ast.Loc, orReplace, orAlter b
 		Loc:       ast.Loc{Start: start.Start},
 	}
 
-	if err := p.parseOptionalIfNotExists(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
 
@@ -292,8 +69,8 @@ func (p *Parser) parseCreateSemanticViewStmt(start ast.Loc, orReplace, orAlter b
 			stmt.Sections = append(stmt.Sections, section)
 			continue
 		}
-		if p.startsSemanticViewTags() {
-			tags, err := p.parseStageWithTags()
+		if p.startsWithTags() {
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return nil, err
 			}
@@ -361,15 +138,6 @@ func (p *Parser) parseSemanticViewSection() (*ast.SemanticViewSection, error) {
 	return section, nil
 }
 
-// startsSemanticViewTags reports whether the current position begins a [WITH]
-// TAG clause (TAG directly, or WITH immediately followed by TAG).
-func (p *Parser) startsSemanticViewTags() bool {
-	if p.curIs(kwTAG) {
-		return true
-	}
-	return p.curIs(kwWITH) && p.nextIs(kwTAG)
-}
-
 // startsSemanticViewOption reports whether the current token can begin a trailing
 // scalar option (COMMENT / AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION). It is
 // the COPY option predicate minus the structural keywords that anchor a trailing
@@ -424,7 +192,9 @@ func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
 	}
 	stmt := &ast.AlterSemanticViewStmt{Loc: ast.Loc{Start: startLoc.Start}}
 
-	p.parseOptionalIfExists(&stmt.IfExists)
+	if err := p.parseIfExists(&stmt.IfExists); err != nil {
+		return nil, err
+	}
 
 	name, err := p.parseObjectName()
 	if err != nil {
@@ -460,7 +230,7 @@ func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
 		p.advance() // consume SET
 		if p.curIs(kwTAG) {
 			// SET TAG <tag> = '<value>' [ , ... ]
-			tags, err := p.parseTagSetList()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -487,7 +257,7 @@ func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
 		p.advance() // consume UNSET
 		if p.curIs(kwTAG) {
 			// UNSET TAG <tag> [ , ... ]
-			names, err := p.parseUnsetTagNameList()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -495,7 +265,7 @@ func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
 			stmt.UnsetTags = names
 		} else {
 			// UNSET COMMENT (and, permissively, any other property word).
-			props, err := p.parseStageUnsetProps()
+			props, err := p.parseUnsetProperties()
 			if err != nil {
 				return nil, err
 			}
@@ -516,52 +286,23 @@ func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
 // ---------------------------------------------------------------------------
 
 // parseCreateDatasetStmt parses CREATE [ OR REPLACE ] DATASET [ IF NOT EXISTS ]
-// <name>. The CREATE / OR REPLACE tokens have already been consumed; start is
-// the Loc of the CREATE token, and cur is the DATASET keyword. DATASET carries
-// no options (per both the docs and the legacy grammar).
+// <name>. The page writes CREATE IF NOT EXISTS DATASET <name>, which the server
+// refuses; both are read. cur is DATASET or IF; start is the CREATE token's Loc.
 //
-// Divergence note: the official docs render IF NOT EXISTS *before* DATASET,
-// whereas the legacy grammar and every other CREATE object in this engine place
-// it *after* the object keyword. The post-keyword spelling is accepted here for
-// consistency with the rest of the engine; the docs' pre-keyword spelling is a
-// flagged divergence (likely a docs rendering quirk).
-//
-// The docs' spelling, CREATE [ OR REPLACE ] [ IF NOT EXISTS ] DATASET <name>
-// (https://docs.snowflake.com/en/sql-reference/sql/create-dataset), is read
-// too: then cur is IF, and startsIfNotExistsDataset has seen DATASET after
-// IF NOT EXISTS. IF NOT EXISTS excludes OR REPLACE there, as the docs grammar
-// writes the two forms apart.
-func (p *Parser) parseCreateDatasetStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
-	stmt := &ast.CreateDatasetStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
-	if p.curIs(kwIF) {
-		if orReplace || orAlter {
-			return nil, p.syntaxErrorAtCur()
-		}
+//	https://docs.snowflake.com/en/sql-reference/sql/create-dataset
+func (p *Parser) parseCreateDatasetStmt(start ast.Loc, orReplace, _ bool) (ast.Node, error) {
+	stmt := &ast.CreateDatasetStmt{OrReplace: orReplace, Loc: ast.Loc{Start: start.Start}}
+	stmt.IfNotExists = p.acceptWords("IF", "NOT", "EXISTS")
+	p.advance() // consume DATASET
+	if !stmt.IfNotExists {
 		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 			return nil, err
 		}
 	}
-	if _, err := p.expect(kwDATASET); err != nil {
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-
-	if !stmt.IfNotExists {
-		if err := p.parseOptionalIfNotExists(&stmt.IfNotExists); err != nil {
-			return nil, err
-		}
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -574,23 +315,6 @@ func (p *Parser) startsDatasetVersionClause() bool {
 		return p.nextIs(kwBY)
 	}
 	return (p.curWord("COMMENT") || p.curWord("METADATA")) && p.nextIs('=')
-}
-
-// startsIfNotExistsDataset reports whether cur begins IF NOT EXISTS DATASET.
-// It consumes nothing.
-func (p *Parser) startsIfNotExistsDataset() bool {
-	if !p.curIs(kwIF) || !p.nextIs(kwNOT) {
-		return false
-	}
-	snap := p.snapshot()
-	defer p.restore(snap)
-	p.advance() // IF
-	p.advance() // NOT
-	if !p.curIs(kwEXISTS) {
-		return false
-	}
-	p.advance() // EXISTS
-	return p.curIs(kwDATASET)
 }
 
 // ---------------------------------------------------------------------------
@@ -673,10 +397,10 @@ func (p *Parser) parseAlterDatasetStmt(start ast.Loc) (ast.Node, error) {
 		}
 	}
 	for _, key := range []string{"COMMENT", "METADATA"} {
-		if !p.curIsWord(key) || !p.startsObjectProperty() {
+		if !p.curIsWord(key) || !p.startsProperty() {
 			continue
 		}
-		opt, err := p.parseObjectProperty()
+		opt, err := p.parseProperty()
 		if err != nil {
 			return nil, err
 		}
@@ -694,8 +418,7 @@ func (p *Parser) parseAlterDatasetStmt(start ast.Loc) (ast.Node, error) {
 // ---------------------------------------------------------------------------
 
 // parseTagStringList parses a comma-separated list of string literals:
-// '<v1>' [ , '<v2>' ... ]. Consumes at least one. Used by ALLOWED_VALUES (CREATE
-// TAG, ALTER TAG ADD/DROP/SET).
+// '<v1>' [ , '<v2>' ... ]. Consumes at least one.
 func (p *Parser) parseTagStringList() ([]string, error) {
 	var values []string
 	for {
@@ -711,33 +434,4 @@ func (p *Parser) parseTagStringList() ([]string, error) {
 		break
 	}
 	return values, nil
-}
-
-// parseMaskingPolicyList parses a MASKING POLICY name list:
-//
-//	MASKING POLICY <p1> [ , MASKING POLICY <p2> ... ]
-//
-// Each entry repeats the MASKING POLICY keywords (per the docs and the legacy
-// alter_tag_opts rule). cur is the first MASKING keyword. Consumes at least one.
-func (p *Parser) parseMaskingPolicyList() ([]*ast.ObjectName, error) {
-	var policies []*ast.ObjectName
-	for {
-		if _, err := p.expect(kwMASKING); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return nil, err
-		}
-		name, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		policies = append(policies, name)
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-	return policies, nil
 }

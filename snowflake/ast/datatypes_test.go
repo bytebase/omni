@@ -40,6 +40,7 @@ func TestTypeKind_String(t *testing.T) {
 		{TypeFile, "File"},
 		{TypeIPAddress, "IPAddress"},
 		{TypeUserDefined, "UserDefined"},
+		{TypeTable, "Table"},
 		{TypeKind(999), "Unknown"},
 	}
 	for _, c := range cases {

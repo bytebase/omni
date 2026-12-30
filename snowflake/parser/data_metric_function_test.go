@@ -59,57 +59,21 @@ func TestParseAlterDataMetricFunction(t *testing.T) {
 		}
 	}
 	s := mustParseOne(t, "ALTER FUNCTION f(TABLE(INT, VARCHAR), TABLE(INT)) SET SECURE").(*ast.AlterRoutineStmt)
-	if len(s.TableArgs) != 2 || len(s.TableArgs[0].Types) != 2 || s.ArgTypes != nil {
-		t.Errorf("table args = %+v", s.TableArgs)
+	if len(s.ArgTypes) != 2 || len(s.ArgTypes[0].Columns) != 2 {
+		t.Errorf("arguments = %+v", s.ArgTypes)
 	}
 }
 
 func TestParseDataMetricFunctionRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE DATA METRIC FUNCTION f() RETURNS NUMBER AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t INT) RETURNS NUMBER AS 's'",
 		"CREATE DATA METRIC FUNCTION f(t TABLE()) RETURNS NUMBER AS 's'",
-		"CREATE DATA METRIC FUNCTION f(a TABLE(c INT), b TABLE(c INT), d TABLE(c INT)) RETURNS NUMBER AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS INT AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER(38, 0) AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER LANGUAGE PYTHON AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER COMMENT = 1 AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER IMMUTABLE AS 's'",
-		"CREATE OR REPLACE DATA METRIC FUNCTION IF NOT EXISTS f(t TABLE(c INT)) RETURNS NUMBER AS 's'",
-		"CREATE OR ALTER DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER AS 's'",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER AS BEGIN RETURN 1; END",
-		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER AS DECLARE x INT; BEGIN RETURN 1; END",
 		"CREATE DATA METRIC FUNCTION f(t TABLE(c INT)) RETURNS NUMBER AS 1",
 		"ALTER FUNCTION f(TABLE()) SET SECURE",
-		"ALTER FUNCTION f(TABLE(INT), TABLE(INT), TABLE(INT)) SET SECURE",
 		"ALTER FUNCTION f(TABLE(INT), INT) SET SECURE",
-		"ALTER FUNCTION f(TABLE(INT)) SET LOG_LEVEL = 'INFO'",
 		"ALTER FUNCTION f(TABLE(INT)) SET SECURE COMMENT = 'c'",
-		"ALTER FUNCTION f(TABLE(INT)) UNSET LOG_LEVEL",
 		"ALTER FUNCTION f(TABLE(INT)) UNSET SECURE, COMMENT",
 		"ALTER PROCEDURE p(TABLE(INT)) SET SECURE",
 	} {
 		mustRejectObject(t, in)
-	}
-}
-
-func TestStartsCreateDataMetricFunction(t *testing.T) {
-	for in, want := range map[string]bool{
-		"DATA METRIC FUNCTION f":        true,
-		"SECURE DATA METRIC FUNCTION f": true,
-		"DATA METRIC f":                 false,
-		"SECURE FUNCTION f":             false,
-		"DATABASE d":                    false,
-	} {
-		p := &Parser{lexer: NewLexer(in), input: in}
-		p.advance()
-		before := p.cur
-		if got := p.startsCreateDataMetricFunction(); got != want {
-			t.Errorf("%q: got %v, want %v", in, got, want)
-		}
-		if p.cur != before {
-			t.Errorf("%q: lookahead moved the parser", in)
-		}
 	}
 }

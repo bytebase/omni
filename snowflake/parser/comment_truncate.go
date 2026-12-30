@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
@@ -63,16 +61,22 @@ func (p *Parser) parseCommentStmt() (ast.Node, error) {
 		stmt.Column = col
 	} else {
 		// COMMENT ON <object_type> <name> [ ( signature ) ] IS '<string>'
-		objType, name, err := p.parseTypedObject()
+		objType, name, err := p.parseTypedName(p.startsTypedObjectNameUnit)
 		if err != nil {
 			return nil, err
+		}
+		if objType == "" {
+			return nil, &ParseError{
+				Position: name.Loc.Start, End: name.Loc.End,
+				Message: "expected object type before object name",
+			}
 		}
 		stmt.ObjectType = objType
 		stmt.Name = name
 
 		// Optional FUNCTION/PROCEDURE argument-type signature.
 		if p.curIs('(') {
-			sig, err := p.parseGrantSignature()
+			sig, err := p.parseSignature()
 			if err != nil {
 				return nil, err
 			}
@@ -93,40 +97,6 @@ func (p *Parser) parseCommentStmt() (ast.Node, error) {
 	return stmt, nil
 }
 
-// parseTypedObject parses an open-ended "<object_type> <name>" pair where the
-// type may be multiple words (TABLE, MASKING POLICY, ROW ACCESS POLICY, ...)
-// and the name is the final space-separated unit. It mirrors the technique in
-// grant_revoke.go's parseGrantTargetObject: read name units left-to-right,
-// shifting each previous unit into the type, so the LAST unit is the object name
-// and all preceding units form the (multi-word) type. This needs no fixed type
-// vocabulary, so new object types parse without code changes.
-//
-// The run terminates at IS, '(' (a signature), or any non-name token. Requires
-// at least a type word and a name word.
-func (p *Parser) parseTypedObject() (string, *ast.ObjectName, error) {
-	var typeWords []string
-	name, err := p.parseObjectName()
-	if err != nil {
-		return "", nil, err
-	}
-
-	for p.startsTypedObjectNameUnit() {
-		typeWords = append(typeWords, strings.ToUpper(name.String()))
-		name, err = p.parseObjectName()
-		if err != nil {
-			return "", nil, err
-		}
-	}
-
-	if len(typeWords) == 0 {
-		return "", nil, &ParseError{
-			Position: name.Loc.Start, End: name.Loc.End,
-			Message: "expected object type before object name",
-		}
-	}
-	return strings.Join(typeWords, " "), name, nil
-}
-
 // startsTypedObjectNameUnit reports whether the current token can begin another
 // space-separated name unit inside a "<type> <name>" run — i.e. it is a name
 // word and not a clause terminator (IS, '(', or EOF).
@@ -139,13 +109,11 @@ func (p *Parser) startsTypedObjectNameUnit() bool {
 }
 
 // parseColumnRef parses a dotted column reference of 1 to 4 parts, mirroring the
-// legacy full_column_name rule ([db.][schema.][table.]column). Each part is
-// parsed with parseNamePart, which accepts keywords (e.g. reserved words used as
-// names) as well as bare and quoted identifiers. A reference with more than four
-// parts is rejected (no documented Snowflake column reference exceeds
-// db.schema.table.column).
+// legacy full_column_name rule ([db.][schema.][table.]column). A reference with
+// more than four parts is rejected (no documented Snowflake column reference
+// exceeds db.schema.table.column).
 func (p *Parser) parseColumnRef() (*ast.ColumnRef, error) {
-	first, err := p.parseNamePart()
+	first, err := p.parseIdent()
 	if err != nil {
 		return nil, err
 	}
@@ -159,7 +127,7 @@ func (p *Parser) parseColumnRef() (*ast.ColumnRef, error) {
 				Message: "column reference has more than 4 parts (max is db.schema.table.column)",
 			}
 		}
-		part, err := p.parseNamePart()
+		part, err := p.parseIdent()
 		if err != nil {
 			return nil, err
 		}

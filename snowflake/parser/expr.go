@@ -2032,14 +2032,23 @@ func (p *Parser) isFollowing() bool {
 // Access operators
 // ---------------------------------------------------------------------------
 
-// parseColonAccess parses : field (JSON path access). Any keyword can name a
-// field.
+// parseFieldName reads the name of a field of semi-structured data, which may be
+// any keyword, the reserved ones included.
 //
 // https://docs.snowflake.com/en/user-guide/querying-semistructured
+func (p *Parser) parseFieldName() (ast.Ident, error) {
+	if p.cur.Type < 700 {
+		return p.parseIdent()
+	}
+	tok := p.advance()
+	return ast.Ident{Name: tok.Str, Loc: tok.Loc}, nil
+}
+
+// parseColonAccess parses : field (JSON path access).
 func (p *Parser) parseColonAccess(left ast.Node) (ast.Node, error) {
 	p.advance() // consume ':'
 
-	ident, err := p.parseNamePart()
+	ident, err := p.parseFieldName()
 	if err != nil {
 		return nil, err
 	}
@@ -2078,7 +2087,12 @@ func (p *Parser) parseBracketAccess(left ast.Node) (ast.Node, error) {
 func (p *Parser) parseDotAccess(left ast.Node) (ast.Node, error) {
 	p.advance() // consume '.'
 
-	ident, err := p.parseNamePart()
+	// What follows a path is a field. What follows a call is a name.
+	parse := p.parseIdent
+	if _, path := left.(*ast.AccessExpr); path {
+		parse = p.parseFieldName
+	}
+	ident, err := parse()
 	if err != nil {
 		return nil, err
 	}

@@ -340,12 +340,12 @@ func TestWalkCoverage_DDL(t *testing.T) {
 		},
 		{
 			name: "AlterTableAction.UnsetTags",
-			sql:  "ALTER TABLE t UNSET TAG (my_tag, other_tag)",
+			sql:  "ALTER TABLE t UNSET TAG my_tag, other_tag",
 			objs: []string{"MY_TAG", "OTHER_TAG"},
 		},
 		{
 			name: "AlterViewStmt set tag assignments",
-			sql:  "ALTER VIEW v SET TAG (env = 'prod')",
+			sql:  "ALTER VIEW v SET TAG env = 'prod'",
 			objs: []string{"ENV"},
 		},
 		{
@@ -392,7 +392,7 @@ func TestWalkCoverage_DDL(t *testing.T) {
 		{
 			name: "CreateReplicationGroupStmt.Options",
 			sql:  "CREATE REPLICATION GROUP rg OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = org.acct",
-			tags: map[reflect.Type]int{reflect.TypeFor[*ast.GroupOption](): 1},
+			tags: map[reflect.Type]int{reflect.TypeFor[*ast.CopyOption](): 1},
 		},
 		{
 			name: "AlterExternalTableStmt.Files literals",

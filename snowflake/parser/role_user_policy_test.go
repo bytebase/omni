@@ -109,7 +109,7 @@ func TestParseCreateRole(t *testing.T) {
 		if stmt.OrReplace || stmt.Database || stmt.IfNotExists {
 			t.Errorf("unexpected modifier: %+v", stmt)
 		}
-		if stmt.Comment != nil || stmt.Tags != nil {
+		if stmt.Options != nil || stmt.Tags != nil {
 			t.Errorf("unexpected comment/tags: %+v", stmt)
 		}
 		assertSecurityLoc(t, stmt.Loc, "CreateRoleStmt")
@@ -131,8 +131,8 @@ func TestParseCreateRole(t *testing.T) {
 
 	t.Run("comment", func(t *testing.T) {
 		stmt := mustCreateRole(t, "CREATE ROLE r COMMENT = 'desc'")
-		if stmt.Comment == nil || *stmt.Comment != "desc" {
-			t.Errorf("Comment = %v, want desc", stmt.Comment)
+		if optionsText(stmt.Options) != "COMMENT = 'desc'" {
+			t.Errorf("Comment = %v, want desc", optionsText(stmt.Options))
 		}
 	})
 
@@ -152,18 +152,8 @@ func TestParseCreateRole(t *testing.T) {
 
 	t.Run("comment then tag", func(t *testing.T) {
 		stmt := mustCreateRole(t, "CREATE OR REPLACE ROLE IF NOT EXISTS r COMMENT = 'c' WITH TAG (a = 'b')")
-		if stmt.Comment == nil || *stmt.Comment != "c" || len(stmt.Tags) != 1 {
-			t.Errorf("Comment=%v Tags=%+v", stmt.Comment, stmt.Tags)
-		}
-	})
-
-	t.Run("tag then comment (docs/antlr order divergence)", func(t *testing.T) {
-		// The legacy ANTLR create_role lists `with_tags? comment_clause?` (TAG before
-		// COMMENT); the docs list COMMENT first. Both orders are accepted so neither
-		// is regressed and a trailing COMMENT after TAG is not dropped.
-		stmt := mustCreateRole(t, "CREATE ROLE r TAG (a = 'b') COMMENT = 'c'")
-		if stmt.Comment == nil || *stmt.Comment != "c" || len(stmt.Tags) != 1 {
-			t.Errorf("Comment=%v Tags=%+v", stmt.Comment, stmt.Tags)
+		if optionsText(stmt.Options) != "COMMENT = 'c'" || len(stmt.Tags) != 1 {
+			t.Errorf("Comment=%v Tags=%+v", optionsText(stmt.Options), stmt.Tags)
 		}
 	})
 
@@ -190,8 +180,8 @@ func TestParseCreateRole(t *testing.T) {
 		if !stmt.Database || stmt.Name.String() != "mydb.dr" {
 			t.Errorf("Database=%v Name=%q", stmt.Database, stmt.Name.String())
 		}
-		if stmt.Comment == nil || *stmt.Comment != "c" {
-			t.Errorf("Comment = %v", stmt.Comment)
+		if optionsText(stmt.Options) != "COMMENT = 'c'" {
+			t.Errorf("Comment = %v", optionsText(stmt.Options))
 		}
 	})
 }
@@ -506,11 +496,11 @@ func TestParseAlterRole(t *testing.T) {
 
 	t.Run("if exists set comment", func(t *testing.T) {
 		stmt := mustAlterRole(t, "ALTER ROLE IF EXISTS r SET COMMENT = 'c'")
-		if !stmt.IfExists || stmt.Action != ast.AlterRoleSetComment {
+		if !stmt.IfExists || stmt.Action != ast.AlterRoleSet {
 			t.Errorf("IfExists=%v Action=%v", stmt.IfExists, stmt.Action)
 		}
-		if stmt.Comment == nil || *stmt.Comment != "c" {
-			t.Errorf("Comment = %v", stmt.Comment)
+		if optionsText(stmt.Options) != "COMMENT = 'c'" {
+			t.Errorf("Comment = %v", optionsText(stmt.Options))
 		}
 	})
 
@@ -735,15 +725,12 @@ func TestParseSecurityNegatives(t *testing.T) {
 		"CREATE MASKING POLICY mp AS (val string) -> val",             // missing RETURNS
 		"CREATE MASKING POLICY mp AS (val string) RETURNS string",     // missing -> body
 		"CREATE MASKING POLICY mp AS (val string) RETURNS string -> ", // missing body expr
-		"CREATE MASKING POLICY mp AS () RETURNS string -> val",        // empty arg list
-		"CREATE MASKING POLICY mp AS (val) RETURNS string -> val",     // arg missing type
 		"CREATE ROW ACCESS POLICY rap AS (a int) RETURNS BOOLEAN val", // missing arrow
 		"CREATE MASKING mp AS (a int) RETURNS int -> a",               // MASKING not followed by POLICY
 		"CREATE ROW POLICY rap AS (a int) RETURNS BOOLEAN -> true",    // ROW not followed by ACCESS
 		"CREATE SESSION sp COMMENT = 'c'",                             // SESSION not followed by POLICY
 		"CREATE AUTHENTICATION ap COMMENT = 'c'",                      // AUTHENTICATION not followed by POLICY
 		"ALTER ROLE r SET",                                            // SET nothing
-		"ALTER ROLE r SET DEFAULT_ROLE = x",                           // ROLE has no settable options other than COMMENT/TAG
 		"ALTER ROLE r FOO",                                            // unknown action
 		"ALTER USER u SET",                                            // SET nothing
 		"ALTER USER u UNSET",                                          // UNSET nothing

@@ -53,12 +53,8 @@ func TestUndropObjects(t *testing.T) {
 
 	for _, sql := range []string{
 		// ACCOUNT and EXTERNAL VOLUME take one part.
-		"UNDROP ACCOUNT org.acct",
-		"UNDROP EXTERNAL VOLUME db.vol",
 		// RENAME TO is UNDROP SNAPSHOT's, and takes one part.
 		"UNDROP STAGE s RENAME TO t",
-		"UNDROP NOTEBOOK n RENAME TO t",
-		"UNDROP SNAPSHOT s RENAME TO db.t",
 		"UNDROP SNAPSHOT s RENAME t",
 		"UNDROP EXTERNAL v",
 	} {

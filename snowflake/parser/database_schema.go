@@ -12,204 +12,102 @@ import (
 
 // parseCreateDatabaseStmt parses
 //
-//	CREATE [ OR REPLACE | OR ALTER ] [ TRANSIENT ] DATABASE [ IF NOT EXISTS ] <name>
-//	  [ CLONE <source> [ { AT | BEFORE } ( ... ) ]
-//	      [ IGNORE TABLES WITH INSUFFICIENT DATA RETENTION ] [ IGNORE HYBRID TABLES ]
+//	CREATE [ OR { REPLACE | ALTER } ] [ TRANSIENT ] DATABASE [ IF NOT EXISTS ] <name>
+//	  [ CLONE <source> [ { AT | BEFORE } ( ... ) ] [ <ignore clauses> ]
 //	  | FROM SHARE <provider>.<share>
-//	  | FROM LISTING '<listing>'
-//	  | FROM BACKUP SET <set> IDENTIFIER '<id>'
+//	  | FROM LISTING { '<listing>' | <listing> }
 //	  | AS REPLICA OF <account>.<database> ]
-//	  [ <property> = <value> ... ] [ [ WITH ] TAG ( ... ) ] [ WITH CONTACT ( ... ) ]
+//	  [ <property> = <value> ... ] [ [ WITH ] TAG ( ... ) ] [ [ WITH ] CONTACT ( ... ) ]
+//	CREATE ... DATABASE [ IF NOT EXISTS ] <name> FROM BACKUP SET <set> IDENTIFIER '<id>'
 //
-// per https://docs.snowflake.com/en/sql-reference/sql/create-database and
+// The server takes OR ALTER with none of the sources.
+// https://docs.snowflake.com/en/sql-reference/sql/create-database
 // https://docs.snowflake.com/en/sql-reference/sql/create-database-catalog-linked
-// (whose LINKED_CATALOG = ( ... ) is one more KEY = value property). The CREATE
-// keyword and optional OR REPLACE / TRANSIENT modifiers have already been
-// consumed by parseCreateStmt; start is the Loc of the CREATE token.
-func (p *Parser) parseCreateDatabaseStmt(start ast.Loc, orReplace, orAlter, transient bool) (ast.Node, error) {
+func (p *Parser) parseCreateDatabaseStmt(start ast.Loc, m createMods) (ast.Node, error) {
 	p.advance() // consume DATABASE
-
 	stmt := &ast.CreateDatabaseStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Transient: transient,
+		OrReplace: m.has(modOrReplace),
+		OrAlter:   m.has(modOrAlter),
+		Transient: m.has(modTransient),
 		Loc:       ast.Loc{Start: start.Start},
 	}
-
-	// IF NOT EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwNOT) {
-			p.advance() // consume IF
-			p.advance() // consume NOT
-			if _, err := p.expect(kwEXISTS); err != nil {
-				return nil, err
-			}
-			stmt.IfNotExists = true
-		}
-	}
-
-	// Database name
-	name, err := p.parseObjectName()
+	err := p.parseIfNotExists(&stmt.IfNotExists)
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
 
-	// Optional source: CLONE, FROM { SHARE | LISTING | BACKUP SET }, or
-	// AS REPLICA OF.
+	if (p.curIs(kwCLONE) || p.curIs(kwFROM) || p.curIs(kwAS)) && stmt.OrAlter {
+		return nil, p.syntaxErrorAtCur()
+	}
 	switch {
 	case p.curIs(kwCLONE):
-		clone, err := p.parseCloneSource()
-		if err != nil {
-			return nil, err
+		stmt.Clone, stmt.IgnoreInsufficientRetention, stmt.IgnoreHybridTables, err = p.parseContainerClone()
+	case p.acceptWords("FROM", "SHARE"):
+		stmt.FromShare, err = p.parseObjectName()
+	case p.acceptWords("FROM", "LISTING"):
+		var listing string
+		if p.curIs(tokString) {
+			listing = p.advance().Str
+		} else {
+			listing, err = p.parseDottedName()
 		}
-		stmt.Clone = clone
-		stmt.IgnoreInsufficientRetention, stmt.IgnoreHybridTables, err = p.parseCloneIgnoreClauses()
-		if err != nil {
-			return nil, err
-		}
-
-	case p.curIs(kwFROM) && p.nextIs(kwSHARE):
-		p.advance() // consume FROM
-		p.advance() // consume SHARE
-		share, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.FromShare = share
-
-	case p.curIs(kwFROM) && p.nextIs(kwLISTING):
-		p.advance() // consume FROM
-		p.advance() // consume LISTING
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		listing := tok.Str
 		stmt.FromListing = &listing
-
-	case p.curIs(kwFROM) && p.nextNameWord("BACKUP"):
-		set, id, err := p.parseFromBackupSet()
-		if err != nil {
-			return nil, err
-		}
-		stmt.FromBackupSet = set
-		stmt.BackupID = id
-
-	case p.curIs(kwAS) && p.nextIs(kwREPLICA):
-		p.advance() // consume AS
-		p.advance() // consume REPLICA
-		if _, err := p.expect(kwOF); err != nil {
-			return nil, err
-		}
-		primary, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.ReplicaOf = primary
+	case p.curIs(kwFROM):
+		stmt.FromBackupSet, stmt.BackupID, err = p.parseFromBackupSet()
+	case p.acceptWords("AS", "REPLICA", "OF"):
+		stmt.ReplicaOf, err = p.parseObjectName()
 	}
-
-	// Properties, [WITH] TAG (...) and WITH CONTACT (...), in any order.
-	tags, err := p.parseCreateDBSchemaTail(&stmt.Props)
 	if err != nil {
 		return nil, err
 	}
-	stmt.Tags = tags
-
+	if stmt.FromBackupSet == nil {
+		if stmt.Options, stmt.Tags, err = p.parseTrailer(true); err != nil {
+			return nil, err
+		}
+	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// parseFromBackupSet parses FROM BACKUP SET <set> IDENTIFIER '<id>' (CREATE
-// DATABASE / CREATE SCHEMA, restoring from a backup:
-// https://docs.snowflake.com/en/sql-reference/sql/create-database). On entry
-// cur is FROM and the next token is BACKUP.
+// parseFromBackupSet parses FROM BACKUP SET <set> IDENTIFIER '<id>', which ends
+// the statement. cur is FROM.
 func (p *Parser) parseFromBackupSet() (*ast.ObjectName, string, error) {
-	p.advance() // consume FROM
-	p.advance() // consume BACKUP
-	if _, err := p.expect(kwSET); err != nil {
+	if err := p.expectWords("FROM", "BACKUP", "SET"); err != nil {
 		return nil, "", err
 	}
 	set, err := p.parseObjectName()
 	if err != nil {
 		return nil, "", err
 	}
-	if err := p.expectWord("IDENTIFIER"); err != nil {
+	if err := p.expectWords("IDENTIFIER"); err != nil {
 		return nil, "", err
 	}
-	tok, err := p.expect(tokString)
-	if err != nil {
-		return nil, "", err
-	}
-	return set, tok.Str, nil
+	id, err := p.expect(tokString)
+	return set, id.Str, err
 }
 
-// parseCloneIgnoreClauses parses the optional clauses that follow a database or
-// schema CLONE source:
+// parseContainerClone parses the CLONE of a database or schema:
 //
-//	[ IGNORE TABLES WITH INSUFFICIENT DATA RETENTION ] [ IGNORE HYBRID TABLES ]
+//	CLONE <source> [ { AT | BEFORE } ( ... ) ]
+//	  [ IGNORE TABLES WITH INSUFFICIENT DATA RETENTION ] [ IGNORE HYBRID TABLES ]
 //
-// per https://docs.snowflake.com/en/sql-reference/sql/create-database and
-// https://docs.snowflake.com/en/sql-reference/sql/create-schema.
-func (p *Parser) parseCloneIgnoreClauses() (insufficient, hybrid bool, err error) {
-	if p.curIs(kwIGNORE) && p.nextIs(kwTABLES) {
-		p.advance() // consume IGNORE
-		p.advance() // consume TABLES
-		for _, w := range []string{"WITH", "INSUFFICIENT", "DATA", "RETENTION"} {
-			if err := p.expectWord(w); err != nil {
-				return false, false, err
-			}
-		}
-		insufficient = true
+// with the ignore clauses in either order. The first is about time travel, and
+// the server takes it only after AT or BEFORE.
+func (p *Parser) parseContainerClone() (clone *ast.CloneSource, insufficient, hybrid bool, err error) {
+	if clone, err = p.parseCloneSource(); err != nil {
+		return nil, false, false, err
 	}
-	if p.curIs(kwIGNORE) && p.nextNameWord("HYBRID") {
-		p.advance() // consume IGNORE
-		p.advance() // consume HYBRID
-		if _, err := p.expect(kwTABLES); err != nil {
-			return false, false, err
-		}
-		hybrid = true
-	}
-	return insufficient, hybrid, nil
-}
-
-// parseCreateDBSchemaTail parses the trailing clauses of CREATE DATABASE /
-// CREATE SCHEMA: properties, [ WITH ] TAG ( ... ) and WITH CONTACT ( ... ). The
-// docs list properties on both sides of the TAG and CONTACT clauses (e.g.
-// OBJECT_VISIBILITY after WITH CONTACT), so the three may come in any order.
-// Each iteration consumes at least one token or ends the loop.
-func (p *Parser) parseCreateDBSchemaTail(props *ast.DBSchemaProps) ([]*ast.TagAssignment, error) {
-	var tags []*ast.TagAssignment
 	for {
-		if err := p.parseDBSchemaPropsInto(props, false); err != nil {
-			return nil, err
-		}
 		switch {
-		case p.curIs(kwTAG) || (p.curIs(kwWITH) && p.nextIs(kwTAG)):
-			if p.curIs(kwWITH) {
-				p.advance() // consume WITH
-			}
-			t, err := p.parseTagAssignments()
-			if err != nil {
-				return nil, err
-			}
-			tags = append(tags, t...)
-		case p.curIs(kwWITH) && p.nextNameWord("CONTACT"):
-			p.advance() // consume WITH
-			p.advance() // consume CONTACT
-			if _, err := p.expect('('); err != nil {
-				return nil, err
-			}
-			contacts, err := p.parseContactAssignments()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			props.Contacts = append(props.Contacts, contacts...)
+		case !hybrid && p.acceptWords("IGNORE", "HYBRID", "TABLES"):
+			hybrid = true
+		case !insufficient && clone.AtBefore != "" && p.acceptWords("IGNORE", "TABLES", "WITH", "INSUFFICIENT", "DATA", "RETENTION"):
+			insufficient = true
 		default:
-			return tags, nil
+			return clone, insufficient, hybrid, nil
 		}
 	}
 }
@@ -220,98 +118,48 @@ func (p *Parser) parseCreateDBSchemaTail(props *ast.DBSchemaProps) ([]*ast.TagAs
 
 // parseCreateSchemaStmt parses
 //
-//	CREATE [ OR REPLACE | OR ALTER ] [ TRANSIENT ] SCHEMA [ IF NOT EXISTS ] <name>
-//	  [ CLONE <source> [ { AT | BEFORE } ( ... ) ]
-//	      [ IGNORE TABLES WITH INSUFFICIENT DATA RETENTION ] [ IGNORE HYBRID TABLES ]
-//	  | FROM BACKUP SET <set> IDENTIFIER '<id>' ]
+//	CREATE [ OR { REPLACE | ALTER } ] [ TRANSIENT | TEMPORARY | VOLATILE ] [ VERSIONED ] SCHEMA
+//	  [ IF NOT EXISTS ] <name>
+//	  [ CLONE <source> [ { AT | BEFORE } ( ... ) ] [ <ignore clauses> ] ]
 //	  [ WITH MANAGED ACCESS ]
-//	  [ <property> = <value> ... ] [ [ WITH ] TAG ( ... ) ] [ WITH CONTACT ( ... ) ]
+//	  [ <property> = <value> ... ] [ [ WITH ] TAG ( ... ) ] [ [ WITH ] CONTACT ( ... ) ]
+//	CREATE ... SCHEMA [ IF NOT EXISTS ] <name> FROM BACKUP SET <set> IDENTIFIER '<id>'
 //
-// per https://docs.snowflake.com/en/sql-reference/sql/create-schema, and
-//
-//	CREATE OR ALTER VERSIONED SCHEMA <name> [ WITH MANAGED ACCESS ] [ <property> = <value> ... ]
-//
-// per https://docs.snowflake.com/en/sql-reference/sql/create-versioned-schema
-// (versioned is set when parseCreateStmt consumed VERSIONED; it never takes a
-// CLONE or backup source).
-func (p *Parser) parseCreateSchemaStmt(start ast.Loc, orReplace, orAlter, transient, versioned bool) (ast.Node, error) {
-	p.advance() // consume SCHEMA
-
+// https://docs.snowflake.com/en/sql-reference/sql/create-schema
+// https://docs.snowflake.com/en/sql-reference/sql/create-versioned-schema
+func (p *Parser) parseCreateSchemaStmt(start ast.Loc, m createMods) (ast.Node, error) {
 	stmt := &ast.CreateSchemaStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Transient: transient,
-		Versioned: versioned,
+		OrReplace: m.has(modOrReplace),
+		OrAlter:   m.has(modOrAlter),
+		Transient: m.has(modTransient),
+		Temporary: m.has(modTemp),
+		Volatile:  m.has(modVolatile),
+		Versioned: p.acceptWords("VERSIONED"),
 		Loc:       ast.Loc{Start: start.Start},
 	}
-
-	// IF NOT EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwNOT) {
-			p.advance() // consume IF
-			p.advance() // consume NOT
-			if _, err := p.expect(kwEXISTS); err != nil {
-				return nil, err
-			}
-			stmt.IfNotExists = true
-		}
-	}
-
-	// Schema name
-	name, err := p.parseObjectName()
+	p.advance() // consume SCHEMA
+	err := p.parseIfNotExists(&stmt.IfNotExists)
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
-
-	// Optional source: CLONE or FROM BACKUP SET (not for a versioned schema).
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
 	switch {
-	case versioned:
 	case p.curIs(kwCLONE):
-		clone, err := p.parseCloneSource()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Clone = clone
-		stmt.IgnoreInsufficientRetention, stmt.IgnoreHybridTables, err = p.parseCloneIgnoreClauses()
-		if err != nil {
-			return nil, err
-		}
-	case p.curIs(kwFROM) && p.nextNameWord("BACKUP"):
-		set, id, err := p.parseFromBackupSet()
-		if err != nil {
-			return nil, err
-		}
-		stmt.FromBackupSet = set
-		stmt.BackupID = id
+		stmt.Clone, stmt.IgnoreInsufficientRetention, stmt.IgnoreHybridTables, err = p.parseContainerClone()
+	case p.curIs(kwFROM) && !stmt.Versioned:
+		stmt.FromBackupSet, stmt.BackupID, err = p.parseFromBackupSet()
 	}
-
-	// Optional WITH MANAGED ACCESS
-	if p.curIs(kwWITH) {
-		if p.nextIs(kwMANAGED) {
-			p.advance() // consume WITH
-			p.advance() // consume MANAGED
-			if _, err := p.expect(kwACCESS); err != nil {
-				return nil, err
-			}
-			stmt.ManagedAccess = true
+	if err != nil {
+		return nil, err
+	}
+	if stmt.FromBackupSet == nil {
+		stmt.ManagedAccess = p.acceptWords("WITH", "MANAGED", "ACCESS")
+		if stmt.Options, stmt.Tags, err = p.parseTrailer(true); err != nil {
+			return nil, err
 		}
 	}
-
-	// Properties, [WITH] TAG (...) and WITH CONTACT (...), in any order. A
-	// versioned schema takes properties only.
-	if versioned {
-		if err := p.parseDBSchemaPropsInto(&stmt.Props, false); err != nil {
-			return nil, err
-		}
-	} else {
-		tags, err := p.parseCreateDBSchemaTail(&stmt.Props)
-		if err != nil {
-			return nil, err
-		}
-		stmt.Tags = tags
-	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -328,16 +176,22 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 
 	// An object read by its documented shape (object.go) is dispatched by the
 	// registry before the switch.
-	if f := p.matchObjectForm(formAlters); f != nil {
-		return p.parseObjectStmt("ALTER", f, alterTok.Loc, false, false)
+	if f := p.matchAlterForm(); f != nil && f.orName {
+		return p.parseEither(func() (ast.Node, error) {
+			return p.parseAlterObjectStmt(f, alterTok.Loc)
+		}, func() (ast.Node, error) {
+			return p.parseAlterObjectStmt(f.shorter(), alterTok.Loc)
+		})
+	} else if f != nil {
+		return p.parseAlterObjectStmt(f, alterTok.Loc)
 	}
-	// CATALOG / EXTERNAL ACCESS INTEGRATION (integration.go).
-	if p.startsCatalogOrAccessIntegration() {
-		return p.parseAlterIntegrationStmt()
+	// Integrations, resource monitors, secrets, ... (integration.go).
+	if k := p.startsIntegration(); k != nil {
+		return p.parseAlterIntegrationStmt(k)
 	}
-	// Policies read by their docs pages (policy.go).
-	if d := p.startsDocPolicy(); d != nil {
-		return p.parseAlterDocPolicy(alterTok.Loc, d)
+	// Policies (policy.go).
+	if f := p.startsPolicy(); f != nil {
+		return p.parseAlterPolicyStmt(alterTok.Loc, f)
 	}
 
 	switch {
@@ -374,48 +228,27 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	case p.curIs(kwTASK):
 		// ALTER TASK ... (T4.3), or TASK GRAPH (task_graph.go).
 		if p.startsTaskGraph() {
-			return p.parseTaskOrGraph(func() (ast.Node, error) {
-				return p.parseObjectStmt("ALTER", taskGraphForm, alterTok.Loc, false, false)
+			return p.parseEither(func() (ast.Node, error) {
+				return p.parseAlterObjectStmt(taskGraphForm, alterTok.Loc)
 			}, p.parseAlterTaskStmt)
 		}
 		return p.parseAlterTaskStmt()
 	case p.curIs(kwALERT):
 		// ALTER ALERT ... (T4.3).
 		return p.parseAlterAlertStmt()
-	case p.curIs(kwFUNCTION):
-		// ALTER FUNCTION ... (T4.5).
-		return p.parseAlterFunctionStmt()
-	case p.curIs(kwPROCEDURE):
-		// ALTER PROCEDURE ... (T4.5).
-		return p.parseAlterProcedureStmt()
+	case p.curIs(kwFUNCTION), p.curIs(kwPROCEDURE):
+		return p.parseAlterRoutineStmt()
 	case p.curIs(kwDYNAMIC):
 		// ALTER DYNAMIC TABLE ... (T4.4). The sub-parser consumes DYNAMIC + TABLE.
 		return p.parseAlterDynamicTableStmt()
-	case p.curIs(kwEXTERNAL):
-		// ALTER EXTERNAL { TABLE (T4.4) | VOLUME (T4.7) }. The TABLE sub-parser
-		// consumes EXTERNAL + TABLE. VOLUME is not a reserved keyword, so EXTERNAL
-		// VOLUME lexes as kwEXTERNAL followed by a "VOLUME" identifier.
-		if p.nextIs(kwTABLE) {
-			return p.parseAlterExternalTableStmt()
-		}
-		extTok := p.advance() // consume EXTERNAL (anchors Loc.Start)
-		if p.curIsWord("VOLUME") {
-			p.advance() // consume VOLUME
-			return p.parseAlterExternalVolumeStmt(extTok.Loc)
-		}
-		return p.unsupported("ALTER")
+	case p.curIs(kwEXTERNAL) && p.nextIs(kwTABLE):
+		return p.parseAlterExternalTableStmt()
 	case p.curIs(kwSEQUENCE):
 		// ALTER SEQUENCE ... (T4.4). (ALTER EVENT TABLE goes through ALTER TABLE.)
 		return p.parseAlterSequenceStmt()
 	case p.curIs(kwWAREHOUSE):
 		// ALTER WAREHOUSE ... (gap-warehouse).
 		return p.parseAlterWarehouseStmt()
-	case p.curIs(kwSTORAGE), p.curIs(kwAPI), p.curIs(kwNOTIFICATION), p.curIs(kwSECURITY), p.curIs(kwINTEGRATION), p.curIs(kwRESOURCE), p.curIs(kwSECRET), p.curIs(kwCONNECTION), p.curIs(kwGIT):
-		// ALTER account-level integration objects (T4.7): { [STORAGE] | API |
-		// NOTIFICATION | SECURITY } INTEGRATION, RESOURCE MONITOR, SECRET,
-		// CONNECTION, GIT REPOSITORY. A bare ALTER INTEGRATION (qualifier omitted)
-		// dispatches here too. parseAlterIntegrationStmt consumes the keyword(s).
-		return p.parseAlterIntegrationStmt()
 	case p.curIs(kwTAG):
 		// ALTER TAG ... (T4.9).
 		return p.parseAlterTagStmt()
@@ -441,1052 +274,279 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	case p.curIs(kwUSER):
 		// ALTER USER ... (T4.6).
 		return p.parseAlterUserStmt()
-	case p.curIs(kwMASKING), p.curIs(kwSESSION), p.curIs(kwPASSWORD), p.curIs(kwNETWORK), p.curIs(kwROW):
-		// ALTER NETWORK RULE ... (gap-network-rule) vs the policy objects below.
-		// NETWORK is reserved but RULE is not, so NETWORK RULE lexes as kwNETWORK
-		// followed by a "RULE" identifier; NETWORK POLICY lexes as kwNETWORK followed
-		// by kwPOLICY. The RULE form is dispatched here before the shared policy path.
-		if p.curIs(kwNETWORK) && p.peekIsWord("RULE") {
-			return p.parseAlterNetworkRuleStmt()
-		}
-		// ALTER SESSION { SET | UNSET } <param> ... (session parameters,
-		// gap-alter-family) vs ALTER SESSION POLICY <name> ... (a policy object).
-		// SESSION followed by SET/UNSET is session parameters; SESSION followed by
-		// POLICY stays on the policy path below.
-		if p.curIs(kwSESSION) {
-			if next := p.peekNext().Type; next == kwSET || next == kwUNSET {
-				return p.parseAlterSessionStmt()
-			}
-		}
-		// ALTER { MASKING | ROW ACCESS | SESSION | PASSWORD | NETWORK } POLICY ...
-		// (T4.6). Only routed to the policy parser when the kind keyword is actually
-		// followed by POLICY (and, for ROW, ACCESS POLICY); otherwise a same-prefix
-		// non-policy statement (e.g. ALTER SESSION SET ...) is left unsupported here.
-		if p.startsPolicyKeyword() {
-			return p.parseAlterPolicyDispatch()
-		}
-		return p.unsupported("ALTER")
+	case p.curIs(kwNETWORK) && p.nextWord("RULE"):
+		return p.parseAlterNetworkRuleStmt()
+	case p.curIs(kwSESSION) && (p.nextIs(kwSET) || p.nextIs(kwUNSET)):
+		// SESSION POLICY went to the policies above.
+		return p.parseAlterSessionStmt()
 	default:
 		// ALTER ICEBERG TABLE: ICEBERG is not a keyword.
 		if p.startsAlterIcebergTable() {
 			return p.parseAlterIcebergTableStmt()
 		}
-		// AUTHENTICATION is not a reserved keyword, so ALTER AUTHENTICATION POLICY
-		// lexes as an "AUTHENTICATION" identifier followed by POLICY (T4.6).
-		if p.startsPolicyKeyword() {
-			return p.parseAlterPolicyDispatch()
-		}
 		return p.unsupported("ALTER")
 	}
-}
-
-// parseAlterPolicyDispatch consumes the policy-kind keyword(s) + the POLICY
-// keyword and delegates to parseAlterPolicyStmt (T4.6). On entry cur is the
-// first policy-kind word; the caller has confirmed startsPolicyKeyword.
-func (p *Parser) parseAlterPolicyDispatch() (ast.Node, error) {
-	startLoc := p.cur.Loc // policy-kind keyword anchors Loc.Start (ALTER convention)
-	kind, err := p.consumePolicyKeywords()
-	if err != nil {
-		return nil, err
-	}
-	return p.parseAlterPolicyStmt(startLoc, kind)
 }
 
 // ---------------------------------------------------------------------------
 // ALTER DATABASE
 // ---------------------------------------------------------------------------
 
-// parseAlterDatabaseStmt parses ALTER DATABASE ... (all action variants) per
-// https://docs.snowflake.com/en/sql-reference/sql/alter-database and
-// https://docs.snowflake.com/en/sql-reference/sql/alter-database-catalog-linked.
-// The ALTER keyword has already been consumed.
+// parseAlterDatabaseStmt parses
+//
+//	ALTER DATABASE [ IF EXISTS ] [ <name> ] { SET <properties> | UNSET <property> [ , ... ] }
+//	ALTER DATABASE [ IF EXISTS ] <name>
+//	  { RENAME TO <new_name> | SWAP WITH <other>
+//	  | SET { TAG ... | CONTACT ... } | UNSET { TAG ... | CONTACT ... | DCM PROJECT }
+//	  | SET FEATURE POLICY <policy> [ FORCE ] | UNSET FEATURE POLICY
+//	  | { ENABLE | DISABLE } { REPLICATION | FAILOVER }
+//	      [ TO ACCOUNTS <account> [ , ... ] [ IGNORE EDITION CHECK ] ]
+//	  | REFRESH | PRIMARY | { SUSPEND | RESUME } DISCOVERY | UPDATE LINKED_CATALOG ... }
+//
+// cur is DATABASE.
+// https://docs.snowflake.com/en/sql-reference/sql/alter-database
+// https://docs.snowflake.com/en/sql-reference/sql/alter-database-catalog-linked
 func (p *Parser) parseAlterDatabaseStmt() (ast.Node, error) {
-	altTok := p.advance() // consume DATABASE
-	stmt := &ast.AlterDatabaseStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
-
-	// Optional IF EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Database name
-	name, err := p.parseObjectName()
+	stmt := &ast.AlterDatabaseStmt{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	err := p.parseIfExists(&stmt.IfExists)
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
-
-	// Action branch
-	switch {
-	case p.curIs(kwRENAME):
-		// RENAME TO new_name
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
+	if p.startsNamelessSet() {
+		if stmt.Options, stmt.UnsetProps, err = p.parseNamelessSet(); err != nil {
 			return nil, err
 		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDBRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSWAP):
-		// SWAP WITH other_name
-		p.advance() // consume SWAP
-		if _, err := p.expect(kwWITH); err != nil {
-			return nil, err
-		}
-		otherName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDBSwap
-		stmt.NewName = otherName
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		switch {
-		case p.startsFeaturePolicy():
-			// SET FEATURE POLICY <name> [ FORCE ]
-			p.advance() // consume FEATURE
-			p.advance() // consume POLICY
-			policy, err := p.parseObjectName()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDBSetFeaturePolicy
-			stmt.FeaturePolicy = policy
-			if p.curIs(kwFORCE) {
-				p.advance() // consume FORCE
-				stmt.Force = true
-			}
-		case p.curIs(kwTAG):
-			tags, err := p.parseDBSchemaSetTags()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDBSetTag
-			stmt.Tags = tags
-		default:
-			props, err := p.parseDBSchemaSetProps()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDBSet
-			stmt.SetProps = props
-		}
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		switch {
-		case p.startsFeaturePolicy():
-			// UNSET FEATURE POLICY
-			p.advance() // consume FEATURE
-			p.advance() // consume POLICY
-			stmt.Action = ast.AlterDBUnsetFeaturePolicy
-		case p.curIs(kwTAG):
-			names, err := p.parseDBSchemaUnsetTags()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDBUnsetTag
-			stmt.UnsetTags = names
-		default:
-			props, err := p.parseDBSchemaUnsetProps()
-			if err != nil {
-				return nil, err
-			}
+		stmt.Action = ast.AlterDBSet
+		if stmt.UnsetProps != nil {
 			stmt.Action = ast.AlterDBUnset
-			stmt.UnsetProps = props
 		}
-
-	case p.curIs(kwSUSPEND), p.curIs(kwRESUME):
-		// { SUSPEND | RESUME } DISCOVERY (catalog-linked database)
-		action := ast.AlterDBSuspendDiscovery
-		if p.curIs(kwRESUME) {
-			action = ast.AlterDBResumeDiscovery
-		}
-		p.advance() // consume SUSPEND / RESUME
-		if err := p.expectWord("DISCOVERY"); err != nil {
-			return nil, err
-		}
-		stmt.Action = action
-
-	case p.curIs(kwUPDATE):
-		// UPDATE LINKED_CATALOG ... (catalog-linked database)
-		p.advance() // consume UPDATE
-		upd, err := p.parseLinkedCatalogUpdate()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDBUpdateLinkedCatalog
-		stmt.LinkedCatalog = upd
-
-	case p.curIs(kwENABLE):
-		p.advance() // consume ENABLE
-		switch {
-		case p.curIs(kwREPLICATION):
-			// ENABLE REPLICATION TO ACCOUNTS account_list [IGNORE EDITION CHECK]
-			p.advance() // consume REPLICATION
-			if _, err := p.expect(kwTO); err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwACCOUNTS); err != nil {
-				return nil, err
-			}
-			// Skip account identifiers until end / IGNORE
-			for !p.curIs(tokEOF) && !p.curIs(kwIGNORE) && !p.curIs(';') {
-				p.advance()
-			}
-			// Optional IGNORE EDITION CHECK
-			if p.curIs(kwIGNORE) {
-				p.advance() // consume IGNORE
-				p.advance() // consume EDITION
-				p.advance() // consume CHECK
-			}
-			stmt.Action = ast.AlterDBEnableReplication
-		case p.curIs(kwFAILOVER):
-			// ENABLE FAILOVER TO ACCOUNTS account_list
-			p.advance() // consume FAILOVER
-			if _, err := p.expect(kwTO); err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwACCOUNTS); err != nil {
-				return nil, err
-			}
-			// Skip account identifiers
-			for !p.curIs(tokEOF) && !p.curIs(';') {
-				p.advance()
-			}
-			stmt.Action = ast.AlterDBEnableFailover
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwDISABLE):
-		p.advance() // consume DISABLE
-		switch {
-		case p.curIs(kwREPLICATION):
-			// DISABLE REPLICATION [TO ACCOUNTS account_list]
-			p.advance() // consume REPLICATION
-			if p.curIs(kwTO) {
-				p.advance() // consume TO
-				if _, err := p.expect(kwACCOUNTS); err != nil {
-					return nil, err
-				}
-				for !p.curIs(tokEOF) && !p.curIs(';') {
-					p.advance()
-				}
-			}
-			stmt.Action = ast.AlterDBDisableReplication
-		case p.curIs(kwFAILOVER):
-			// DISABLE FAILOVER [TO ACCOUNTS account_list]
-			p.advance() // consume FAILOVER
-			if p.curIs(kwTO) {
-				p.advance() // consume TO
-				if _, err := p.expect(kwACCOUNTS); err != nil {
-					return nil, err
-				}
-				for !p.curIs(tokEOF) && !p.curIs(';') {
-					p.advance()
-				}
-			}
-			stmt.Action = ast.AlterDBDisableFailover
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwREFRESH):
-		p.advance() // consume REFRESH
-		stmt.Action = ast.AlterDBRefresh
-
-	case p.curIs(kwPRIMARY):
-		p.advance() // consume PRIMARY
-		stmt.Action = ast.AlterDBPrimary
-
-	default:
-		return nil, p.syntaxErrorAtCur()
+		stmt.Loc.End = p.prev.Loc.End
+		return stmt, nil
+	}
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
 	}
 
+	switch {
+	case p.curIs(kwRENAME):
+		stmt.Action = ast.AlterDBRename
+		stmt.NewName, err = p.parseRenameTo()
+	case p.acceptWords("SWAP", "WITH"):
+		stmt.Action = ast.AlterDBSwap
+		stmt.NewName, err = p.parseObjectName()
+	case p.acceptWords("SET", "FEATURE", "POLICY"):
+		stmt.Action = ast.AlterDBSetFeaturePolicy
+		stmt.FeaturePolicy, err = p.parseObjectName()
+		stmt.Force = p.acceptWords("FORCE")
+	case p.acceptWords("UNSET", "FEATURE", "POLICY"):
+		stmt.Action = ast.AlterDBUnsetFeaturePolicy
+	case p.curIs(kwSET):
+		stmt.Options, stmt.Tags, err = p.parseSet(true)
+		stmt.Action = ast.AlterDBSet
+		if stmt.Tags != nil {
+			stmt.Action = ast.AlterDBSetTag
+		}
+	case p.curIs(kwUNSET):
+		stmt.UnsetProps, stmt.UnsetTags, err = p.parseUnset(true, true)
+		stmt.Action = ast.AlterDBUnset
+		if stmt.UnsetTags != nil {
+			stmt.Action = ast.AlterDBUnsetTag
+		}
+	case p.acceptWords("SUSPEND", "DISCOVERY"):
+		stmt.Action = ast.AlterDBSuspendDiscovery
+	case p.acceptWords("RESUME", "DISCOVERY"):
+		stmt.Action = ast.AlterDBResumeDiscovery
+	case p.acceptWords("UPDATE", "LINKED_CATALOG"):
+		stmt.Action = ast.AlterDBUpdateLinkedCatalog
+		stmt.LinkedCatalog, err = p.parseLinkedCatalogUpdate()
+	case p.acceptWords("ENABLE", "REPLICATION"):
+		stmt.Action = ast.AlterDBEnableReplication
+		err = p.parseReplicationAccounts(stmt)
+	case p.acceptWords("ENABLE", "FAILOVER"):
+		stmt.Action = ast.AlterDBEnableFailover
+		err = p.parseReplicationAccounts(stmt)
+	case p.acceptWords("DISABLE", "REPLICATION"):
+		stmt.Action = ast.AlterDBDisableReplication
+		err = p.parseReplicationAccounts(stmt)
+	case p.acceptWords("DISABLE", "FAILOVER"):
+		stmt.Action = ast.AlterDBDisableFailover
+		err = p.parseReplicationAccounts(stmt)
+	case p.acceptWords("REFRESH"):
+		stmt.Action = ast.AlterDBRefresh
+	case p.acceptWords("PRIMARY"):
+		stmt.Action = ast.AlterDBPrimary
+	default:
+		err = p.syntaxErrorAtCur()
+	}
+	if err != nil {
+		return nil, err
+	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// startsFeaturePolicy reports whether cur begins FEATURE POLICY (ALTER DATABASE
-// { SET | UNSET } FEATURE POLICY). FEATURE is not a reserved keyword.
-func (p *Parser) startsFeaturePolicy() bool {
-	return p.curNameWord("FEATURE") && p.nextIs(kwPOLICY)
+// parseNamelessSet parses SET <properties> or UNSET <property> [ , ... ], which is
+// all an ALTER that leaves out its object's name takes. cur is SET or UNSET.
+func (p *Parser) parseNamelessSet() (opts []*ast.CopyOption, unset []string, err error) {
+	if p.advance().Type == kwSET {
+		opts, err = p.parseSetProperties()
+	} else {
+		unset, err = p.parseUnsetProperties()
+	}
+	return opts, unset, err
 }
 
-// parseLinkedCatalogUpdate parses the body of ALTER DATABASE ... UPDATE
-// LINKED_CATALOG (cur is LINKED_CATALOG):
+// parseReplicationAccounts parses the optional
 //
-//	ADD ( '<namespace>' [ , ... ] ) TO { ALLOWED_NAMESPACES | BLOCKED_NAMESPACES }
-//	REMOVE ( '<namespace>' [ , ... ] ) FROM { ALLOWED_NAMESPACES | BLOCKED_NAMESPACES }
-//	UNSET { ALLOWED_NAMESPACES | BLOCKED_NAMESPACES }
-//	SET <key> = <value> [ ... ]
+//	TO ACCOUNTS <account> [ , ... ] [ IGNORE EDITION CHECK ]
 //
-// per https://docs.snowflake.com/en/sql-reference/sql/alter-database-catalog-linked.
-// The namespace-list name and the SET keys are open-ended name words.
-func (p *Parser) parseLinkedCatalogUpdate() (*ast.LinkedCatalogUpdate, error) {
-	if err := p.expectWord("LINKED_CATALOG"); err != nil {
-		return nil, err
+// of ALTER DATABASE's replication actions.
+func (p *Parser) parseReplicationAccounts(stmt *ast.AlterDatabaseStmt) error {
+	var err error
+	if stmt.Accounts, err = p.parseToAccounts(); err != nil || stmt.Accounts == nil {
+		return err
 	}
+	stmt.IgnoreEdition = p.acceptWords("IGNORE", "EDITION", "CHECK")
+	return nil
+}
+
+// parseLinkedCatalogUpdate parses what follows ALTER DATABASE ... UPDATE
+// LINKED_CATALOG:
+//
+//	ADD ( '<namespace>' [ , ... ] ) TO <property>
+//	REMOVE ( '<namespace>' [ , ... ] ) FROM <property>
+//	UNSET <property> [ , ... ]
+//	SET <property> = <value> [ ... ]
+//
+// https://docs.snowflake.com/en/sql-reference/sql/alter-database-catalog-linked
+func (p *Parser) parseLinkedCatalogUpdate() (*ast.LinkedCatalogUpdate, error) {
 	upd := &ast.LinkedCatalogUpdate{}
+	var err error
 	switch {
 	case p.curIs(kwADD), p.curIs(kwREMOVE):
-		upd.Op = "ADD"
+		upd.Op = strings.ToUpper(p.advance().Str)
 		joiner := kwTO
-		if p.curIs(kwREMOVE) {
-			upd.Op = "REMOVE"
+		if upd.Op == "REMOVE" {
 			joiner = kwFROM
 		}
-		p.advance() // consume ADD / REMOVE
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}
-		names, err := p.parseTagStringList()
-		if err != nil {
+		if upd.Namespaces, err = p.parseTagStringList(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(')'); err != nil {
 			return nil, err
 		}
-		upd.Namespaces = names
 		if _, err := p.expect(joiner); err != nil {
 			return nil, err
 		}
-		target, err := p.parseDBPropName()
-		if err != nil {
-			return nil, err
-		}
-		upd.Target = target
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
+		upd.Target, err = p.parseDottedName()
+	case p.acceptWords("UNSET"):
 		upd.Op = "UNSET"
-		target, err := p.parseDBPropName()
-		if err != nil {
-			return nil, err
-		}
-		upd.Target = target
-	case p.curIs(kwSET):
-		p.advance() // consume SET
+		upd.UnsetProps, err = p.parseUnsetProperties()
+	case p.acceptWords("SET"):
 		upd.Op = "SET"
-		for i := 0; p.startsDBSchemaOption(); i++ {
-			if i >= dbSchemaOptionCap {
-				return nil, p.syntaxErrorAtCur()
-			}
-			opt, err := p.parseDBSchemaOption()
-			if err != nil {
-				return nil, err
-			}
-			upd.Options = append(upd.Options, opt)
-		}
-		if len(upd.Options) == 0 {
-			return nil, p.syntaxErrorAtCur()
-		}
+		upd.Options, err = p.parseSetProperties()
 	default:
-		return nil, p.syntaxErrorAtCur()
+		err = p.syntaxErrorAtCur()
 	}
-	return upd, nil
+	return upd, err
 }
 
 // ---------------------------------------------------------------------------
 // ALTER SCHEMA
 // ---------------------------------------------------------------------------
 
-// parseAlterSchemaStmt parses ALTER SCHEMA ... (all action variants) per
-// https://docs.snowflake.com/en/sql-reference/sql/alter-schema.
-// The ALTER keyword has already been consumed.
+// parseAlterSchemaStmt parses
+//
+//	ALTER SCHEMA [ IF EXISTS ] [ <name> ] { SET <properties> | UNSET <property> [ , ... ] }
+//	ALTER SCHEMA [ IF EXISTS ] <name>
+//	  { RENAME TO <new_name> | SWAP WITH <other>
+//	  | SET { TAG ... | CONTACT ... } | UNSET { TAG ... | CONTACT ... | DCM PROJECT }
+//	  | { ENABLE | DISABLE } MANAGED ACCESS }
+//
+// cur is SCHEMA. https://docs.snowflake.com/en/sql-reference/sql/alter-schema
 func (p *Parser) parseAlterSchemaStmt() (ast.Node, error) {
-	altTok := p.advance() // consume SCHEMA
-	stmt := &ast.AlterSchemaStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
-
-	// Optional IF EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Schema name
-	name, err := p.parseObjectName()
+	stmt := &ast.AlterSchemaStmt{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	err := p.parseIfExists(&stmt.IfExists)
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
+	if p.startsNamelessSet() {
+		if stmt.Options, stmt.UnsetProps, err = p.parseNamelessSet(); err != nil {
+			return nil, err
+		}
+		stmt.Action = ast.AlterSchemaSet
+		if stmt.UnsetProps != nil {
+			stmt.Action = ast.AlterSchemaUnset
+		}
+		stmt.Loc.End = p.prev.Loc.End
+		return stmt, nil
+	}
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
 
-	// Action branch
 	switch {
 	case p.curIs(kwRENAME):
-		// RENAME TO new_name
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
-			return nil, err
-		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
 		stmt.Action = ast.AlterSchemaRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSWAP):
-		// SWAP WITH other_name
-		p.advance() // consume SWAP
-		if _, err := p.expect(kwWITH); err != nil {
-			return nil, err
-		}
-		otherName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
+		stmt.NewName, err = p.parseRenameTo()
+	case p.acceptWords("SWAP", "WITH"):
 		stmt.Action = ast.AlterSchemaSwap
-		stmt.NewName = otherName
-
+		stmt.NewName, err = p.parseObjectName()
 	case p.curIs(kwSET):
-		p.advance() // consume SET
-		if p.curIs(kwTAG) {
-			tags, err := p.parseDBSchemaSetTags()
-			if err != nil {
-				return nil, err
-			}
+		stmt.Options, stmt.Tags, err = p.parseSet(true)
+		stmt.Action = ast.AlterSchemaSet
+		if stmt.Tags != nil {
 			stmt.Action = ast.AlterSchemaSetTag
-			stmt.Tags = tags
-		} else {
-			props, err := p.parseDBSchemaSetProps()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterSchemaSet
-			stmt.SetProps = props
 		}
-
 	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		if p.curIs(kwTAG) {
-			names, err := p.parseDBSchemaUnsetTags()
-			if err != nil {
-				return nil, err
-			}
+		stmt.UnsetProps, stmt.UnsetTags, err = p.parseUnset(true, true)
+		stmt.Action = ast.AlterSchemaUnset
+		if stmt.UnsetTags != nil {
 			stmt.Action = ast.AlterSchemaUnsetTag
-			stmt.UnsetTags = names
-		} else {
-			props, err := p.parseDBSchemaUnsetProps()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterSchemaUnset
-			stmt.UnsetProps = props
 		}
-
-	case p.curIs(kwENABLE):
-		// ENABLE MANAGED ACCESS
-		p.advance() // consume ENABLE
-		if _, err := p.expect(kwMANAGED); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwACCESS); err != nil {
-			return nil, err
-		}
+	case p.acceptWords("ENABLE", "MANAGED", "ACCESS"):
 		stmt.Action = ast.AlterSchemaEnableManagedAccess
-
-	case p.curIs(kwDISABLE):
-		// DISABLE MANAGED ACCESS
-		p.advance() // consume DISABLE
-		if _, err := p.expect(kwMANAGED); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwACCESS); err != nil {
-			return nil, err
-		}
+	case p.acceptWords("DISABLE", "MANAGED", "ACCESS"):
 		stmt.Action = ast.AlterSchemaDisableManagedAccess
-
 	default:
-		return nil, p.syntaxErrorAtCur()
+		err = p.syntaxErrorAtCur()
 	}
-
+	if err != nil {
+		return nil, err
+	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
 // ---------------------------------------------------------------------------
-// ALTER SESSION (session parameters)
+// ALTER SESSION
 // ---------------------------------------------------------------------------
 
-// sessionParamCap bounds the open-ended `<param> = <value>` run of an
-// ALTER SESSION SET so a malformed input can never spin.
-const sessionParamCap = 1024
-
-// parseAlterSessionStmt parses ALTER SESSION { SET | UNSET } <session_parameter>
-// ... (session parameters). The ALTER keyword has already been consumed; cur is
-// SESSION. ALTER SESSION POLICY ... is routed to the policy parser by the
-// dispatch in parseAlterStmt, so SESSION here is always followed by SET/UNSET.
+// parseAlterSessionStmt parses ALTER SESSION { SET <properties> | UNSET <parameter>
+// [ , ... ] }. cur is SESSION.
+// https://docs.snowflake.com/en/sql-reference/sql/alter-session
 func (p *Parser) parseAlterSessionStmt() (ast.Node, error) {
-	sessTok := p.advance() // consume SESSION (anchors Loc.Start at the object keyword)
-	stmt := &ast.AlterSessionStmt{Loc: ast.Loc{Start: sessTok.Loc.Start}}
-
-	switch {
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		opts, err := p.parseSessionParamOptions()
-		if err != nil {
-			return nil, err
-		}
-		if len(opts) == 0 {
-			// SET with nothing settable is a syntax error.
-			return nil, p.syntaxErrorAtCur()
-		}
-		stmt.Action = ast.AlterSessionSet
-		stmt.Options = opts
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		keys, err := p.parseSessionParamUnsetKeys()
-		if err != nil {
-			return nil, err
-		}
+	stmt := &ast.AlterSessionStmt{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	var err error
+	if p.acceptWords("UNSET", "ALL") {
+		stmt.UnsetKeys = []string{"ALL"}
+	} else if stmt.Options, stmt.UnsetKeys, err = p.parseNamelessSet(); err != nil {
+		return nil, err
+	}
+	stmt.Action = ast.AlterSessionSet
+	if stmt.UnsetKeys != nil {
 		stmt.Action = ast.AlterSessionUnset
-		stmt.UnsetKeys = keys
-
-	default:
-		return nil, p.syntaxErrorAtCur()
 	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseSessionParamUnsetKeys reads the comma-separated parameter-name list of an
-// ALTER SESSION UNSET. Session parameter names are open-ended: most lex as
-// reserved keywords (LOCK_TIMEOUT, AUTOCOMMIT, ...), so any option word is
-// accepted. The names are uppercased; the loop is bounded.
-func (p *Parser) parseSessionParamUnsetKeys() ([]string, error) {
-	var keys []string
-	for i := 0; ; i++ {
-		if i >= sessionParamCap {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if !p.isOptionWord(p.cur.Type) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		keys = append(keys, strings.ToUpper(p.advance().Str))
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-	return keys, nil
-}
-
-// parseSessionParamOptions reads the open-ended `<param> = <value>` run of an
-// ALTER SESSION SET (e.g. AUTOCOMMIT = TRUE, LOCK_TIMEOUT = 3600,
-// DEFAULT_NULL_ORDERING = 'LAST'). Each entry is a CopyOption so any name/value
-// shape (word, number, or string literal) is captured. The loop is bounded and
-// guards against a non-advancing token.
-func (p *Parser) parseSessionParamOptions() ([]*ast.CopyOption, error) {
-	var opts []*ast.CopyOption
-	for i := 0; p.startsCopyOption(); i++ {
-		if i >= sessionParamCap {
-			return nil, p.syntaxErrorAtCur()
-		}
-		before := p.cur.Loc.Start
-		opt, err := p.parseCopyOption()
-		if err != nil {
-			return nil, err
-		}
-		opts = append(opts, opt)
-		// The parameters may be separated "by spaces or commas" (SET,
-		// https://docs.snowflake.com/en/sql-reference/sql/alter-session).
-		p.acceptOptionComma()
-		if p.cur.Loc.Start == before && !p.curIs(tokEOF) {
-			// No forward progress on a non-EOF token: abort rather than spin.
-			return nil, p.syntaxErrorAtCur()
-		}
-	}
-	return opts, nil
-}
-
-// ---------------------------------------------------------------------------
-// DROP dispatch
-// ---------------------------------------------------------------------------
-
-// parseDropStmt dispatches DROP ... to the appropriate sub-parser.
-// (parseDropStmt lives in drop.go; it dispatches DATABASE/SCHEMA here.)
-
-// ---------------------------------------------------------------------------
-// DROP DATABASE
-// ---------------------------------------------------------------------------
-
-// parseDropDatabaseStmt parses DROP DATABASE [IF EXISTS] name [CASCADE|RESTRICT].
-// The DROP keyword has already been consumed.
-func (p *Parser) parseDropDatabaseStmt() (ast.Node, error) {
-	dropTok := p.advance() // consume DATABASE
-	stmt := &ast.DropDatabaseStmt{Loc: ast.Loc{Start: dropTok.Loc.Start}}
-
-	// Optional IF EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Database name
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// Optional CASCADE | RESTRICT
-	switch {
-	case p.curIs(kwCASCADE):
-		p.advance()
-		stmt.Cascade = true
-	case p.curIs(kwRESTRICT):
-		p.advance()
-		stmt.Restrict = true
-	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
 // ---------------------------------------------------------------------------
-// DROP SCHEMA
+// Words
 // ---------------------------------------------------------------------------
-
-// parseDropSchemaStmt parses DROP SCHEMA [IF EXISTS] name [CASCADE|RESTRICT].
-// The DROP keyword has already been consumed.
-func (p *Parser) parseDropSchemaStmt() (ast.Node, error) {
-	dropTok := p.advance() // consume SCHEMA
-	stmt := &ast.DropSchemaStmt{Loc: ast.Loc{Start: dropTok.Loc.Start}}
-
-	// Optional IF EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Schema name
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// Optional CASCADE | RESTRICT
-	switch {
-	case p.curIs(kwCASCADE):
-		p.advance()
-		stmt.Cascade = true
-	case p.curIs(kwRESTRICT):
-		p.advance()
-		stmt.Restrict = true
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// ---------------------------------------------------------------------------
-// UNDROP dispatch
-// ---------------------------------------------------------------------------
-
-// (parseUndropStmt lives in drop.go; it dispatches DATABASE/SCHEMA here.)
-
-// ---------------------------------------------------------------------------
-// UNDROP DATABASE
-// ---------------------------------------------------------------------------
-
-// parseUndropDatabaseStmt parses UNDROP DATABASE name.
-// The UNDROP keyword has already been consumed.
-func (p *Parser) parseUndropDatabaseStmt() (ast.Node, error) {
-	undropTok := p.advance() // consume DATABASE
-	stmt := &ast.UndropDatabaseStmt{Loc: ast.Loc{Start: undropTok.Loc.Start}}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// ---------------------------------------------------------------------------
-// UNDROP SCHEMA
-// ---------------------------------------------------------------------------
-
-// parseUndropSchemaStmt parses UNDROP SCHEMA name.
-// The UNDROP keyword has already been consumed.
-func (p *Parser) parseUndropSchemaStmt() (ast.Node, error) {
-	undropTok := p.advance() // consume SCHEMA
-	stmt := &ast.UndropSchemaStmt{Loc: ast.Loc{Start: undropTok.Loc.Start}}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// ---------------------------------------------------------------------------
-// Property parsing helpers
-// ---------------------------------------------------------------------------
-
-// dbSchemaOptionCap bounds an open-ended DATABASE/SCHEMA property or UNSET run.
-// Real statements carry a handful of properties; a far larger run signals a
-// runaway parse and aborts loudly rather than spinning.
-const dbSchemaOptionCap = 1024
-
-// parseDBSchemaSetProps parses the property list of ALTER { DATABASE | SCHEMA }
-// ... SET, which also takes CONTACT <purpose> = <contact> [ , ... ] inline
-// (https://docs.snowflake.com/en/sql-reference/sql/alter-database). SET with
-// nothing to set is a syntax error.
-func (p *Parser) parseDBSchemaSetProps() (*ast.DBSchemaProps, error) {
-	props := &ast.DBSchemaProps{}
-	if err := p.parseDBSchemaPropsInto(props, true); err != nil {
-		return nil, err
-	}
-	if props.DataRetention == nil && props.MaxDataExt == nil && props.DefaultDDLCol == nil &&
-		props.Comment == nil && len(props.Options) == 0 && len(props.Contacts) == 0 {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return props, nil
-}
-
-// parseDBSchemaPropsInto populates *props in place with a run of DATABASE/SCHEMA
-// properties. DATA_RETENTION_TIME_IN_DAYS, MAX_DATA_EXTENSION_TIME_IN_DAYS,
-// DEFAULT_DDL_COLLATION and COMMENT keep their typed fields; every other
-// property is an open-ended `KEY = value` pair (ast.CopyOption) in
-// props.Options, since the documented set (EXTERNAL_VOLUME, CATALOG,
-// LOG_LEVEL, OBJECT_VISIBILITY, LINKED_CATALOG = ( ... ), ...) keeps growing.
-// With inlineContact (ALTER ... SET), CONTACT <purpose> = <contact> [ , ... ]
-// is read into props.Contacts. The run ends at the first token that begins no
-// property.
-func (p *Parser) parseDBSchemaPropsInto(props *ast.DBSchemaProps, inlineContact bool) error {
-	for i := 0; ; i++ {
-		if i >= dbSchemaOptionCap {
-			return p.syntaxErrorAtCur()
-		}
-		switch {
-		case p.curIs(kwDATA_RETENTION_TIME_IN_DAYS):
-			p.advance() // consume DATA_RETENTION_TIME_IN_DAYS
-			if p.curIs('=') {
-				p.advance()
-			}
-			tok, err := p.expect(tokInt)
-			if err != nil {
-				return err
-			}
-			v := tok.Ival
-			props.DataRetention = &v
-			continue
-
-		case p.curIs(kwMAX_DATA_EXTENSION_TIME_IN_DAYS):
-			p.advance() // consume MAX_DATA_EXTENSION_TIME_IN_DAYS
-			if p.curIs('=') {
-				p.advance()
-			}
-			tok, err := p.expect(tokInt)
-			if err != nil {
-				return err
-			}
-			v := tok.Ival
-			props.MaxDataExt = &v
-			continue
-
-		case p.curIs(kwDEFAULT_DDL_COLLATION):
-			p.advance() // consume DEFAULT_DDL_COLLATION / DEFAULT_DDL_COLLATION_
-			if p.curIs('=') {
-				p.advance()
-			}
-			tok, err := p.expect(tokString)
-			if err != nil {
-				return err
-			}
-			s := tok.Str
-			props.DefaultDDLCol = &s
-			continue
-
-		case p.curIs(kwCOMMENT):
-			p.advance() // consume COMMENT
-			if p.curIs('=') {
-				p.advance()
-			}
-			tok, err := p.expect(tokString)
-			if err != nil {
-				return err
-			}
-			s := tok.Str
-			props.Comment = &s
-			continue
-		}
-
-		switch {
-		case inlineContact && p.startsInlineContact():
-			p.advance() // consume CONTACT
-			contacts, err := p.parseContactAssignments()
-			if err != nil {
-				return err
-			}
-			props.Contacts = append(props.Contacts, contacts...)
-		case p.startsDBSchemaOption():
-			opt, err := p.parseDBSchemaOption()
-			if err != nil {
-				return err
-			}
-			props.Options = append(props.Options, opt)
-		default:
-			return nil
-		}
-	}
-}
-
-// startsDBSchemaOption reports whether cur begins an open-ended `KEY = value`
-// DATABASE/SCHEMA property: a name word followed by '='. WITH and TAG never
-// start one; they anchor the [ WITH ] TAG and WITH CONTACT clauses.
-func (p *Parser) startsDBSchemaOption() bool {
-	if p.curIs(kwWITH) || p.curIs(kwTAG) || !isNameWordTok(p.cur) {
-		return false
-	}
-	return p.nextIs('=')
-}
-
-// parseDBSchemaOption parses one `KEY = value` DATABASE/SCHEMA property; the
-// caller has confirmed startsDBSchemaOption. The value is one of
-//
-//	'<string>' | <number> | <name> [ . <name> ... ]
-//	( '<string>' [ , ... ] )                 e.g. ALLOWED_NAMESPACES = ( 'a', 'b' )
-//	( <key> = <value> [ , ... ] )            e.g. LINKED_CATALOG = ( CATALOG = 'c', ... )
-//
-// Unlike the COPY option groups (parseCopyOptionParen), a group here separates
-// its entries with commas and every entry has a value, as in
-// https://docs.snowflake.com/en/sql-reference/sql/create-database-catalog-linked.
-func (p *Parser) parseDBSchemaOption() (*ast.CopyOption, error) {
-	nameTok := p.advance() // consume the property name
-	opt := &ast.CopyOption{
-		Name: strings.ToUpper(nameTok.Str),
-		Loc:  ast.Loc{Start: nameTok.Loc.Start},
-	}
-	if _, err := p.expect('='); err != nil {
-		return nil, err
-	}
-	if err := p.parseDBSchemaOptionValue(opt); err != nil {
-		return nil, err
-	}
-	opt.Loc.End = p.prev.Loc.End
-	return opt, nil
-}
-
-// parseDBSchemaOptionValue parses the value of a parseDBSchemaOption property
-// into opt.
-func (p *Parser) parseDBSchemaOptionValue(opt *ast.CopyOption) error {
-	switch {
-	case p.curIs(tokString):
-		tok := p.advance()
-		opt.Lit = &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc}
-		return nil
-	case p.curIs(tokInt):
-		tok := p.advance()
-		opt.Lit = &ast.Literal{Kind: ast.LitInt, Value: tok.Str, Ival: tok.Ival, Loc: tok.Loc}
-		return nil
-	case p.curIs(tokFloat), p.curIs(tokReal):
-		tok := p.advance()
-		opt.Lit = &ast.Literal{Kind: ast.LitFloat, Value: tok.Str, Loc: tok.Loc}
-		return nil
-	case p.curIs('('):
-		return p.parseDBSchemaOptionParen(opt)
-	}
-	words, err := p.parseDBSchemaWordValue()
-	if err != nil {
-		return err
-	}
-	opt.Words = words
-	return nil
-}
-
-// parseDBSchemaOptionParen parses a parenthesized property value: a non-empty
-// string list or a non-empty comma-separated `KEY = value` group. cur is '('.
-func (p *Parser) parseDBSchemaOptionParen(opt *ast.CopyOption) error {
-	if err := p.enterNesting(); err != nil {
-		return err
-	}
-	defer p.leaveNesting()
-	p.advance() // consume '('
-
-	if p.curIs(tokString) {
-		for i := 0; ; i++ {
-			if i >= dbSchemaOptionCap {
-				return p.syntaxErrorAtCur()
-			}
-			tok, err := p.expect(tokString)
-			if err != nil {
-				return err
-			}
-			opt.List = append(opt.List, &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc})
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
-		}
-	} else {
-		for i := 0; ; i++ {
-			if i >= dbSchemaOptionCap || !isNameWordTok(p.cur) {
-				return p.syntaxErrorAtCur()
-			}
-			sub, err := p.parseDBSchemaOption()
-			if err != nil {
-				return err
-			}
-			opt.Group = append(opt.Group, sub)
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
-		}
-	}
-	_, err := p.expect(')')
-	return err
-}
-
-// parseDBSchemaWordValue parses a name-valued property (TRUE, COMPATIBLE, an
-// external volume or a qualified event table): one or more dot-separated name
-// parts. Unquoted parts are uppercased; a quoted part keeps its source text,
-// quotes included, so its case survives.
-func (p *Parser) parseDBSchemaWordValue() (string, error) {
-	var b strings.Builder
-	for i := 0; ; i++ {
-		if i >= dbSchemaOptionCap {
-			return "", p.syntaxErrorAtCur()
-		}
-		switch {
-		case p.curIs(tokQuotedIdent):
-			tok := p.advance()
-			b.WriteString(p.srcSlice(tok.Loc.Start, tok.Loc.End))
-		case isNameWordTok(p.cur):
-			b.WriteString(strings.ToUpper(p.advance().Str))
-		default:
-			return "", p.syntaxErrorAtCur()
-		}
-		if !p.curIs('.') {
-			return b.String(), nil
-		}
-		p.advance() // consume '.'
-		b.WriteByte('.')
-	}
-}
-
-// startsInlineContact reports whether cur begins the ALTER ... SET form
-// CONTACT <purpose> = <contact>: the word CONTACT followed by a name word.
-func (p *Parser) startsInlineContact() bool {
-	return p.curNameWord("CONTACT") && isNameWordTok(p.peekNext())
-}
-
-// parseContactAssignments parses <purpose> = <contact> [ , ... ], the body of
-// WITH CONTACT ( ... ) on CREATE and of CONTACT ... on ALTER ... SET
-// (https://docs.snowflake.com/en/sql-reference/sql/create-database). Each pair
-// is a CopyOption whose Name is the uppercased purpose and whose Words is the
-// contact name.
-func (p *Parser) parseContactAssignments() ([]*ast.CopyOption, error) {
-	var contacts []*ast.CopyOption
-	for i := 0; ; i++ {
-		if i >= dbSchemaOptionCap {
-			return nil, p.syntaxErrorAtCur()
-		}
-		if !isNameWordTok(p.cur) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		purpose := p.advance()
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		contact, err := p.parseDBSchemaWordValue()
-		if err != nil {
-			return nil, err
-		}
-		contacts = append(contacts, &ast.CopyOption{
-			Name:  strings.ToUpper(purpose.Str),
-			Words: contact,
-			Loc:   ast.Loc{Start: purpose.Loc.Start, End: p.prev.Loc.End},
-		})
-		if !p.curIs(',') {
-			return contacts, nil
-		}
-		p.advance() // consume ','
-	}
-}
-
-// parseDBSchemaSetTags parses SET TAG <tag> = '<value>' [ , ... ] of ALTER
-// { DATABASE | SCHEMA } (the documented, unparenthesized form), and the
-// parenthesized TAG ( ... ) form omni has long accepted. cur is TAG.
-func (p *Parser) parseDBSchemaSetTags() ([]*ast.TagAssignment, error) {
-	if p.nextIs('(') {
-		return p.parseTagAssignments()
-	}
-	return p.parseTagSetList()
-}
-
-// parseDBSchemaUnsetTags parses UNSET TAG <tag> [ , ... ] of ALTER { DATABASE |
-// SCHEMA } (the documented, unparenthesized form), and the parenthesized
-// TAG ( ... ) form omni has long accepted. cur is TAG.
-func (p *Parser) parseDBSchemaUnsetTags() ([]*ast.ObjectName, error) {
-	if p.nextIs('(') {
-		return p.parseUnsetTagList()
-	}
-	return p.parseUnsetTagNameList()
-}
-
-// parseDBSchemaUnsetProps parses the comma-separated property list of ALTER
-// { DATABASE | SCHEMA } ... UNSET. Property names are open-ended name words,
-// uppercased. CONTACT takes an optional purpose (UNSET CONTACT <purpose>),
-// recorded as "CONTACT <PURPOSE>". Consumes at least one name.
-func (p *Parser) parseDBSchemaUnsetProps() ([]string, error) {
-	var names []string
-	for i := 0; ; i++ {
-		if i >= dbSchemaOptionCap {
-			return nil, p.syntaxErrorAtCur()
-		}
-		name, err := p.parseDBPropName()
-		if err != nil {
-			return nil, err
-		}
-		if name == "CONTACT" && isNameWordTok(p.cur) {
-			name += " " + strings.ToUpper(p.advance().Str)
-		}
-		names = append(names, name)
-		if !p.curIs(',') {
-			return names, nil
-		}
-		p.advance() // consume ','
-	}
-}
-
-// parseDBPropName parses one property name word and returns it uppercased.
-func (p *Parser) parseDBPropName() (string, error) {
-	if !isNameWordTok(p.cur) {
-		return "", p.syntaxErrorAtCur()
-	}
-	return strings.ToUpper(p.advance().Str), nil
-}
 
 // isNameWordTok reports whether tok is an unquoted name word: an identifier or
 // a keyword.
@@ -1499,44 +559,4 @@ func isNameWordTok(tok Token) bool {
 // matches a string literal or quoted identifier with that text.
 func tokIsWord(tok Token, upper string) bool {
 	return isNameWordTok(tok) && strings.EqualFold(tok.Str, upper)
-}
-
-// expectWord consumes cur when it is the unquoted name word upper, and fails
-// with a syntax error otherwise.
-func (p *Parser) expectWord(upper string) error {
-	if !p.curNameWord(upper) {
-		return p.syntaxErrorAtCur()
-	}
-	p.advance()
-	return nil
-}
-
-// parseUnsetTagList parses TAG ( name [, name ...] ) for UNSET TAG clauses.
-// Consumes the TAG keyword and the parenthesized name list.
-func (p *Parser) parseUnsetTagList() ([]*ast.ObjectName, error) {
-	if _, err := p.expect(kwTAG); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	var names []*ast.ObjectName
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		name, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		names = append(names, name)
-		if p.curIs(',') {
-			p.advance() // consume ','
-		} else {
-			break
-		}
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return names, nil
 }

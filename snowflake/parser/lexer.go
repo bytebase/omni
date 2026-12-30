@@ -21,6 +21,7 @@ type Lexer struct {
 	errors     []LexError
 	baseOffset int // added to token Loc.Start/End and error Loc.Start/End when returned via public API
 	stageEnd   int // where the last stage reference ends; no comment starts before it
+	urlEnd     int // where the last <scheme>:// path ends; a backslash before it is the path's
 }
 
 // NewLexer constructs a Lexer for the given input. Token positions are
@@ -584,6 +585,12 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 	start := l.start
 	switch ch {
 	case ':':
+		if l.peek(1) == '/' && l.peek(2) == '/' && l.pos >= l.urlEnd {
+			l.urlEnd = len(l.input)
+			if n := strings.IndexAny(l.input[l.pos:], " \t\r\n;"); n >= 0 {
+				l.urlEnd = l.pos + n
+			}
+		}
 		if l.peek(1) == ':' {
 			l.pos += 2
 			return Token{Type: tokDoubleColon, Loc: ast.Loc{Start: start, End: l.pos}}
@@ -661,6 +668,10 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		// that do not expect it reject it at parse time.
 		l.pos++
 		return Token{Type: int('?'), Loc: ast.Loc{Start: start, End: l.pos}}
+	}
+	if ch == '\\' && start < l.urlEnd { // PUT file://C:\dir\file, which the parser reads whole
+		l.pos++
+		return Token{Type: int(ch), Loc: ast.Loc{Start: start, End: l.pos}}
 	}
 	// An unknown character is one error, whatever its bytes.
 	_, size := utf8.DecodeRuneInString(l.input[start:])

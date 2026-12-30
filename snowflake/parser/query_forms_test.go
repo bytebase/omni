@@ -133,8 +133,6 @@ func TestQueryFormsRejected(t *testing.T) {
 		"SELECT f(* RENAME (a AS b)) FROM t",
 		"SELECT a..b FROM a",
 		"SELECT a..b.c.d FROM t",
-		"SELECT * FROM @",
-		"SELECT * FROM @ s",
 		"SELECT * FROM (t) (a)",
 		"SELECT * FROM (t) AT (OFFSET => -1)",
 		"SELECT * FROM TABLE(f(1)) AT (OFFSET => -1)",

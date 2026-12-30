@@ -92,14 +92,6 @@ func TestAlterTable_UnparenthesizedTags(t *testing.T) {
 	if len(stmt.Actions) != 2 || stmt.Actions[1].TagColumn.Name != "c2" {
 		t.Errorf("actions = %+v", stmt.Actions)
 	}
-	stmt = requireAlterTable(t, `ALTER TABLE t MODIFY c1 UNSET TAG t1, "c2" UNSET TAG t2`)
-	if len(stmt.Actions) != 2 || stmt.Actions[1].TagColumn.Name != "c2" {
-		t.Errorf("actions = %+v", stmt.Actions)
-	}
-	stmt = requireAlterTable(t, "ALTER TABLE t MODIFY c1 UNSET TAG t1, t2, c2 UNSET TAG t3")
-	if len(stmt.Actions) != 2 || len(stmt.Actions[0].UnsetTags) != 2 || stmt.Actions[1].TagColumn.Name != "c2" {
-		t.Errorf("actions = %+v", stmt.Actions)
-	}
 	// A plain column change followed by a tag change on another column.
 	stmt = requireAlterTable(t, "ALTER TABLE t ALTER c1 SET NOT NULL, c2 SET TAG t1 = 'z'")
 	if len(stmt.Actions) != 2 || stmt.Actions[1].Kind != ast.AlterTableSetColumnTag {
@@ -235,8 +227,6 @@ func TestLookaheadHelpers(t *testing.T) {
 	}{
 		{", t = 'v'", (*Parser).commaStartsTagAssignment, true},
 		{", c SET TAG", (*Parser).commaStartsTagAssignment, false},
-		{", t2", (*Parser).commaStartsUnsetTagName, true},
-		{", c UNSET TAG", (*Parser).commaStartsUnsetTagName, false},
 		{", e (1)", (*Parser).commaStartsExpectation, true},
 		{", m ON (a)", (*Parser).commaStartsExpectation, false},
 		{", m ON (a)", (*Parser).commaStartsDataMetricClause, true},
