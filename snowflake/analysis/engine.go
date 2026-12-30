@@ -4,10 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
 
 	"github.com/bytebase/omni/analysis"
-	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
@@ -68,7 +66,7 @@ func syntaxError(text string, err error, base analysis.Position) error {
 // catalog sets the span's NotFoundError, with the tables the statement
 // accesses as its SourceColumns.
 func (engine) QuerySpans(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.ResolvedSpan, error) {
-	relations := &relationLookup{catalog: request.Catalog, databases: map[string]*analysis.Lookup{}}
+	relations := newRelationLookup(request.Catalog)
 	return resolveStatements(request, statements, func(database, statement string) (*analysis.ResolvedSpan, string, error) {
 		return querySpan(ctx, request, database, statement, relations)
 	}, func(span *analysis.ResolvedSpan, database string) {
@@ -106,20 +104,20 @@ func resolveStatements[T any](
 }
 
 // requestOptions are the options that resolve a statement of request in
-// database.
-func requestOptions(ctx context.Context, request analysis.QuerySpanRequest, database string) resolveOptions {
+// database, whose relations are looked up in relations.
+func requestOptions(ctx context.Context, request analysis.QuerySpanRequest, database string, relations *relationLookup) resolveOptions {
 	return resolveOptions{
 		DefaultDatabase:     database,
 		DefaultSchema:       request.DefaultSchema,
 		IgnoreCaseSensitive: request.IgnoreCaseSensitive,
 		ResolveTable: func(database, schema, table string) (*Table, error) {
-			return lookupTable(ctx, request.Catalog, database, schema, table)
+			return relations.table(ctx, database, schema, table)
 		},
 	}
 }
 
 func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database, statement string, relations *relationLookup) (*analysis.ResolvedSpan, string, error) {
-	span, use, err := resolveQuerySpan(statement, requestOptions(ctx, request, database))
+	span, use, err := resolveQuerySpan(statement, requestOptions(ctx, request, database, relations))
 	if err == nil && span != nil && span.Type == analysis.Select {
 		access := &analysis.StatementAccess{Tables: span.SourceColumns, TablesBehindViews: analysis.ColumnSet{}, Unexpanded: analysis.ColumnSet{}}
 		relations.expand(ctx, access)
@@ -137,68 +135,4 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database,
 		return &analysis.ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []analysis.QuerySpanResult{}, NotFoundError: notFound}, use, nil
 	}
 	return nil, "", resolveErr.Err
-}
-
-// lookupTable finds a table, a view or a stream by its folded names, which must
-// match the catalog's spelling exactly. An empty database or schema name
-// matches any listed one but looks up the empty name itself.
-func lookupTable(ctx context.Context, catalog analysis.Catalog, databaseName, schemaName, tableName string) (*Table, error) {
-	if catalog.ListDatabaseNames == nil || catalog.GetDatabase == nil {
-		return nil, errors.New("the catalog cannot look tables up")
-	}
-	databaseNames, err := catalog.ListDatabaseNames(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get all databases: %w", err)
-	}
-	notFound := &analysis.ResourceNotFoundError{Database: &databaseName, Schema: &schemaName, Table: &tableName}
-	if !listed(databaseNames, databaseName) {
-		return nil, notFound
-	}
-	database, err := catalog.GetDatabase(ctx, databaseName)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get database %s: %w", databaseName, err)
-	}
-	if database == nil {
-		return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", databaseName)
-	}
-	// A lookup that ignores case can find another spelling.
-	schema := database.Lookup(true).Schema(schemaName)
-	if schema == nil || schema.Proto().GetName() != schemaName {
-		return nil, notFound
-	}
-	if table := schema.Table(tableName); table != nil && table.GetName() == tableName {
-		return &Table{Name: tableName, Columns: columnNames(table.GetColumns())}, nil
-	}
-	if table := schema.ExternalTable(tableName); table != nil && table.GetName() == tableName {
-		return &Table{Name: tableName, Columns: columnNames(table.GetColumns())}, nil
-	}
-	if view := schema.View(tableName); view != nil && view.GetName() == tableName {
-		return &Table{Name: tableName, Columns: columnNames(view.GetColumns()), View: true, Definition: view.GetDefinition()}, nil
-	}
-	if view := schema.MaterializedView(tableName); view != nil && view.GetName() == tableName {
-		return &Table{Name: tableName, Columns: columnNames(view.GetColumns()), View: true, Definition: view.GetDefinition()}, nil
-	}
-	for _, stream := range schema.Proto().GetStreams() {
-		if stream.GetName() == tableName {
-			of, errs := parser.ParseObjectName(stream.GetTableName())
-			if len(errs) > 0 {
-				return nil, fmt.Errorf("the relation of the stream %s is not known: %w", tableName, &errs[0])
-			}
-			return &Table{Name: tableName, StreamOf: of}, nil
-		}
-	}
-	return nil, notFound
-}
-
-func columnNames(columns []*metadata.ColumnMetadata) []string {
-	names := make([]string, 0, len(columns))
-	for _, column := range columns {
-		names = append(names, column.GetName())
-	}
-	return names
-}
-
-// listed reports whether names holds name, or any name when name is empty.
-func listed(names []string, name string) bool {
-	return name == "" && len(names) > 0 || slices.Contains(names, name)
 }

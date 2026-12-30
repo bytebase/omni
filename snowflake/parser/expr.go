@@ -37,6 +37,9 @@ func (p *Parser) parseExprPrec(minBP int) (ast.Node, error) {
 		return nil, err
 	}
 	defer p.leaveNesting()
+	if minBP > bpNot && (p.curIs(kwNOT) || p.curIs(kwEXISTS) && p.nextIs('(')) {
+		return nil, p.syntaxErrorAtCur() // a condition is no operand: a = NOT b
+	}
 	left, err := p.parsePrefixExpr()
 	if err != nil {
 		return nil, err
@@ -52,6 +55,9 @@ func (p *Parser) parseInfix(left ast.Node, minBP int) (ast.Node, error) {
 		bp, op, special, ok := p.infixBindingPower()
 		if !ok || bp < minBP || special == "DOT_ACCESS" && !takesDot(left) {
 			break
+		}
+		if !takesOperator(left, bp, special) {
+			return nil, p.syntaxErrorAtCur()
 		}
 
 		if special != "" {
@@ -125,16 +131,32 @@ func (p *Parser) parseInfix(left ast.Node, minBP int) (ast.Node, error) {
 	return left, nil
 }
 
-// takesDot reports whether a .field may follow left. None follows a constant, a
-// bind, a row or a method's result, whose parts a colon or a bracket reads.
-func takesDot(left ast.Node) bool {
-	switch left := left.(type) {
-	case *ast.BindVariable, *ast.Literal, *ast.TypedLiteral, *ast.IntervalExpr, *ast.RowExpr:
-		return false
-	case *ast.FuncCallExpr:
-		return left.Method.IsEmpty()
+// takesOperator reports whether an operator that binds with bp may follow left.
+// The account refuses an EXISTS as an operand, and after an IS or an IN another IS
+// and what binds tighter than a comparison: a IS NULL IS NULL, a IN (1) + 1. In
+// parentheses each is an operand.
+func takesOperator(left ast.Node, bp int, special string) bool {
+	switch left.(type) {
+	case *ast.ExistsExpr:
+		return bp < bpComparison
+	case *ast.InExpr, *ast.IsExpr:
+		return bp <= bpComparison && special != "IS"
 	default:
 		return true
+	}
+}
+
+// takesDot reports whether a .field may follow left: a name or a path does. A
+// colon or a bracket reads the parts of any other value, and the account refuses
+// (a).b, f(a).b and a::VARIANT.b.
+//
+// https://docs.snowflake.com/en/user-guide/querying-semistructured
+func takesDot(left ast.Node) bool {
+	switch left.(type) {
+	case *ast.AccessExpr, *ast.ColumnRef, *ast.DollarRef:
+		return true
+	default:
+		return false
 	}
 }
 
@@ -1682,10 +1704,15 @@ func (p *Parser) parseBetweenExpr(left ast.Node) (ast.Node, error) {
 	p.advance() // consume BETWEEN
 
 	// Parse low bound at bpComparison+1 to avoid re-consuming AND as an
-	// infix binary operator.
+	// infix binary operator. Of the comparisons, the account reads an IS there.
 	low, err := p.parseExprPrec(bpComparison + 1)
 	if err != nil {
 		return nil, err
+	}
+	if p.curIs(kwIS) {
+		if low, err = p.parseIsExpr(low); err != nil {
+			return nil, err
+		}
 	}
 
 	if _, err := p.expect(kwAND); err != nil {
@@ -2037,6 +2064,9 @@ func (p *Parser) parseWindowBound() (ast.WindowBound, error) {
 	offset, err := p.parsePrimaryExpr()
 	if err != nil {
 		return ast.WindowBound{}, err
+	}
+	if interval, ok := offset.(*ast.IntervalExpr); ok && interval.Qualifier != nil { // INTERVAL '1' DAY
+		return ast.WindowBound{}, p.syntaxErrorAtCur()
 	}
 
 	if p.isPreceding() {

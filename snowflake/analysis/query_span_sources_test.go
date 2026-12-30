@@ -11,7 +11,8 @@ import (
 )
 
 // sourcesCatalog has tables S.T, S."t" and PUBLIC.P, views over them and streams on
-// them, one view that reads itself and one whose definition is not visible.
+// them, one view that reads itself and one whose definition is not visible. A sync
+// stores a view's query; VV has the whole statement an earlier one stored.
 func sourcesCatalog() analysis.Catalog {
 	columns := func(names ...string) []*metadata.ColumnMetadata {
 		var out []*metadata.ColumnMetadata
@@ -26,14 +27,14 @@ func sourcesCatalog() analysis.Catalog {
 			Tables:         []*metadata.TableMetadata{{Name: "T", Columns: columns("ID", "NAME")}},
 			ExternalTables: []*metadata.ExternalTableMetadata{{Name: "X", Columns: columns("VALUE")}},
 			Views: []*metadata.ViewMetadata{
-				{Name: "V", Columns: columns("N"), Definition: "CREATE VIEW V (N) AS SELECT NAME FROM T WHERE ID > 0"},
+				{Name: "V", Columns: columns("N"), Definition: "SELECT NAME FROM T WHERE ID > 0"},
 				{Name: "VV", Columns: columns("NN"), Definition: "create or replace secure view DB.S.VV as select N || 'x' as NN from V;"},
-				{Name: "LOOP", Columns: columns("N"), Definition: "CREATE VIEW LOOP AS SELECT N FROM LOOP"},
+				{Name: "LOOP", Columns: columns("N"), Definition: "SELECT N FROM LOOP"},
 				{Name: "HIDDEN", Columns: columns("N")},
-				{Name: "BYPATH", Columns: columns("K"), Definition: "CREATE VIEW BYPATH AS SELECT K FROM P"},
+				{Name: "BYPATH", Columns: columns("K"), Definition: "SELECT K FROM P"},
 			},
 			MaterializedViews: []*metadata.MaterializedViewMetadata{
-				{Name: "MV", Columns: columns("N"), Definition: "CREATE MATERIALIZED VIEW MV AS SELECT NAME AS N FROM T"},
+				{Name: "MV", Columns: columns("N"), Definition: "SELECT NAME AS N FROM T"},
 			},
 			Streams: []*metadata.StreamMetadata{
 				{Name: "ST", TableName: "DB.S.T"},

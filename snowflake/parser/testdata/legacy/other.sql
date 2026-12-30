@@ -17,7 +17,6 @@ revoke usage on database d from share sh;
 revoke role r from role t1;
 rollback ;
 set i=1;
-truncate materialized view v;
 truncate table t;
 unset i;
 unset (i,j,k);

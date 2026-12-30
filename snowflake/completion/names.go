@@ -117,8 +117,9 @@ func placeholderPath(stmt string, word caretWord) ([]ast.Node, string, bool) {
 	}
 	for _, text := range texts {
 		closers := closersFor(text)
-		for _, query := range []string{"", " SELECT 1"} {
-			patched := text + closers + query
+		// The end a statement cannot go without: an INSERT's query, a MERGE's clause.
+		for _, end := range []string{"", " SELECT 1", " WHEN MATCHED THEN DELETE"} {
+			patched := text + closers + end
 			if path, ok := parsePath(patched); ok {
 				return path, patched, true
 			}
@@ -363,9 +364,6 @@ func objectNameKind(n *ast.ObjectName, parent ast.Node, b *scopeBuilder) (nameKi
 			return kindRelation, nil, tables
 		}
 	case *ast.TruncateStmt:
-		if p.MaterializedView {
-			return kindRelation, nil, []analysis.CandidateType{analysis.CandidateMaterializedView}
-		}
 		return kindRelation, nil, tables
 	case *ast.UpdateStmt:
 		if p.Target == n {

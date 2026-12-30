@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 
 	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/ast"
@@ -69,9 +70,15 @@ func (s *databaseSync) relations() ([]target, map[tableKey]target) {
 
 // readTags reads the tags set on the database and what it holds. Snowflake
 // states them for one object at a time, a few in a second, so a sync does not ask
-// in an account that has no tag but Snowflake's own.
+// in an account that has no tag but Snowflake's own, and reads ACCOUNT_USAGE,
+// which can be two hours behind, for a database with more tables than it can ask
+// about.
 func (s *databaseSync) readTags(ctx context.Context) error {
-	if !slices.ContainsFunc(s.tags, func(r row) bool { return r["database_name"] != "SNOWFLAKE" }) {
+	tags, err := s.rows(ctx, "SHOW TAGS IN ACCOUNT")
+	if err != nil {
+		return err
+	}
+	if !slices.ContainsFunc(tags, func(r row) bool { return r["database_name"] != "SNOWFLAKE" }) {
 		return nil
 	}
 	targets := []target{{domain: "database", name: s.qualified(), attachments: &s.db.Snowflake.Attachments}}
@@ -96,8 +103,17 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 		}
 	}
 	// One call states the tags of a table and of each of its columns.
-	relations, _ := s.relations()
-	err := s.tagReferences(ctx, "TAG_REFERENCES_ALL_COLUMNS", relations, func(t target, rows []row) {
+	relations, named := s.relations()
+	if len(relations) > maxAsked {
+		read, err := s.readTagUsage(ctx, named)
+		if err != nil {
+			return err
+		}
+		if read {
+			relations = nil
+		}
+	}
+	err = s.tagReferences(ctx, "TAG_REFERENCES_ALL_COLUMNS", relations, func(t target, rows []row) {
 		tagged := map[string]int{}
 		for _, r := range rows {
 			tag, set := setTag(r)
@@ -131,6 +147,32 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 	})
 }
 
+// readTagUsage reads the tags set on tables, views and their columns from
+// ACCOUNT_USAGE, and reports whether the role may read it.
+//
+// https://docs.snowflake.com/en/sql-reference/account-usage/tag_references
+func (s *databaseSync) readTagUsage(ctx context.Context, relations map[tableKey]target) (bool, error) {
+	err := s.eachRows(ctx, fmt.Sprintf(`SELECT TAG_DATABASE, TAG_SCHEMA, TAG_NAME, TAG_VALUE, OBJECT_SCHEMA, OBJECT_NAME, COLUMN_NAME FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES WHERE OBJECT_DATABASE = %s AND OBJECT_DELETED IS NULL AND DOMAIN IN ('TABLE', 'VIEW', 'COLUMN')`,
+		sqlLiteral(s.databaseName)), func(rows []row, _ bool) error {
+		for _, r := range rows {
+			t, ok := relations[tableKey{schema: r["object_schema"], table: r["object_name"]}]
+			if !ok {
+				continue
+			}
+			if _, set := setTag(r); r["column_name"] != "" {
+				t.attachToColumn(r["column_name"], set)
+			} else {
+				attach(t.attachments, set)
+			}
+		}
+		return nil
+	})
+	if refused(err, notVisible...) {
+		return false, nil
+	}
+	return err == nil, err
+}
+
 // setTag returns the tag a row of TAG_REFERENCES states and the clause that sets
 // it.
 func setTag(r row) (tag, set string) {
@@ -141,7 +183,8 @@ func setTag(r row) (tag, set string) {
 // tagReferences calls read with the rows function answers for each target that
 // has any.
 func (s *databaseSync) tagReferences(ctx context.Context, function string, targets []target, read func(target, []row)) error {
-	return inBatches(targets, func(batch []target) error {
+	var reading sync.Mutex
+	return inBatches(ctx, atMost(ctx, "tags", targets), func(ctx context.Context, batch []target) error {
 		calls := make([]string, 0, len(batch))
 		for i, t := range batch {
 			calls = append(calls, fmt.Sprintf("SELECT %d AS N, * FROM TABLE(%s.%s(%s, '%s'))", i, informationSchema(s.databaseName), function, sqlLiteral(t.name), t.domain))
@@ -154,6 +197,8 @@ func (s *databaseSync) tagReferences(ctx context.Context, function string, targe
 		for _, r := range rows {
 			answers[r["n"]] = append(answers[r["n"]], r)
 		}
+		reading.Lock()
+		defer reading.Unlock()
 		for i, t := range batch {
 			if answer := answers[fmt.Sprint(i)]; len(answer) > 0 {
 				read(t, answer)
@@ -197,7 +242,8 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := inBatches(policies, func(batch []row) error {
+		var attaching sync.Mutex
+		if err := inBatches(ctx, policies, func(ctx context.Context, batch []row) error {
 			calls := make([]string, 0, len(batch))
 			for _, r := range batch {
 				name := quoteIdent(r["database_name"]) + "." + quoteIdent(r["schema_name"]) + "." + quoteIdent(r["name"])
@@ -207,6 +253,8 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 			if err != nil {
 				return err
 			}
+			attaching.Lock()
+			defer attaching.Unlock()
 			if kind.list == "MASKING POLICIES" {
 				if err := s.bindColumns(ctx, relations, rows); err != nil {
 					return err
@@ -229,27 +277,28 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 // the columns each policy reads, which only the statement of the table or view
 // is sure to state.
 func (s *databaseSync) bindColumns(ctx context.Context, relations map[tableKey]target, rows []row) error {
-	statements := map[tableKey]*string{}
+	read := map[tableKey]bool{}
+	var keys []tableKey
 	var objects []definedObject
 	for _, r := range rows {
 		key := tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}
 		t, ok := relations[key]
-		if !ok || r["ref_database_name"] != s.databaseName || r["ref_column_name"] == "" || statements[key] != nil {
+		if !ok || r["ref_database_name"] != s.databaseName || r["ref_column_name"] == "" || read[key] {
 			continue
 		}
-		statements[key] = new(string)
+		read[key], keys = true, append(keys, key)
 		// GET_DDL reads a view as a table too.
-		objects = append(objects, definedObject{kind: "TABLE", name: t.name, definition: statements[key]})
+		objects = append(objects, definedObject{kind: "TABLE", name: t.name, definition: new(string)})
 	}
 	if err := s.getDDL(ctx, objects); err != nil {
 		return err
 	}
+	masked := map[tableKey]map[string][]string{}
+	for i, key := range keys {
+		masked[key] = maskingColumns(*objects[i].definition)
+	}
 	for _, r := range rows {
-		statement := statements[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}]
-		if r["ref_column_name"] == "" || statement == nil {
-			continue
-		}
-		if columns := maskingColumns(*statement)[r["ref_column_name"]]; len(columns) > 0 {
+		if columns := masked[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}][r["ref_column_name"]]; len(columns) > 0 {
 			list, err := json.Marshal(columns)
 			if err != nil {
 				return err

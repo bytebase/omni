@@ -99,6 +99,9 @@ func (p *Parser) parseUpdateSet() (*ast.UpdateSet, error) {
 		return nil, err
 	}
 	startLoc := col.Loc.Start
+	if isIdentifierCall(col.Name) { // the server reads no IDENTIFIER(...) here
+		return nil, &ParseError{Position: col.Loc.Start, End: col.Loc.End, Message: "expected a column name"}
+	}
 
 	if _, err := p.expect('='); err != nil {
 		return nil, err

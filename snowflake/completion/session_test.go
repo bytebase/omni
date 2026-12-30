@@ -352,6 +352,25 @@ func TestEngineCompleteBoundsDatabaseLoads(t *testing.T) {
 	}
 }
 
+// TestEngineCompleteReadsNoOtherSchema holds a completion to what it names: the
+// tables of a schema it does not read cost it nothing.
+func TestEngineCompleteReadsNoOtherSchema(t *testing.T) {
+	dbs := testDatabases()
+	allocations := func() float64 {
+		request := completionRequest(dbs)
+		return testing.AllocsPerRun(5, func() { completeAt(t, request, "SELECT o.| FROM orders o") })
+	}
+	before := allocations()
+	other := &metadatapb.SchemaMetadata{Name: "OTHER_SCHEMA"}
+	for i := range 5000 {
+		other.Tables = append(other.Tables, &metadatapb.TableMetadata{Name: fmt.Sprintf("T%d", i), Columns: []*metadatapb.ColumnMetadata{col("A", "NUMBER")}})
+	}
+	dbs["DB"].Schemas = append(dbs["DB"].Schemas, other)
+	if after := allocations(); after > before+100 {
+		t.Errorf("%v allocations with another schema's 5000 tables, and %v without", after, before)
+	}
+}
+
 func countOf(list []string, s string) int {
 	n := 0
 	for _, x := range list {

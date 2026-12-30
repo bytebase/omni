@@ -135,7 +135,8 @@ func (p *Parser) parseColumnRef() (*ast.ColumnRef, error) {
 // parseTruncateStmt parses a TRUNCATE statement:
 //
 //	TRUNCATE [TABLE] [IF EXISTS] <name>
-//	TRUNCATE MATERIALIZED VIEW <name>
+//
+// The account does not read TRUNCATE MATERIALIZED VIEW, an obsolete statement.
 //
 // The TRUNCATE keyword has NOT yet been consumed when this function is called.
 func (p *Parser) parseTruncateStmt() (ast.Node, error) {
@@ -144,31 +145,10 @@ func (p *Parser) parseTruncateStmt() (ast.Node, error) {
 
 	stmt := &ast.TruncateStmt{Loc: ast.Loc{Start: start.Start}}
 
-	switch {
-	case p.curIs(kwMATERIALIZED):
-		// TRUNCATE MATERIALIZED VIEW <name> — no IF EXISTS in the legacy grammar.
-		p.advance() // consume MATERIALIZED
-		if _, err := p.expect(kwVIEW); err != nil {
-			return nil, err
-		}
-		stmt.MaterializedView = true
-		name, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Name = name
-		stmt.Loc.End = p.prev.Loc.End
-		return stmt, nil
-
-	case p.curIs(kwTABLE):
-		// TRUNCATE TABLE [IF EXISTS] ...
+	if p.curIs(kwTABLE) {
 		p.advance() // consume TABLE
-		stmt.IfExists = p.tryIfExists()
-
-	default:
-		// TRUNCATE [IF EXISTS] ... — TABLE keyword omitted.
-		stmt.IfExists = p.tryIfExists()
 	}
+	stmt.IfExists = p.tryIfExists()
 
 	// TRUNCATE [TABLE] [IF EXISTS] ERROR_TABLE( <base_table_name> ) — documented
 	// by Snowflake (absent from the legacy grammar). ERROR_TABLE is not a
