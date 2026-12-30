@@ -61,7 +61,7 @@ func (p *Parser) parseCommentStmt() (ast.Node, error) {
 		stmt.Column = col
 	} else {
 		// COMMENT ON <object_type> <name> [ ( signature ) ] IS '<string>'
-		objType, name, err := p.parseTypedName(p.startsTypedObjectNameUnit)
+		objType, name, err := p.parseTypedName(true, objectTypes, commentObjectTypes)
 		if err != nil {
 			return nil, err
 		}
@@ -75,7 +75,7 @@ func (p *Parser) parseCommentStmt() (ast.Node, error) {
 		stmt.Name = name
 
 		// Optional FUNCTION/PROCEDURE argument-type signature.
-		if p.curIs('(') {
+		if p.curIs('(') && objectTypes[objType] {
 			sig, err := p.parseSignature()
 			if err != nil {
 				return nil, err
@@ -95,17 +95,6 @@ func (p *Parser) parseCommentStmt() (ast.Node, error) {
 
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
-}
-
-// startsTypedObjectNameUnit reports whether the current token can begin another
-// space-separated name unit inside a "<type> <name>" run — i.e. it is a name
-// word and not a clause terminator (IS, '(', or EOF).
-func (p *Parser) startsTypedObjectNameUnit() bool {
-	switch {
-	case p.curIs(kwIS), p.curIs('('), p.curIs(tokEOF):
-		return false
-	}
-	return p.isObjectTypeWord(p.cur.Type)
 }
 
 // parseColumnRef parses a dotted column reference of 1 to 4 parts, mirroring the

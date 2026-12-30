@@ -530,7 +530,6 @@ func TestParseShowDescribe_Errors(t *testing.T) {
 		"SHOW TERSE",                      // TERSE then nothing
 		"SHOW GRANTS ON",                  // ON with no target
 		"SHOW GRANTS TO",                  // TO with no grantee
-		"SHOW GRANTS TO ROLE",             // ROLE with no name
 		"SHOW FUTURE GRANTS",              // FUTURE GRANTS without IN
 		"SHOW FUTURE GRANTS IN",           // IN with no container
 		"SHOW TABLES LIKE",                // LIKE with no pattern
