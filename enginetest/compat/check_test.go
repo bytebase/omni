@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/bytebase/omni/enginetest"
@@ -340,6 +342,75 @@ func TestRecordingJudgesOnlyUnjudgedRows(t *testing.T) {
 	}
 	if got := read(t, s.Path); !strings.Contains(got, "accept\treject\tengine\tissue:BYT-1\tB\n") {
 		t.Errorf("the recording did not fill the row:\n%s", got)
+	}
+}
+
+func TestAParallelJudgeGivesTheSameRecording(t *testing.T) {
+	t.Setenv(enginetest.RecordEnv, "1")
+	t.Setenv("CI", "")
+	rows, want := "accept\taccept\tengine\tr/A\tA\n", "accept\taccept\tengine\tr/A\tA\n"
+	omni := map[string]string{"A": Accept}
+	for i := range 50 {
+		sql, verdict := fmt.Sprintf("S%02d", i/2), Accept
+		if i/2%2 == 0 {
+			verdict = Reject
+		}
+		omni[sql] = Accept
+		rows += fmt.Sprintf("?\t?\t-\tissue:%d\t%s\n", i, sql)
+		want += fmt.Sprintf("accept\t%s\tengine\tissue:%d\t%s\n", verdict, i, sql)
+	}
+	s := suite(t, rows, omni)
+	s.Parallel = 8
+	var mu sync.Mutex
+	asked := map[string]int{}
+	s.Judge = func(testing.TB, enginetest.Pin) func(string) (string, error) {
+		return func(sql string) (string, error) {
+			mu.Lock()
+			defer mu.Unlock()
+			asked[sql]++
+			if (sql[2]-'0')%2 == 0 {
+				return Reject, nil
+			}
+			return Accept, nil
+		}
+	}
+	if rec := run(t, s); len(rec.errors) > 0 || rec.fatal != "" {
+		t.Errorf("recording: %q %q", rec.errors, rec.fatal)
+	}
+	if got := read(t, s.Path); !strings.HasSuffix(got, want) {
+		t.Errorf("got\n%s\nwant it to end\n%s", got, want)
+	}
+	if len(asked) != 25 || asked["S07"] != 1 || asked["A"] != 0 {
+		t.Errorf("asked %v, want each unjudged statement once", asked)
+	}
+}
+
+func TestAParallelJudgeThatStopsAnsweringIsLeftAlone(t *testing.T) {
+	t.Setenv(enginetest.RecordEnv, "1")
+	t.Setenv("CI", "")
+	rows, omni := "", map[string]string{}
+	for i := range 500 {
+		sql := fmt.Sprintf("S%03d", i)
+		omni[sql] = Accept
+		rows += fmt.Sprintf("?\t?\t-\tissue:%d\t%s\n", i, sql)
+	}
+	s := suite(t, rows, omni)
+	s.Parallel = 4
+	var asked atomic.Int64
+	s.Judge = func(testing.TB, enginetest.Pin) func(string) (string, error) {
+		return func(string) (string, error) {
+			asked.Add(1)
+			return "", errors.New("connection lost")
+		}
+	}
+	if rec := run(t, s); !rec.failed("gave no verdict") {
+		t.Errorf("a judge that answered nothing passed: %q %q", rec.errors, rec.fatal)
+	}
+	if n := asked.Load(); n > maxUnanswered+4 {
+		t.Errorf("asked %d times, want to stop near %d", n, maxUnanswered)
+	}
+	if got := read(t, s.Path); !strings.Contains(got, "accept\t?\t-\tissue:0\tS000\n") {
+		t.Errorf("an unanswered row did not stay unjudged")
 	}
 }
 
