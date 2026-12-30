@@ -45,14 +45,14 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	target, err := p.parseInsertIntoWithTable(true)
 	if err == nil {
 		if err = p.parseInsertSource(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
 	if !ambiguous {
 		if err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	p.restore(cp)
 	target, err = p.parseInsertIntoWithTable(false)
@@ -62,7 +62,7 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	if err := p.parseInsertSource(); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseMultiInsertQuery() (Statement, error) {
@@ -98,7 +98,7 @@ func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 	if count == 0 {
 		return nil, p.errorf("expected INSERT in multi-insert query")
 	}
-	return &ParsedStmt{Kind: StmtMultiInsert, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMultiInsert, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // hasAmbiguousInsertTableTarget reports whether `INSERT (INTO|OVERWRITE) TABLE <kw>`
@@ -145,6 +145,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 		p.advance()
 	}
 	evolution := p.matchWords("WITH", "SCHEMA", "EVOLUTION")
+	p.schemaEvolution = p.schemaEvolution || evolution
 	if p.match(kwOVERWRITE) {
 		if !evolution && (p.cur().Kind == kwLOCAL || p.cur().Kind == kwDIRECTORY) {
 			cpDir := p.save()
@@ -527,6 +528,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 		if _, err := p.expect(kwEVOLUTION); err != nil {
 			return nil, err
 		}
+		p.schemaEvolution = true
 	}
 	if _, err := p.expect(kwINTO); err != nil {
 		return nil, err
@@ -648,7 +650,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if whenCount == 0 {
 		return nil, p.errorf("MERGE statement requires at least one WHEN clause")
 	}
-	return &ParsedStmt{Kind: StmtMerge, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMerge, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // isNotAt reports whether the token at offset is MERGE's errorCapturingNot

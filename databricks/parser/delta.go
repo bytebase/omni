@@ -460,37 +460,58 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 			return nil, err
 		}
 	}
+	evolution := false
 	for _, options := range []string{"FORMAT_OPTIONS", "COPY_OPTIONS"} {
 		if p.matchWords(options) {
-			if err := p.parseStringPairs(); err != nil {
+			merges, err := p.parseCopyOptions()
+			if err != nil {
 				return nil, err
 			}
+			evolution = merges && options == "COPY_OPTIONS"
 		}
 	}
-	return p.stmtFrom(start, StmtInsert, "", target), nil
+	return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: evolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
-// parseStringPairs parses ('key' = 'value', ...).
-func (p *Parser) parseStringPairs() error {
+// parseCopyOptions parses ('key' = 'value', ...) and reports whether
+// mergeSchema may be true among them.
+func (p *Parser) parseCopyOptions() (mergesSchema bool, err error) {
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return false, err
 	}
 	for {
+		key := p.pos
 		if err := p.parseStringLit(); err != nil {
-			return err
+			return false, err
 		}
+		merge := p.mayBe(key, "mergeSchema")
 		if _, err := p.expect(tokEq); err != nil {
-			return err
+			return false, err
 		}
+		value := p.pos
 		if err := p.parseStringLit(); err != nil {
-			return err
+			return false, err
 		}
+		mergesSchema = mergesSchema || merge && p.mayBe(value, "true")
 		if !p.match(tokComma) {
 			break
 		}
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	_, err = p.expect(tokRParen)
+	return mergesSchema, err
+}
+
+// mayBe reports whether the string literal read from the token at from on is
+// text, in any case. One with a parameter may be anything.
+func (p *Parser) mayBe(from int, text string) bool {
+	var value strings.Builder
+	for _, tok := range p.toks[from:p.pos] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			return true
+		}
+		value.WriteString(unquoteStringLit(tok.Text))
+	}
+	return strings.EqualFold(value.String(), text)
 }
 
 // parseCopySource parses 'path' [WITH ([CREDENTIAL ...] [ENCRYPTION ...])].
