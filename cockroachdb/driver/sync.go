@@ -146,6 +146,10 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	defer txn.Rollback()
 
+	blocked, err := internalsBlocked(txn, d.engineVersion)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read whether the server allows crdb_internal: %w", err)
+	}
 	schemas, schemaComments, err := getSchemas(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", d.databaseName, err)
@@ -154,7 +158,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get columns from database %q: %w", d.databaseName, err)
 	}
-	indexMap, err := getIndexes(txn)
+	indexMap, err := getIndexes(txn, blocked)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indexes from database %q: %w", d.databaseName, err)
 	}
@@ -162,7 +166,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get unique constraints from database %q: %w", d.databaseName, err)
 	}
-	clauses, err := getCreateClauses(txn, columnMap, indexMap, uniqueMap)
+	clauses, err := getCreateClauses(txn, blocked, columnMap, indexMap, uniqueMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get what only CREATE statements state from database %q: %w", d.databaseName, err)
 	}
@@ -201,34 +205,42 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			return nil, fmt.Errorf("failed to get view dependencies from database %q: %w", d.databaseName, err)
 		}
 	}
-	functionMap, err := getFunctions(txn)
+	functionMap, err := getFunctions(txn, blocked)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get functions from database %q: %w", d.databaseName, err)
 	}
 	// A database with no trigger function has no trigger and sends no query.
 	var triggerMap map[tableKey][]*metadatapb.TriggerMetadata
 	if hasTriggerFunction(functionMap) {
-		triggerMap, err = getTriggers(txn)
+		if releaseAtLeast(d.engineVersion, 26, 2) {
+			triggerMap, err = getCatalogTriggers(txn)
+		} else {
+			triggerMap, err = getTriggers(txn, blocked)
+		}
 		if err != nil {
 			return nil, fmt.Errorf("failed to get triggers from database %q: %w", d.databaseName, err)
 		}
 	}
-	sequenceMap, err := getSequences(txn, clauses.sequences)
+	statesIdentityOwner := releaseAtLeast(d.engineVersion, 25, 4)
+	sequenceMap, err := getSequences(txn, statesIdentityOwner, clauses.sequences)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get sequences from database %q: %w", d.databaseName, err)
 	}
 	// Another sequence OWNED BY an identity column is no identity's, and the
 	// metadata cannot tell it from the identity's, so it is synced unowned;
-	// CockroachDB's SHOW CREATE ALL TABLES leaves its OWNED BY out too.
-	for schemaName, sequences := range sequenceMap {
-		for _, sequence := range sequences {
-			columnDefault, ok := identityDefaults[columnKey{tableKey{Schema: schemaName, Table: sequence.OwnerTable}, sequence.OwnerColumn}]
-			if ok && !slices.Contains(calledSequences(columnDefault), schemaName+"\x00"+sequence.Name) {
-				sequence.OwnerTable, sequence.OwnerColumn = "", ""
+	// CockroachDB's SHOW CREATE ALL TABLES leaves its OWNED BY out too. A
+	// release that states the identity's own has getSequences leave it out.
+	if !statesIdentityOwner {
+		for schemaName, sequences := range sequenceMap {
+			for _, sequence := range sequences {
+				columnDefault, ok := identityDefaults[columnKey{tableKey{Schema: schemaName, Table: sequence.OwnerTable}, sequence.OwnerColumn}]
+				if ok && !slices.Contains(calledSequences(columnDefault), schemaName+"\x00"+sequence.Name) {
+					sequence.OwnerTable, sequence.OwnerColumn = "", ""
+				}
 			}
 		}
 	}
-	enumMap, err := getEnumTypes(txn)
+	enumMap, err := getEnumTypes(txn, blocked)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get enum types from database %q: %w", d.databaseName, err)
 	}
@@ -889,6 +901,26 @@ FROM ` + ownCreateStatements + `
 WHERE descriptor_type = 'table' OR descriptor_type = 'sequence' AND (create_statement LIKE '% CACHE %' OR create_statement LIKE '% VIRTUAL%')
 ORDER BY schema_name, descriptor_name;`
 
+// getCreatedRelations reads the CREATE statements from crdb_internal.
+func getCreatedRelations(txn *sql.Tx) ([]statedRelation, error) {
+	rows, err := txn.Query(listCreateClausesQuery)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var relations []statedRelation
+	for rows.Next() {
+		var relation statedRelation
+		var kind string
+		if err := rows.Scan(&relation.key.Schema, &relation.key.Table, &kind, &relation.statement); err != nil {
+			return nil, err
+		}
+		relation.sequence = kind == "sequence"
+		relations = append(relations, relation)
+	}
+	return relations, rows.Err()
+}
+
 // createClauses is what the CREATE statements state and no catalog table does.
 type createClauses struct {
 	families map[tableKey][]*metadatapb.ColumnFamilyMetadata
@@ -909,29 +941,30 @@ type sequenceOptions struct {
 // ON UPDATE expression and the modifiers of its type, and each index's storage
 // parameters and partitions, from its table's CREATE TABLE, and returns the
 // rest. uniques holds the unique constraints no index backs.
-func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, uniques map[tableKey][]*metadatapb.UniqueConstraintMetadata) (*createClauses, error) {
-	rows, err := txn.Query(listCreateClausesQuery)
+func getCreateClauses(txn *sql.Tx, blocked bool, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, uniques map[tableKey][]*metadatapb.UniqueConstraintMetadata) (*createClauses, error) {
+	getRelations := getCreatedRelations
+	if blocked {
+		getRelations = getShownRelations
+	}
+	relations, err := getRelations(txn)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
 	clauses := &createClauses{
 		families:       make(map[tableKey][]*metadatapb.ColumnFamilyMetadata),
 		localities:     make(map[tableKey]string),
 		partitionAllBy: make(map[tableKey]string),
 		sequences:      make(map[tableKey]sequenceOptions),
 	}
-	for rows.Next() {
-		var schemaName, tableName, kind, statement string
-		if err := rows.Scan(&schemaName, &tableName, &kind, &statement); err != nil {
-			return nil, err
-		}
-		key := tableKey{Schema: schemaName, Table: tableName}
-		if kind == "sequence" {
-			clauses.sequences[key] = statedSequenceOptions(statement)
+	for _, relation := range relations {
+		key := relation.key
+		if relation.sequence {
+			if options := statedSequenceOptions(relation.statement); options != (sequenceOptions{}) {
+				clauses.sequences[key] = options
+			}
 			continue
 		}
-		statement, empty := withoutEmptyFamily(quoteUniqueColumns(statement, uniques[key]))
+		statement, empty := withoutEmptyFamily(quoteUniqueColumns(relation.statement, uniques[key]))
 		stmts, err := crparser.Parse(statement)
 		if err != nil {
 			// A server newer than the parser may state a clause it does not
@@ -941,7 +974,7 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 			if !unsyncedClause.MatchString(statement) {
 				continue
 			}
-			return nil, fmt.Errorf("table %s.%s: %w", schemaName, tableName, err)
+			return nil, fmt.Errorf("table %s.%s: %w", key.Schema, key.Table, err)
 		}
 		if empty != "" {
 			clauses.families[key] = append(clauses.families[key], &metadatapb.ColumnFamilyMetadata{Name: empty})
@@ -1001,7 +1034,7 @@ func getCreateClauses(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 			}
 		}
 	}
-	return clauses, rows.Err()
+	return clauses, nil
 }
 
 // defaultLocality is the locality a table of a multi-region database has when
@@ -1323,20 +1356,26 @@ func getChecks(txn *sql.Tx) (map[tableKey][]*metadatapb.CheckConstraintMetadata,
 // multi-region database's crdb_internal_region holds its regions: the database
 // creates it and no statement may change it. Any other database may hold a type
 // of that name.
-var listEnumTypeQuery = `
+func listEnumTypeQuery(blocked bool) string {
+	regions := "SELECT 1 FROM crdb_internal.databases WHERE name = current_database() AND primary_region IS NOT NULL"
+	if blocked {
+		regions = "SELECT 1 FROM [SHOW DATABASES] WHERE database_name = current_database() AND primary_region IS NOT NULL"
+	}
+	return `
 SELECT pn.nspname, pt.typname, pe.enumlabel, (SELECT d.description FROM pg_description d
 	WHERE d.classoid = 'pg_type'::REGCLASS AND d.objoid = (pt.oid::INT8 - 100000)::OID AND d.objsubid = 0),
 	pn.nspname = 'public' AND pt.typname = 'crdb_internal_region' AND EXISTS (
-		SELECT 1 FROM crdb_internal.databases WHERE name = current_database() AND primary_region IS NOT NULL)
+		` + regions + `)
 FROM pg_type pt
 JOIN pg_namespace pn ON pt.typnamespace = pn.oid
 LEFT JOIN pg_enum pe ON pe.enumtypid = pt.oid` + fmt.Sprintf(`
 WHERE pt.typtype = 'e' AND pn.nspname NOT IN (%s)
 ORDER BY pn.nspname, pt.typname, pe.enumsortorder;`, crrawanalysis.SystemSchemaWhereClause)
+}
 
-func getEnumTypes(txn *sql.Tx) (map[string][]*metadatapb.EnumTypeMetadata, error) {
+func getEnumTypes(txn *sql.Tx, blocked bool) (map[string][]*metadatapb.EnumTypeMetadata, error) {
 	enumMap := make(map[string][]*metadatapb.EnumTypeMetadata)
-	rows, err := txn.Query(listEnumTypeQuery)
+	rows, err := txn.Query(listEnumTypeQuery(blocked))
 	if err != nil {
 		return nil, err
 	}
@@ -1444,7 +1483,7 @@ func statedSequenceOptions(statement string) sequenceOptions {
 // getSequences gets all sequences of a database. stated holds the options of
 // each that CockroachDB states only in its CREATE statement:
 // pg_sequence.seqcache reads 1 whatever the CACHE is.
-func getSequences(txn *sql.Tx, stated map[tableKey]sequenceOptions) (map[string][]*metadatapb.SequenceMetadata, error) {
+func getSequences(txn *sql.Tx, statesIdentityOwner bool, stated map[tableKey]sequenceOptions) (map[string][]*metadatapb.SequenceMetadata, error) {
 	// A sequence's OWNED BY column is its pg_depend row of type 'a': the
 	// owning table and, as refobjsubid, the column's attnum.
 	query := `
@@ -1457,6 +1496,9 @@ func getSequences(txn *sql.Tx, stated map[tableKey]sequenceOptions) (map[string]
 		LEFT JOIN pg_catalog.pg_namespace n ON n.nspname = s.sequence_schema
 		LEFT JOIN pg_catalog.pg_class c ON c.relname = s.sequence_name AND c.relnamespace = n.oid AND c.relkind = 'S'
 		ORDER BY s.sequence_schema, s.sequence_name;`
+	if statesIdentityOwner {
+		query = listOwnedSequenceQuery
+	}
 	rows, err := txn.Query(query)
 	if err != nil {
 		return nil, err
@@ -1487,8 +1529,13 @@ func getSequences(txn *sql.Tx, stated map[tableKey]sequenceOptions) (map[string]
 // listIndexQuery joins each index to its table by oid, not by name and
 // schema: an index name is scoped to its table, so two tables of a schema can
 // each have an index of one name.
-var listIndexQuery = `
-SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_statement, (SELECT constraint_type
+func listIndexQuery(blocked bool) string {
+	statement, from := "ti.create_statement", "\nLEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname"
+	if blocked {
+		statement, from = "NULL::STRING", ""
+	}
+	return `
+SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ` + statement + `, (SELECT constraint_type
 	FROM information_schema.table_constraints
 	WHERE constraint_schema = idx.schemaname
 	AND constraint_name = idx.indexname
@@ -1498,35 +1545,54 @@ SELECT idx.schemaname, idx.tablename, idx.indexname, idx.indexdef, ti.create_sta
 	obj_description(idx.crdb_oid, 'pg_class') AS comment
 FROM pg_indexes AS idx
 JOIN pg_namespace n ON n.nspname = idx.schemaname
-JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')
-LEFT JOIN crdb_internal.table_indexes ti ON ti.descriptor_id = t.oid::INT8 AND ti.index_name = idx.indexname` + fmt.Sprintf(`
+JOIN pg_class t ON t.relname = idx.tablename AND t.relnamespace = n.oid AND t.relkind IN ('r', 'm')` + from + fmt.Sprintf(`
 WHERE idx.schemaname NOT IN (%s)
 ORDER BY idx.schemaname, idx.tablename, idx.indexname;`, crrawanalysis.SystemSchemaWhereClause)
+}
 
 // getIndexes gets all indices of a database.
-func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
+func getIndexes(txn *sql.Tx, blocked bool) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 	indexMap := make(map[tableKey][]*metadatapb.IndexMetadata)
 
-	rows, err := txn.Query(listIndexQuery)
+	rows, err := txn.Query(listIndexQuery(blocked))
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
+	type indexRow struct {
+		table                                    tableKey
+		name, statement                          string
+		createStatement, constraintType, comment sql.NullString
+	}
+	var listed []indexRow
 	for rows.Next() {
-		index := &metadatapb.IndexMetadata{}
-		var schemaName, tableName, statement string
-		var createStatement, constraintType, comment sql.NullString
-		if err := rows.Scan(&schemaName, &tableName, &index.Name, &statement, &createStatement, &constraintType, &comment); err != nil {
+		var row indexRow
+		if err := rows.Scan(&row.table.Schema, &row.table.Table, &row.name, &row.statement, &row.createStatement, &row.constraintType, &row.comment); err != nil {
 			return nil, err
 		}
+		listed = append(listed, row)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+
+	for _, row := range listed {
+		index := &metadatapb.IndexMetadata{Name: row.name}
+		statement, constraintType, comment := row.statement, row.constraintType, row.comment
 
 		// FIXME(zp): Get expression.
 		index.Type = getIndexMethodType(statement)
 		indexDef, err := crrawanalysis.ParseIndexDefinition(statement)
-		if err != nil && createStatement.Valid {
-			// pg_indexes writes a hash-sharded index's STORING after its WITH,
-			// which CockroachDB's parser rejects; crdb_internal states it in order.
-			statement = createStatement.String
+		if err != nil && (row.createStatement.Valid || blocked) {
+			// Until 26.2 pg_indexes writes a hash-sharded index's STORING after
+			// its WITH, which CockroachDB's parser rejects; the CREATE INDEX of
+			// crdb_internal and of SHOW CREATE INDEXES states it in order.
+			statement = row.createStatement.String
+			if blocked {
+				if statement, err = getShownIndex(txn, row.table, row.name); err != nil {
+					return nil, fmt.Errorf("index %s of %s.%s: %w", row.name, row.table.Schema, row.table.Table, err)
+				}
+			}
 			indexDef, err = crrawanalysis.ParseIndexDefinition(statement)
 		}
 		if err != nil {
@@ -1551,11 +1617,7 @@ func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 			index.Comment = comment.String
 		}
 
-		key := tableKey{Schema: schemaName, Table: tableName}
-		indexMap[key] = append(indexMap[key], index)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
+		indexMap[row.table] = append(indexMap[row.table], index)
 	}
 
 	return indexMap, nil
@@ -1573,15 +1635,21 @@ func getIndexMethodType(stmt string) string {
 // listFunctionQuery reads each routine's CREATE statement. CockroachDB's
 // pg_get_functiondef returns only the body of a procedure, so a procedure is
 // read from crdb_internal.create_procedure_statements, whose procedure_id is
-// its pg_proc oid less 100000.
-var listFunctionQuery = `
+// its pg_proc oid less 100000, on a release that allows it: a later one
+// answers with the whole statement.
+func listFunctionQuery(blocked bool) string {
+	procedure := `
+			when p.prokind = 'p' then (
+				select s.create_statement from crdb_internal.create_procedure_statements as s
+				where s.procedure_id + 100000 = p.oid::INT8)`
+	if blocked {
+		procedure = ""
+	}
+	return `
 select n.nspname as function_schema,
 	p.proname as function_name,
 	p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' as function_signature,
-	case when l.lanname = 'internal' then p.prosrc
-			when p.prokind = 'p' then (
-				select s.create_statement from crdb_internal.create_procedure_statements as s
-				where s.procedure_id + 100000 = p.oid::INT8)
+	case when l.lanname = 'internal' then p.prosrc` + procedure + `
 			else pg_get_functiondef(p.oid)
 			end as definition
 from pg_proc p
@@ -1590,12 +1658,13 @@ left join pg_language l on p.prolang = l.oid
 left join pg_type t on t.oid = p.prorettype ` + fmt.Sprintf(`
 where n.nspname not in (%s)
 order by function_schema, function_name, function_signature;`, crrawanalysis.SystemSchemaWhereClause)
+}
 
 // getFunctions gets all functions of a database.
-func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error) {
+func getFunctions(txn *sql.Tx, blocked bool) (map[string][]*metadatapb.FunctionMetadata, error) {
 	functionMap := make(map[string][]*metadatapb.FunctionMetadata)
 
-	rows, err := txn.Query(listFunctionQuery)
+	rows, err := txn.Query(listFunctionQuery(blocked))
 	if err != nil {
 		return nil, err
 	}
