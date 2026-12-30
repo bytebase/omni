@@ -146,7 +146,8 @@ func kindOfValue(value ast.Node, text string, parameters []parameter) ast.TypeKi
 
 // kindOfType returns the type a type's name stands for, or TypeUnknown for one
 // that its kind does not tell apart from another: a TIMESTAMP is what a parameter
-// of the session says, and a structured type has parts.
+// of the session says, a structured type has parts, and a user-defined type has a
+// name.
 func kindOfType(t *ast.TypeName) ast.TypeKind {
 	if t == nil {
 		return ast.TypeUnknown
@@ -160,7 +161,8 @@ func kindOfType(t *ast.TypeName) ast.TypeKind {
 		return ast.TypeBinary
 	case ast.TypeDateTime:
 		return ast.TypeTimestampNTZ
-	case ast.TypeTimestamp, ast.TypeObject, ast.TypeArray, ast.TypeVector:
+	case ast.TypeTimestamp, ast.TypeObject, ast.TypeArray, ast.TypeVector,
+		ast.TypeMap, ast.TypePeriod, ast.TypeInterval, ast.TypeUserDefined:
 		return ast.TypeUnknown
 	default:
 		return t.Kind

@@ -1614,6 +1614,10 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *ObjectTypeField:
+		if n.Type != nil {
+			Walk(v, n.Type)
+		}
 	case *OuterJoinExpr:
 		Walk(v, n.Operand)
 	case *ParenExpr:
@@ -1872,8 +1876,26 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 	case *TypeName:
+		if n.KeyType != nil {
+			Walk(v, n.KeyType)
+		}
 		if n.ElementType != nil {
 			Walk(v, n.ElementType)
+		}
+		for _, item := range n.Fields {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.UserType != nil {
+			Walk(v, n.UserType)
+		}
+	case *TypedLiteral:
+		if n.Type != nil {
+			Walk(v, n.Type)
+		}
+		if n.Value != nil {
+			Walk(v, n.Value)
 		}
 	case *UnaryExpr:
 		Walk(v, n.Expr)

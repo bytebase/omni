@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"strings"
+
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
@@ -8,13 +10,20 @@ import (
 // like CAST(x AS type), CREATE TABLE column definitions, function
 // signatures, etc.
 //
-// Handles all forms from the legacy SnowflakeParser.g4 data_type rule.
+// Handles all forms from the legacy SnowflakeParser.g4 data_type rule, and the
+// types of https://docs.snowflake.com/en/sql-reference/intro-summary-data-types.
 func (p *Parser) parseDataType() (*ast.TypeName, error) {
 	if err := p.enterNesting(); err != nil {
 		return nil, err
 	}
 	defer p.leaveNesting()
 	tok := p.cur
+
+	// No built-in type is qualified, so a dot makes even TEXT.T a user-defined
+	// type's name.
+	if p.isIdentToken() && p.nextIs('.') {
+		return p.parseUserType()
+	}
 
 	switch {
 	// Integer types — no parameters.
@@ -34,6 +43,25 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 			loc.End = endLoc.End
 		}
 		return &ast.TypeName{Kind: ast.TypeNumber, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
+
+	// DECFLOAT, or DECFLOAT(38) as DESC TABLE prints it. The docs give it no
+	// other precision.
+	// https://docs.snowflake.com/en/sql-reference/data-types-numeric
+	case p.curWord("DECFLOAT"):
+		p.advance()
+		typ := &ast.TypeName{Kind: ast.TypeDecfloat, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}
+		if p.curIs('(') {
+			n, err := p.parseTypePrecision()
+			if err != nil {
+				return nil, err
+			}
+			typ.Loc.End = p.prev.Loc.End
+			if n != 38 {
+				return nil, &ParseError{Position: typ.Loc.Start, End: typ.Loc.End, Message: "DECFLOAT takes no precision but 38"}
+			}
+			typ.Params = []int{n}
+		}
+		return typ, nil
 
 	// Float types — no parameters. DOUBLE has PRECISION lookahead.
 	case p.curIs(kwFLOAT), p.curIs(kwFLOAT4), p.curIs(kwFLOAT8), p.curIs(kwREAL):
@@ -183,31 +211,22 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 		return &ast.TypeName{Kind: ast.TypeVariant, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
 
 	case p.curIs(kwOBJECT):
-		p.advance()
-		return &ast.TypeName{Kind: ast.TypeObject, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
+		return p.parseObjectType()
 
 	case p.curIs(kwARRAY):
 		p.advance()
-		if p.curIs('(') {
-			openTok := p.advance() // consume (
-			_ = openTok
-			elem, err := p.parseDataType()
-			if err != nil {
-				return nil, err
-			}
-			closeTok, err := p.expect(')')
-			if err != nil {
-				return nil, err
-			}
-			return &ast.TypeName{
-				Kind:        ast.TypeArray,
-				Name:        "ARRAY",
-				ElementType: elem,
-				VectorDim:   -1,
-				Loc:         ast.Loc{Start: tok.Loc.Start, End: closeTok.Loc.End},
-			}, nil
+		typ := &ast.TypeName{Kind: ast.TypeArray, Name: "ARRAY", VectorDim: -1, Loc: tok.Loc}
+		if !p.curIs('(') {
+			return typ, nil
 		}
-		return &ast.TypeName{Kind: ast.TypeArray, Name: "ARRAY", VectorDim: -1, Loc: tok.Loc}, nil
+		p.advance() // consume (
+		if err := p.parseElementType(typ); err != nil {
+			return nil, err
+		}
+		return typ, nil
+
+	case p.curWord("MAP"):
+		return p.parseMapType()
 
 	// Geospatial types.
 	case p.curIs(kwGEOGRAPHY):
@@ -247,15 +266,325 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 			VectorDim:   int(dimTok.Ival),
 			Loc:         ast.Loc{Start: tok.Loc.Start, End: closeTok.Loc.End},
 		}, nil
+
+	// https://docs.snowflake.com/en/sql-reference/data-types-uuid
+	case p.curWord("UUID"):
+		p.advance()
+		return &ast.TypeName{Kind: ast.TypeUUID, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
+
+	// https://docs.snowflake.com/en/sql-reference/data-types-ipaddress
+	case p.curWord("IPADDRESS"):
+		p.advance()
+		return &ast.TypeName{Kind: ast.TypeIPAddress, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
+
+	// https://docs.snowflake.com/en/sql-reference/data-types-unstructured
+	case p.curIs(kwFILE):
+		p.advance()
+		return &ast.TypeName{Kind: ast.TypeFile, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
+
+	case p.curIs(kwINTERVAL):
+		return p.parseIntervalType()
+
+	case p.curWord("PERIOD"):
+		return p.parsePeriodType()
+
+	// A bare LANGUAGE or DEFAULT is the clause after a type that is missing, as
+	// in CREATE FUNCTION f() RETURNS LANGUAGE SQL.
+	case p.isIdentToken() && !p.curIs(kwLANGUAGE) && !p.curIs(kwDEFAULT):
+		return p.parseUserType()
 	}
 
 	return nil, &ParseError{Position: tok.Loc.Start, End: tok.Loc.End, Message: "expected data type"}
 }
 
+// parseUserType reads the name of a type made by CREATE TYPE, which is a
+// schema-level object: [ [ <database>. ] <schema>. ] <name>.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-user-defined
+// https://docs.snowflake.com/en/sql-reference/sql/create-type
+func (p *Parser) parseUserType() (*ast.TypeName, error) {
+	name, err := p.parseObjectName()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.TypeName{
+		Kind:      ast.TypeUserDefined,
+		Name:      p.srcSlice(name.Loc.Start, name.Loc.End),
+		UserType:  name,
+		VectorDim: -1,
+		Loc:       name.Loc,
+	}, nil
+}
+
+// parseObjectType reads OBJECT, or the structured
+//
+//	OBJECT( [ <key> <value_type> [ NOT NULL ] [ , ... ] ] )
+//
+// OBJECT() is a structured OBJECT with no keys.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-structured
+func (p *Parser) parseObjectType() (*ast.TypeName, error) {
+	tok := p.advance() // consume OBJECT
+	typ := &ast.TypeName{Kind: ast.TypeObject, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}
+	if !p.curIs('(') {
+		return typ, nil
+	}
+	p.advance() // consume (
+	typ.Fields = []*ast.ObjectTypeField{}
+	for len(typ.Fields) > 0 || !p.curIs(')') {
+		name, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		value, err := p.parseDataType()
+		if err != nil {
+			return nil, err
+		}
+		notNull, err := p.parseTypeNotNull()
+		if err != nil {
+			return nil, err
+		}
+		typ.Fields = append(typ.Fields, &ast.ObjectTypeField{
+			Name:    name,
+			Type:    value,
+			NotNull: notNull,
+			Loc:     ast.Loc{Start: name.Loc.Start, End: p.prev.Loc.End},
+		})
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ,
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	typ.Loc.End = p.prev.Loc.End
+	return typ, nil
+}
+
+// parseMapType reads MAP( <key_type> , <value_type> [ NOT NULL ] ). The key is
+// a VARCHAR or a NUMBER of scale 0.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-structured
+func (p *Parser) parseMapType() (*ast.TypeName, error) {
+	tok := p.advance() // consume MAP
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	key, err := p.parseDataType()
+	if err != nil {
+		return nil, err
+	}
+	switch key.Kind {
+	case ast.TypeVarchar, ast.TypeChar, ast.TypeInt:
+	case ast.TypeNumber:
+		if len(key.Params) == 2 && key.Params[1] != 0 {
+			return nil, mapKeyError(key)
+		}
+	default:
+		return nil, mapKeyError(key)
+	}
+	if _, err := p.expect(','); err != nil {
+		return nil, err
+	}
+	typ := &ast.TypeName{Kind: ast.TypeMap, Name: tok.Str, KeyType: key, VectorDim: -1, Loc: tok.Loc}
+	if err := p.parseElementType(typ); err != nil {
+		return nil, err
+	}
+	return typ, nil
+}
+
+func mapKeyError(key *ast.TypeName) error {
+	return &ParseError{Position: key.Loc.Start, End: key.Loc.End, Message: "expected MAP key type (VARCHAR or NUMBER with scale 0)"}
+}
+
+// parseElementType reads <type> [ NOT NULL ] ), the end of an ARRAY or MAP
+// type, into typ.
+func (p *Parser) parseElementType(typ *ast.TypeName) error {
+	elem, err := p.parseDataType()
+	if err != nil {
+		return err
+	}
+	typ.ElementType = elem
+	if typ.ElementNotNull, err = p.parseTypeNotNull(); err != nil {
+		return err
+	}
+	if _, err := p.expect(')'); err != nil {
+		return err
+	}
+	typ.Loc.End = p.prev.Loc.End
+	return nil
+}
+
+// parseTypeNotNull reads an optional NOT NULL inside a structured type.
+func (p *Parser) parseTypeNotNull() (bool, error) {
+	if !p.curIs(kwNOT) {
+		return false, nil
+	}
+	p.advance() // consume NOT
+	if _, err := p.expect(kwNULL); err != nil {
+		return false, err
+	}
+	return true, nil
+}
+
+// parsePeriodType reads PERIOD( <element_type> ), the element being a DATE,
+// TIME or TIMESTAMP type.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-period
+func (p *Parser) parsePeriodType() (*ast.TypeName, error) {
+	tok := p.advance() // consume PERIOD
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	elem, err := p.parseDataType()
+	if err != nil {
+		return nil, err
+	}
+	switch elem.Kind {
+	case ast.TypeDate, ast.TypeTime, ast.TypeDateTime, ast.TypeTimestamp,
+		ast.TypeTimestampLTZ, ast.TypeTimestampNTZ, ast.TypeTimestampTZ:
+	default:
+		return nil, &ParseError{Position: elem.Loc.Start, End: elem.Loc.End, Message: "expected PERIOD element type (DATE, TIME, or TIMESTAMP)"}
+	}
+	closeTok, err := p.expect(')')
+	if err != nil {
+		return nil, err
+	}
+	return &ast.TypeName{
+		Kind:        ast.TypePeriod,
+		Name:        tok.Str,
+		ElementType: elem,
+		VectorDim:   -1,
+		Loc:         ast.Loc{Start: tok.Loc.Start, End: closeTok.Loc.End},
+	}, nil
+}
+
+// intervalUnits lists the units an interval type may start with, each with the
+// units that may follow its TO.
+var intervalUnits = []struct {
+	from string
+	to   []string
+}{
+	{"YEAR", []string{"MONTH"}},
+	{"MONTH", nil},
+	{"DAY", []string{"HOUR", "MINUTE", "SECOND"}},
+	{"HOUR", []string{"MINUTE", "SECOND"}},
+	{"MINUTE", []string{"SECOND"}},
+	{"SECOND", nil},
+}
+
+// parseIntervalType reads
+//
+//	INTERVAL { YEAR [ (p) ] [ TO MONTH ] | MONTH [ (p) ]
+//	  | DAY [ (p) ] [ TO { HOUR | MINUTE | SECOND [ (f) ] } ]
+//	  | HOUR [ (p) ] [ TO { MINUTE | SECOND [ (f) ] } ]
+//	  | MINUTE [ (p) ] [ TO SECOND [ (f) ] ]
+//	  | SECOND [ (p [ , f ]) ] }
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-datetime
+func (p *Parser) parseIntervalType() (*ast.TypeName, error) {
+	tok := p.advance() // consume INTERVAL
+	q := &ast.IntervalQualifier{Precision: -1, FractionalPrecision: -1}
+	typ := &ast.TypeName{Kind: ast.TypeInterval, Name: tok.Str, Interval: q, VectorDim: -1, Loc: tok.Loc}
+	var to []string
+	for _, u := range intervalUnits {
+		if p.curWord(u.from) {
+			q.From, to = u.from, u.to
+			break
+		}
+	}
+	if q.From == "" {
+		return nil, p.syntaxErrorAtCur()
+	}
+	p.advance() // consume the unit
+
+	switch {
+	case !p.curIs('('):
+	case q.From == "SECOND":
+		params, _, err := p.parseOptionalTypeParams()
+		if err != nil {
+			return nil, err
+		}
+		q.Precision = params[0]
+		if len(params) == 2 {
+			q.FractionalPrecision = params[1]
+		}
+	default:
+		n, err := p.parseTypePrecision()
+		if err != nil {
+			return nil, err
+		}
+		q.Precision = n
+	}
+
+	if len(to) > 0 && p.curIs(kwTO) {
+		p.advance() // consume TO
+		for _, u := range to {
+			if p.curWord(u) {
+				q.To = u
+				break
+			}
+		}
+		if q.To == "" {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance() // consume the unit
+		if q.To == "SECOND" && p.curIs('(') {
+			n, err := p.parseTypePrecision()
+			if err != nil {
+				return nil, err
+			}
+			q.FractionalPrecision = n
+		}
+	}
+	typ.Loc.End = p.prev.Loc.End
+	return typ, nil
+}
+
+// parseTypePrecision reads (n), cur being the parenthesis.
+func (p *Parser) parseTypePrecision() (int, error) {
+	p.advance() // consume (
+	tok, err := p.expect(tokInt)
+	if err != nil {
+		return 0, err
+	}
+	if _, err := p.expect(')'); err != nil {
+		return 0, err
+	}
+	return int(tok.Ival), nil
+}
+
 // parseTimestampType handles TIMESTAMP, TIMESTAMP_LTZ, TIMESTAMP_NTZ,
-// TIMESTAMP_TZ — all with optional (precision).
+// TIMESTAMP_TZ — all with optional (precision) — and the synonyms TIMESTAMP
+// WITH TIME ZONE, WITH LOCAL TIME ZONE and WITHOUT TIME ZONE.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-datetime
 func (p *Parser) parseTimestampType(kind ast.TypeKind, tok Token) (*ast.TypeName, error) {
 	p.advance()
+	if kind == ast.TypeTimestamp {
+		// WITH may also start a column's WITH TAG or WITH MASKING POLICY.
+		var words []string
+		switch {
+		case p.curIs(kwWITH) && p.nextWord("TIME"):
+			kind, words = ast.TypeTimestampTZ, []string{"WITH", "TIME", "ZONE"}
+		case p.curIs(kwWITH) && p.nextWord("LOCAL"):
+			kind, words = ast.TypeTimestampLTZ, []string{"WITH", "LOCAL", "TIME", "ZONE"}
+		case p.curWord("WITHOUT"):
+			kind, words = ast.TypeTimestampNTZ, []string{"WITHOUT", "TIME", "ZONE"}
+		}
+		if words != nil {
+			if err := p.expectWords(words...); err != nil {
+				return nil, err
+			}
+			return &ast.TypeName{
+				Kind:      kind,
+				Name:      "TIMESTAMP " + strings.Join(words, " "),
+				VectorDim: -1,
+				Loc:       ast.Loc{Start: tok.Loc.Start, End: p.prev.Loc.End},
+			}, nil
+		}
+	}
 	params, endLoc, err := p.parseOptionalTypeParams()
 	if err != nil {
 		return nil, err

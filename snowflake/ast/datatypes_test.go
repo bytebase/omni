@@ -32,6 +32,14 @@ func TestTypeKind_String(t *testing.T) {
 		{TypeGeography, "Geography"},
 		{TypeGeometry, "Geometry"},
 		{TypeVector, "Vector"},
+		{TypeDecfloat, "Decfloat"},
+		{TypeUUID, "UUID"},
+		{TypeInterval, "Interval"},
+		{TypeMap, "Map"},
+		{TypePeriod, "Period"},
+		{TypeFile, "File"},
+		{TypeIPAddress, "IPAddress"},
+		{TypeUserDefined, "UserDefined"},
 		{TypeKind(999), "Unknown"},
 	}
 	for _, c := range cases {
@@ -62,5 +70,28 @@ func TestTypeName_WalkerVisitsElementType(t *testing.T) {
 	}
 	if visited[0] != reflect.TypeFor[*TypeName]() || visited[1] != reflect.TypeFor[*TypeName]() {
 		t.Errorf("visited = %+v, want [*TypeName, *TypeName]", visited)
+	}
+}
+
+func TestTypeName_WalkerVisitsNestedTypes(t *testing.T) {
+	typ := &TypeName{
+		Kind:        TypeMap,
+		KeyType:     &TypeName{Kind: TypeVarchar},
+		ElementType: &TypeName{Kind: TypeObject, Fields: []*ObjectTypeField{{Type: &TypeName{Kind: TypeUserDefined, UserType: &ObjectName{}}}}},
+	}
+	var types, fields, names int
+	Inspect(typ, func(n Node) bool {
+		switch n.(type) {
+		case *TypeName:
+			types++
+		case *ObjectTypeField:
+			fields++
+		case *ObjectName:
+			names++
+		}
+		return true
+	})
+	if types != 4 || fields != 1 || names != 1 {
+		t.Errorf("visited %d types, %d fields, %d names; want 4, 1, 1", types, fields, names)
 	}
 }

@@ -459,6 +459,10 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 			return p.parseIntervalExpr()
 		}
 
+		if p.startsTypedLiteral() {
+			return p.parseTypedLiteral()
+		}
+
 		// Lambda detection: single ident followed by ->
 		if p.isIdentToken() && p.nextIs(tokArrow) {
 			return p.parseLambdaExpr()
@@ -487,6 +491,41 @@ func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 	return &ast.IntervalExpr{
 		Value: value,
 		Loc:   ast.Loc{Start: kwTok.Loc.Start, End: ast.NodeLoc(value).End},
+	}, nil
+}
+
+// startsTypedLiteral reports whether cur is the type of a typed string
+// constant, which is a type word directly before a string:
+//
+//	{ DATE | TIME | TIMESTAMP } '<string>'
+//	DECFLOAT '<string>'
+//	IPADDRESS '<string>'
+//	UUID '<string>'
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-datetime
+// https://docs.snowflake.com/en/sql-reference/data-types-numeric
+// https://docs.snowflake.com/en/sql-reference/data-types-ipaddress
+// https://docs.snowflake.com/en/sql-reference/data-types-uuid
+func (p *Parser) startsTypedLiteral() bool {
+	return (p.curIs(kwDATE) || p.curIs(kwTIME) || p.curIs(kwTIMESTAMP) ||
+		p.curWord("DECFLOAT") || p.curWord("IPADDRESS") || p.curWord("UUID")) &&
+		p.nextIs(tokString)
+}
+
+// parseTypedLiteral reads the constant startsTypedLiteral found.
+func (p *Parser) parseTypedLiteral() (ast.Node, error) {
+	typ, err := p.parseDataType()
+	if err != nil {
+		return nil, err
+	}
+	tok, err := p.expect(tokString)
+	if err != nil {
+		return nil, err
+	}
+	return &ast.TypedLiteral{
+		Type:  typ,
+		Value: &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc},
+		Loc:   ast.Loc{Start: typ.Loc.Start, End: tok.Loc.End},
 	}, nil
 }
 
