@@ -3355,45 +3355,35 @@ func TestReview_ResolverRewritesOutsideViews(t *testing.T) {
 }
 
 // TestReview_TriggerOrderingLeavesTheBodyReadable covers the text left behind
-// when the ordering clause is cut out of a trigger's source. The clause goes
-// with the whitespace after it and the text before it is kept as written: a
-// line comment ending right before the clause needs its newline, or the body
-// ends up inside the comment.
-//
-// Measured on mariadb:11.8.8. The server drops a comment altogether — a
-// difference of its own, so the cases carrying one compare what omni wrote by
-// reading it back rather than against the server's text.
+// when the ordering clause is cut out of a trigger's source. MariaDB cuts from
+// the end of ROW to the end of the clause, a comment between them included, and
+// keeps what follows as it was written.
 func TestReview_TriggerOrderingLeavesTheBodyReadable(t *testing.T) {
 	mc, cleanup := scenarioContainer(t)
 	defer cleanup()
 
 	for _, tc := range []struct {
-		name     string
-		ddl      string
-		comments bool
+		name   string
+		clause string // what stands between ROW and the body
+		body   string
 	}{
-		{"line_comment_before_follows",
-			"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW -- keep order\nFOLLOWS tr1 SET NEW.a = 2",
-			true},
-		{"hash_comment_before_follows",
-			"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW # keep order\nFOLLOWS tr1 SET NEW.a = 2",
-			true},
-		{"line_comment_before_precedes",
-			"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW -- keep order\nPRECEDES tr1 SET NEW.a = 2",
-			true},
-		{"newline_before_follows",
-			"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW\nFOLLOWS tr1\nSET NEW.a = 2",
-			false},
-		{"spaces_before_follows",
-			"CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW FOLLOWS tr1 SET NEW.a = 2",
-			false},
+		{"line_comment_before_follows", " -- keep order\nFOLLOWS tr1 ", "SET NEW.a = 2"},
+		{"hash_comment_before_follows", " # keep order\nFOLLOWS tr1 ", "SET NEW.a = 2"},
+		{"line_comment_before_precedes", " -- keep order\nPRECEDES tr1 ", "SET NEW.a = 2"},
+		{"newline_before_follows", "\nFOLLOWS tr1\n", "SET NEW.a = 2"},
+		{"spaces_before_follows", " FOLLOWS tr1 ", "SET NEW.a = 2"},
+		{"newline_before_and_spaces_after", "\n\tFOLLOWS tr1  \t ", "SET NEW.a = 2"},
+		{"space_before_and_form_feed_after", " FOLLOWS tr1\v\f", "SET NEW.a = 2"},
+		{"comments_around_the_clause", " /* c */ FOLLOWS /* d */ tr1 /* e */ -- f\n ", "SET NEW.a = 2"},
+		{"comments_for_spaces", "/* c */FOLLOWS`tr1`/* d */", "SET NEW.a = 2"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			scenarioReset(t, mc)
 			c := scenarioNewCatalog(t)
 			runOnBoth(t, mc, c, "CREATE TABLE t (a INT);")
 			runOnBoth(t, mc, c, "CREATE TRIGGER tr1 BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1;")
-			runOnBoth(t, mc, c, tc.ddl+";")
+			ddl := "CREATE TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW" + tc.clause + tc.body
+			runOnBoth(t, mc, c, ddl+";")
 
 			got := c.ShowCreateTrigger("testdb", "tr2")
 			if got == "" {
@@ -3407,9 +3397,7 @@ func TestReview_TriggerOrderingLeavesTheBodyReadable(t *testing.T) {
 				t.Errorf("the body is gone: %s", got)
 			}
 
-			// What omni wrote has to go back in: a comment that lost its
-			// newline swallowed the body, and the statement then did nothing
-			// a trigger body can do.
+			// What omni wrote has to go back in.
 			again := scenarioNewCatalog(t)
 			if _, err := again.Exec("CREATE TABLE t (a INT);", nil); err != nil {
 				t.Fatalf("omni setup: %v", err)
@@ -3423,15 +3411,52 @@ func TestReview_TriggerOrderingLeavesTheBodyReadable(t *testing.T) {
 					t.Fatalf("omni wrote a trigger it cannot read back: %v\n%s", r.Error, got)
 				}
 			}
-			if tc.comments {
-				return
-			}
-			// With no comment in the way, the text is the server's own.
 			want := oracleShowTrigger(t, mc, "tr2")
 			if got != want {
 				t.Errorf("trigger mismatch\n--- oracle ---\n%s\n--- omni ---\n%s", want, got)
 			}
 		})
+	}
+}
+
+// TestTriggerOrderingCutKeepsTheStatementWhole covers what omni does not write
+// as MariaDB does. MariaDB stores an executable comment's body without the
+// delimiters, which omni keeps, so the cut must not take one of a pair. And
+// after a quoted name the body needs no space: MariaDB 11.8.8 then stores
+// "ROWSET" and answers 1602 for its own trigger.
+func TestTriggerOrderingCutKeepsTheStatementWhole(t *testing.T) {
+	const on = "TRIGGER tr2 BEFORE INSERT ON t "
+	for ddl, want := range map[string]string{
+		"CREATE " + on + "FOR EACH ROW FOLLOWS `tr1`SET NEW.a = 2":                               "FOR EACH ROW SET NEW.a = 2",
+		"CREATE " + on + "FOR EACH ROW -- c\n/*! FOLLOWS tr1 */ SET NEW.a = 2":                   "FOR EACH ROW -- c\n/*!  */ SET NEW.a = 2",
+		"CREATE " + on + "FOR EACH /*! ROW */ FOLLOWS tr1 SET NEW.a = 2":                         "FOR EACH /*! ROW */  SET NEW.a = 2",
+		"CREATE " + on + "FOR EACH ROW /*!50003 FOLLOWS */ tr1 SET NEW.a = 2":                    "FOR EACH ROW SET NEW.a = 2",
+		"CREATE " + on + "FOR EACH ROW FOLLOWS /*!50003 tr1 */ SET NEW.a = 2":                    "FOR EACH ROW FOLLOWS /*!50003 tr1 */ SET NEW.a = 2",
+		"CREATE " + on + "FOR EACH ROW /*!999999 x */ FOLLOWS tr1 /*!999999 y */ SET NEW.a = 2":  "FOR EACH ROW /*!999999 y */ SET NEW.a = 2",
+		"/*!50003 CREATE*/ /*!50003 " + on + "FOR EACH ROW -- c\n PRECEDES tr1 SET NEW.a = 2 */": "FOR EACH ROW SET NEW.a = 2",
+	} {
+		setup := "CREATE TABLE t (a INT); CREATE TRIGGER tr1 BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1; "
+		c := scenarioNewCatalog(t)
+		got := ""
+		for _, sql := range []string{setup + ddl + ";", ""} {
+			if sql == "" {
+				// What omni wrote goes back in and reads the same.
+				c, sql = scenarioNewCatalog(t), setup+got+";"
+			}
+			results, err := c.Exec(sql, nil)
+			if err != nil {
+				t.Fatalf("%q: %v", sql, err)
+			}
+			for _, r := range results {
+				if r.Error != nil {
+					t.Fatalf("%q: %v", sql, r.Error)
+				}
+			}
+			got = c.ShowCreateTrigger("testdb", "tr2")
+			if _, text, _ := strings.Cut(got, " ON t "); text != want {
+				t.Errorf("%q\n is held as %q,\n want %q", sql, text, want)
+			}
+		}
 	}
 }
 
