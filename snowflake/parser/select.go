@@ -135,8 +135,11 @@ func (p *Parser) parseForUpdate(query ast.Node, start int) (ast.Node, error) {
 // after a last operand in parentheses. start is where the query starts, and
 // leftParen reports whether left was parenthesized.
 func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.Node, error) {
-	lastParen := leftParen
-	for {
+	last, lastParen := left, leftParen
+	// A set operation takes an operand's ORDER BY or limit only in parentheses.
+	//
+	// https://docs.snowflake.com/en/sql-reference/operators-query
+	for lastParen || !hasQueryTail(last) {
 		op, all, byName, ok := p.tryParseSetOp()
 		if !ok {
 			break
@@ -166,7 +169,7 @@ func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.
 			LeftParen: leftParen,
 			Loc:       ast.Loc{Start: start, End: p.prev.Loc.End},
 		}
-		leftParen = false
+		last, leftParen = right, false
 	}
 	if !lastParen || !p.startsQueryTail() {
 		return left, nil
@@ -226,6 +229,12 @@ func (p *Parser) startsSetOp() bool {
 // startsQueryTail reports whether cur starts an ORDER BY or a limit.
 func (p *Parser) startsQueryTail() bool {
 	return p.curIs(kwORDER) || p.curIs(kwLIMIT) || p.curIs(kwOFFSET) || p.curIs(kwFETCH)
+}
+
+// hasQueryTail reports whether query ends with an ORDER BY or a limit.
+func hasQueryTail(query ast.Node) bool {
+	sel, ok := query.(*ast.SelectStmt)
+	return ok && (len(sel.OrderBy) > 0 || sel.Limit != nil || sel.Offset != nil || sel.Fetch != nil)
 }
 
 // tryParseSetOp checks if the current token starts a set operator.
@@ -351,13 +360,6 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 		stmt.Where = where
 	}
 
-	// START WITH ... CONNECT BY ... (hierarchical query). Snowflake places
-	// these after WHERE; START WITH is optional and, when present, precedes
-	// CONNECT BY.
-	if err := p.parseConnectBy(stmt); err != nil {
-		return nil, err
-	}
-
 	// GROUP BY clause
 	if p.curIs(kwGROUP) {
 		groupBy, err := p.parseGroupByClause()
@@ -385,6 +387,12 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 			return nil, err
 		}
 		stmt.Qualify = qualify
+	}
+
+	// START WITH ... CONNECT BY ... (hierarchical query). An account reads it
+	// after GROUP BY, HAVING and QUALIFY, and none of them after it.
+	if err := p.parseConnectBy(stmt); err != nil {
+		return nil, err
 	}
 
 	if stmt.OrderBy, err = p.parseOrderByClause(); err != nil {

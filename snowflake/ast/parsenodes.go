@@ -452,7 +452,6 @@ type WindowFrameKind int
 const (
 	FrameRows WindowFrameKind = iota
 	FrameRange
-	FrameGroups
 )
 
 // WindowBoundKind enumerates window frame bound types.

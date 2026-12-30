@@ -44,7 +44,7 @@ func TestBuiltinFunctions(t *testing.T) {
 			t.Errorf("missing %s", want)
 		}
 	}
-	for _, absent := range []string{"CLASSIFY_TEXT", "MD5_NUMBER"} {
+	for _, absent := range []string{"MD5_NUMBER", "ACCEPTED_VALUES"} {
 		if slices.Contains(names, absent) {
 			t.Errorf("unexpected %s", absent)
 		}

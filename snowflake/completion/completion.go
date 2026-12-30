@@ -36,6 +36,8 @@ type name struct {
 	analysis.Candidate
 	written bool
 	builtin bool
+	// schema is what the text of a built-in function needs before its name.
+	schema string
 	// qualifier, when set, is the identifier a qualifier candidate offers;
 	// Text is derived from it once the caret's quoting is known.
 	qualifier *ast.Ident
@@ -88,6 +90,9 @@ func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 			c.Text = n.qualifier.String()
 		case !n.written:
 			c.Text = quoteIdentifierIfNeeded(c.Text, word.quoted)
+		}
+		if n.schema != "" {
+			c.Text = n.schema + "." + c.Text
 		}
 		if c.Type == analysis.CandidateFunction && call && !word.quoted {
 			c.Text += "()"
@@ -253,16 +258,27 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 			add(name{Candidate: analysis.Candidate{Text: s.name, Type: analysis.CandidateSchema}})
 		}
 	}
-	addFunctions := func(s *schema, builtins bool) {
-		if builtins {
-			for _, f := range builtinFunctions() {
-				add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Comment: f.comment}, written: true, builtin: true})
-			}
+	addFunctions := func(s *schema) {
+		for _, f := range s.functions {
+			add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Definition: f.definition, Comment: f.comment}})
 		}
-		if s != nil {
-			for _, f := range s.functions {
-				add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Definition: f.definition, Comment: f.comment}})
+	}
+	// addBuiltins adds the built-in functions: after a qualifier, those of its
+	// schema, and otherwise all of them, each with the schema its call needs.
+	addBuiltins := func() {
+		qualifier := strings.Join(nc.qualifier, ".")
+		if len(nc.qualifier) == 2 && nc.qualifier[1] == informationSchema {
+			qualifier = informationSchema // every database has one
+		}
+		for _, f := range builtinFunctions() {
+			if qualifier != "" && f.schema != qualifier {
+				continue
 			}
+			n := name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Comment: f.comment}, written: true, builtin: true}
+			if qualifier == "" {
+				n.schema = f.schema
+			}
+			add(n)
 		}
 	}
 	// searchPath returns the schemas unqualified names are offered from.
@@ -322,11 +338,11 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 			addRelations(cat.schemaAt(nc.qualifier))
 		}
 	case kindFunction:
+		addBuiltins()
 		if len(nc.qualifier) == 0 {
-			addFunctions(nil, true)
-			addUnqualified(func(s *schema) { addFunctions(s, false) })
+			addUnqualified(addFunctions)
 		} else if s := cat.schemaAt(nc.qualifier); s != nil {
-			addFunctions(s, false)
+			addFunctions(s)
 		} else if len(nc.qualifier) == 1 && cat != nil {
 			addSchemas(cat.database(nc.qualifier[0]))
 		}
@@ -343,8 +359,8 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 			for _, alias := range nc.scope.aliases {
 				add(name{Candidate: analysis.Candidate{Text: alias, Type: analysis.CandidateColumn}})
 			}
-			addFunctions(nil, true)
-			addUnqualified(func(s *schema) { addFunctions(s, false) })
+			addBuiltins()
+			addUnqualified(addFunctions)
 			return out
 		}
 		// The innermost query whose relation the qualifier names hides the
@@ -361,9 +377,10 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 				return out
 			}
 		}
+		addBuiltins()
 		if s := cat.schemaAt(nc.qualifier); s != nil {
 			addRelations(s)
-			addFunctions(s, false)
+			addFunctions(s)
 		} else if len(nc.qualifier) == 1 && cat != nil {
 			// db. in db.schema.f() or db.schema.t.c.
 			addSchemas(cat.database(nc.qualifier[0]))

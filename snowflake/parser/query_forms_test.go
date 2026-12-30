@@ -61,6 +61,7 @@ var queryForms = []struct {
 	{"SELECT a, FROM t,", nil},
 	{"SELECT a INTO :x FROM t", nil},
 	{"SELECT a FROM t CONNECT BY PRIOR a = b START WITH a = 1", nil},
+	{"SELECT a FROM t GROUP BY a HAVING a > 1 QUALIFY 1 = 1 START WITH a = 1 CONNECT BY PRIOR a = b ORDER BY a", nil},
 
 	// FROM: https://docs.snowflake.com/en/user-guide/querying-stage
 	{"SELECT $1 FROM @db.s.declare/$$/begin", []string{"StageLocation @db.s.declare/$$/begin"}},
@@ -143,6 +144,12 @@ func TestQueryFormsRejected(t *testing.T) {
 		"SELECT * FROM ((SELECT 1) z) w",
 		"SELECT * FROM (t JOIN u) x",
 		"SELECT a FROM t START WITH a = 1 CONNECT BY a = b START WITH a = 1",
+		"SELECT a FROM t CONNECT BY PRIOR a = b GROUP BY a",
+		"SELECT a FROM t CONNECT BY PRIOR a = b HAVING a = 1",
+		"SELECT a FROM t ORDER BY a UNION SELECT 1",
+		"SELECT 1 UNION SELECT 2 LIMIT 1 EXCEPT SELECT 3",
+		"SELECT 1 FETCH 1 INTERSECT SELECT 3",
+		"TABLE t LIMIT 1 UNION SELECT 1",
 		"CALL p() INTO :v.w",
 	} {
 		if _, err := Parse(sql); err == nil {

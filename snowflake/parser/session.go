@@ -74,7 +74,12 @@ func (p *Parser) parseUseStmt() (ast.Node, error) {
 
 	case p.curIs(kwSECONDARY):
 		p.advance() // consume SECONDARY
-		if _, err := p.expect(kwROLES); err != nil {
+		// The page has ROLES; an account reads ROLE the same way.
+		//
+		// https://docs.snowflake.com/en/sql-reference/sql/use-secondary-roles
+		if p.curIs(kwROLE) {
+			p.advance() // consume ROLE
+		} else if _, err := p.expect(kwROLES); err != nil {
 			return nil, err
 		}
 		stmt.Kind = ast.UseSecondaryRoles

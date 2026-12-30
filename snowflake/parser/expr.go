@@ -1916,8 +1916,8 @@ func (p *Parser) parseOverClause() (*ast.WindowSpec, error) {
 		ws.OrderBy = orderItems
 	}
 
-	// Window frame: ROWS | RANGE | GROUPS
-	if p.curIs(kwROWS) || p.isFrameKeyword() {
+	// Window frame: ROWS | RANGE
+	if p.curIs(kwROWS) || p.curIsUnquotedWord("RANGE") {
 		frame, err := p.parseWindowFrame()
 		if err != nil {
 			return nil, err
@@ -1934,20 +1934,7 @@ func (p *Parser) parseOverClause() (*ast.WindowSpec, error) {
 	return ws, nil
 }
 
-// isFrameKeyword checks if the current token is RANGE or GROUPS. Since
-// RANGE is not a keyword in F2, we check by ident comparison. GROUPS is
-// a keyword (kwGROUPS). ROWS is also a keyword (kwROWS).
-func (p *Parser) isFrameKeyword() bool {
-	if p.curIs(kwGROUPS) {
-		return true
-	}
-	if p.curIsUnquotedWord("RANGE") {
-		return true
-	}
-	return false
-}
-
-// parseWindowFrame parses ROWS|RANGE|GROUPS BETWEEN start AND end.
+// parseWindowFrame parses ROWS|RANGE BETWEEN start AND end.
 func (p *Parser) parseWindowFrame() (*ast.WindowFrame, error) {
 	startLoc := p.cur.Loc
 
@@ -1955,9 +1942,6 @@ func (p *Parser) parseWindowFrame() (*ast.WindowFrame, error) {
 	switch {
 	case p.curIs(kwROWS):
 		kind = ast.FrameRows
-		p.advance()
-	case p.curIs(kwGROUPS):
-		kind = ast.FrameGroups
 		p.advance()
 	case p.curIsUnquotedWord("RANGE"):
 		kind = ast.FrameRange
@@ -2010,6 +1994,10 @@ func (p *Parser) parseWindowFrame() (*ast.WindowFrame, error) {
 //   - CURRENT ROW
 //   - N PRECEDING
 //   - N FOLLOWING
+//
+// N is a number, a session variable or INTERVAL '...', and no other expression.
+//
+// https://docs.snowflake.com/en/sql-reference/functions-window-syntax
 func (p *Parser) parseWindowBound() (ast.WindowBound, error) {
 	// UNBOUNDED PRECEDING / UNBOUNDED FOLLOWING
 	if p.isUnbounded() {
@@ -2043,7 +2031,10 @@ func (p *Parser) parseWindowBound() (ast.WindowBound, error) {
 	}
 
 	// N PRECEDING / N FOLLOWING
-	offset, err := p.parseExprPrec(bpComparison + 1)
+	if !p.curIs(tokInt) && !p.curIs(tokFloat) && !p.curIs(tokReal) && !p.curIs(tokVariable) && !p.curIs(kwINTERVAL) {
+		return ast.WindowBound{}, p.syntaxErrorAtCur()
+	}
+	offset, err := p.parsePrimaryExpr()
 	if err != nil {
 		return ast.WindowBound{}, err
 	}

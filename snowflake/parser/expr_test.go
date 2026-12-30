@@ -1052,23 +1052,13 @@ func TestExpr_WindowRangeFrame(t *testing.T) {
 	}
 }
 
-func TestExpr_WindowGroupsFrame(t *testing.T) {
-	node, err := testParseExpr("SUM(x) OVER (ORDER BY y GROUPS BETWEEN CURRENT ROW AND UNBOUNDED FOLLOWING)")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+// TestWindowFrameBounds holds a frame's bounds to those an account reads.
+func TestWindowFrameBounds(t *testing.T) {
+	for _, frame := range []string{"ROWS 1 PRECEDING", "RANGE 1.5 PRECEDING", "ROWS $x PRECEDING", "RANGE BETWEEN INTERVAL '1 day' PRECEDING AND CURRENT ROW"} {
+		mustParseOne(t, "SELECT SUM(a) OVER (ORDER BY a "+frame+") FROM t")
 	}
-	fc, ok := node.(*ast.FuncCallExpr)
-	if !ok {
-		t.Fatalf("expected *ast.FuncCallExpr, got %T", node)
-	}
-	if fc.Over.Frame.Kind != ast.FrameGroups {
-		t.Errorf("Frame.Kind = %v, want FrameGroups", fc.Over.Frame.Kind)
-	}
-	if fc.Over.Frame.Start.Kind != ast.BoundCurrentRow {
-		t.Errorf("Frame.Start.Kind = %v, want BoundCurrentRow", fc.Over.Frame.Start.Kind)
-	}
-	if fc.Over.Frame.End.Kind != ast.BoundUnboundedFollowing {
-		t.Errorf("Frame.End.Kind = %v, want BoundUnboundedFollowing", fc.Over.Frame.End.Kind)
+	for _, frame := range []string{"GROUPS 1 PRECEDING", "ROWS -1 PRECEDING", "ROWS a PRECEDING", "ROWS 1 + 1 PRECEDING", "ROWS (1) PRECEDING", "RANGE '1 day' PRECEDING", "ROWS BETWEEN 1 PRECEDING AND NULL FOLLOWING"} {
+		requireParseErrors(t, "SELECT SUM(a) OVER (ORDER BY a "+frame+") FROM t")
 	}
 }
 
