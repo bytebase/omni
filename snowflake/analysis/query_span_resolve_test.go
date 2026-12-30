@@ -98,6 +98,7 @@ func TestQuerySpanResults(t *testing.T) {
 		{`SELECT "a" FROM "lower" UNION BY NAME SELECT "A" FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain", "A<-DB.PUBLIC.lower.A plain"}},
 		// CTEs, column lists, shadowing and recursion.
 		{"WITH C (X) AS (SELECT A FROM T1) SELECT * FROM C", []string{"X<-DB.PUBLIC.T1.A plain"}},
+		{"WITH T1 AS (SELECT E FROM T3) TABLE T1", []string{"E<-DB.PUBLIC.T3.E plain"}},
 		{"WITH T1 AS (SELECT E FROM T3) SELECT * FROM T1", []string{"E<-DB.PUBLIC.T3.E plain"}},
 		{"WITH RECURSIVE R (X, Y) AS (SELECT A, B FROM T1 UNION ALL SELECT Y, X FROM R) SELECT * FROM R", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain", "Y<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain"}},
 		// A derived column list renames the relation's columns in order.

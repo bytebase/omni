@@ -89,12 +89,10 @@ func argumentsOf(call *ast.FuncCallExpr, text string, parameters []parameter) []
 		if named, ok := arg.(*ast.CallArg); ok {
 			a.name, arg = named.Name.Normalize(), named.Value
 		}
-		star := arg
-		if spread, ok := arg.(*ast.BinaryExpr); ok {
-			// The parser reads ** X as a product of a star.
-			star = spread.Left
+		if _, ok := arg.(*ast.StarExpr); ok {
+			return nil
 		}
-		if _, ok := star.(*ast.StarExpr); ok {
+		if unary, ok := arg.(*ast.UnaryExpr); ok && unary.Op == ast.UnarySpread {
 			return nil
 		}
 		a.kind = kindOfValue(arg, text, parameters)

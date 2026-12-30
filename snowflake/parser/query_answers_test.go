@@ -163,3 +163,105 @@ func TestJoins_AsServer(t *testing.T) {
 		"SELECT 1 FROM b, LATERAL LATERAL f(1)",
 	)
 }
+
+func TestTableQuery_AsServer(t *testing.T) {
+	sql := `TABLE a.b."c" AT (OFFSET => -1) ORDER BY 1 LIMIT 2`
+	stmt := requireStmt[*ast.SelectStmt](t, sql)
+	ref, ok := stmt.From[0].(*ast.TableRef)
+	if !stmt.Table || !ok || ref.Name.String() != `a.b."c"` || ref.TimeTravel == nil || len(stmt.OrderBy) != 1 || stmt.Limit == nil {
+		t.Errorf("%q: %+v", sql, stmt)
+	}
+	if stmt.Loc != (ast.Loc{Start: 0, End: len(sql)}) || ref.Loc != (ast.Loc{Start: 6, End: 31}) {
+		t.Errorf("%q: query at %+v, table at %+v", sql, stmt.Loc, ref.Loc)
+	}
+	for _, sql := range []string{
+		"TABLE IDENTIFIER('a')",
+		"TABLE a UNION TABLE b",
+		"(TABLE a) UNION (TABLE b) LIMIT 1",
+		"WITH a AS (TABLE b) TABLE a",
+		"SELECT * FROM (TABLE a) b, LATERAL (TABLE c)",
+		"SELECT * FROM (TABLE(f(1)) b JOIN c ON 1)",
+		"SELECT f(TABLE a), (TABLE a), 1 IN (TABLE a), EXISTS (TABLE a), 1 = ALL (TABLE a)",
+		"SELECT * FROM TABLE(f(TABLE a))",
+		"SELECT * FROM TABLE(f(TABLE (a)))",
+		"INSERT INTO a (TABLE b)",
+		"INSERT INTO a (b) TABLE c",
+		"MERGE INTO a USING (TABLE b) c ON 1 WHEN MATCHED THEN DELETE",
+		"CREATE VIEW a AS TABLE b",
+		"CREATE TABLE a AS (TABLE b)",
+		"CREATE TASK a AS TABLE b",
+		"COPY INTO @s FROM (TABLE a)",
+		"CALL f(TABLE a)",
+		"EXPLAIN TABLE a",
+		"TABLE a ->> SELECT 1",
+		"DECLARE c CURSOR FOR TABLE a; BEGIN RETURN 1; END",
+	} {
+		mustParseOne(t, sql)
+	}
+	requireParseErrors(t,
+		"TABLE",
+		"TABLE (a)",
+		"TABLE VALUES",
+		"TABLE a b",
+		"TABLE a, b",
+		"TABLE a WHERE 1",
+		"TABLE a JOIN b",
+		"TABLE a SAMPLE (1)",
+		"SELECT TABLE a",
+		"SELECT f(1, TABLE a)",
+		"SELECT * FROM TABLE a",
+	)
+}
+
+func TestSpread_AsServer(t *testing.T) {
+	call, ok := requireStmt[*ast.SelectStmt](t, "SELECT f(1, **a)").Targets[0].Expr.(*ast.FuncCallExpr)
+	if !ok || len(call.Args) != 2 {
+		t.Fatalf("call: %+v", call)
+	}
+	spread, ok := call.Args[1].(*ast.UnaryExpr)
+	if !ok || spread.Op != ast.UnarySpread || spread.Loc != (ast.Loc{Start: 12, End: 15}) {
+		t.Errorf("argument: %+v", call.Args[1])
+	}
+	for _, sql := range []string{
+		"SELECT **a, [**b, 1], 1 IN (**c), (1, **d)",
+		"SELECT 1 LIKE ANY (**a), f(*, **b)",
+		"SELECT * FROM VALUES (**a)",
+		"CALL f(**a)",
+	} {
+		mustParseOne(t, sql)
+	}
+	requireParseErrors(t, "SELECT f(* * a)", "SELECT a **b", "SELECT ***", "SELECT {**a}")
+}
+
+func TestCalls_AsServer(t *testing.T) {
+	for _, sql := range []string{
+		"SELECT DATE_PART(YEAR FROM a), DATE_PART(f(1), a), DATE_PART",
+		`SELECT EXTRACT("DAY" FROM a), EXTRACT(DAY, a)`,
+		"SELECT POSITION(a IN b), POSITION(a, b, c)",
+		"SELECT ROW(1, 2) = ROW(3, 4)",
+		"SELECT {'a': 1, $$b$$: 2}",
+		"SELECT 1 LIKE ANY (a), NOT 1 LIKE ANY (a)",
+		"SELECT * FROM a SAMPLE ($x ROWS) SEED (1)",
+	} {
+		mustParseOne(t, sql)
+	}
+	requireParseErrors(t,
+		"SELECT DATE_PART()",
+		"SELECT DATE_PART(1)",
+		"SELECT DATE_PART(1, 2, 3)",
+		"SELECT DATE_PART('DAY' FROM a)",
+		"SELECT EXTRACT(DISTINCT a, b)",
+		"SELECT EXTRACT(a => 1, b => 2)",
+		"SELECT POSITION(a)",
+		"SELECT ROW",
+		"SELECT ROW()",
+		"SELECT {a: 1}",
+		"SELECT 1 NOT LIKE ANY (a)",
+		"SELECT * FROM a SAMPLE (1 + 1)",
+		"SELECT * FROM a SAMPLE (1) SEED (-1)",
+		"SELECT DATE 's'.c",
+		"SELECT DATE X'01'",
+		"SELECT * FROM a@b",
+		"CALL f(1, SELECT 1)",
+	)
+}

@@ -222,6 +222,7 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "EXPLAIN INSERT INTO db2.public.t SELECT * FROM u", want: []string{"DB2.PUBLIC.T", "U"}},
 		{statement: "CREATE TABLE n AS SELECT * FROM t", want: []string{"T"}},
 		{statement: "CREATE TASK k WAREHOUSE = w AS INSERT INTO t SELECT * FROM u", want: []string{"T", "U"}},
+		{statement: "TABLE t", want: []string{"T"}},
 
 		// A subquery in any clause.
 		{statement: "SELECT id FROM t START WITH id = (SELECT MIN(id) FROM u) CONNECT BY PRIOR id = name", want: []string{"T", "U"}, conditions: true},

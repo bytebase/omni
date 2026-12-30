@@ -105,7 +105,6 @@ func TestLexer_Identifiers(t *testing.T) {
 		{"simple_upper", "ABC", []expect{{tokIdent, "ABC"}}},
 		{"underscore_start", "_x", []expect{{tokIdent, "_x"}}},
 		{"with_digits", "x123", []expect{{tokIdent, "x123"}}},
-		{"with_at", "x@y", []expect{{tokIdent, "x@y"}}},
 		{"with_dollar", "x$y", []expect{{tokIdent, "x$y"}}},
 		{"quoted_simple", `"my_col"`, []expect{{tokQuotedIdent, "my_col"}}},
 		{"quoted_with_space", `"my col"`, []expect{{tokQuotedIdent, "my col"}}},

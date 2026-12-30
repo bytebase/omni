@@ -19,6 +19,7 @@ func TestRewriteResultLimit(t *testing.T) {
 		{"SELECT * FROM T LIMIT 0", 10, "SELECT * FROM T LIMIT 10\n;"},
 		{"SELECT * FROM T OFFSET 12 FETCH 123;", 10, "SELECT * FROM T OFFSET 12 FETCH 10\n;"},
 		{"SELECT TOP 125 * FROM T;", 10, "SELECT TOP 10 * FROM T\n;"},
+		{"TABLE T", 10, "TABLE T LIMIT 10\n;"},
 		{"SELECT * FROM T;  \n", 10, "SELECT * FROM T LIMIT 10\n;"},
 		// A limit after the closing parenthesis is the whole query's.
 		{"(SELECT * FROM T LIMIT 50) LIMIT 20", 10, "(SELECT * FROM T LIMIT 50) LIMIT 10\n;"},

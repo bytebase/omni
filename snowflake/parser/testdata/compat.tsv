@@ -3270,7 +3270,7 @@ accept	reject	engine	statement/descExternalConsumer!drop-2	DESC CONSUMER a
 accept	reject	engine	statement/descExternalConsumer!drop-4	DESC EXTERNAL CONSUMER
 accept	reject	engine	statement/descExternalConsumer!insert	DESC EXTERNAL CONSUMER a zzz
 accept	accept	engine	statement/descExternalTable	DESC TABLE a
-reject	accept	engine	statement/descExternalTable!drop-1	TABLE a
+accept	accept	engine	statement/descExternalTable!drop-1	TABLE a
 reject	reject	engine	statement/descExternalTable!drop-3	DESC TABLE
 accept	reject	engine	statement/descExternalTable!insert	DESC TABLE a zzz
 accept	accept	engine	statement/descExternalVolume	DESC EXTERNAL VOLUME a

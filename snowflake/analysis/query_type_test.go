@@ -47,6 +47,7 @@ func TestQueryTypeOf(t *testing.T) {
 		sql  string
 		want omnianalysis.QueryType
 	}{
+		{"TABLE T;", omnianalysis.Select},
 		{"SELECT 1;", omnianalysis.Select},
 		{"(SELECT 1) ORDER BY 1;", omnianalysis.Select},
 		{"SELECT * FROM T1 FOR UPDATE;", omnianalysis.Select},
