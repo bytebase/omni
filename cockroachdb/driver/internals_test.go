@@ -52,10 +52,11 @@ func TestSyncWithoutInternals(t *testing.T) {
 	ctx := context.Background()
 	for _, role := range []string{testcontainer.V254, testcontainer.V261, testcontainer.V264} {
 		t.Run(role, func(t *testing.T) {
-			open := func(version string) *Driver {
+			// The recorded version is from before an upgrade: the sync asks the server.
+			open := func() *Driver {
 				db := testcontainer.OpenRole(t, role)
 				t.Cleanup(func() { _ = db.Close() })
-				return &Driver{db: db, databaseName: testcontainer.Database(t), engineVersion: version}
+				return &Driver{db: db, databaseName: testcontainer.Database(t), engineVersion: testcontainer.ServerVersion(t, testcontainer.Default)}
 			}
 			sync := func(d *Driver) *metadatapb.DatabaseSchemaMetadata {
 				t.Helper()
@@ -65,7 +66,7 @@ func TestSyncWithoutInternals(t *testing.T) {
 				}
 				return m
 			}
-			d := open(testcontainer.ServerVersion(t, role))
+			d := open()
 			for _, name := range []string{"corpus.sql", "partitions.sql", "guards.sql"} {
 				corpus, err := os.ReadFile(filepath.Join("testdata", "dump", name))
 				if err != nil {
@@ -77,10 +78,14 @@ func TestSyncWithoutInternals(t *testing.T) {
 
 			// The reads of a release that allows crdb_internal, on the one
 			// connection that sets it: root takes no default of a database.
-			internal := open(testcontainer.ServerVersion(t, testcontainer.V254))
+			internal := open()
 			internal.db.SetMaxOpenConns(1)
 			mustExec(t, internal.db, "SET allow_unsafe_internals = on")
-			want, got := sync(internal), proto.Clone(before).(*metadatapb.DatabaseSchemaMetadata)
+			want, err := internal.syncDatabase(ctx, testcontainer.ServerVersion(t, testcontainer.V254))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := proto.Clone(before).(*metadatapb.DatabaseSchemaMetadata)
 			if takeTrigger(want, "Log Change") == "" {
 				t.Error("the compared sync did not read crdb_internal, which states the quoted trigger")
 			}

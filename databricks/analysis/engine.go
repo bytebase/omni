@@ -14,9 +14,11 @@ var Engine engine
 type engine struct{}
 
 var (
-	_ analysis.Splitter       = Engine
-	_ analysis.Explainer      = Engine
-	_ analysis.QueryValidator = Engine
+	_ analysis.Splitter        = Engine
+	_ analysis.Diagnoser       = Engine
+	_ analysis.StatementRanger = Engine
+	_ analysis.Explainer       = Engine
+	_ analysis.QueryValidator  = Engine
 )
 
 // syntaxError converts a *parser.ParseError in script into a *SyntaxError; any

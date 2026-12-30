@@ -601,6 +601,9 @@ func (p *Parser) parsePrimitiveTypeName() (TokenKind, int, bool, string, error) 
 		p.advance()
 		return tok.Kind, 0, false, tok.Text, nil
 	default:
+		if !tok.Kind.isIdentifier() {
+			return tokEOF, 0, false, "", p.errorf("expected a data type, got %q", tok.Text)
+		}
 		return tokEOF, 0, false, "", p.errorf("unsupported data type %q", tok.Text)
 	}
 }

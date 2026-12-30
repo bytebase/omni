@@ -705,7 +705,7 @@ func (p *Parser) parseDescribe() (Statement, error) {
 		p.restore(cp)
 	}
 
-	return nil, p.errorf("invalid DESCRIBE statement")
+	return nil, p.errorf("unexpected token %q after DESCRIBE", p.cur().Text)
 }
 
 func (p *Parser) tryParseDescribeRelationBody() (string, bool) {
