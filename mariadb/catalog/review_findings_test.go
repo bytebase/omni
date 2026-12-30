@@ -3460,6 +3460,36 @@ func TestTriggerOrderingCutKeepsTheStatementWhole(t *testing.T) {
 	}
 }
 
+// TestTriggerSourceTextReadsTheSessionQuoting: the statement is lexed again to
+// find what to keep, under the sql_mode it was parsed in. A backslash that ends
+// a quoted name there would hide the closing quote in the default mode.
+func TestTriggerSourceTextReadsTheSessionQuoting(t *testing.T) {
+	for _, tc := range []struct{ mode, first, ddl, name, want string }{
+		{"ANSI_QUOTES", "tr1", `TRIGGER "tr\" BEFORE INSERT ON t FOR EACH ROW -- c
+ FOLLOWS tr1 SET NEW.a = 2`, `tr\`, `TRIGGER "tr\" BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 2`},
+		{"ANSI_QUOTES", `"tr\"`, `TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW -- c
+ FOLLOWS "tr\" SET NEW.a = 2`, "tr2", `TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 2`},
+		{"NO_BACKSLASH_ESCAPES", "tr1", `DEFINER = 'root'@'\' TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW -- c
+ FOLLOWS tr1 SET @a = '\'`, "tr2", `TRIGGER tr2 BEFORE INSERT ON t FOR EACH ROW SET @a = '\'`},
+	} {
+		c := scenarioNewCatalog(t)
+		sql := "CREATE TABLE t (a INT); SET sql_mode = '" + tc.mode + "'; CREATE TRIGGER " + tc.first +
+			" BEFORE INSERT ON t FOR EACH ROW SET NEW.a = 1; CREATE " + tc.ddl + ";"
+		results, err := c.Exec(sql, nil)
+		if err != nil {
+			t.Fatalf("%q: %v", sql, err)
+		}
+		for _, r := range results {
+			if r.Error != nil {
+				t.Fatalf("%q: %v", sql, r.Error)
+			}
+		}
+		if got := c.ShowCreateTrigger("testdb", tc.name); !strings.HasSuffix(got, tc.want) {
+			t.Errorf("%q\n is held as %q,\n want %q", sql, got, tc.want)
+		}
+	}
+}
+
 // oracleShowTrigger returns the CREATE TRIGGER statement the server stored,
 // which SHOW CREATE TRIGGER reports in its third column.
 func oracleShowTrigger(t *testing.T, mc *mariadbContainer, name string) string {

@@ -84,7 +84,9 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 	definer := programDefiner(stmt.Definer)
 
 	c.triggersCreated++
-	sourceText, tableSpan := triggerSourceDDL(stmt, source)
+	sourceText, tableSpan := triggerSourceDDL(stmt, source, mysqlparser.LexOptions{
+		ANSIQuotes: c.sqlModes.ANSIQuotes(), NoBackslashEscapes: c.sqlModes.NoBackslashEscapes(),
+	})
 	trigger := &Trigger{
 		created:             c.triggersCreated,
 		Name:                name,
@@ -180,13 +182,15 @@ func checkTriggerRowColumns(body nodes.Node, tbl *Table) error {
 // the TRIGGER keyword is dropped, OR REPLACE and a comment with it, while
 // IF NOT EXISTS, which sits after it, is kept. The ordering clause is dropped
 // wherever it stood.
-func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string) (string, [2]int) {
+//
+// mode is the quoting of the session the statement runs in, as it was parsed.
+func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string, mode mysqlparser.LexOptions) (string, [2]int) {
 	start, end := stmt.Loc.Start, stmt.Loc.End
 	if source == "" || start < 0 || start >= end || end > len(source) {
 		return "", [2]int{}
 	}
 	text := source[start:end]
-	kw := triggerKeywordOffset(text)
+	kw := triggerKeywordOffset(text, mode)
 	if kw < 0 {
 		return "", [2]int{}
 	}
@@ -196,14 +200,14 @@ func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string) (string, [2]
 	if t := stmt.Table; t != nil && t.Loc.Start-start > kw && t.Loc.End > t.Loc.Start && t.Loc.End-start <= len(text) {
 		span = [2]int{t.Loc.Start - start - kw, t.Loc.End - start - kw}
 	}
-	return triggerSourceText(stmt, text, start, kw), span
+	return triggerSourceText(stmt, text, start, kw, mode), span
 }
 
 // triggerSourceText returns text from the TRIGGER keyword at kw on, without the
 // ordering clause. MariaDB cuts from the end of ROW to the end of the clause
 // (ordering_clause_begin and ordering_clause_end, sql/sql_yacc.yy in 11.8.8): a
 // comment before the clause goes with it, and what follows stays as written.
-func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int) string {
+func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int, mode mysqlparser.LexOptions) string {
 	whole := strings.TrimSpace(text[kw:])
 	if stmt.Order == nil {
 		return whole
@@ -215,17 +219,17 @@ func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int
 		return whole
 	}
 	cut := from
-	for _, tok := range mysqlparser.Tokenize(text) {
-		if tok.Loc >= from {
+	for _, tok := range mode.Tokenize(text) {
+		if tok.End > from {
 			break
 		}
 		cut = tok.End
 	}
 	// MariaDB stores the text without the delimiters of its executable
 	// comments. omni keeps them, so a cut may not take one of a pair.
-	if !isOrderingClause(text[cut:to]) {
+	if !isOrderingClause(text[cut:to], mode) {
 		cut = from
-		if !isOrderingClause(text[from:to]) {
+		if !isOrderingClause(text[from:to], mode) {
 			return whole
 		}
 	}
@@ -240,9 +244,9 @@ func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int
 
 // isOrderingClause reports whether text is a FOLLOWS or PRECEDES clause and its
 // name, with only whitespace and whole comments around them.
-func isOrderingClause(text string) bool {
-	_, err := mysqlparser.ExecutableComments(text)
-	return err == nil && len(mysqlparser.Tokenize(text)) == 2
+func isOrderingClause(text string, mode mysqlparser.LexOptions) bool {
+	_, err := mode.ExecutableComments(text)
+	return err == nil && len(mode.Tokenize(text)) == 2
 }
 
 // triggerKeywordOffset returns the offset of the TRIGGER keyword in a CREATE
@@ -250,8 +254,8 @@ func isOrderingClause(text string) bool {
 // so a definer or a body holding the word does not match: only a bare
 // `trigger` token before the name can be the keyword, since the word is
 // reserved and any other use of it has to be quoted.
-func triggerKeywordOffset(text string) int {
-	for _, tok := range mysqlparser.Tokenize(text) {
+func triggerKeywordOffset(text string, mode mysqlparser.LexOptions) int {
+	for _, tok := range mode.Tokenize(text) {
 		if tok.Loc < 0 || tok.End <= tok.Loc || tok.End > len(text) {
 			continue
 		}
