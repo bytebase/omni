@@ -63,8 +63,7 @@ func DatabricksVerdict(statement string, ask func(sql string) (DatabricksAnswer,
 		return Accept, nil
 	}
 
-	body := strings.TrimRight(statement, "; \t\r\n")
-	a, err := ask("BEGIN\n" + body + "\n;\nSELECT DATE'" + databricksSentinel + "';\nEND")
+	a, err := ask("BEGIN\n" + databricksBody(statement) + "\n;\nSELECT DATE'" + databricksSentinel + "';\nEND")
 	if err != nil {
 		return "", err
 	}
@@ -113,7 +112,10 @@ func DatabricksVerdict(statement string, ask func(sql string) (DatabricksAnswer,
 }
 
 var (
-	databricksSkip      = regexp.MustCompile(`(?s)^(?:\s|--[^\n]*(?:\n|$)|/\*.*?\*/)+`)
+	databricksLine      = regexp.MustCompile(`^--(?:\\\n|[^\r\n])*`)
+	databricksQuoted    = regexp.MustCompile("(?s)^(?:'(?:[^'\\\\]|\\\\.)*'|\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`|[rR](?:'[^']*'|\"[^\"]*\"))")
+	databricksDollar    = regexp.MustCompile(`^\$\w*\$`)
+	databricksName      = regexp.MustCompile(`^\w+`)
 	databricksFirst     = regexp.MustCompile(`^[A-Za-z]+`)
 	databricksExplain   = regexp.MustCompile(`(?i)^\s*EXPLAIN\s+(?:(?:LOGICAL|FORMATTED|EXTENDED|CODEGEN|COST)\s+)?`)
 	databricksErrorName = regexp.MustCompile(`^\s*\[([A-Za-z0-9_.]+)\]`)
@@ -148,7 +150,69 @@ func databricksTakesTheRest(statement string) bool {
 
 // databricksWord is the statement's first word, in upper case.
 func databricksWord(statement string) string {
-	return strings.ToUpper(databricksFirst.FindString(databricksSkip.ReplaceAllString(statement, "")))
+	for {
+		statement = strings.TrimSpace(statement)
+		n := databricksComment(statement)
+		if n == 0 {
+			return strings.ToUpper(databricksFirst.FindString(statement))
+		}
+		statement = statement[n:]
+	}
+}
+
+// databricksComment is the length of the comment sql starts with, or 0. A
+// bracketed comment nests, and one that never closes or holds a hint is none.
+func databricksComment(sql string) int {
+	if !strings.HasPrefix(sql, "/*") || strings.HasPrefix(sql, "/*+") {
+		return len(databricksLine.FindString(sql))
+	}
+	depth := 0
+	for i := 0; i+1 < len(sql); i++ {
+		switch sql[i : i+2] {
+		case "/*":
+			depth++
+			i++
+		case "*/":
+			depth--
+			i++
+			if depth == 0 {
+				return i + 1
+			}
+		}
+	}
+	return 0
+}
+
+// databricksBody is a statement without the semicolons and comments that end
+// it: a semicolon left before a comment would end the statement twice in a
+// script, which refuses that. A quoted text or a $$ body is not looked into.
+func databricksBody(statement string) string {
+	end := 0
+	for i := 0; i < len(statement); {
+		rest := statement[i:]
+		if n := databricksComment(rest); n > 0 {
+			i += n
+			continue
+		}
+		if strings.ContainsRune("; \t\r\n", rune(rest[0])) {
+			i++
+			continue
+		}
+		n := 1
+		if q := databricksQuoted.FindString(rest); q != "" {
+			n = len(q)
+		} else if tag := databricksDollar.FindString(rest); tag != "" {
+			n = len(rest)
+			if j := strings.Index(rest[len(tag):], tag); j >= 0 {
+				n = 2*len(tag) + j
+			}
+		} else if name := databricksName.FindString(rest); name != "" {
+			n = len(name)
+		}
+		i += n
+		end = i
+	}
+	return statement[:end]
 }
 
 // databricksCondition is the error condition a message starts with, or "".

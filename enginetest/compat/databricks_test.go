@@ -96,3 +96,32 @@ func TestDatabricksVerdictIsNoVerdictWithoutAnAnswer(t *testing.T) {
 		}
 	}
 }
+
+func TestDatabricksBody(t *testing.T) {
+	for statement, want := range map[string]string{
+		"":                               "",
+		"SELECT 1":                       "SELECT 1",
+		"SELECT 1 ; ;\n":                 "SELECT 1",
+		"SELECT 1; -- a":                 "SELECT 1",
+		"SELECT 1; -- a; b\n; /* c; */ ": "SELECT 1",
+		"SELECT 1; /* a /* b */ ; */":    "SELECT 1",
+		"SELECT 1; -- a \\\n b":          "SELECT 1",
+		"SELECT /* a; */ 1 -- b":         "SELECT /* a; */ 1",
+		"SELECT 1; SELECT 2;":            "SELECT 1; SELECT 2",
+		"SELECT 1; /* a":                 "SELECT 1; /* a",
+		"SELECT '; -- a'":                "SELECT '; -- a'",
+		"SELECT 'a\\'; -- b'; -- c":      "SELECT 'a\\'; -- b'",
+		"SELECT r'\\'; -- b":             "SELECT r'\\'",
+		"SELECT `a; --`; --":             "SELECT `a; --`",
+		"SELECT \"a; --\";":              "SELECT \"a; --\"",
+		"AS $$a; -- d$$ ; -- e":          "AS $$a; -- d$$",
+		"AS $b$ a; $$ -- $b$;":           "AS $b$ a; $$ -- $b$",
+	} {
+		if got := databricksBody(statement); got != want {
+			t.Errorf("databricksBody(%q) = %q, want %q", statement, got, want)
+		}
+	}
+	if got := databricksWord("/* a /* b */ */ -- c\nset a"); got != "SET" {
+		t.Errorf("databricksWord read %q", got)
+	}
+}
