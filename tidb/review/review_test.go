@@ -181,6 +181,11 @@ func TestRequireWhere(t *testing.T) {
 func TestRequireIsNull(t *testing.T) {
 	runCases(t, review.RequireIsNull, []ruleCase{
 		{
+			name: "a comparison spaced with a vertical tab and a form feed",
+			sql:  "SELECT * FROM t WHERE n\v=\fNULL;",
+			want: []finding{{0, "n\v=\fNULL", "`n = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},
+		},
+		{
 			name: "comparisons a predicate tests",
 			sql:  "SELECT * FROM t WHERE n = NULL OR NULL <> code;\nUPDATE t SET n = 1 WHERE NOT (code != NULL);\nSELECT * FROM t JOIN p ON t.p_id = NULL;",
 			want: []finding{
@@ -667,6 +672,17 @@ func TestInFeatureGateStaysLinear(t *testing.T) {
 	}
 	if elapsed := cpuSince(t, start); elapsed > 2*time.Second {
 		t.Errorf("inFeatureGate over 20,000 unclosed gates took %v of CPU time", elapsed)
+	}
+}
+
+// TestInFeatureGateAfterDashComment: a comment before the gate is read past
+// wherever TiDB reads a comment, a form feed after its dashes included.
+func TestInFeatureGateAfterDashComment(t *testing.T) {
+	for _, comment := range []string{"-- c\n", "--\n", "--\v c\n", "--\f c\n"} {
+		sql := comment + "/*T![clustered_index] WITH x AS (SELECT 1 AS id) */ SELECT 1"
+		if !inFeatureGate(sql, review.Range{Start: 0, End: len(sql)}, strings.Index(sql, "WITH")) {
+			t.Errorf("%q: the WITH does not read as gated", sql)
+		}
 	}
 }
 

@@ -30,9 +30,11 @@ func TestClassify(t *testing.T) {
 		// A procedure call answers a value or a table, which the analysis
 		// counts as a statement that returns nothing.
 		{statement: "CALL a_procedure(1)", want: true},
+		{statement: "WITH p AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN 1; END' CALL p()", want: true},
 		{statement: "BEGIN SELECT 1; END", want: false},
 		// A statement omni cannot parse runs as a query: the answer is a hint
 		// about how to send it, and the server judges the statement.
+		{statement: "SELECT * FROM t A STATEMENT OMNI CANNOT PARSE", want: true},
 		{statement: "SELECT $1 FROM @s", want: true},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -49,7 +51,7 @@ func TestClassify(t *testing.T) {
 	// A caller that masks columns traces them through the statement, so it
 	// cannot run a statement the analysis could not read, and a procedure
 	// call's rows are withheld.
-	if _, err := classify("SELECT $1 FROM @s", true); err == nil {
+	if _, err := classify("SELECT * FROM t A STATEMENT OMNI CANNOT PARSE", true); err == nil {
 		t.Error("a statement the analysis cannot read was accepted with masking on")
 	}
 	if got, err := classify("CALL a_procedure(1)", true); err != nil || got {

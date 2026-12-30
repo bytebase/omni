@@ -1,10 +1,6 @@
 package parser
 
-import (
-	"strings"
-
-	"github.com/bytebase/omni/snowflake/ast"
-)
+import "github.com/bytebase/omni/snowflake/ast"
 
 // ---------------------------------------------------------------------------
 // APPLICATION PACKAGE (Native Apps), read as an ast.ObjectStmt
@@ -13,55 +9,12 @@ import (
 func init() {
 	registerObject(&objectForm{
 		words:  []string{"APPLICATION", "PACKAGE"},
+		with:   true,
 		create: parseCreateApplicationPackage,
-		alter:  applicationTagless(applicationIfExistsOn(parseAlterApplicationPackage, "SET", "UNSET", "RENAME TO"), "SET"),
+		alter:  parseAlterApplicationPackage,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-application-package
-		drop:      true,
-		nameParts: 1, // an account-level object
-		props:     applicationPackageProps,
-		// SET's properties, and a release channel's SET ACCOUNTS
-		// (parseAlterApplicationPackage keeps ACCOUNTS to the channel).
-		alterProps: applicationPackageAlterProps,
-		unset: []string{"DATA_RETENTION_TIME_IN_DAYS", "MAX_DATA_EXTENSION_TIME_IN_DAYS",
-			"DEFAULT_DDL_COLLATION", "COMMENT", "DISTRIBUTION"},
+		drop: true,
 	})
-}
-
-// applicationPackageProps are the properties CREATE APPLICATION PACKAGE and
-// ALTER APPLICATION PACKAGE ... SET document.
-var applicationPackageProps = objectProps{
-	"DATA_RETENTION_TIME_IN_DAYS":       propNumber,
-	"MAX_DATA_EXTENSION_TIME_IN_DAYS":   propNumber,
-	"DEFAULT_DDL_COLLATION":             propString,
-	"COMMENT":                           propString,
-	"DISTRIBUTION":                      propOneOf("INTERNAL", "EXTERNAL"),
-	"LISTING_AUTO_REFRESH":              propBool,
-	"MULTIPLE_INSTANCES":                propOneOf("TRUE"),
-	"ENABLE_RELEASE_CHANNELS":           propBool,
-	"AUTOMATIC_APPLICATION_MAINTENANCE": propBool,
-}
-
-// applicationPackageAlterProps are ALTER APPLICATION PACKAGE ... SET's:
-// CREATE's, with ENABLE_RELEASE_CHANNELS only ever set TRUE, and the ACCOUNTS
-// a release channel's SET ACCOUNTS = ( ... ) takes.
-var applicationPackageAlterProps = func() objectProps {
-	m := objectProps{"ACCOUNTS": propNames}
-	for k, v := range applicationPackageProps {
-		m[k] = v
-	}
-	m["ENABLE_RELEASE_CHANNELS"] = propOneOf("TRUE")
-	return m
-}()
-
-// applicationReleaseDirectiveProps are the properties a release directive
-// takes after its accounts: the version and patch it serves and when
-// consumers upgrade to them.
-var applicationReleaseDirectiveProps = objectProps{
-	"VERSION":                       propName,
-	"PATCH":                         propNumber,
-	"UPGRADE_AFTER":                 propString,
-	"UPGRADE_IN_MAINTENANCE_WINDOW": propBool,
-	"UPGRADE_DEADLINE":              propString,
 }
 
 // parseCreateApplicationPackage reads what follows the name of
@@ -78,8 +31,7 @@ var applicationReleaseDirectiveProps = objectProps{
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-application-package
 func parseCreateApplicationPackage(p *Parser, s *ast.ObjectStmt) error {
-	_, err := p.parseObjectProperties(s, "", false)
-	return err
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseAlterApplicationPackage reads what follows the name of
@@ -119,6 +71,18 @@ func parseCreateApplicationPackage(p *Parser, s *ast.ObjectStmt) error {
 func parseAlterApplicationPackage(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	switch {
+	case !s.IfExists && p.atWords("ADD", "VERSION", "FROM"):
+		// No page writes ADD VERSION FROM, ADD LIVE VERSION or COMMIT.
+		p.advance() // consume ADD
+		p.advance() // consume VERSION
+		p.addObjectKeywordsClause(s, "ADD VERSION", start)
+		return p.parseObjectSource(s, "FROM")
+	case !s.IfExists && p.acceptWords("ADD", "LIVE", "VERSION"):
+		p.addObjectKeywordsClause(s, "ADD LIVE VERSION", start)
+		return nil
+	case !s.IfExists && p.acceptWords("COMMIT"):
+		p.addObjectKeywordsClause(s, "COMMIT", start)
+		return nil
 	case p.acceptWords("ADD", "VERSION"):
 		return p.parseApplicationPackageVersionUsing(s, "ADD VERSION", start)
 	case p.acceptWords("REGISTER", "VERSION"):
@@ -155,36 +119,18 @@ func parseAlterApplicationPackage(p *Parser, s *ast.ObjectStmt) error {
 	case p.atWords("MODIFY", "RELEASE", "DIRECTIVE"):
 		return p.parseApplicationModifyReleaseDirective(s)
 	}
-	if ok, err := p.parseApplicationSetReleaseDirective(s, true); err != nil || ok {
+	if ok, err := p.parseApplicationSetReleaseDirective(s); err != nil || ok {
 		return err
 	}
 	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset|actRename|actTags)
 	if err != nil || ok {
-		if err == nil {
-			err = rejectApplicationPackageAccounts(s)
-		}
 		return err
 	}
 	return p.syntaxErrorAtCur()
 }
 
-// rejectApplicationPackageAccounts fails a package's own SET of ACCOUNTS,
-// which alterProps admits for a release channel's SET ACCOUNTS alone.
-func rejectApplicationPackageAccounts(s *ast.ObjectStmt) error {
-	c := s.Clauses[len(s.Clauses)-1]
-	if c.Keywords != "SET" {
-		return nil
-	}
-	for _, o := range c.Options {
-		if o.Name == "ACCOUNTS" {
-			return applicationOptionError(o)
-		}
-	}
-	return nil
-}
-
 // parseApplicationPackageVersionUsing reads
-// [ <version> ] USING '<path>' [ LABEL = '<label>' ] after ADD VERSION,
+// [ <version> ] USING { '<path>' | @<stage>[/<path>] } [ LABEL = '<label>' ] after ADD VERSION,
 // REGISTER VERSION or ADD PATCH [ <num> ] FOR VERSION, whose keywords start
 // began: a clause of those keywords naming the version, and a USING clause
 // holding the path and label.
@@ -202,12 +148,14 @@ func (p *Parser) parseApplicationPackageVersionUsing(s *ast.ObjectStmt, keywords
 	if err := p.expectWords("USING"); err != nil {
 		return err
 	}
-	using, err := p.parseApplicationLiteralClause(s, "USING", start, tokString)
+	src, err := p.parseObjectSourceValue()
 	if err != nil {
 		return err
 	}
-	if p.curIsWord("LABEL") {
-		return p.parseApplicationRequiredOption(using, "LABEL", propString)
+	using := p.addObjectKeywordsClause(s, "USING", start)
+	using.Options = []*ast.CopyOption{src}
+	if p.curWord("LABEL") {
+		return p.parseApplicationSetting(using, "LABEL", propString)
 	}
 	return nil
 }
@@ -235,7 +183,7 @@ func (p *Parser) parseApplicationReleaseChannelAction(s *ast.ObjectStmt) error {
 	case p.atWords("MODIFY", "RELEASE", "DIRECTIVE"):
 		return p.parseApplicationModifyReleaseDirective(s)
 	}
-	if ok, err := p.parseApplicationSetReleaseDirective(s, false); err != nil || ok {
+	if ok, err := p.parseApplicationSetReleaseDirective(s); err != nil || ok {
 		return err
 	}
 	for _, verb := range []string{"ADD", "REMOVE", "SET"} {
@@ -256,18 +204,13 @@ func (p *Parser) parseApplicationReleaseChannelAction(s *ast.ObjectStmt) error {
 //	  PATCH = <patch_num> [ ... ] [ FORCE ]
 //	UNSET RELEASE DIRECTIVE <directive>
 //
-// when one starts at cur, and reports whether it did. force says whether
-// SET RELEASE DIRECTIVE may end in FORCE, as the release directive page
-// writes it and the release channel page does not.
-func (p *Parser) parseApplicationSetReleaseDirective(s *ast.ObjectStmt, force bool) (bool, error) {
+// when one starts at cur, and reports whether it did. The release channel page
+// writes no FORCE, and the server reads it there too.
+func (p *Parser) parseApplicationSetReleaseDirective(s *ast.ObjectStmt) (bool, error) {
 	start := p.cur.Loc.Start
 	switch {
 	case p.acceptWords("SET", "DEFAULT", "RELEASE", "DIRECTIVE"):
-		c := p.addObjectKeywordsClause(s, "SET DEFAULT RELEASE DIRECTIVE", start)
-		if err := p.parseApplicationOptions(c, applicationReleaseDirectiveProps); err != nil {
-			return true, err
-		}
-		return true, p.requireObjectProperties(c, "VERSION", "PATCH")
+		return true, p.parseApplicationReleaseVersion(p.addObjectKeywordsClause(s, "SET DEFAULT RELEASE DIRECTIVE", start), true)
 	case p.acceptWords("SET", "RELEASE", "DIRECTIVE"):
 		c, err := p.parseApplicationNamedClause(s, "SET RELEASE DIRECTIVE", start)
 		if err != nil {
@@ -276,13 +219,10 @@ func (p *Parser) parseApplicationSetReleaseDirective(s *ast.ObjectStmt, force bo
 		if err := p.parseApplicationAccounts(c); err != nil {
 			return true, err
 		}
-		if err := p.parseApplicationOptions(c, applicationReleaseDirectiveProps); err != nil {
+		if err := p.parseApplicationReleaseVersion(c, true); err != nil {
 			return true, err
 		}
-		if err := p.requireObjectProperties(c, "VERSION", "PATCH"); err != nil {
-			return true, err
-		}
-		if start := p.cur.Loc.Start; force && p.acceptWords("FORCE") {
+		if start := p.cur.Loc.Start; p.acceptWords("FORCE") {
 			p.addObjectKeywordsClause(s, "FORCE", start)
 		}
 		return true, nil
@@ -320,64 +260,44 @@ func (p *Parser) parseApplicationModifyReleaseDirective(s *ast.ObjectStmt) error
 			if err := p.parseApplicationAccounts(c); err != nil {
 				return err
 			}
-			if p.curIsWord("VERSION") {
-				if err := p.parseApplicationOptions(c, applicationAccountsVersionProps); err != nil {
-					return err
-				}
-				if err := p.requireObjectProperties(c, "PATCH"); err != nil {
+			if p.curWord("VERSION") {
+				if err := p.parseApplicationReleaseVersion(c, false); err != nil {
 					return err
 				}
 			}
-			if start := p.cur.Loc.Start; verb == "ADD" && p.acceptWords("FORCE") {
+			if start := p.cur.Loc.Start; p.acceptWords("FORCE") {
 				p.addObjectKeywordsClause(s, "FORCE", start)
 			}
 			return nil
 		}
 	}
-	if !p.curIsWord("VERSION") {
-		return p.syntaxErrorAtCur()
-	}
-	if err := p.parseApplicationOptions(c, applicationReleaseDirectiveProps); err != nil {
-		return err
-	}
-	return p.requireObjectProperties(c, "VERSION", "PATCH")
-}
-
-// applicationAccountsVersionProps are what ADD or REMOVE ACCOUNTS on a
-// release directive may take after the accounts: the version and patch alone,
-// without the upgrade schedule a version change takes.
-var applicationAccountsVersionProps = objectProps{
-	"VERSION": propName,
-	"PATCH":   propNumber,
+	return p.parseApplicationReleaseVersion(c, true)
 }
 
 // parseApplicationAccounts reads ACCOUNTS = ( <org_name>.<account_name>
-// [ , ... ] ) into an ACCOUNTS option of c.
+// [ , ... ] ) into c. The server takes a name of any number of parts.
 func (p *Parser) parseApplicationAccounts(c *ast.ObjectClause) error {
-	opt := &ast.CopyOption{Name: "ACCOUNTS", Loc: ast.Loc{Start: p.cur.Loc.Start}}
-	if err := p.expectWords("ACCOUNTS"); err != nil {
+	return p.parseApplicationSetting(c, "ACCOUNTS", propNames)
+}
+
+// parseApplicationReleaseVersion reads VERSION = <version> PATCH = <patch_num>
+// into c, and the upgrade properties that may follow when more is set. The
+// server reads VERSION and PATCH as keywords, in that order, and any property
+// after them.
+func (p *Parser) parseApplicationReleaseVersion(c *ast.ObjectClause, more bool) error {
+	if err := p.parseApplicationSetting(c, "VERSION", propName); err != nil {
 		return err
 	}
-	if _, err := p.expect('='); err != nil {
+	if err := p.parseApplicationSetting(c, "PATCH", propUnsigned); err != nil {
 		return err
 	}
-	if !p.curIs('(') {
-		return p.syntaxErrorAtCur()
-	}
-	if err := p.parseObjectValue(opt); err != nil {
-		return err
-	}
-	opt.Loc.End = p.prev.Loc.End
-	if !propNames.matches(opt) {
-		return applicationOptionError(opt)
-	}
-	for _, e := range opt.Group {
-		org, account, ok := strings.Cut(e.Name, ".")
-		if !ok || org == "" || account == "" || strings.Contains(account, ".") {
-			return &ParseError{Position: e.Loc.Start, End: e.Loc.End, Message: "syntax error at or near " + e.Name}
+	for more && p.startsProperty() {
+		opt, err := p.parseProperty()
+		if err != nil {
+			return err
 		}
+		c.Options = append(c.Options, opt)
+		c.Loc.End = p.prev.Loc.End
 	}
-	c.Options = append(c.Options, opt)
-	c.Loc.End = opt.Loc.End
 	return nil
 }

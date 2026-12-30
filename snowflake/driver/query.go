@@ -14,6 +14,8 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	snowflakeanalysis "github.com/bytebase/omni/snowflake/analysis"
+	"github.com/bytebase/omni/snowflake/ast"
+	"github.com/bytebase/omni/snowflake/parser"
 )
 
 // Session opens one client connection, held until Close, so session state such
@@ -155,10 +157,15 @@ func classify(statement string, maskingEnabled bool) (bool, error) {
 	return returns, nil
 }
 
-// isProcedureCall reports whether statement calls a stored procedure.
+// isProcedureCall reports whether statement calls a stored procedure, which a
+// WITH before the CALL can define.
 func isProcedureCall(statement string) bool {
-	fields := strings.Fields(statement)
-	return len(fields) > 0 && strings.EqualFold(fields[0], "CALL")
+	file, err := parser.Parse(statement)
+	if err != nil || len(file.Stmts) != 1 {
+		return false
+	}
+	_, ok := file.Stmts[0].(*ast.CallStmt)
+	return ok
 }
 
 // statementContext returns ctx with the client's one-statement limit lifted. A

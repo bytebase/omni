@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/snowflake/ast"
+	"github.com/bytebase/omni/snowflake/parser"
 )
 
 // maxOutputDepth bounds how deep the output columns of nested derived
@@ -74,7 +75,11 @@ func (d *cteDef) bodyCTEs() cteMap {
 // reads a CTE as recursive when the WITH says RECURSIVE or, without the
 // keyword, when its body is a set operation, as snowflake/analysis does.
 func selfVisible(with []*ast.CTE, k int) bool {
-	if _, ok := with[k].Query.(*ast.SetOperationStmt); ok {
+	query := with[k].Query
+	for tail, ok := query.(*ast.QueryExpr); ok; tail, ok = query.(*ast.QueryExpr) {
+		query = tail.Query
+	}
+	if _, ok := query.(*ast.SetOperationStmt); ok {
 		return true
 	}
 	return slices.ContainsFunc(with, func(c *ast.CTE) bool { return c.Recursive })
@@ -123,14 +128,14 @@ func ctesAlong(path []ast.Node) []cteMap {
 				visible = visible.with(left.With)
 			}
 		}
-		if sel, ok := n.(*ast.SelectStmt); ok && len(sel.With) > 0 {
-			withVisible := sel.With
+		if with := withOf(n); len(with) > 0 {
+			withVisible := with
 			if i+1 < len(path) {
-				for k, c := range sel.With {
+				for k, c := range with {
 					if c.Query == path[i+1] {
-						withVisible = sel.With[:k]
-						if selfVisible(sel.With, k) {
-							withVisible = sel.With[:k+1]
+						withVisible = with[:k]
+						if selfVisible(with, k) {
+							withVisible = with[:k+1]
 						}
 						break
 					}
@@ -141,6 +146,19 @@ func ctesAlong(path []ast.Node) []cteMap {
 		ctesAt[i] = visible
 	}
 	return ctesAt
+}
+
+// withOf returns the WITH of a statement or a query.
+func withOf(n ast.Node) []*ast.CTE {
+	switch n := n.(type) {
+	case *ast.SelectStmt:
+		return n.With
+	case *ast.QueryExpr:
+		return n.With
+	case *ast.CallStmt:
+		return n.With
+	}
+	return nil
 }
 
 // leftmostSelect returns the first operand of a set operation.
@@ -212,6 +230,10 @@ func (b *scopeBuilder) scopeAt(path []ast.Node, ctesAt []cteMap) scope {
 				if !t.Alias.IsEmpty() {
 					sc.aliases = append(sc.aliases, t.Alias.Normalize())
 				}
+			}
+		case *ast.QueryExpr:
+			if slices.ContainsFunc(n.OrderBy, func(o *ast.OrderItem) bool { return o.Expr == child }) {
+				sc.levels = append(sc.levels, []*rangeItem{{columns: memo(func() []colInfo { return b.outputs(n, ctes, 0) })}})
 			}
 		case *ast.UpdateStmt:
 			level := []*rangeItem{b.relation(n.Target, n.Alias, ctes, 0)}
@@ -329,6 +351,9 @@ func (b *scopeBuilder) relation(name *ast.ObjectName, alias ast.Ident, ctes cteM
 	if name == nil {
 		return item
 	}
+	if written, err := parser.WrittenName(name); err == nil {
+		name = written
+	}
 	parts := normalizeParts(name.Parts())
 	def, isCTE := ctes[parts[0]]
 	isCTE = isCTE && len(parts) == 1
@@ -430,7 +455,7 @@ func (b *scopeBuilder) clauseSource(t *ast.TableRef, ctes cteMap, depth int) *ra
 		return b.tableRef(t.Nested, ctes, depth)
 	}
 	stripped := *t
-	stripped.Pivot, stripped.Unpivot, stripped.MatchRecognize = nil, nil, nil
+	stripped.Pivot, stripped.Unpivot, stripped.MatchRecognize, stripped.Columns = nil, nil, nil, nil
 	return b.tableRef(&stripped, ctes, depth)
 }
 
@@ -454,6 +479,10 @@ func (b *scopeBuilder) reshaped(t *ast.TableRef, ctes cteMap, depth int) *rangeI
 	if !alias.IsEmpty() {
 		item.names = [][]string{{alias.Normalize()}}
 		item.qualifier = alias
+	}
+	if len(t.Columns) > 0 {
+		item.columns = namedColumns(t.Columns)
+		return item
 	}
 	item.columns = memo(func() []colInfo {
 		cols := source.columns()
@@ -579,6 +608,8 @@ func (b *scopeBuilder) outputs(n ast.Node, ctes cteMap, depth int) []colInfo {
 		return nil
 	}
 	switch q := n.(type) {
+	case *ast.QueryExpr:
+		return b.outputs(q.Query, ctes.with(q.With), depth+1)
 	case *ast.SetOperationStmt:
 		// The parser builds a left-deep tree: walk the chain rather than
 		// charging each operand to the depth bound.

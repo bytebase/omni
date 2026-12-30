@@ -7,472 +7,112 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// Table-variant DDL — CREATE / ALTER DYNAMIC / EXTERNAL / EVENT TABLE (T4.4)
-// ---------------------------------------------------------------------------
-//
-// DYNAMIC / EXTERNAL / EVENT tables each carry a large, version-growing
-// configuration vocabulary that the legacy ANTLR grammar enumerates as an
-// already-stale subset (create_dynamic_table lacks REFRESH_MODE = ADAPTIVE |
-// CUSTOM_INCREMENTAL, SCHEDULER, INITIALIZATION_WAREHOUSE, the ICEBERG variant's
-// EXTERNAL_VOLUME / CATALOG / BASE_LOCATION / ICEBERG_VERSION, the REQUIRE USER
-// and IMMUTABLE/FROZEN WHERE clauses, the REFRESH USING body, ...;
-// create_external_table lacks the USING TEMPLATE form). Matching the merged STAGE
-// (T4.1) / FILE FORMAT (T4.2) / COPY (T5.2) / pipeline (T4.3) approach, every such
-// config parameter that is a `KEY = <value>` pair is captured open-ended
-// (ast.CopyOption); only the structurally distinct anchors are modeled
-// explicitly: the optional ICEBERG modifier, the column list, CLUSTER BY, CLONE,
-// REQUIRE USER, the IMMUTABLE/FROZEN WHERE predicate, EXTERNAL TABLE's
-// LOCATION = @stage / PARTITION BY / USING TEMPLATE clauses, and the terminal
-// AS <query> / REFRESH USING (<dml>) body. The catalog/semantic layer, not the
-// parser, validates that an option is real and legal.
-//
-// (DROP / UNDROP for DYNAMIC / EXTERNAL TABLE are handled by drop.go; ALTER EVENT
-// TABLE is handled by ALTER TABLE per the legacy grammar, so there is no dedicated
-// ALTER EVENT TABLE path here.)
-
-// ---------------------------------------------------------------------------
 // CREATE DYNAMIC TABLE
 // ---------------------------------------------------------------------------
 
 // parseCreateDynamicTableStmt parses
 //
-//	CREATE [ OR REPLACE ] [ TRANSIENT ] DYNAMIC [ ICEBERG ] TABLE [ IF NOT EXISTS ] <name>
-//	  [ ( <col> [ <type> ] [ , ... ] ) ]
-//	  [ <config options> ] [ CLUSTER BY ( ... ) ] [ REQUIRE USER ]
-//	  [ { IMMUTABLE | FROZEN } WHERE ( <expr> ) ]
-//	  { AS <query> | REFRESH USING ( <dml> ) }
+//	CREATE [ OR REPLACE | OR ALTER ] [ TRANSIENT ] DYNAMIC [ ICEBERG ] TABLE [ IF NOT EXISTS ] <name> [ <clauses> ] {
+//	    [ ( <items> ) ] [ <clauses> ] { AS <query> | REFRESH USING ( <dml> ) }
+//	  | CLONE <source> [ { AT | BEFORE } ( ... ) ] [ COPY GRANTS ] [ <clauses> ]
+//	  | FROM BACKUP SET <backup_set> IDENTIFIER '<backup_id>' }
 //
-//	CREATE [ OR REPLACE ] [ TRANSIENT ] DYNAMIC [ ICEBERG ] TABLE <name>
-//	  CLONE <source> [ { AT | BEFORE } ( ... ) ]
+// The page documents REFRESH USING, which the server refuses in the accounts it
+// was asked in.
 //
-// The CREATE keyword and the optional OR REPLACE / TRANSIENT modifiers have
-// already been consumed by parseCreateStmt; start is the Loc of the CREATE token,
-// transient records a preceding TRANSIENT, and cur is the DYNAMIC keyword. The
-// two-keyword `DYNAMIC TABLE` (with an optional ICEBERG between them) is consumed
-// here.
+// start is the Loc of CREATE and cur is DYNAMIC.
+//
+//	https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table
 func (p *Parser) parseCreateDynamicTableStmt(start ast.Loc, orReplace, orAlter, transient bool) (ast.Node, error) {
 	p.advance() // consume DYNAMIC
-
 	stmt := &ast.CreateDynamicTableStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Transient: transient,
-		Loc:       ast.Loc{Start: start.Start},
+		OrReplace: orReplace, OrAlter: orAlter, Transient: transient,
+		Iceberg: p.acceptWords("ICEBERG"),
+		Loc:     ast.Loc{Start: start.Start},
 	}
-
-	// Optional ICEBERG modifier (DYNAMIC ICEBERG TABLE). ICEBERG is not a reserved
-	// keyword token, so it is matched by identifier text (and only when TABLE
-	// follows, so a table literally named "iceberg" is not misread as the modifier).
-	if p.curIsWord("ICEBERG") && p.nextIs(kwTABLE) {
-		p.advance() // consume ICEBERG
-		stmt.Iceberg = true
-	}
-
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
-
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
+		return nil, err
+	}
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
 
-	name, err := p.parseObjectName()
+	// Any clause may come before CLONE and FROM too.
+	var c tableClauses
+	allowed := clausesDynamicTable
+	if stmt.Iceberg {
+		allowed |= clausePartition
+	}
+	if err := p.parseTableClauses(allowed, &c); err != nil {
+		return nil, err
+	}
+	partitioned := c.PartitionBy != nil
+	switch {
+	case !partitioned && p.curIs(kwFROM):
+		p.advance() // consume FROM
+		stmt.FromBackup, err = p.parseBackupSource()
+	case !partitioned && p.curIs(kwCLONE):
+		if stmt.Clone, err = p.parseCloneSource(); err != nil {
+			return nil, err
+		}
+		if p.acceptWords("COPY", "GRANTS") {
+			c.CopyGrants = true
+		}
+		err = p.parseTableClauses(clausesDynamicClone, &c)
+	default:
+		err = p.parseDynamicTableBody(stmt, &c)
+	}
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
-
-	// FROM BACKUP SET <set> IDENTIFIER '<id>', which the page writes with no
-	// modifier.
-	if p.curIs(kwFROM) && !orReplace && !orAlter && !transient && !stmt.IfNotExists {
-		p.advance() // consume FROM
-		backup, err := p.parseBackupSource()
-		if err != nil {
-			return nil, err
-		}
-		stmt.FromBackup = backup
-		stmt.Loc.End = p.prev.Loc.End
-		return stmt, nil
-	}
-
-	// CLONE form: CREATE DYNAMIC TABLE <name> CLONE <source> [AT|BEFORE (...)]
-	// [ COPY ... ] [ TARGET_LAG = ... ] [ WAREHOUSE = ... ] [ EXECUTE AS USER ... ],
-	// the clone overriding each setting it names.
-	if p.curIs(kwCLONE) {
-		clone, err := p.parseCloneSource()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Clone = clone
-		for {
-			switch {
-			case p.startsCopyClause():
-				grants, err := p.parseCopyClause(false)
-				if err != nil {
-					return nil, err
-				}
-				stmt.CopyGrants = stmt.CopyGrants || grants
-				continue
-			case p.curIs(kwTARGET_LAG) || p.curIs(kwWAREHOUSE):
-				opt, err := p.parseRefreshSetting(true)
-				if err != nil {
-					return nil, err
-				}
-				stmt.Options = append(stmt.Options, opt)
-				continue
-			case p.startsExecuteAsUser():
-				if err := p.parseExecuteAsUser(stmt); err != nil {
-					return nil, err
-				}
-				continue
-			}
-			break
-		}
-		stmt.Loc.End = p.prev.Loc.End
-		return stmt, nil
-	}
-
-	// Optional materialized column list: ( <col> [ <type> ] [, ...] ).
-	if p.curIs('(') {
-		cols, err := p.parseMaterializedColumnList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Columns = cols
-	}
-
-	// Config options, CLUSTER BY, REQUIRE USER, and the IMMUTABLE/FROZEN WHERE
-	// clause may appear before the terminal AS / REFRESH body, in any order. AS /
-	// REFRESH are the structural anchors that terminate the clause run.
-	//
-	// REQUIRE / FROZEN are not reserved keyword tokens (IMMUTABLE is), so the
-	// contextual clauses they introduce are detected by identifier text plus a
-	// lookahead (REQUIRE USER, { IMMUTABLE | FROZEN } WHERE). They are matched
-	// before the open-ended option branch so they are not swallowed as KEY=value
-	// options.
-	//
-	// The governance clauses are the page's: a dynamic Iceberg table lists only
-	// the row access and storage lifecycle policies.
-	clauses := clauseRowAccess | clauseAggregation | clauseStorageLifecycle | clauseContact
-	if stmt.Iceberg {
-		clauses = clauseRowAccess | clauseStorageLifecycle
-	}
-	for {
-		if c := p.startsObjectClause(clauses); c != 0 {
-			if _, err := p.parseObjectClause(c); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		switch {
-		case p.curIs(kwCLUSTER):
-			if err := p.parseClusterByInto(&stmt.ClusterBy, &stmt.Linear); err != nil {
-				return nil, err
-			}
-			continue
-		case p.startsCopyClause():
-			grants, err := p.parseCopyClause(false)
-			if err != nil {
-				return nil, err
-			}
-			stmt.CopyGrants = stmt.CopyGrants || grants
-			continue
-		case stmt.Iceberg && p.curIs(kwPARTITION) && p.nextIs(kwBY):
-			parts, err := p.parsePartitionTransforms()
-			if err != nil {
-				return nil, err
-			}
-			stmt.PartitionBy = parts
-			continue
-		case p.curIs(kwSTART) && p.nextIs(kwAT):
-			if err := p.parseDynamicTableStartAt(stmt); err != nil {
-				return nil, err
-			}
-			continue
-		case p.startsExecuteAsUser():
-			if err := p.parseExecuteAsUser(stmt); err != nil {
-				return nil, err
-			}
-			continue
-		case p.curIsWord("REQUIRE") && p.nextIs(kwUSER):
-			// REQUIRE USER — a bare flag clause (no value).
-			p.advance() // consume REQUIRE
-			p.advance() // consume USER
-			stmt.RequireUser = true
-			continue
-		case p.startsImmutableWhere():
-			kind, expr, err := p.parseImmutableWhere()
-			if err != nil {
-				return nil, err
-			}
-			stmt.ImmutableKind = kind
-			stmt.ImmutableWhere = expr
-			continue
-		case p.curIs(kwAS) || p.curIs(kwREFRESH):
-			// fall out of the loop to the body parse below.
-		default:
-			if p.startsDynamicTableOption() {
-				opt, err := p.parseCopyOption()
-				if err != nil {
-					return nil, err
-				}
-				stmt.Options = append(stmt.Options, opt)
-				continue
-			}
-		}
-		break
-	}
-
-	// Terminal body: AS <query> | REFRESH USING ( <dml> ).
-	switch {
-	case p.curIs(kwAS):
-		p.advance() // consume AS
-		query, err := p.parseQueryExpr()
-		if err != nil {
-			return nil, err
-		}
-		stmt.AsQuery = query
-	case p.curIs(kwREFRESH):
-		// REFRESH USING ( <dml_statement> ).
-		p.advance() // consume REFRESH
-		if _, err := p.expect(kwUSING); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		body, err := p.parseStmt()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		stmt.RefreshUsing = body
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
+	stmt.Options, stmt.Tags = c.Options, c.Tags
+	stmt.ClusterBy, stmt.Linear, stmt.PartitionBy = c.ClusterBy, c.Linear, c.PartitionBy
+	stmt.CopyGrants = c.CopyGrants
+	stmt.ExecuteAs, stmt.RequireUser = c.ExecuteAs, c.RequireUser
+	stmt.ImmutableKind, stmt.ImmutableWhere = c.ImmutableKind, c.ImmutableWhere
+	stmt.StartAt, stmt.Backfill = c.StartAt, c.Backfill
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// parseMaterializedColumnList parses the optional ( <col> [ <type> ] [, ...] )
-// list of a dynamic table. Per the legacy grammar (materialized_col_decl) each
-// entry is a column name with an OPTIONAL data type — a dynamic-table column may
-// be name-only when its type is inferred from the AS query (the corpus shows
-// `order_day` with no type). MASKING POLICY / TAG / COMMENT column properties are
-// captured by reusing the shared column-options reader, mirroring CREATE TABLE.
-// On entry cur is '('.
-func (p *Parser) parseMaterializedColumnList() ([]*ast.ColumnDef, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	var cols []*ast.ColumnDef
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		col, err := p.parseMaterializedColumnDef()
+// parseDynamicTableBody reads what follows the first clauses of a dynamic table
+// that is no clone.
+func (p *Parser) parseDynamicTableBody(stmt *ast.CreateDynamicTableStmt, c *tableClauses) error {
+	if p.curIs('(') && c.PartitionBy == nil {
+		items, err := p.parseTableItems(columnOfDynamicTable)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		cols = append(cols, col)
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+		stmt.Columns, stmt.Constraints, stmt.Indexes = items.Columns, items.Constraints, items.Indexes
+		if stmt.Iceberg && p.startsPartitionBy() {
+			if c.PartitionBy, err = p.parsePartitionBy(); err != nil {
+				return err
+			}
 		}
-		break
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return cols, nil
-}
-
-// parseMaterializedColumnDef parses one dynamic-table column: a name, an optional
-// data type, and the optional column properties (WITH MASKING POLICY / [WITH] TAG
-// / COMMENT) handled by the shared parseColumnOptions reader. The data type is
-// taken unless the next token already begins a column property, ',' or ')'.
-func (p *Parser) parseMaterializedColumnDef() (*ast.ColumnDef, error) {
-	name, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-
-	col := &ast.ColumnDef{
-		Name: name,
-		Loc:  ast.Loc{Start: name.Loc.Start},
-	}
-
-	// The data type is optional. It is absent when the next token closes the
-	// column (',' / ')') or begins a column property (WITH / MASKING / TAG /
-	// COMMENT). Otherwise read a data type.
-	if !p.curIs(',') && !p.curIs(')') && !p.curIs(tokEOF) &&
-		!p.curIs(kwWITH) && !p.curIs(kwMASKING) && !p.curIs(kwTAG) &&
-		!p.curIs(kwCOMMENT) {
-		dt, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		col.DataType = dt
-	}
-
-	if err := p.parseColumnOptions(col); err != nil {
-		return nil, err
-	}
-
-	col.Loc.End = p.prev.Loc.End
-	return col, nil
-}
-
-// startsDynamicTableOption reports whether cur begins an open-ended dynamic-table
-// option. It is the COPY-option predicate minus the keywords/words that anchor
-// dedicated clauses (CLUSTER / AS / REFRESH, and the IMMUTABLE keyword and the
-// contextual REQUIRE / FROZEN words), so those are never swallowed as option
-// names.
-func (p *Parser) startsDynamicTableOption() bool {
-	switch {
-	case p.curIs(kwCLUSTER), p.curIs(kwAS), p.curIs(kwREFRESH), p.curIs(kwIMMUTABLE):
-		return false
-	}
-	if p.curIsWord("REQUIRE") || p.curIsWord("FROZEN") {
-		return false
-	}
-	return p.startsCopyOption()
-}
-
-// parsePartitionTransforms parses a dynamic Iceberg table's
-// PARTITION BY ( <partitionExpression> [ , ... ] )
-// (https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table):
-//
-//	<col> | BUCKET ( <n> , <col> ) | TRUNCATE ( <n> , <col> )
-//	| { YEAR | MONTH | DAY | HOUR } ( <col> )
-//
-// On entry cur is PARTITION.
-func (p *Parser) parsePartitionTransforms() ([]ast.Node, error) {
-	p.advance() // consume PARTITION
-	p.advance() // consume BY
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	var parts []ast.Node
-	for {
-		part, err := p.parsePartitionTransform()
-		if err != nil {
-			return nil, err
-		}
-		parts = append(parts, part)
-		if !p.curIs(',') {
-			break
-		}
-		p.advance() // consume ','
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return parts, nil
-}
-
-// parsePartitionTransform parses one partition expression: a column, or a
-// transform of one, which is a *FuncCallExpr whose last argument is the
-// column.
-func (p *Parser) parsePartitionTransform() (ast.Node, error) {
-	tok := p.cur
-	name := strings.ToUpper(tok.Str)
-	withWidth := name == "BUCKET" || name == "TRUNCATE"
-	transform := withWidth || name == "YEAR" || name == "MONTH" || name == "DAY" || name == "HOUR"
-	if !transform || !p.nextIs('(') {
-		col, err := p.parseIdent()
-		if err != nil {
-			return nil, err
-		}
-		return &ast.ColumnRef{Parts: []ast.Ident{col}, Loc: col.Loc}, nil
-	}
-	p.advance() // consume the transform name
-	p.advance() // consume '('
-	call := &ast.FuncCallExpr{
-		Name: ast.ObjectName{Name: ast.Ident{Name: name, Loc: tok.Loc}, Loc: tok.Loc},
-		Loc:  ast.Loc{Start: tok.Loc.Start},
-	}
-	if withWidth {
-		width, err := p.expect(tokInt)
-		if err != nil {
-			return nil, err
-		}
-		call.Args = append(call.Args, &ast.Literal{Kind: ast.LitInt, Value: width.Str, Ival: width.Ival, Loc: width.Loc})
-		if _, err := p.expect(','); err != nil {
-			return nil, err
+		if err := p.parseTableClauses(clausesDynamicTable, c); err != nil {
+			return err
 		}
 	}
-	col, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-	call.Args = append(call.Args, &ast.ColumnRef{Parts: []ast.Ident{col}, Loc: col.Loc})
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	call.Loc.End = p.prev.Loc.End
-	return call, nil
-}
-
-// parseDynamicTableStartAt parses
-//
-//	START AT ( { STREAM | TIMESTAMP | STATEMENT } => '<string>' | OFFSET => -<n> )
-//
-// keeping the value as a *Literal.
-//
-// (https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table).
-// On entry cur is START.
-func (p *Parser) parseDynamicTableStartAt(stmt *ast.CreateDynamicTableStmt) error {
-	p.advance() // consume START
-	p.advance() // consume AT
-	if _, err := p.expect('('); err != nil {
+	var err error
+	if p.acceptWords("REFRESH", "USING") {
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if stmt.RefreshUsing, err = p.parseStmt(); err != nil {
+			return err
+		}
+		_, err = p.expect(')')
 		return err
 	}
-	switch {
-	case p.curIs(kwSTREAM), p.curIs(kwTIMESTAMP), p.curIs(kwSTATEMENT), p.curIs(kwOFFSET):
-		stmt.StartAtKind = strings.ToUpper(p.cur.Str)
-		p.advance() // consume the selector
-	default:
-		return p.syntaxErrorAtCur()
-	}
-	if _, err := p.expect(tokAssoc); err != nil {
+	if _, err := p.expect(kwAS); err != nil {
 		return err
 	}
-	// STREAM / TIMESTAMP / STATEMENT take a string; OFFSET takes a negative
-	// number of seconds.
-	if stmt.StartAtKind != "OFFSET" {
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return err
-		}
-		stmt.StartAt = &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc}
-	} else {
-		minus, err := p.expect('-')
-		if err != nil {
-			return err
-		}
-		num, err := p.expect(tokInt)
-		if err != nil {
-			return err
-		}
-		stmt.StartAt = &ast.Literal{
-			Kind:  ast.LitInt,
-			Value: "-" + num.Str,
-			Ival:  -num.Ival,
-			Loc:   ast.Loc{Start: minus.Loc.Start, End: num.Loc.End},
-		}
-	}
-	_, err := p.expect(')')
+	stmt.AsQuery, err = p.parseQueryExpr()
 	return err
-}
-
-// startsExecuteAsUser reports whether cur begins EXECUTE AS USER. EXECUTE is
-// not a keyword token.
-func (p *Parser) startsExecuteAsUser() bool {
-	return p.curIsWord("EXECUTE") && p.nextIs(kwAS)
 }
 
 // parseExecuteAsUser parses
@@ -480,43 +120,31 @@ func (p *Parser) startsExecuteAsUser() bool {
 //	EXECUTE AS USER <user> [ USE SECONDARY ROLES { ALL | NONE | <role> [ , ... ] } ]
 //
 // (https://docs.snowflake.com/en/sql-reference/sql/create-dynamic-table).
-func (p *Parser) parseExecuteAsUser(stmt *ast.CreateDynamicTableStmt) error {
-	p.advance() // consume EXECUTE
-	p.advance() // consume AS
-	if _, err := p.expect(kwUSER); err != nil {
-		return err
+func (p *Parser) parseExecuteAsUser() (*ast.ExecuteAsUser, error) {
+	if err := p.expectWords("EXECUTE", "AS", "USER"); err != nil {
+		return nil, err
 	}
 	user, err := p.parseIdent()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	stmt.ExecuteAsUser = user
-	if !p.curIs(kwUSE) {
-		return nil
+	as := &ast.ExecuteAsUser{User: user}
+	if !p.acceptWords("USE", "SECONDARY", "ROLES") {
+		return as, nil
 	}
-	p.advance() // consume USE
-	if _, err := p.expect(kwSECONDARY); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwROLES); err != nil {
-		return err
-	}
-	switch {
-	case p.curIs(kwALL), p.curIs(kwNONE):
-		stmt.SecondaryRolesKeyword = strings.ToUpper(p.cur.Str)
-		p.advance() // consume ALL / NONE
-		return nil
+	if p.curIs(kwALL) || p.curIs(kwNONE) {
+		as.RolesKeyword = strings.ToUpper(p.advance().Str)
+		return as, nil
 	}
 	for {
 		role, err := p.parseIdent()
 		if err != nil {
-			return err
+			return nil, err
 		}
-		stmt.SecondaryRoles = append(stmt.SecondaryRoles, role)
-		if !p.curIs(',') {
-			return nil
+		as.Roles = append(as.Roles, role)
+		if _, ok := p.match(','); !ok {
+			return as, nil
 		}
-		p.advance() // consume ','
 	}
 }
 
@@ -527,7 +155,7 @@ func (p *Parser) startsImmutableWhere() bool {
 	if p.curIs(kwIMMUTABLE) && p.nextIs(kwWHERE) {
 		return true
 	}
-	return p.curIsWord("FROZEN") && p.nextIs(kwWHERE)
+	return p.curWord("FROZEN") && p.nextIs(kwWHERE)
 }
 
 // parseImmutableWhere parses a { IMMUTABLE | FROZEN } WHERE ( <expr> ) clause,
@@ -551,492 +179,6 @@ func (p *Parser) parseImmutableWhere() (string, ast.Node, error) {
 	return kind, expr, nil
 }
 
-// parseClusterByInto parses a CLUSTER BY [ LINEAR ] ( <expr> [, ...] ) clause into
-// *exprs and *linear. On entry cur is the CLUSTER keyword. Mirrors the CLUSTER BY
-// handling in parseTableProperties (CREATE TABLE).
-func (p *Parser) parseClusterByInto(exprs *[]ast.Node, linear *bool) error {
-	p.advance() // consume CLUSTER
-	if _, err := p.expect(kwBY); err != nil {
-		return err
-	}
-	if p.curIs(kwLINEAR) {
-		p.advance() // consume LINEAR
-		*linear = true
-	}
-	if _, err := p.expect('('); err != nil {
-		return err
-	}
-	list, err := p.parseExprList()
-	if err != nil {
-		return err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return err
-	}
-	*exprs = list
-	return nil
-}
-
-// ---------------------------------------------------------------------------
-// ALTER DYNAMIC TABLE
-// ---------------------------------------------------------------------------
-
-// parseAlterDynamicTableStmt parses ALTER DYNAMIC TABLE [ IF EXISTS ] <name> <action>.
-// The ALTER keyword has already been consumed; cur is the DYNAMIC keyword (the
-// TABLE keyword that follows is consumed here).
-//
-//	{ SUSPEND | RESUME } [ RECLUSTER ]
-//	<name> [ , <name> ... ] REFRESH [ COPY SESSION ]
-//	RENAME TO <new_name>
-//	SWAP WITH <other_name>
-//	SET <property> [ [ , ] <property> ... ]
-//	UNSET <property> [ , ... ]
-//	SET TAG <tag> = '<value>' [ , ... ]
-//	UNSET TAG <tag> [ , ... ]
-//	CLUSTER BY ( <expr> [ , ... ] )
-//	DROP CLUSTERING KEY
-//	ADD ROW ACCESS POLICY ... | DROP [ ALL ] ROW ACCESS POLIC{Y|IES} ...
-//	SET AGGREGATION POLICY ... | UNSET AGGREGATION POLICY
-//	{ ALTER | MODIFY } [ COLUMN ] <col> <masking / projection / tag action> [ , ... ]
-//	{ ADD | DROP | SUSPEND | RESUME } SEARCH OPTIMIZATION [ ON ... ]
-//	ADD STORAGE LIFECYCLE POLICY <p> ON ( <col> [ , ... ] ) | DROP STORAGE LIFECYCLE POLICY
-//
-//	https://docs.snowflake.com/en/sql-reference/sql/alter-dynamic-table
-func (p *Parser) parseAlterDynamicTableStmt() (ast.Node, error) {
-	altTok := p.advance() // consume DYNAMIC
-	if _, err := p.expect(kwTABLE); err != nil {
-		return nil, err
-	}
-	stmt := &ast.AlterDynamicTableStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
-
-	if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
-		return nil, err
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// REFRESH takes a comma-separated list of tables.
-	for p.curIs(',') {
-		p.advance() // consume ','
-		more, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.MoreNames = append(stmt.MoreNames, more)
-	}
-	if len(stmt.MoreNames) > 0 && !p.curIs(kwREFRESH) {
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	switch {
-	case p.curIs(kwSUSPEND), p.curIs(kwRESUME):
-		verb := p.advance() // consume SUSPEND / RESUME
-		suspend := verb.Type == kwSUSPEND
-		switch {
-		case p.curIs(kwRECLUSTER):
-			p.advance() // consume RECLUSTER
-			stmt.Action = ast.AlterDynamicTableResumeRecluster
-			if suspend {
-				stmt.Action = ast.AlterDynamicTableSuspendRecluster
-			}
-		case p.curIs(kwSEARCH):
-			if err := p.parseDynamicTableSearchOpt(stmt, true); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableResumeSearchOpt
-			if suspend {
-				stmt.Action = ast.AlterDynamicTableSuspendSearchOpt
-			}
-		default:
-			stmt.Action = ast.AlterDynamicTableResume
-			if suspend {
-				stmt.Action = ast.AlterDynamicTableSuspend
-			}
-		}
-
-	case p.curIs(kwREFRESH):
-		// REFRESH [ COPY SESSION ].
-		p.advance() // consume REFRESH
-		stmt.Action = ast.AlterDynamicTableRefresh
-		if p.curIs(kwCOPY) && p.nextIs(kwSESSION) {
-			p.advance() // consume COPY
-			p.advance() // consume SESSION
-			stmt.RefreshCopySession = true
-		}
-
-	case p.curIs(kwRENAME):
-		// RENAME TO <new_name>.
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
-			return nil, err
-		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDynamicTableRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSWAP):
-		// SWAP WITH <other_name>.
-		p.advance() // consume SWAP
-		if _, err := p.expect(kwWITH); err != nil {
-			return nil, err
-		}
-		other, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDynamicTableSwap
-		stmt.NewName = other
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		switch {
-		case p.curIs(kwTAG):
-			tags, err := p.parseSetTagClause()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableSetTag
-			stmt.Tags = tags
-		case p.startsPolicyWord("AGGREGATION"):
-			name, keys, force, err := p.parseSetAggregationPolicy()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableSetAggregationPolicy
-			stmt.PolicyName = name
-			stmt.PolicyKeyCols = keys
-			stmt.PolicyForce = force
-		default:
-			if err := p.parseDynamicTableSetProps(stmt); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableSet
-		}
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		switch {
-		case p.curIs(kwTAG):
-			names, err := p.parseUnsetTagClause()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableUnsetTag
-			stmt.UnsetTags = names
-		case p.startsPolicyWord("AGGREGATION"):
-			if err := p.expectPolicyWord(); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableUnsetAggregationPolicy
-		default:
-			props, err := p.parseDynamicTableUnsetProps()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableUnset
-			stmt.UnsetProps = props
-		}
-
-	case p.curIs(kwCLUSTER):
-		// CLUSTER BY ( exprs ).
-		if err := p.parseClusterByInto(&stmt.ClusterBy, &stmt.Linear); err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDynamicTableClusterBy
-
-	case p.curIs(kwADD):
-		p.advance() // consume ADD
-		switch {
-		case p.curIs(kwROW):
-			name, cols, err := p.parseAddRowAccessPolicyTail()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableAddRowAccessPolicy
-			stmt.PolicyName = name
-			stmt.PolicyCols = cols
-		case p.curIs(kwSEARCH):
-			if err := p.parseDynamicTableSearchOpt(stmt, false); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableAddSearchOpt
-		case p.curIs(kwSTORAGE):
-			if err := p.expectStorageLifecyclePolicy(); err != nil {
-				return nil, err
-			}
-			name, err := p.parseObjectName()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwON); err != nil {
-				return nil, err
-			}
-			cols, err := p.parseIdentListInParens()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableAddStorageLifecyclePolicy
-			stmt.PolicyName = name
-			stmt.PolicyCols = cols
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwDROP):
-		p.advance() // consume DROP
-		switch {
-		case p.curIs(kwCLUSTERING):
-			// DROP CLUSTERING KEY.
-			p.advance() // consume CLUSTERING
-			if _, err := p.expect(kwKEY); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableDropClusteringKey
-		case p.curIs(kwROW), p.curIs(kwALL):
-			all, name, addName, addCols, err := p.parseDropRowAccessPolicyTail(false)
-			if err != nil {
-				return nil, err
-			}
-			if all {
-				stmt.Action = ast.AlterDynamicTableDropAllRowAccessPolicies
-				break
-			}
-			stmt.Action = ast.AlterDynamicTableDropRowAccessPolicy
-			stmt.PolicyName = name
-			stmt.AddPolicyName = addName
-			stmt.AddPolicyCols = addCols
-		case p.curIs(kwSEARCH):
-			if err := p.parseDynamicTableSearchOpt(stmt, true); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableDropSearchOpt
-		case p.curIs(kwSTORAGE):
-			if err := p.expectStorageLifecyclePolicy(); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterDynamicTableDropStorageLifecyclePolicy
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwALTER), p.curIs(kwMODIFY):
-		p.advance() // consume ALTER / MODIFY
-		actions, err := p.parseColumnPolicyActions()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterDynamicTableColumn
-		stmt.ColumnActions = actions
-
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// expectStorageLifecyclePolicy consumes STORAGE LIFECYCLE POLICY.
-func (p *Parser) expectStorageLifecyclePolicy() error {
-	if _, err := p.expect(kwSTORAGE); err != nil {
-		return err
-	}
-	if !p.curIsWord("LIFECYCLE") {
-		return p.syntaxErrorAtCur()
-	}
-	p.advance() // consume LIFECYCLE
-	_, err := p.expect(kwPOLICY)
-	return err
-}
-
-// parseDynamicTableSearchOpt parses SEARCH OPTIMIZATION [ ON <targets> ]; with
-// bare, a target may also be a column name or expression ID (DROP, SUSPEND and
-// RESUME).
-func (p *Parser) parseDynamicTableSearchOpt(stmt *ast.AlterDynamicTableStmt, bare bool) error {
-	p.advance() // consume SEARCH
-	if _, err := p.expect(kwOPTIMIZATION); err != nil {
-		return err
-	}
-	if !p.curIs(kwON) {
-		return nil
-	}
-	p.advance() // consume ON
-	on, err := p.parseSearchOptTargets(bare)
-	if err != nil {
-		return err
-	}
-	stmt.SearchOptOn = on
-	return nil
-}
-
-// startsDynamicTableSetItem reports whether cur begins one ALTER DYNAMIC TABLE
-// SET property: a KEY = value pair, CONTACT ( ... ), FROZEN WHERE ( ... ), or
-// EXECUTE AS USER ....
-func (p *Parser) startsDynamicTableSetItem() bool {
-	switch {
-	case p.curIsWord("CONTACT"):
-		return p.nextIs('(')
-	case p.curIsWord("FROZEN"):
-		return p.nextIs(kwWHERE)
-	case p.curIsWord("EXECUTE"):
-		return p.nextIs(kwAS)
-	}
-	return p.startsAssignment()
-}
-
-// commaStartsDynamicTableSetItem reports whether the ',' at cur is followed by
-// another SET property (rather than by another secondary role).
-func (p *Parser) commaStartsDynamicTableSetItem() bool {
-	snap := p.snapshot()
-	defer p.restore(snap)
-	p.advance() // consume ','
-	return p.startsDynamicTableSetItem()
-}
-
-// parseDynamicTableSetProps parses the properties after SET, separated by
-// commas (as the page writes them) or whitespace (as omni has always read
-// them):
-//
-//	<property> = <value>
-//	CONTACT ( <purpose> = <contact> [ , ... ] )
-//	FROZEN WHERE ( <expr> )
-//	EXECUTE AS USER <user> [ USE SECONDARY ROLES { ALL | NONE | <role> [ , ... ] } ]
-func (p *Parser) parseDynamicTableSetProps(stmt *ast.AlterDynamicTableStmt) error {
-	for i := 0; ; i++ {
-		if i >= dataMetricClauseCap || !p.startsDynamicTableSetItem() {
-			return p.syntaxErrorAtCur()
-		}
-		switch {
-		case p.curIsWord("CONTACT"):
-			contact, err := p.parseContactValue()
-			if err != nil {
-				return err
-			}
-			stmt.Contact = contact
-		case p.curIsWord("FROZEN"):
-			p.advance() // consume FROZEN
-			p.advance() // consume WHERE
-			if _, err := p.expect('('); err != nil {
-				return err
-			}
-			expr, err := p.parseExpr()
-			if err != nil {
-				return err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return err
-			}
-			stmt.FrozenWhere = expr
-		case p.curIsWord("EXECUTE"):
-			if err := p.parseDynamicTableExecuteAs(stmt); err != nil {
-				return err
-			}
-		default:
-			opt, err := p.parseCopyOption()
-			if err != nil {
-				return err
-			}
-			stmt.Options = append(stmt.Options, opt)
-		}
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		if !p.startsDynamicTableSetItem() {
-			return nil
-		}
-	}
-}
-
-// parseDynamicTableExecuteAs parses
-// EXECUTE AS USER <user> [ USE SECONDARY ROLES { ALL | NONE | <role> [ , ... ] } ].
-func (p *Parser) parseDynamicTableExecuteAs(stmt *ast.AlterDynamicTableStmt) error {
-	p.advance() // consume EXECUTE
-	p.advance() // consume AS
-	if _, err := p.expect(kwUSER); err != nil {
-		return err
-	}
-	user, err := p.parseIdent()
-	if err != nil {
-		return err
-	}
-	stmt.ExecuteAsUser = &user
-	if !p.curIs(kwUSE) {
-		return nil
-	}
-	p.advance() // consume USE
-	if _, err := p.expect(kwSECONDARY); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwROLES); err != nil {
-		return err
-	}
-	if p.curIs(kwALL) || p.curIs(kwNONE) {
-		stmt.SecondaryRoles = []string{TokenName(p.advance().Type)}
-		return nil
-	}
-	for i := 0; ; i++ {
-		if i >= dataMetricClauseCap {
-			return p.syntaxErrorAtCur()
-		}
-		role, err := p.parseIdent()
-		if err != nil {
-			return err
-		}
-		stmt.SecondaryRoles = append(stmt.SecondaryRoles, role.String())
-		if !p.curIs(',') || p.commaStartsDynamicTableSetItem() {
-			return nil
-		}
-		p.advance() // consume ','
-	}
-}
-
-// parseDynamicTableUnsetProps parses UNSET <property> [ , ... ], where a
-// property is a single name word or one of CONTACT <purpose>, FROZEN WHERE and
-// EXECUTE AS USER.
-func (p *Parser) parseDynamicTableUnsetProps() ([]string, error) {
-	var props []string
-	for i := 0; ; i++ {
-		if i >= dataMetricClauseCap {
-			return nil, p.syntaxErrorAtCur()
-		}
-		switch {
-		case p.curIsWord("CONTACT") && !p.nextIs(',') && !p.nextIs(tokEOF) && !p.nextIs(';'):
-			prop, err := p.parseUnsetContact()
-			if err != nil {
-				return nil, err
-			}
-			props = append(props, prop)
-		case p.curIsWord("FROZEN") && p.nextIs(kwWHERE):
-			p.advance() // consume FROZEN
-			p.advance() // consume WHERE
-			props = append(props, "FROZEN WHERE")
-		case p.curIsWord("EXECUTE") && p.nextIs(kwAS):
-			p.advance() // consume EXECUTE
-			p.advance() // consume AS
-			if _, err := p.expect(kwUSER); err != nil {
-				return nil, err
-			}
-			props = append(props, "EXECUTE AS USER")
-		case p.isOptionWord(p.cur.Type):
-			props = append(props, strings.ToUpper(p.advance().Str))
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-		if !p.curIs(',') {
-			return props, nil
-		}
-		p.advance() // consume ','
-	}
-}
-
 // ---------------------------------------------------------------------------
 // CREATE EXTERNAL TABLE
 // ---------------------------------------------------------------------------
@@ -1044,564 +186,59 @@ func (p *Parser) parseDynamicTableUnsetProps() ([]string, error) {
 // parseCreateExternalTableStmt parses
 //
 //	CREATE [ OR REPLACE ] EXTERNAL TABLE [ IF NOT EXISTS ] <name>
-//	  ( <col> <type> AS ( <expr> ) [ inlineConstraint ] [ , ... ] )
-//	  [ <config options> ] [ PARTITION BY ( ... ) ] [ WITH ] LOCATION = @stage
-//	  [ <more options> ]
+//	  [ ( <items> ) | USING TEMPLATE ( <query> ) ] [ PARTITION BY ( ... ) ] [ <clauses> ]
 //
-//	CREATE [ OR REPLACE ] EXTERNAL TABLE [ IF NOT EXISTS ] <name>
-//	  USING TEMPLATE ( <query> )
-//	  [ WITH ] LOCATION = @stage [ <options> ]
+// LOCATION is a property like the others, which the server misses only once it
+// runs the statement. start is the Loc of CREATE and cur is EXTERNAL.
 //
-// The CREATE keyword and OR REPLACE have been consumed; cur is the EXTERNAL
-// keyword (the TABLE keyword that follows is consumed here). LOCATION = @stage is
-// mandatory per the docs; every other clause (REFRESH_ON_CREATE / AUTO_REFRESH /
-// PATTERN / PARTITION_TYPE / FILE_FORMAT / TABLE_FORMAT / AWS_SNS_TOPIC /
-// INTEGRATION / COMMENT / ...) is captured open-ended, with PARTITION BY, the
-// column list / USING TEMPLATE, COPY GRANTS, and [WITH] TAG as the structural
-// anchors.
+//	https://docs.snowflake.com/en/sql-reference/sql/create-external-table
 func (p *Parser) parseCreateExternalTableStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
 	p.advance() // consume EXTERNAL
-	if _, err := p.expect(kwTABLE); err != nil {
+	p.advance() // consume TABLE
+	stmt := &ast.CreateExternalTableStmt{OrReplace: orReplace, OrAlter: orAlter, Loc: ast.Loc{Start: start.Start}}
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
-
-	stmt := &ast.CreateExternalTableStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// Either an explicit ( <external_col_decl_list> ) or the USING TEMPLATE form.
 	switch {
+	case !stmt.IfNotExists && p.curIs(kwIF):
+		// Only the clauses may follow this one.
+		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
+			return nil, err
+		}
 	case p.curIs('('):
-		cols, err := p.parseExternalColumnList()
+		items, err := p.parseTableItems(columnOfExternalTable)
 		if err != nil {
 			return nil, err
 		}
-		stmt.Columns = cols
+		stmt.Columns, stmt.Constraints, stmt.Indexes = items.Columns, items.Constraints, items.Indexes
 	case p.curIs(kwUSING):
-		// USING TEMPLATE ( <query> ). TEMPLATE is not a reserved keyword token, so
-		// it is matched by identifier text.
-		p.advance() // consume USING
-		if !p.curIsWord("TEMPLATE") {
-			return nil, p.syntaxErrorAtCur()
-		}
-		p.advance() // consume TEMPLATE
-		if _, err := p.expect('('); err != nil {
+		if stmt.UsingTemplate, err = p.parseUsingTemplate(); err != nil {
 			return nil, err
 		}
-		tmpl, err := p.parseQueryExpr()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		stmt.UsingTemplate = tmpl
 	}
-
-	// Trailing clauses, in any order: PARTITION BY, [WITH] LOCATION = @stage,
-	// COPY GRANTS, [WITH] TAG, and the open-ended options. LOCATION is captured
-	// specially because its `@stage` value is not a plain option word. A bare WITH
-	// (the `WITH? LOCATION` of the legacy grammar) is consumed as a no-op anchor;
-	// WITH TAG is routed to the tag clause.
-	for {
-		if c := p.startsObjectClause(clauseRowAccess | clauseContact); c != 0 {
-			if err := p.parseExternalRowAccessOrContact(c); err != nil {
-				return nil, err
-			}
-			continue
+	var c tableClauses
+	if p.startsPartitionBy() {
+		if c.PartitionBy, err = p.parsePartitionBy(); err != nil {
+			return nil, err
 		}
-		switch {
-		case p.curIs(kwPARTITION):
-			// PARTITION BY ( exprs ). PARTITION_TYPE = USER_SPECIFIED is a *different*
-			// token (kwPARTITION_TYPE), captured as an option, so only a PARTITION
-			// followed by BY is the partition-by clause.
-			if p.nextIs(kwBY) {
-				p.advance() // consume PARTITION
-				p.advance() // consume BY
-				if _, err := p.expect('('); err != nil {
-					return nil, err
-				}
-				exprs, err := p.parseExprList()
-				if err != nil {
-					return nil, err
-				}
-				if _, err := p.expect(')'); err != nil {
-					return nil, err
-				}
-				stmt.PartitionBy = exprs
-				continue
-			}
-		case p.curIs(kwLOCATION):
-			// [WITH] LOCATION = @stage[/path].
-			p.advance() // consume LOCATION
-			if _, err := p.expect('='); err != nil {
-				return nil, err
-			}
-			loc, err := p.parseStageRef()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Location = loc
-			continue
-		case p.curIs(kwWITH):
-			// A bare WITH preceding LOCATION (legacy `partition_by? WITH? LOCATION`)
-			// is a no-op anchor; WITH TAG introduces the tag clause.
-			if p.nextIs(kwTAG) {
-				tags, err := p.parseStreamWithTags()
-				if err != nil {
-					return nil, err
-				}
-				stmt.Tags = append(stmt.Tags, tags...)
-				continue
-			}
-			if p.nextIs(kwROW) {
-				// WITH ROW ACCESS POLICY ... — consume and discard (mirrors CREATE TABLE).
-				if err := p.skipRowAccessPolicy(); err != nil {
-					return nil, err
-				}
-				continue
-			}
-			p.advance() // consume bare WITH (anchors the following LOCATION)
-			continue
-		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Tags = append(stmt.Tags, tags...)
-			continue
-		case p.curIs(kwCOPY):
-			// COPY GRANTS | COPY = ( GRANTS )
-			if p.startsCopyClause() {
-				grants, err := p.parseCopyClause(true)
-				if err != nil {
-					return nil, err
-				}
-				stmt.CopyGrants = stmt.CopyGrants || grants
-				continue
-			}
-		}
-		if p.startsExternalTableOption() {
-			opt, err := p.parseCopyOption()
-			if err != nil {
-				return nil, err
-			}
+	}
+	if err := p.parseTableClauses(clausesExternalTable, &c); err != nil {
+		return nil, err
+	}
+	for _, opt := range c.Options {
+		if stage := stageOf(opt); opt.Name == "LOCATION" && stage != nil {
+			stmt.Location = stage
+		} else {
 			stmt.Options = append(stmt.Options, opt)
-			continue
 		}
-		break
 	}
-
-	// LOCATION = @stage is mandatory in every documented form (column-list and
-	// USING TEMPLATE) and in all three legacy-grammar alternatives, so a statement
-	// without it is rejected rather than accepted with a nil Location.
-	if stmt.Location == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
-
+	stmt.PartitionBy, stmt.CopyGrants, stmt.Tags = c.PartitionBy, c.CopyGrants, c.Tags
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
-}
-
-// parseExternalRowAccessOrContact parses an external table's WITH CONTACT, or
-// its row access policy, which the page writes ON ( VALUE ): the policy
-// protects the VALUE column every external table has
-// (https://docs.snowflake.com/en/sql-reference/sql/create-external-table).
-// Neither is kept, as the column-list form's other policies are not.
-func (p *Parser) parseExternalRowAccessOrContact(c objectClause) error {
-	if c != clauseRowAccess {
-		_, err := p.parseObjectClause(c)
-		return err
-	}
-	if p.curIs(kwWITH) {
-		p.advance() // consume WITH
-	}
-	p.advance() // consume ROW
-	if _, err := p.expect(kwACCESS); err != nil {
-		return err
-	}
-	if _, err := p.parsePolicyName(); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwON); err != nil {
-		return err
-	}
-	if _, err := p.expect('('); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwVALUE); err != nil {
-		return err
-	}
-	_, err := p.expect(')')
-	return err
-}
-
-// startsExternalTableOption reports whether cur begins an open-ended external-table
-// option. It is the COPY-option predicate minus the keywords that anchor dedicated
-// clauses (WITH / TAG / PARTITION / LOCATION / COPY), so those are never swallowed
-// as option names.
-func (p *Parser) startsExternalTableOption() bool {
-	switch {
-	case p.curIs(kwWITH), p.curIs(kwTAG), p.curIs(kwPARTITION), p.curIs(kwLOCATION), p.curIs(kwCOPY):
-		return false
-	}
-	return p.startsCopyOption()
-}
-
-// parseExternalColumnList parses ( <external_col_decl> [ , ... ] ). On entry cur
-// is '('.
-func (p *Parser) parseExternalColumnList() ([]*ast.ExternalColumnDef, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	var cols []*ast.ExternalColumnDef
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		col, err := p.parseExternalColumnDef()
-		if err != nil {
-			return nil, err
-		}
-		cols = append(cols, col)
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-
-	// An empty column list "()" is not a valid external-table declaration (the
-	// legacy grammar's external_table_column_decl_list requires at least one
-	// column). The USING TEMPLATE form, which omits the explicit list entirely,
-	// takes a different parse path and never reaches here.
-	if len(cols) == 0 {
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return cols, nil
-}
-
-// parseExternalColumnDef parses one external-table column:
-//
-//	<col_name> <col_type> AS ( <expr> | <id> ) [ NOT NULL | inlineConstraint ]
-//
-// Per the legacy grammar (external_table_column_decl) the data type is required
-// and the AS clause is mandatory; the AS value is an expression that may be
-// parenthesized (`AS (value:col::int)`) or bare (`AS TO_DATE(...)`).
-func (p *Parser) parseExternalColumnDef() (*ast.ExternalColumnDef, error) {
-	name, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-
-	col := &ast.ExternalColumnDef{
-		Name: name,
-		Loc:  ast.Loc{Start: name.Loc.Start},
-	}
-
-	dt, err := p.parseDataType()
-	if err != nil {
-		return nil, err
-	}
-	col.DataType = dt
-
-	if _, err := p.expect(kwAS); err != nil {
-		return nil, err
-	}
-
-	// AS ( <expr> ) — parenthesized — or AS <expr> bare. Both reduce to a single
-	// expression; a parenthesized form is parsed as a ParenExpr by the shared
-	// expression parser, so parseExpr covers both without special-casing.
-	expr, err := p.parseExpr()
-	if err != nil {
-		return nil, err
-	}
-	col.Expr = expr
-
-	// Optional inline NOT NULL / PRIMARY KEY / UNIQUE / [FOREIGN KEY] REFERENCES
-	// constraint (https://docs.snowflake.com/en/sql-reference/sql/create-external-table).
-	if p.curIs(kwNOT) && p.nextIs(kwNULL) {
-		p.advance() // consume NOT
-		p.advance() // consume NULL
-		col.NotNull = true
-	}
-	if p.curIs(kwCONSTRAINT) || p.curIs(kwPRIMARY) ||
-		p.curIs(kwUNIQUE) || p.curIs(kwFOREIGN) || p.curIs(kwREFERENCES) {
-		// The external table page lists no CHECK constraint.
-		ic, err := p.parseInlineConstraint(false)
-		if err != nil {
-			return nil, err
-		}
-		col.Constraint = ic
-	}
-
-	col.Loc.End = p.prev.Loc.End
-	return col, nil
-}
-
-// skipRowAccessPolicy consumes and discards a WITH ROW ACCESS POLICY <name> [ ON
-// ( <cols> ) ] clause, mirroring the CREATE TABLE handling. On entry cur is the
-// WITH keyword and peekNext is ROW.
-func (p *Parser) skipRowAccessPolicy() error {
-	p.advance() // consume WITH
-	p.advance() // consume ROW
-	if _, err := p.expect(kwACCESS); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwPOLICY); err != nil {
-		return err
-	}
-	if _, err := p.parseObjectName(); err != nil {
-		return err
-	}
-	if p.curIs(kwON) {
-		p.advance() // consume ON
-		if err := p.skipParenthesized(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// ---------------------------------------------------------------------------
-// ALTER EXTERNAL TABLE
-// ---------------------------------------------------------------------------
-
-// parseAlterExternalTableStmt parses ALTER EXTERNAL TABLE [ IF EXISTS ] <name> <action>.
-// The ALTER keyword has already been consumed; cur is the EXTERNAL keyword (the
-// TABLE keyword that follows is consumed here).
-//
-//	REFRESH [ '<relative-path>' ]
-//	ADD FILES ( '<path>/<file>' [ , ... ] )
-//	REMOVE FILES ( '<path>/<file>' [ , ... ] )
-//	SET [ AUTO_REFRESH = { TRUE | FALSE } ] [ TAG <tag> = '<value>' [ , ... ] ]
-//	UNSET TAG <tag> [ , ... ]
-//	ADD PARTITION ( <col> = '<val>' [ , ... ] ) LOCATION '<path>'
-//	DROP PARTITION LOCATION '<path>'
-//
-// Per the legacy grammar the optional IF EXISTS appears in two positions
-// (before and after the name) depending on the alternative; both spellings are
-// accepted by consuming IF EXISTS in either slot.
-func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
-	altTok := p.advance() // consume EXTERNAL
-	if _, err := p.expect(kwTABLE); err != nil {
-		return nil, err
-	}
-	stmt := &ast.AlterExternalTableStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
-
-	if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
-		return nil, err
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// IF EXISTS may also follow the name (the ADD/DROP PARTITION alternatives put
-	// it there in the legacy grammar). Accept it in this slot too.
-	if !stmt.IfExists {
-		if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
-			return nil, err
-		}
-	}
-
-	switch {
-	case p.curIs(kwREFRESH):
-		// REFRESH [ '<relative-path>' ].
-		p.advance() // consume REFRESH
-		stmt.Action = ast.AlterExternalTableRefresh
-		if p.curIs(tokString) {
-			tok := p.advance()
-			s := tok.Str
-			stmt.RefreshPath = &s
-		}
-
-	case p.curIs(kwADD):
-		p.advance() // consume ADD
-		switch {
-		case p.curIs(kwFILES):
-			files, err := p.parseFilesList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterExternalTableAddFiles
-			stmt.Files = files
-		case p.curIs(kwPARTITION):
-			// ADD PARTITION ( <col> = '<val>' [, ...] ) LOCATION '<path>'.
-			p.advance() // consume PARTITION
-			parts, err := p.parsePartitionAssignments()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwLOCATION); err != nil {
-				return nil, err
-			}
-			locTok, err := p.expect(tokString)
-			if err != nil {
-				return nil, err
-			}
-			s := locTok.Str
-			stmt.Action = ast.AlterExternalTableAddPartition
-			stmt.Partitions = parts
-			stmt.Location = &s
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwREMOVE):
-		// REMOVE FILES ( ... ).
-		p.advance() // consume REMOVE
-		if !p.curIs(kwFILES) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		files, err := p.parseFilesList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterExternalTableRemoveFiles
-		stmt.Files = files
-
-	case p.curIs(kwDROP):
-		// DROP PARTITION LOCATION '<path>'.
-		p.advance() // consume DROP
-		if _, err := p.expect(kwPARTITION); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwLOCATION); err != nil {
-			return nil, err
-		}
-		locTok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		s := locTok.Str
-		stmt.Action = ast.AlterExternalTableDropPartition
-		stmt.DropLocation = &s
-
-	case p.curIs(kwSET):
-		// SET [ AUTO_REFRESH = ... ] [ TAG <tag> = '<value>' [, ...] ]. Both parts
-		// are optional in the legacy grammar but a SET with nothing settable is a
-		// syntax error.
-		p.advance() // consume SET
-		sawSomething := false
-		// Open-ended options (AUTO_REFRESH = TRUE/FALSE, ...) up to a TAG clause.
-		for !p.curIs(kwTAG) && p.startsCopyOption() {
-			opt, err := p.parseCopyOption()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, opt)
-			sawSomething = true
-		}
-		if p.curIs(kwTAG) {
-			tags, err := p.parseTagSetList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Tags = tags
-			sawSomething = true
-		}
-		if !sawSomething {
-			return nil, p.syntaxErrorAtCur()
-		}
-		stmt.Action = ast.AlterExternalTableSet
-
-	case p.curIs(kwUNSET):
-		// UNSET TAG <tag> [, ...]. parseUnsetTagNameList consumes the TAG keyword.
-		p.advance() // consume UNSET
-		if !p.curIs(kwTAG) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		names, err := p.parseUnsetTagNameList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterExternalTableUnsetTag
-		stmt.UnsetTags = names
-
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseFilesList parses a FILES ( '<f>' [ , '<f>' ... ] ) clause and returns the
-// string literals. The FILES keyword is consumed here.
-func (p *Parser) parseFilesList() ([]*ast.Literal, error) {
-	if _, err := p.expect(kwFILES); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	var files []*ast.Literal
-	for {
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		files = append(files, &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc})
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return files, nil
-}
-
-// parsePartitionAssignments parses ( <col> = '<val>' [ , ... ] ) for an ADD
-// PARTITION clause. On entry cur is '('.
-func (p *Parser) parsePartitionAssignments() ([]*ast.ExternalTablePartition, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	var parts []*ast.ExternalTablePartition
-	for {
-		col, err := p.parseIdent()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		valTok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		parts = append(parts, &ast.ExternalTablePartition{Column: col, Value: valTok.Str})
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return parts, nil
 }
 
 // ---------------------------------------------------------------------------
@@ -1610,134 +247,39 @@ func (p *Parser) parsePartitionAssignments() ([]*ast.ExternalTablePartition, err
 
 // parseCreateEventTableStmt parses
 //
-//	CREATE [ OR REPLACE ] EVENT TABLE [ IF NOT EXISTS ] <name>
-//	  [ CLUSTER BY ( ... ) ] [ <config options> ] [ COPY GRANTS ]
-//	  [ <with_row_access_policy> ] [ [ WITH ] TAG ( ... ) ]
-//	  [ [ WITH ] COMMENT = '...' ]
+//	CREATE [ OR REPLACE ] EVENT TABLE [ IF NOT EXISTS ] <name> [ IF NOT EXISTS ]
+//	  [ <clauses> ] [ CLONE <source> [ { AT | BEFORE } ( ... ) ] ]
 //
-// The CREATE keyword and OR REPLACE have been consumed; cur is the EVENT keyword
-// (the TABLE keyword that follows is consumed here). An EVENT TABLE has a fixed
-// system schema (no user column list); CLUSTER BY is the one structural shape and
-// COPY GRANTS / [WITH] TAG are anchors; every other parameter
-// (DATA_RETENTION_TIME_IN_DAYS / MAX_DATA_EXTENSION_TIME_IN_DAYS / CHANGE_TRACKING
-// / DEFAULT_DDL_COLLATION / COMMENT / ...) is captured open-ended.
+// An event table's columns are fixed. start is the Loc of CREATE and cur is EVENT.
+//
+//	https://docs.snowflake.com/en/sql-reference/sql/create-event-table
 func (p *Parser) parseCreateEventTableStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
 	p.advance() // consume EVENT
-	if _, err := p.expect(kwTABLE); err != nil {
+	p.advance() // consume TABLE
+	stmt := &ast.CreateEventTableStmt{OrReplace: orReplace, OrAlter: orAlter, Loc: ast.Loc{Start: start.Start}}
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
-
-	stmt := &ast.CreateEventTableStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// CLONE <source> [ { AT | BEFORE } ( ... ) ] [ COPY GRANTS ]
-	// (https://docs.snowflake.com/en/sql-reference/sql/create-event-table).
-	if p.curIs(kwCLONE) {
-		clone, err := p.parseCloneSource()
-		if err != nil {
+	if !stmt.IfNotExists {
+		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 			return nil, err
 		}
-		stmt.Clone = clone
-		if p.startsCopyGrants() {
-			p.advance() // consume COPY
-			p.advance() // consume GRANTS
-			stmt.CopyGrants = true
-		}
-		stmt.Loc.End = p.prev.Loc.End
-		return stmt, nil
 	}
-
-	for {
-		if c := p.startsObjectClause(clauseRowAccess | clauseContact); c != 0 {
-			if _, err := p.parseObjectClause(c); err != nil {
-				return nil, err
-			}
-			continue
-		}
-		switch {
-		case p.curIs(kwCLUSTER):
-			if err := p.parseClusterByInto(&stmt.ClusterBy, &stmt.Linear); err != nil {
-				return nil, err
-			}
-			continue
-		case p.curIs(kwCOPY):
-			// COPY GRANTS | COPY = ( GRANTS )
-			if p.startsCopyClause() {
-				grants, err := p.parseCopyClause(true)
-				if err != nil {
-					return nil, err
-				}
-				stmt.CopyGrants = stmt.CopyGrants || grants
-				continue
-			}
-		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Tags = append(stmt.Tags, tags...)
-			continue
-		case p.curIs(kwWITH):
-			switch {
-			case p.nextIs(kwTAG):
-				tags, err := p.parseStreamWithTags()
-				if err != nil {
-					return nil, err
-				}
-				stmt.Tags = append(stmt.Tags, tags...)
-				continue
-			case p.nextIs(kwROW):
-				if err := p.skipRowAccessPolicy(); err != nil {
-					return nil, err
-				}
-				continue
-			case p.nextIs(kwCOMMENT):
-				// WITH COMMENT = '...' — the WITH is a no-op anchor; route COMMENT to
-				// the open-ended option reader.
-				p.advance() // consume WITH
-				opt, err := p.parseCopyOption()
-				if err != nil {
-					return nil, err
-				}
-				stmt.Options = append(stmt.Options, opt)
-				continue
-			}
-		}
-		if p.startsEventTableOption() {
-			opt, err := p.parseCopyOption()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, opt)
-			continue
-		}
-		break
+	var c tableClauses
+	if err := p.parseTableClauses(clausesEventTable, &c); err != nil {
+		return nil, err
 	}
-
+	if p.curIs(kwCLONE) {
+		if stmt.Clone, err = p.parseCloneSource(); err != nil {
+			return nil, err
+		}
+	}
+	stmt.Options, stmt.Tags = c.Options, c.Tags
+	stmt.ClusterBy, stmt.Linear, stmt.CopyGrants = c.ClusterBy, c.Linear, c.CopyGrants
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
-}
-
-// startsEventTableOption reports whether cur begins an open-ended event-table
-// option. It is the COPY-option predicate minus the keywords that anchor dedicated
-// clauses (WITH / TAG / CLUSTER / COPY).
-func (p *Parser) startsEventTableOption() bool {
-	switch {
-	case p.curIs(kwWITH), p.curIs(kwTAG), p.curIs(kwCLUSTER), p.curIs(kwCOPY):
-		return false
-	}
-	return p.startsCopyOption()
 }

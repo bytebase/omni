@@ -12,7 +12,7 @@ import (
 // (session/show/comment_truncate).
 func mustParseOne(t *testing.T, input string) ast.Node {
 	t.Helper()
-	result := ParseBestEffort(input)
+	result := ParseStrict(input)
 	if len(result.Errors) > 0 {
 		t.Fatalf("parse %q: %d error(s): %v", input, len(result.Errors), result.Errors)
 	}

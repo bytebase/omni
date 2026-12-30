@@ -1,11 +1,17 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // parseIdent parses one identifier from the token stream. Accepts:
 //   - tokIdent (bare identifier)
 //   - tokQuotedIdent (double-quoted identifier)
-//   - Any non-reserved keyword token (type >= 700 and not in keywordReserved)
+//   - Any keyword that can be a name (isNameToken)
 //
 // Returns a ParseError if the current token is none of the above.
 func (p *Parser) parseIdent() (ast.Ident, error) {
@@ -16,50 +22,8 @@ func (p *Parser) parseIdent() (ast.Ident, error) {
 	case p.curIs(tokQuotedIdent):
 		tok := p.advance()
 		return ast.Ident{Name: tok.Str, Quoted: true, Loc: tok.Loc}, nil
-	case p.cur.Type >= 700 && !keywordReserved[p.cur.Type]:
-		// Non-reserved keyword used as an identifier.
-		tok := p.advance()
-		return ast.Ident{Name: tok.Str, Quoted: false, Loc: tok.Loc}, nil
-	}
-	return ast.Ident{}, &ParseError{
-		Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-		Message: "expected identifier",
-	}
-}
-
-// parseIdentStrict parses one identifier but ONLY accepts tokIdent or
-// tokQuotedIdent — NOT non-reserved keywords. Used in contexts where
-// keyword-as-identifier is not allowed (rare in Snowflake).
-func (p *Parser) parseIdentStrict() (ast.Ident, error) {
-	switch {
-	case p.curIs(tokIdent):
-		tok := p.advance()
-		return ast.Ident{Name: tok.Str, Quoted: false, Loc: tok.Loc}, nil
-	case p.curIs(tokQuotedIdent):
-		tok := p.advance()
-		return ast.Ident{Name: tok.Str, Quoted: true, Loc: tok.Loc}, nil
-	}
-	return ast.Ident{}, &ParseError{
-		Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-		Message: "expected identifier",
-	}
-}
-
-// parseNamePart parses one component of a dotted object name. It is more
-// permissive than parseIdent: it accepts any keyword token (including reserved
-// keywords) in addition to bare and quoted identifiers. This matches Snowflake
-// behaviour where reserved words such as SCHEMA or DATABASE are valid when
-// used as object-name components in a dotted path (e.g. mydb.schema.t1).
-func (p *Parser) parseNamePart() (ast.Ident, error) {
-	switch {
-	case p.curIs(tokIdent):
-		tok := p.advance()
-		return ast.Ident{Name: tok.Str, Quoted: false, Loc: tok.Loc}, nil
-	case p.curIs(tokQuotedIdent):
-		tok := p.advance()
-		return ast.Ident{Name: tok.Str, Quoted: true, Loc: tok.Loc}, nil
-	case p.cur.Type >= 700:
-		// Any keyword — reserved or not — is accepted as a name part.
+	case isNameToken(p.cur.Type):
+		// A keyword used as an identifier.
 		tok := p.advance()
 		return ast.Ident{Name: tok.Str, Quoted: false, Loc: tok.Loc}, nil
 	}
@@ -75,12 +39,12 @@ func (p *Parser) parseNamePart() (ast.Ident, error) {
 //	schema.table
 //	database.schema.table
 //
+// database..table leaves the schema out, which is then PUBLIC
+// (https://docs.snowflake.com/en/sql-reference/name-resolution).
+//
 // Starts by parsing one identifier, then greedily consumes up to two more
 // dot-separated identifiers if present. Returns *ast.ObjectName with the
 // correct parts populated and Loc spanning all parts.
-//
-// Each name part is parsed with parseNamePart, which accepts any keyword
-// (including reserved keywords such as SCHEMA or DATABASE) as an identifier.
 //
 // The first part may also be Snowflake's IDENTIFIER(<expr>) literal form —
 // USE WAREHOUSE IDENTIFIER($wh), UNDROP TABLE IDENTIFIER(408578) — which is
@@ -92,7 +56,7 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	if p.curIs(kwIDENTIFIER) && p.nextIs('(') {
 		first, err = p.parseIdentifierFuncPart()
 	} else {
-		first, err = p.parseNamePart()
+		first, err = p.parseIdent()
 	}
 	if err != nil {
 		return nil, err
@@ -107,8 +71,10 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	}
 	p.advance() // consume first dot
 
-	second, err := p.parseNamePart()
-	if err != nil {
+	var second ast.Ident
+	if p.curIs('.') {
+		second = publicIdent(p.cur)
+	} else if second, err = p.parseIdent(); err != nil {
 		return nil, err
 	}
 
@@ -122,7 +88,7 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	}
 	p.advance() // consume second dot
 
-	third, err := p.parseNamePart()
+	third, err := p.parseIdent()
 	if err != nil {
 		return nil, err
 	}
@@ -134,6 +100,31 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 		Name:     third,
 		Loc:      ast.Loc{Start: first.Loc.Start, End: third.Loc.End},
 	}, nil
+}
+
+// parseLooseTypedName reads <type> <name> where the type may be any words: the last of
+// the space-separated names is the name, and the ones before it are the type,
+// which is "" when there is none. more reports whether cur begins another. A
+// reserved word is only ever part of the type.
+func (p *Parser) parseLooseTypedName(more func() bool) (string, *ast.ObjectName, error) {
+	var words []string
+	for {
+		if p.cur.Type >= 700 && !isNameToken(p.cur.Type) {
+			words = append(words, strings.ToUpper(p.advance().Str))
+			if !more() {
+				return "", nil, p.syntaxErrorAtCur()
+			}
+			continue
+		}
+		name, err := p.parseObjectName()
+		if err != nil {
+			return "", nil, err
+		}
+		if !more() {
+			return strings.Join(words, " "), name, nil
+		}
+		words = append(words, strings.ToUpper(name.String()))
+	}
 }
 
 // parseIdentifierFuncPart parses Snowflake's IDENTIFIER(<expr>) name form,
@@ -201,4 +192,44 @@ func ParseObjectName(input string) (*ast.ObjectName, []ParseError) {
 	}
 
 	return obj, nil
+}
+
+// isIdentifierCall reports whether the parser read part from IDENTIFIER(...)
+// or TABLE('...'), whose text it keeps as an unquoted name.
+func isIdentifierCall(part ast.Ident) bool {
+	return !part.Quoted && strings.Contains(part.Name, "(")
+}
+
+// WrittenName returns the name that name stands for: itself, or the name in
+// the string of IDENTIFIER('...') or TABLE('...').
+//
+// https://docs.snowflake.com/en/sql-reference/identifier-literal
+// https://docs.snowflake.com/en/sql-reference/literals-table
+func WrittenName(name *ast.ObjectName) (*ast.ObjectName, error) {
+	if !slices.ContainsFunc(name.Parts(), isIdentifierCall) {
+		return name, nil
+	}
+	if name.Database.IsEmpty() && name.Schema.IsEmpty() {
+		if text, ok := identifierLiteral(name.Name.Name); ok {
+			if written, errs := ParseObjectName(text); len(errs) == 0 && !slices.ContainsFunc(written.Parts(), isIdentifierCall) {
+				return written, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("the text of the statement does not say what %s names", name)
+}
+
+// identifierLiteral returns the string in the text of an IDENTIFIER('...') or a
+// TABLE('...').
+func identifierLiteral(call string) (string, bool) {
+	_, argument, _ := strings.Cut(strings.TrimSuffix(call, ")"), "(")
+	expr, errs := ParseExpr(argument)
+	if len(errs) > 0 {
+		return "", false
+	}
+	literal, ok := expr.(*ast.Literal)
+	if !ok || literal.Kind != ast.LitString {
+		return "", false
+	}
+	return literal.Value, true
 }

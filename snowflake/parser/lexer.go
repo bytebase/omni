@@ -20,6 +20,8 @@ type Lexer struct {
 	start      int // start byte of the token currently being scanned
 	errors     []LexError
 	baseOffset int // added to token Loc.Start/End and error Loc.Start/End when returned via public API
+	stageEnd   int // where the last stage reference ends; no comment starts before it
+	urlEnd     int // where the last <scheme>:// path ends; a backslash before it is the path's
 }
 
 // NewLexer constructs a Lexer for the given input. Token positions are
@@ -124,6 +126,8 @@ func (l *Lexer) nextTokenInner() Token {
 	ch := l.input[l.pos]
 
 	switch {
+	case l.pos < l.stageEnd && ch != '"':
+		return l.scanStagePart()
 	case ch == '\'':
 		return l.scanString()
 	case ch == '"':
@@ -174,19 +178,19 @@ func isIdentCont(ch byte) bool {
 }
 
 // skipWhitespaceAndComments advances l.pos past any whitespace, line
-// comments (-- or //), and block comments (/* ... */ with nesting).
+// comments (-- or //), and block comments (/* ... */).
 // Comments are dropped silently; whitespace produces no token.
 func (l *Lexer) skipWhitespaceAndComments() {
+	if l.pos < l.stageEnd {
+		return // @s/a//b is a path
+	}
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 		switch {
 		case ch == ' ', ch == '\t', ch == '\n', ch == '\r':
 			l.pos++
 		case ch == '-' && l.peek(1) == '-':
-			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-				l.pos++
-			}
+			l.skipLineComment()
 		case ch == '/' && l.peek(1) == '/' && !l.afterColon():
 			// `//` opens a line comment — EXCEPT when it directly follows a
 			// `:` (no intervening byte), where `://` is a URL scheme separator
@@ -197,16 +201,65 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			// dropped it. With the guard the slashes lex as ordinary `/`
 			// tokens; PUT/GET re-scan the URL from raw source anyway
 			// (scanRawLocation).
-			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-				l.pos++
-			}
+			l.skipLineComment()
 		case ch == '/' && l.peek(1) == '*':
 			l.scanBlockComment()
 		default:
 			return
 		}
 	}
+}
+
+// stageRefEnd returns where the stage reference whose '@' is at start ends:
+//
+//	@[<database>.][<schema>.]{ <stage> | %<table> | ~ }[/<path>]
+//
+// The path runs to white space, a comma, a semicolon or a parenthesis; it holds
+// no quotes, which only the name takes, and no characters outside ASCII. The
+// reference ends at a quote that is not closed.
+//
+// https://docs.snowflake.com/en/user-guide/querying-stage
+func stageRefEnd(input string, start int) int {
+	inPath := false
+	i := start + 1
+	for i < len(input) {
+		c := input[i]
+		if c == '"' && !inPath {
+			end := strings.IndexByte(input[i+1:], '"')
+			if end < 0 {
+				return i
+			}
+			i += end + 2
+			continue
+		}
+		if c == '/' {
+			inPath = true
+		}
+		if inPath && (c <= ' ' || c > '~' || strings.IndexByte(`,;()'"`, c) >= 0) ||
+			!inPath && !isIdentCont(c) && strings.IndexByte(".%~$", c) < 0 {
+			break
+		}
+		i++
+	}
+	return i
+}
+
+// scanStagePart scans a part of a stage reference that is not quoted: a name,
+// whatever it spells, a mark between names, or the whole path as one '/'.
+func (l *Lexer) scanStagePart() Token {
+	ch := l.input[l.pos]
+	switch {
+	case ch == '/':
+		l.pos = l.stageEnd
+	case isIdentCont(ch):
+		for l.pos < l.stageEnd && isIdentCont(l.input[l.pos]) {
+			l.pos++
+		}
+		return Token{Type: tokIdent, Str: l.input[l.start:l.pos], Loc: ast.Loc{Start: l.start, End: l.pos}}
+	default:
+		l.pos++
+	}
+	return Token{Type: int(ch), Loc: ast.Loc{Start: l.start, End: l.pos}}
 }
 
 // afterColon reports whether the byte immediately before l.pos is ':'.
@@ -216,31 +269,34 @@ func (l *Lexer) afterColon() bool {
 	return l.pos > 0 && l.input[l.pos-1] == ':'
 }
 
-// scanBlockComment advances past a /* ... */ block comment. Block comments
-// nest in Snowflake (the legacy grammar uses recursive
-// '/*' (SQL_COMMENT | .)*? '*/'). On unterminated comment, appends a
-// LexError but does NOT emit a token (comments are channel-HIDDEN).
+// skipLineComment advances past a -- or // comment, which ends before the next
+// line feed or carriage return: an account runs the INSERT of
+// "SELECT 1 -- a\r; INSERT ...".
+func (l *Lexer) skipLineComment() {
+	if end := strings.IndexAny(l.input[l.pos:], "\r\n"); end >= 0 {
+		l.pos += end
+	} else {
+		l.pos = len(l.input)
+	}
+}
+
+// scanBlockComment advances past a /* ... */ block comment, which ends at the
+// first */: comments do not nest. On unterminated comment, appends a LexError
+// but does NOT emit a token (comments are channel-HIDDEN).
+//
+// https://docs.snowflake.com/en/sql-reference/sql/comment
 func (l *Lexer) scanBlockComment() {
 	start := l.pos
 	l.pos += 2 // consume /*
-	depth := 1
-	for l.pos < len(l.input) && depth > 0 {
-		if l.input[l.pos] == '/' && l.peek(1) == '*' {
-			depth++
-			l.pos += 2
-		} else if l.input[l.pos] == '*' && l.peek(1) == '/' {
-			depth--
-			l.pos += 2
-		} else {
-			l.pos++
-		}
+	if end := strings.Index(l.input[l.pos:], "*/"); end >= 0 {
+		l.pos += end + 2
+		return
 	}
-	if depth > 0 {
-		l.errors = append(l.errors, LexError{
-			Loc: ast.Loc{Start: start, End: l.pos},
-			Msg: errUnterminatedComment,
-		})
-	}
+	l.pos = len(l.input)
+	l.errors = append(l.errors, LexError{
+		Loc: ast.Loc{Start: start, End: l.pos},
+		Msg: errUnterminatedComment,
+	})
 }
 
 // scanString reads a single-quoted string literal. Snowflake supports two
@@ -534,6 +590,12 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 	start := l.start
 	switch ch {
 	case ':':
+		if l.peek(1) == '/' && l.peek(2) == '/' && l.pos >= l.urlEnd {
+			l.urlEnd = len(l.input)
+			if n := strings.IndexAny(l.input[l.pos:], " \t\r\n;"); n >= 0 {
+				l.urlEnd = l.pos + n
+			}
+		}
 		if l.peek(1) == ':' {
 			l.pos += 2
 			return Token{Type: tokDoubleColon, Loc: ast.Loc{Start: start, End: l.pos}}
@@ -600,6 +662,9 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		l.pos++
 		return Token{Type: int('>'), Loc: ast.Loc{Start: start, End: l.pos}}
 	case '+', '*', '/', '%', '~', '(', ')', '[', ']', '{', '}', ',', ';', '.', '@':
+		if ch == '@' && start >= l.stageEnd {
+			l.stageEnd = stageRefEnd(l.input, start)
+		}
 		l.pos++
 		return Token{Type: int(ch), Loc: ast.Loc{Start: start, End: l.pos}}
 	case '?':
@@ -608,6 +673,10 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		// that do not expect it reject it at parse time.
 		l.pos++
 		return Token{Type: int('?'), Loc: ast.Loc{Start: start, End: l.pos}}
+	}
+	if ch == '\\' && start < l.urlEnd { // PUT file://C:\dir\file, which the parser reads whole
+		l.pos++
+		return Token{Type: int(ch), Loc: ast.Loc{Start: start, End: l.pos}}
 	}
 	// An unknown character is one error, whatever its bytes.
 	_, size := utf8.DecodeRuneInString(l.input[start:])

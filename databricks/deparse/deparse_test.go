@@ -1,6 +1,7 @@
 package deparse
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -72,27 +73,122 @@ func TestDatabaseDefinitionNeedsStatements(t *testing.T) {
 	}
 }
 
-func TestOrderViews(t *testing.T) {
-	view := func(schema, name string, reads ...*metadatapb.DependencyColumn) *object {
-		return &object{schema: schema, name: name, reads: reads}
+// TestDatabaseDefinitionNamesTheRoutinesItLeavesOut holds that one routine whose
+// body the account may not read does not cost the whole dump.
+func TestDatabaseDefinitionNamesTheRoutinesItLeavesOut(t *testing.T) {
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "default", Functions: []*metadatapb.FunctionMetadata{{Name: "f"}}, Procedures: []*metadatapb.ProcedureMetadata{{Name: "p"}},
+	}}})
+	require.NoError(t, err)
+	require.Equal(t, "CREATE CATALOG `cat`;\n"+
+		"-- FUNCTION `cat`.`default`.`f` is left out: its statement is not in the metadata\n"+
+		"-- PROCEDURE `cat`.`default`.`p` is left out: its statement is not in the metadata\n", got)
+}
+
+func TestOrderObjects(t *testing.T) {
+	view := func(name string, reads ...string) *object {
+		schema, name, _ := strings.Cut(name, ".")
+		o := &object{schema: schema, name: name}
+		for _, read := range reads {
+			o.reads = append(o.reads, reference{key: read})
+		}
+		return o
 	}
 	for _, tc := range []struct {
-		name  string
-		views []*object
-		want  []string
+		name    string
+		objects []*object
+		want    []string
 	}{
-		{"names order what reads nothing here", []*object{view("s", "b", read("s", "table")), view("r", "z"), view("s", "a")}, []string{"r.z", "s.a", "s.b"}},
-		{"a chain across schemas", []*object{view("a", "v", read("z", "t")), view("z", "t", read("b", "mid")), view("b", "mid", read("c", "base")), view("c", "base")}, []string{"c.base", "b.mid", "z.t", "a.v"}},
-		{"a cycle loses no view", []*object{view("s", "one", read("s", "two")), view("s", "two", read("s", "one"))}, []string{"s.two", "s.one"}},
+		{"what reads nothing here keeps its place", []*object{view("s.b", "s.table"), view("r.z"), view("s.a")}, []string{"s.b", "r.z", "s.a"}},
+		{"a chain across schemas", []*object{view("a.v", "z.t"), view("z.t", "b.mid"), view("b.mid", "c.base"), view("c.base")}, []string{"c.base", "b.mid", "z.t", "a.v"}},
+		{"a cycle loses no view", []*object{view("s.one", "s.two"), view("s.two", "s.one")}, []string{"s.two", "s.one"}},
+		{"one name for two kinds", []*object{view("s.a", "s.c"), view("s.c"), view("s.c")}, []string{"s.c", "s.c", "s.a"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var got []string
-			for _, o := range orderViews(tc.views) {
+			for _, o := range orderObjects(tc.objects) {
 				got = append(got, key(o.schema, o.name))
 			}
 			require.Equal(t, tc.want, got)
 		})
 	}
+}
+
+// TestDatabaseDefinitionOfSharedNames holds that a routine and a table of one
+// name are told apart, whichever needs the other.
+func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
+	table := func(name, column string) *metadatapb.TableMetadata {
+		return &metadatapb.TableMetadata{Name: name, CreateOptions: "CREATE TABLE `cat`.`default`.`" + name + "` (`id` INT" + column + ")"}
+	}
+	function := func(name, body string) *metadatapb.FunctionMetadata {
+		return &metadatapb.FunctionMetadata{Name: name, Definition: "CREATE FUNCTION `cat`.`default`.`" + name + "`(id INT) RETURN " + body}
+	}
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "default",
+		Tables: []*metadatapb.TableMetadata{
+			table("a", " MASK `cat`.`default`.`a`"),
+			table("b", " MASK `cat`.`default`.`c`"),
+			table("c", ""),
+		},
+		Functions: []*metadatapb.FunctionMetadata{
+			function("a", "id"),
+			function("b", "(SELECT max(id) FROM `cat`.`default`.`b`)"),
+			function("c", "(SELECT max(id) FROM `cat`.`default`.`c`)"),
+		},
+		Procedures: []*metadatapb.ProcedureMetadata{
+			{Name: "p", Definition: "CREATE PROCEDURE `cat`.`default`.`p`() AS BEGIN INSERT INTO `cat`.`default`.`z` (id) SELECT 1; END"},
+			{Name: "z", Definition: "CREATE PROCEDURE `cat`.`default`.`z`() AS BEGIN CALL `cat`.`default`.`p`(); END"},
+		},
+	}}})
+	require.NoError(t, err)
+	var order []string
+	for line := range strings.Lines(got) {
+		if kind, name, ok := strings.Cut(line, " structure for `cat`.`default`."); ok {
+			order = append(order, strings.TrimPrefix(kind, "-- ")+" "+strings.TrimSpace(name))
+		}
+	}
+	require.Equal(t, []string{
+		"FUNCTION `a`", "MANAGED TABLE `a`", "MANAGED TABLE `c`", "FUNCTION `c`", "MANAGED TABLE `b`", "FUNCTION `b`",
+		"PROCEDURE `p`", "PROCEDURE `z`",
+	}, order)
+}
+
+// TestDatabaseDefinitionOfRoutines holds that a routine is written before what
+// calls it and after what it reads, and that foreign keys, which can form a
+// cycle, have no part in that.
+func TestDatabaseDefinitionOfRoutines(t *testing.T) {
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "default",
+		Tables: []*metadatapb.TableMetadata{
+			{Name: "a", CreateOptions: "CREATE TABLE `cat`.`default`.`a` (`id` INT MASK `cat`.`default`.`mask`, FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`b` (`id`))"},
+			{Name: "b", CreateOptions: "CREATE TABLE `cat`.`default`.`b` (`id` INT, FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`a` (`id`))"},
+		},
+		Functions: []*metadatapb.FunctionMetadata{
+			{Name: "a_rows", Definition: "CREATE FUNCTION `cat`.`default`.`a_rows`() RETURNS TABLE (id INT) RETURN SELECT id FROM `cat`.`default`.`v`"},
+			{Name: "mask", Definition: "CREATE FUNCTION `cat`.`default`.`mask`(id INT) RETURN (SELECT max(id) FROM CAT.default.B)"},
+			{Name: "skipped", SkipDump: true},
+		},
+		Procedures: []*metadatapb.ProcedureMetadata{
+			{Name: "p", Definition: "CREATE PROCEDURE `cat`.`default`.`p`() LANGUAGE SQL SQL SECURITY INVOKER AS BEGIN SELECT 1; END"},
+			{Name: "skipped", SkipDump: true},
+		},
+		Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW `cat`.`default`.`v` AS SELECT `cat`.`default`.`mask`(1) AS id"}},
+	}}})
+	require.NoError(t, err)
+	var order []string
+	for line := range strings.Lines(got) {
+		if kind, name, ok := strings.Cut(line, " structure for `cat`.`default`."); ok {
+			order = append(order, strings.TrimPrefix(kind, "-- ")+" "+strings.TrimSpace(name))
+		} else if strings.HasPrefix(line, "ALTER TABLE") {
+			order = append(order, strings.TrimSpace(line))
+		}
+	}
+	require.Equal(t, []string{
+		"MANAGED TABLE `b`", "FUNCTION `mask`", "MANAGED TABLE `a`",
+		"ALTER TABLE `cat`.`default`.`b` ADD FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`a` (`id`);",
+		"ALTER TABLE `cat`.`default`.`a` ADD FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`b` (`id`);",
+		"VIEW `v`", "FUNCTION `a_rows`", "PROCEDURE `p`",
+	}, order)
 }
 
 func TestSplitForeignKeys(t *testing.T) {
@@ -108,7 +204,6 @@ func TestSplitForeignKeys(t *testing.T) {
 		},
 		{name: "a table without one", stmt: "CREATE TABLE t (constraint INT, foreign INT)", create: "CREATE TABLE t (constraint INT, foreign INT)"},
 		{name: "a table without columns", stmt: "CREATE TABLE t USING delta TBLPROPERTIES ('a' = 'b')", create: "CREATE TABLE t USING delta TBLPROPERTIES ('a' = 'b')"},
-		{name: "a view", stmt: "CREATE VIEW v (a, foreign) AS SELECT 1", create: "CREATE VIEW v (a, foreign) AS SELECT 1"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			create, foreignKeys := splitForeignKeys(tc.stmt)

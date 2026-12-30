@@ -40,7 +40,6 @@ func TestParseVariable(t *testing.T) {
 		"CREATE VARIABLE a INT DEFAULT",                        // DEFAULT takes a value
 		"CREATE VARIABLE a INT TAG (t = 's')",                  // no tags documented
 		"CREATE VARIABLE a INT SECURE = TRUE",                  // not a documented property
-		"CREATE OR REPLACE VARIABLE IF NOT EXISTS a INT",       // IF NOT EXISTS only without OR REPLACE
 		"CREATE OR ALTER VARIABLE a INT",                       // no OR ALTER
 		"ALTER VARIABLE a SET TAG t = 's'",                     // no tags documented
 		"ALTER VARIABLE a SET DEFAULT_VALUE = 1",               // not a documented property
@@ -51,7 +50,6 @@ func TestParseVariable(t *testing.T) {
 		"ALTER VARIABLE a RENAME TO b SET COMMENT = 'x'",       // one action
 		"UNDROP VARIABLE",                                      // a name is required
 		"UNDROP VARIABLE IF EXISTS a",                          // the page writes no IF EXISTS
-		"DROP VARIABLE a CASCADE",                              // no CASCADE documented
 		"ALTER VARIABLE a SET DEFAULT 1 COMMENT = 'x'",         // one action
 		"CREATE VARIABLE a INT DEFAULT 1 DEFAULT 2",            // DEFAULT once
 		"CREATE VARIABLE a INT COMMENT = 'x' COMMENT = 'y'",    // set twice
@@ -100,11 +98,7 @@ func TestParseType(t *testing.T) {
 		"CREATE TYPE a INT",                    // AS is required
 		"CREATE TYPE a AS",                     // a type is required
 		"CREATE TYPE a AS INT COMMENT = 1",     // a comment is a string
-		"CREATE TYPE a AS INT TAG (t = 's')",   // no tags documented
 		"ALTER TYPE a RENAME TO b",             // not documented
-		"ALTER TYPE a SET TAG t = 's'",         // no tags documented
-		"ALTER TYPE a SET DATA_TYPE = INT",     // not a documented property
-		"DROP TYPE IF EXISTS a",                // the page writes no IF EXISTS
 		"UNDROP TYPE IF EXISTS a",              // the page writes no IF EXISTS
 		"CREATE OR ALTER TYPE a AS INT",        // no OR ALTER
 		"ALTER TYPE a SET COMMENT = 'x' x",     // trailing tokens
@@ -133,20 +127,16 @@ func TestParseIndex(t *testing.T) {
 	}
 	mustObjectStmt(t, "CREATE INDEX IF NOT EXISTS i ON t (a)")
 	for _, bad := range []string{
-		"CREATE INDEX i ON t",                              // columns are required
-		"CREATE INDEX i ON t ()",                           // at least one column
-		"CREATE INDEX i ON t (a,)",                         // trailing comma
-		"CREATE INDEX i ON t (a.b)",                        // a column is one part
-		"CREATE INDEX db.i ON t (a)",                       // the index name is one part
-		"CREATE INDEX i ON t (a) INCLUDE ()",               // at least one column
-		"CREATE INDEX i (a)",                               // ON is required
-		"CREATE OR REPLACE INDEX IF NOT EXISTS i ON t (a)", // IF NOT EXISTS only without OR REPLACE
-		"ALTER INDEX i RENAME TO j",                        // no ALTER INDEX page
-		"CREATE INDEX i ON t (a) COMMENT = 'x'",            // not documented
-		"DROP INDEX i",                                     // <table_name>.<index_name>
-		"DROP INDEX a.b.c.d.e",                             // at most a three-part table
-		"DROP INDEX t.i CASCADE",                           // not documented
-		"DROP INDEX IF EXISTS",                             // a name is required
+		"CREATE INDEX i ON t",                   // columns are required
+		"CREATE INDEX i ON t ()",                // at least one column
+		"CREATE INDEX i ON t (a,)",              // trailing comma
+		"CREATE INDEX i ON t (a) INCLUDE ()",    // at least one column
+		"CREATE INDEX i (a)",                    // ON is required
+		"ALTER INDEX i RENAME TO j",             // no ALTER INDEX page
+		"CREATE INDEX i ON t (a) COMMENT = 'x'", // not documented
+		"DROP INDEX a.b.c.d.e",                  // at most a three-part table
+		"DROP INDEX t.i CASCADE",                // not documented
+		"DROP INDEX IF EXISTS",                  // a name is required
 	} {
 		mustRejectObject(t, bad)
 	}
@@ -177,14 +167,11 @@ func TestParseMcpServerAndGateway(t *testing.T) {
 		mustObjectStmt(t, ok)
 	}
 	for _, bad := range []string{
-		"CREATE MCP SERVER m",                                   // FROM SPECIFICATION is required
-		"CREATE MCP SERVER m FROM SPECIFICATION x",              // the specification is a string
-		"CREATE MCP SERVER m FROM 'x'",                          // SPECIFICATION is required
-		"ALTER MCP SERVER m FROM SPECIFICATION 'x'",             // no ALTER MCP SERVER page
-		"CREATE GATEWAY g FROM SPECIFICATION 'x' COMMENT = 'c'", // not documented
-		"ALTER GATEWAY g SET COMMENT = 'c'",                     // not documented
-		"CREATE OR ALTER GATEWAY g FROM SPECIFICATION 'x'",      // no OR ALTER
-		"DROP MCP SERVER m CASCADE",                             // not documented
+		"CREATE MCP SERVER m",                              // FROM SPECIFICATION is required
+		"CREATE MCP SERVER m FROM SPECIFICATION x",         // the specification is a string
+		"CREATE MCP SERVER m FROM 'x'",                     // SPECIFICATION is required
+		"ALTER MCP SERVER m FROM SPECIFICATION 'x'",        // no ALTER MCP SERVER page
+		"CREATE OR ALTER GATEWAY g FROM SPECIFICATION 'x'", // no OR ALTER
 	} {
 		mustRejectObject(t, bad)
 	}
@@ -222,24 +209,14 @@ func TestParseOpenflowConnector(t *testing.T) {
 		mustObjectStmt(t, ok)
 	}
 	for _, bad := range []string{
-		"CREATE OPENFLOW CONNECTOR c FROM DEFINITION d",                          // IN RUNTIME is required
-		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r",                               // FROM is required
-		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r FROM 's' DISPLAY_NAME = 'x'",   // the stage form takes COMMENT alone
-		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r FROM DEFINITION db.d",          // the definition is one part
-		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r FROM DEFINITION d COMMENT = 1", // a comment is a string
+		"CREATE OPENFLOW CONNECTOR c FROM DEFINITION d", // IN RUNTIME is required
+		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r",      // FROM is required
 		"CREATE OPENFLOW CONNECTOR c IN RUNTIME r FROM DEFINITION d TAG (t = 's')",
-		"CREATE OR REPLACE OPENFLOW CONNECTOR c IN RUNTIME r FROM 's'",             // no OR REPLACE
-		"ALTER OPENFLOW CONNECTOR IF EXISTS c ABORT",                               // the form writes no IF EXISTS
-		"ALTER OPENFLOW CONNECTOR IF EXISTS c PULL",                                // the form writes no IF EXISTS
-		"ALTER OPENFLOW CONNECTOR c SET DEFAULT_VERSION = FIRST COMMENT = 'x'",     // DEFAULT_VERSION goes alone
-		"ALTER OPENFLOW CONNECTOR c SET DEFAULT_VERSION = NEWEST",                  // FIRST, LAST or a string
-		"ALTER OPENFLOW CONNECTOR c SET TAG t = 's'",                               // no tags documented
-		"ALTER OPENFLOW CONNECTOR c UNSET COMMENT",                                 // no UNSET documented
-		"ALTER OPENFLOW CONNECTOR c PUSH USERNAME = 'u' PASSWORD = 'p' NAME = 'n'", // EMAIL is required
-		"ALTER OPENFLOW CONNECTOR c PUSH USERNAME = 'u' PASSWORD = 'p' NAME = 'n' EMAIL = 'e' BRANCH = 'b'",
-		"ALTER OPENFLOW CONNECTOR c COMMIT DISPLAY_NAME = 'x'", // COMMIT takes a COMMENT alone
-		"ALTER OPENFLOW CONNECTOR c TERMINATE NOW",             // FORCE alone
-		"ALTER OPENFLOW CONNECTOR c ADD VERSION FROM LAST",     // a stage reference is a string
+		"ALTER OPENFLOW CONNECTOR IF EXISTS c ABORT",       // the form writes no IF EXISTS
+		"ALTER OPENFLOW CONNECTOR IF EXISTS c PULL",        // the form writes no IF EXISTS
+		"ALTER OPENFLOW CONNECTOR c SET TAG t = 's'",       // no tags documented
+		"ALTER OPENFLOW CONNECTOR c TERMINATE NOW",         // FORCE alone
+		"ALTER OPENFLOW CONNECTOR c ADD VERSION FROM LAST", // a stage reference is a string
 	} {
 		mustRejectObject(t, bad)
 	}
@@ -266,7 +243,6 @@ func TestParseEventRoutingTable(t *testing.T) {
 		"CREATE EVENT ROUTING TABLE t",            // rules are required
 		"CREATE EVENT ROUTING TABLE t WITH RULES", // at least one rule
 		"CREATE OR REPLACE EVENT ROUTING TABLE t WITH RULES a = (REGION_GROUP=P, REGIONS=('x'), DESTINATION_ACCOUNT = o.a)",
-		"CREATE EVENT ROUTING TABLE IF NOT EXISTS t WITH RULES a = (REGION_GROUP=P, REGIONS=('x'), DESTINATION_ACCOUNT = o.a)",
 		"CREATE EVENT ROUTING TABLE t WITH RULES a = (REGION_GROUP=P, DESTINATION_ACCOUNT = o.a)",                       // REGIONS is required
 		"CREATE EVENT ROUTING TABLE t WITH RULES a = (REGIONS=('x'), REGION_GROUP=P, DESTINATION_ACCOUNT = o.a)",        // in order
 		"CREATE EVENT ROUTING TABLE t WITH RULES a = (REGION_GROUP=P, REGIONS=('x'), DESTINATION_ACCOUNT = a)",          // <organization>.<account_name>

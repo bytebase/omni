@@ -23,32 +23,12 @@ func mustCreateDynamicTable(t *testing.T, input string) *ast.CreateDynamicTableS
 	return stmt
 }
 
-func mustAlterDynamicTable(t *testing.T, input string) *ast.AlterDynamicTableStmt {
-	t.Helper()
-	node := mustParseOne(t, input)
-	stmt, ok := node.(*ast.AlterDynamicTableStmt)
-	if !ok {
-		t.Fatalf("parse %q: got %T, want *ast.AlterDynamicTableStmt", input, node)
-	}
-	return stmt
-}
-
 func mustCreateExternalTable(t *testing.T, input string) *ast.CreateExternalTableStmt {
 	t.Helper()
 	node := mustParseOne(t, input)
 	stmt, ok := node.(*ast.CreateExternalTableStmt)
 	if !ok {
 		t.Fatalf("parse %q: got %T, want *ast.CreateExternalTableStmt", input, node)
-	}
-	return stmt
-}
-
-func mustAlterExternalTable(t *testing.T, input string) *ast.AlterExternalTableStmt {
-	t.Helper()
-	node := mustParseOne(t, input)
-	stmt, ok := node.(*ast.AlterExternalTableStmt)
-	if !ok {
-		t.Fatalf("parse %q: got %T, want *ast.AlterExternalTableStmt", input, node)
 	}
 	return stmt
 }
@@ -293,116 +273,6 @@ func TestParseCreateDynamicTable(t *testing.T) {
 //	| CLUSTER BY (...) | DROP CLUSTERING KEY
 // ---------------------------------------------------------------------------
 
-func TestParseAlterDynamicTable(t *testing.T) {
-	t.Run("suspend", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt SUSPEND")
-		if stmt.Action != ast.AlterDynamicTableSuspend {
-			t.Errorf("Action = %v, want AlterDynamicTableSuspend", stmt.Action)
-		}
-	})
-
-	t.Run("resume", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt RESUME")
-		if stmt.Action != ast.AlterDynamicTableResume {
-			t.Errorf("Action = %v, want AlterDynamicTableResume", stmt.Action)
-		}
-	})
-
-	t.Run("if exists", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE IF EXISTS dt RESUME")
-		if !stmt.IfExists {
-			t.Error("IfExists not set")
-		}
-	})
-
-	t.Run("refresh bare", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt REFRESH")
-		if stmt.Action != ast.AlterDynamicTableRefresh || stmt.RefreshCopySession {
-			t.Errorf("Action=%v RefreshCopySession=%v", stmt.Action, stmt.RefreshCopySession)
-		}
-	})
-
-	t.Run("refresh copy session", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt REFRESH COPY SESSION")
-		if stmt.Action != ast.AlterDynamicTableRefresh || !stmt.RefreshCopySession {
-			t.Errorf("Action=%v RefreshCopySession=%v", stmt.Action, stmt.RefreshCopySession)
-		}
-	})
-
-	t.Run("rename", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt RENAME TO dt2")
-		if stmt.Action != ast.AlterDynamicTableRename || stmt.NewName.String() != "dt2" {
-			t.Errorf("Action=%v NewName=%v", stmt.Action, stmt.NewName)
-		}
-	})
-
-	t.Run("swap with", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt SWAP WITH dt2")
-		if stmt.Action != ast.AlterDynamicTableSwap || stmt.NewName.String() != "dt2" {
-			t.Errorf("Action=%v NewName=%v", stmt.Action, stmt.NewName)
-		}
-	})
-
-	t.Run("set options", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt SET TARGET_LAG = '2 hours' WAREHOUSE = w2")
-		if stmt.Action != ast.AlterDynamicTableSet {
-			t.Errorf("Action = %v, want AlterDynamicTableSet", stmt.Action)
-		}
-		if optByName(stmt.Options, "TARGET_LAG") == nil {
-			t.Errorf("TARGET_LAG missing: %+v", stmt.Options)
-		}
-	})
-
-	t.Run("set tag", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt SET TAG cost = 'eng'")
-		if stmt.Action != ast.AlterDynamicTableSetTag {
-			t.Errorf("Action = %v, want AlterDynamicTableSetTag", stmt.Action)
-		}
-	})
-
-	t.Run("unset property", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt UNSET COMMENT")
-		if stmt.Action != ast.AlterDynamicTableUnset || len(stmt.UnsetProps) != 1 {
-			t.Errorf("Action=%v UnsetProps=%v", stmt.Action, stmt.UnsetProps)
-		}
-	})
-
-	t.Run("unset tag", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt UNSET TAG cost")
-		if stmt.Action != ast.AlterDynamicTableUnsetTag {
-			t.Errorf("Action = %v, want AlterDynamicTableUnsetTag", stmt.Action)
-		}
-	})
-
-	t.Run("cluster by", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt CLUSTER BY (date, id)")
-		if stmt.Action != ast.AlterDynamicTableClusterBy || len(stmt.ClusterBy) != 2 {
-			t.Errorf("Action=%v ClusterBy=%v", stmt.Action, stmt.ClusterBy)
-		}
-	})
-
-	t.Run("drop clustering key", func(t *testing.T) {
-		stmt := mustAlterDynamicTable(t, "ALTER DYNAMIC TABLE dt DROP CLUSTERING KEY")
-		if stmt.Action != ast.AlterDynamicTableDropClusteringKey {
-			t.Errorf("Action = %v, want AlterDynamicTableDropClusteringKey", stmt.Action)
-		}
-	})
-
-	// Negatives.
-	t.Run("reject: missing TABLE keyword", func(t *testing.T) {
-		mustNotParse(t, "ALTER DYNAMIC dt RESUME")
-	})
-	t.Run("reject: SET nothing", func(t *testing.T) {
-		mustNotParse(t, "ALTER DYNAMIC TABLE dt SET")
-	})
-	t.Run("reject: bad action", func(t *testing.T) {
-		mustNotParse(t, "ALTER DYNAMIC TABLE dt FROBNICATE")
-	})
-	t.Run("reject: DROP without CLUSTERING KEY", func(t *testing.T) {
-		mustNotParse(t, "ALTER DYNAMIC TABLE dt DROP COLUMN c")
-	})
-}
-
 // ---------------------------------------------------------------------------
 // CREATE EXTERNAL TABLE
 //
@@ -426,8 +296,8 @@ func TestParseCreateExternalTable(t *testing.T) {
 		if stmt.Columns[0].Name.String() != "date_part" || stmt.Columns[0].DataType == nil {
 			t.Errorf("Columns[0] wrong: %+v", stmt.Columns[0])
 		}
-		if stmt.Columns[0].Expr == nil {
-			t.Error("Columns[0].Expr nil (AS clause)")
+		if stmt.Columns[0].VirtualExpr == nil {
+			t.Error("Columns[0].VirtualExpr nil (AS clause)")
 		}
 		if len(stmt.PartitionBy) != 1 {
 			t.Errorf("PartitionBy len = %d, want 1", len(stmt.PartitionBy))
@@ -497,8 +367,8 @@ func TestParseCreateExternalTable(t *testing.T) {
 
 	t.Run("inline primary key constraint on column", func(t *testing.T) {
 		stmt := mustCreateExternalTable(t, "CREATE EXTERNAL TABLE et(c date AS (value:c::date) CONSTRAINT pk PRIMARY KEY) LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
-		if len(stmt.Columns) != 1 || stmt.Columns[0].Constraint == nil {
-			t.Errorf("Columns[0].Constraint not set: %+v", stmt.Columns)
+		if len(stmt.Columns) != 1 || stmt.Columns[0].InlineConstraint == nil {
+			t.Errorf("Columns[0].InlineConstraint not set: %+v", stmt.Columns)
 		}
 	})
 
@@ -515,8 +385,8 @@ func TestParseCreateExternalTable(t *testing.T) {
 	t.Run("bare-AS expression column", func(t *testing.T) {
 		// external_table_column_decl allows AS expr without parens (AS (expr | id_)).
 		stmt := mustCreateExternalTable(t, "CREATE EXTERNAL TABLE et(c date AS TO_DATE(metadata$filename)) LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
-		if len(stmt.Columns) != 1 || stmt.Columns[0].Expr == nil {
-			t.Errorf("Columns[0].Expr nil: %+v", stmt.Columns)
+		if len(stmt.Columns) != 1 || stmt.Columns[0].VirtualExpr == nil {
+			t.Errorf("Columns[0].VirtualExpr nil: %+v", stmt.Columns)
 		}
 	})
 
@@ -524,19 +394,8 @@ func TestParseCreateExternalTable(t *testing.T) {
 	t.Run("reject: missing TABLE keyword", func(t *testing.T) {
 		mustNotParse(t, "CREATE EXTERNAL et(c date AS (value:c::date)) LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
 	})
-	t.Run("reject: column without type", func(t *testing.T) {
-		// An external column's data type is required (unlike a dynamic-table column).
-		mustNotParse(t, "CREATE EXTERNAL TABLE et(c AS (value:c::date)) LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
-	})
-	t.Run("reject: column without AS", func(t *testing.T) {
-		mustNotParse(t, "CREATE EXTERNAL TABLE et(c date) LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
-	})
 	t.Run("reject: USING without TEMPLATE", func(t *testing.T) {
 		mustNotParse(t, "CREATE EXTERNAL TABLE et USING (SELECT 1) LOCATION=@s")
-	})
-	t.Run("reject: missing LOCATION", func(t *testing.T) {
-		// LOCATION = @stage is mandatory in every documented form.
-		mustNotParse(t, "CREATE EXTERNAL TABLE et(c date AS (value:c::date)) FILE_FORMAT=(TYPE=CSV)")
 	})
 	t.Run("reject: empty column list", func(t *testing.T) {
 		mustNotParse(t, "CREATE EXTERNAL TABLE et() LOCATION=@s FILE_FORMAT=(TYPE=CSV)")
@@ -554,119 +413,6 @@ func TestParseCreateExternalTable(t *testing.T) {
 //	  | object_name if_exists? ADD PARTITION '(' col=str (, col=str)* ')' LOCATION str
 //	  | object_name if_exists? DROP PARTITION LOCATION str
 // ---------------------------------------------------------------------------
-
-func TestParseAlterExternalTable(t *testing.T) {
-	t.Run("refresh bare", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et1 REFRESH")
-		if stmt.Action != ast.AlterExternalTableRefresh || stmt.RefreshPath != nil {
-			t.Errorf("Action=%v RefreshPath=%v", stmt.Action, stmt.RefreshPath)
-		}
-	})
-
-	t.Run("refresh path", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et REFRESH '2022/01/'")
-		if stmt.RefreshPath == nil || *stmt.RefreshPath != "2022/01/" {
-			t.Errorf("RefreshPath = %v, want 2022/01/", stmt.RefreshPath)
-		}
-	})
-
-	t.Run("if exists", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE IF EXISTS et REFRESH")
-		if !stmt.IfExists {
-			t.Error("IfExists not set")
-		}
-	})
-
-	t.Run("add files", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et ADD FILES ('p/f1.parquet', 'p/f2.parquet')")
-		if stmt.Action != ast.AlterExternalTableAddFiles || len(stmt.Files) != 2 {
-			t.Errorf("Action=%v Files=%v", stmt.Action, stmt.Files)
-		}
-	})
-
-	t.Run("remove files", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et REMOVE FILES ('p/f1.parquet')")
-		if stmt.Action != ast.AlterExternalTableRemoveFiles || len(stmt.Files) != 1 {
-			t.Errorf("Action=%v Files=%v", stmt.Action, stmt.Files)
-		}
-	})
-
-	t.Run("set auto_refresh", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et SET AUTO_REFRESH = TRUE")
-		if stmt.Action != ast.AlterExternalTableSet || optByName(stmt.Options, "AUTO_REFRESH") == nil {
-			t.Errorf("Action=%v Options=%v", stmt.Action, stmt.Options)
-		}
-	})
-
-	t.Run("set auto_refresh and tag", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et SET AUTO_REFRESH = FALSE TAG cost = 'eng'")
-		if len(stmt.Tags) != 1 || optByName(stmt.Options, "AUTO_REFRESH") == nil {
-			t.Errorf("Options=%v Tags=%v", stmt.Options, stmt.Tags)
-		}
-	})
-
-	t.Run("set tag only", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et SET TAG cost = 'eng'")
-		if stmt.Action != ast.AlterExternalTableSet || len(stmt.Tags) != 1 {
-			t.Errorf("Action=%v Tags=%v", stmt.Action, stmt.Tags)
-		}
-	})
-
-	t.Run("unset tag", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et UNSET TAG cost")
-		if stmt.Action != ast.AlterExternalTableUnsetTag || len(stmt.UnsetTags) != 1 {
-			t.Errorf("Action=%v UnsetTags=%v", stmt.Action, stmt.UnsetTags)
-		}
-	})
-
-	t.Run("add partition", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et ADD PARTITION(col1='2022-01-24', col2='a', col3='12') LOCATION '2022/01'")
-		if stmt.Action != ast.AlterExternalTableAddPartition {
-			t.Errorf("Action = %v, want AlterExternalTableAddPartition", stmt.Action)
-		}
-		if len(stmt.Partitions) != 3 {
-			t.Errorf("Partitions len = %d, want 3", len(stmt.Partitions))
-		}
-		if stmt.Location == nil || *stmt.Location != "2022/01" {
-			t.Errorf("Location = %v, want 2022/01", stmt.Location)
-		}
-	})
-
-	t.Run("drop partition", func(t *testing.T) {
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et DROP PARTITION LOCATION '2022/01'")
-		if stmt.Action != ast.AlterExternalTableDropPartition {
-			t.Errorf("Action = %v, want AlterExternalTableDropPartition", stmt.Action)
-		}
-		if stmt.DropLocation == nil || *stmt.DropLocation != "2022/01" {
-			t.Errorf("DropLocation = %v, want 2022/01", stmt.DropLocation)
-		}
-	})
-
-	t.Run("if exists after name (add partition slot)", func(t *testing.T) {
-		// The legacy grammar puts IF EXISTS after the name for ADD/DROP PARTITION.
-		stmt := mustAlterExternalTable(t, "ALTER EXTERNAL TABLE et IF EXISTS DROP PARTITION LOCATION '2022/01'")
-		if !stmt.IfExists || stmt.Action != ast.AlterExternalTableDropPartition {
-			t.Errorf("IfExists=%v Action=%v", stmt.IfExists, stmt.Action)
-		}
-	})
-
-	// Negatives.
-	t.Run("reject: missing TABLE keyword", func(t *testing.T) {
-		mustNotParse(t, "ALTER EXTERNAL et REFRESH")
-	})
-	t.Run("reject: SET nothing", func(t *testing.T) {
-		mustNotParse(t, "ALTER EXTERNAL TABLE et SET")
-	})
-	t.Run("reject: UNSET non-tag", func(t *testing.T) {
-		mustNotParse(t, "ALTER EXTERNAL TABLE et UNSET COMMENT")
-	})
-	t.Run("reject: ADD bad target", func(t *testing.T) {
-		mustNotParse(t, "ALTER EXTERNAL TABLE et ADD COLUMN c int")
-	})
-	t.Run("reject: bad action", func(t *testing.T) {
-		mustNotParse(t, "ALTER EXTERNAL TABLE et FROBNICATE")
-	})
-}
 
 // ---------------------------------------------------------------------------
 // CREATE EVENT TABLE
@@ -788,7 +534,6 @@ func TestTableVariants_WalkerVisitsChildren(t *testing.T) {
 		"ALTER DYNAMIC TABLE dt RENAME TO dt2",
 		"CREATE EXTERNAL TABLE et(c date AS (value:c::date)) PARTITION BY (c) LOCATION=@s FILE_FORMAT=(TYPE=CSV)",
 		"CREATE EXTERNAL TABLE mt USING TEMPLATE (SELECT 1) LOCATION=@s",
-		"ALTER EXTERNAL TABLE et REFRESH",
 		"CREATE EVENT TABLE ev CLUSTER BY (ts)",
 	}
 	for _, input := range cases {

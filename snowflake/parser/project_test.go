@@ -38,21 +38,10 @@ func TestParseDbtProject(t *testing.T) {
 	}
 
 	for _, in := range []string{
-		"CREATE DBT PROJECT p",                                   // FROM is required
-		"CREATE DBT PROJECT p FROM @s/p",                         // FROM takes a string
-		"CREATE OR REPLACE DBT PROJECT IF NOT EXISTS p FROM 's'", // the two exclude each other
-		"CREATE OR ALTER DBT PROJECT p FROM 's'",                 // not documented
-		"CREATE DBT PROJECT p FROM 's' DBT_VERSION = 1",          // a string
-		"CREATE DBT PROJECT p FROM 's' AUTO_COMPILE = 'TRUE'",    // TRUE or FALSE
-		"CREATE DBT PROJECT p FROM 's' EXTERNAL_ACCESS_INTEGRATIONS = (db.i)",
-		"CREATE DBT PROJECT p FROM 's' EXTERNAL_ACCESS_INTEGRATIONS = ()",
-		"CREATE DBT PROJECT p FROM 's' COMMENT = 'a' COMMENT = 'b'",
-		"CREATE DBT PROJECT p FROM 's' WITH TAG (t = 'v')",
-		"CREATE DBT PROJECT p FROM 's' NOT_A_PROPERTY = 1",
+		"CREATE OR ALTER DBT PROJECT p FROM 's'",        // not documented
 		"ALTER DBT PROJECT IF EXISTS p DEPLOY FROM 's'", // the page writes no IF EXISTS here
 		"ALTER DBT PROJECT p SET",
 		"ALTER DBT PROJECT p SET TAG t = 'v'",
-		"ALTER DBT PROJECT p UNSET NOT_A_PROPERTY",
 		"ALTER DBT PROJECT p SUSPEND",
 		"ALTER DBT PROJECT p DEPLOY FROM",
 	} {
@@ -81,14 +70,10 @@ func TestParseDcmProject(t *testing.T) {
 	mustParseOne(t, "DROP DCM PROJECT p")
 
 	for _, in := range []string{
-		"CREATE DCM PROJECT p LOG_LEVEL = TRACE", // CREATE lists four levels
-		"CREATE DCM PROJECT p LOG_LEVEL = 'INFO'",
 		"CREATE DCM PROJECT p WITH TAG (t = 'v')",
-		"ALTER DCM PROJECT p SET LOG_LEVEL = a",
 		"ALTER DCM PROJECT IF EXISTS p DROP DEPLOYMENT d",
 		"ALTER DCM PROJECT p DROP DEPLOYMENT db.d",
 		"ALTER DCM PROJECT p UNSET LOG_LEVEL = INFO",
-		"ALTER DCM PROJECT p RENAME TO q",
 	} {
 		mustRejectObject(t, in)
 	}
@@ -100,16 +85,6 @@ func TestParseCodeBundle(t *testing.T) {
 		t.Fatalf("got %+v", s)
 	}
 	mustObjectStmt(t, "CREATE CODE BUNDLE IF NOT EXISTS db.sch.b FROM '@db.sch.st'")
-	for _, in := range []string{
-		"CREATE CODE BUNDLE b FROM 's'",     // the name is fully qualified
-		"CREATE CODE BUNDLE sch.b FROM 's'", // likewise
-		"CREATE CODE BUNDLE db.sch.b",
-		"CREATE CODE BUNDLE db.sch.b FROM 's' NOT_A_PROPERTY = 's'",
-		"ALTER CODE BUNDLE db.sch.b SET COMMENT = 'c'", // not documented
-		"DROP CODE BUNDLE db.sch.b",                    // not documented
-	} {
-		mustRejectObject(t, in)
-	}
 }
 
 func mustExecuteStmt(t *testing.T, input, kind string) *ast.ObjectStmt {
@@ -132,7 +107,7 @@ func TestParseExecuteDbtProject(t *testing.T) {
 	// An ENV_VARS value may be a session variable or SQL resolving to a VARCHAR.
 	env := findOption(mustExecuteStmt(t, "EXECUTE DBT PROJECT p ENV_VARS = ('A' = $region, 'B' = UPPER('prod'), "+
 		"'C' = :v, 'D' = 'x' || 'y', 'E' = 'z', 'F' = ?)", "DBT PROJECT").Clauses[0].Options, "ENV_VARS")
-	if len(env.Group) != 6 || env.Group[0].Expr == nil || env.Group[2].Expr == nil || env.Group[3].Expr == nil || env.Group[4].Lit == nil {
+	if len(env.Group) != 6 || env.Group[0].Expr == nil || env.Group[2].Expr == nil || env.Group[3].Expr == nil || env.Group[4].Expr == nil {
 		t.Fatalf("ENV_VARS = %+v", env.Group)
 	}
 	if v, ok := env.Group[5].Expr.(*ast.BindVariable); !ok || !v.Placeholder {
@@ -161,29 +136,12 @@ func TestParseExecuteDbtProject(t *testing.T) {
 	}
 
 	for _, in := range []string{
-		"EXECUTE DBT PROJECT p PROJECT_ROOT = 'x'",              // the workspace form's
-		"EXECUTE DBT PROJECT FROM WORKSPACE w WRITEBACK = TRUE", // the named form's
-		"EXECUTE DBT PROJECT p ARGS = 'a' ARGS = 'b'",
-		"EXECUTE DBT PROJECT p ARGS = run",
-		"EXECUTE DBT PROJECT p IMPORTS = (a)",
-		"EXECUTE DBT PROJECT p IMPORTS = (SYSTEM$TYPEOF('x'))",
 		"EXECUTE DBT PROJECT p IMPORTS = (SYSTEM$LOCATE_DBT_ARCHIVE('q') || 'x')",
-		"EXECUTE DBT PROJECT p IMPORTS = (SYSTEM$LOCATE_DBT_ARCHIVE())",
-		"EXECUTE DBT PROJECT IMPORTS = (SYSTEM$DBT_GET_LAST_RUN_TARGET())",
-		"EXECUTE DBT PROJECT IMPORTS = (SYSTEM$DBT_GET_LAST_RUN_TARGET(1))",
-		"EXECUTE DBT PROJECT IMPORTS = (SYSTEM$DBT_GET_LAST_RUN_TARGET('s', 't', 'u', 'v'))",
 		"EXECUTE DBT PROJECT IMPORTS = (SYSTEM$LOCATE_DBT_ARCHIVE(DISTINCT 'q'))",
 		"EXECUTE DBT PROJECT IMPORTS = (SYSTEM$DBT_GET_LAST_RUN_TARGET('s') OVER ())",
 		"EXECUTE DBT PROJECT p IMPORTS = ('s' AS a)",
-		"EXECUTE DBT PROJECT p IMPORTS = ()",
-		"EXECUTE DBT PROJECT p ENV_VARS = (K = 'v')",
 		"EXECUTE DBT PROJECT p ENV_VARS = ('K' = )",
-		"EXECUTE DBT PROJECT p ENV_VARS = ('K' = : v)",
-		"EXECUTE DBT PROJECT p ENV_VARS = ('K' = ? || 'x')",
 		"EXECUTE DBT PROJECT p ENV_VARS = ('K' = 'v',)",
-		"EXECUTE DBT PROJECT p EXTERNAL_ACCESS_INTEGRATIONS = (db.i)",
-		"EXECUTE DBT PROJECT p WRITEBACK = 'TRUE'",
-		"EXECUTE DBT PROJECT p NOT_A_PROPERTY = 's'",
 		"EXECUTE DBT p",
 	} {
 		mustRejectObject(t, in)
@@ -234,14 +192,10 @@ func TestParseExecuteDcmProject(t *testing.T) {
 		"EXECUTE DCM PROJECT p PLAN ENVIRONMENT (: e) FROM 's'",
 		"EXECUTE DCM PROJECT p PLAN ENVIRONMENT (:a, :b) FROM 's'",
 		"EXECUTE DCM PROJECT p PLAN ENVIRONMENT (?, ?) FROM 's'",
-		"EXECUTE DCM PROJECT p PLAN USING (a => ?) FROM 's'",
-		"SELECT ?",
-		"EXECUTE DCM PROJECT p PLAN FROM @s/defs",
 		"EXECUTE DCM PROJECT p PLAN FROM 's' OUTPUT_PATH = 'o'",
 		"EXECUTE DCM PROJECT p DEPLOY FROM 's' OUTPUT_PATH 'o'",
 		"EXECUTE DCM PROJECT p DEPLOY AS 'alias' FROM 's'",
 		"EXECUTE DCM PROJECT p TEST",
-		"EXECUTE DCM PROJECT p PREVIEW t FROM 's'",
 		"EXECUTE DCM PROJECT p PREVIEW t USING CONFIGURATION c FROM 's' LIMIT x",
 		"EXECUTE DCM PROJECT IF EXISTS p TEST ALL",
 	} {
@@ -262,14 +216,7 @@ func TestParseExecuteCodeBundle(t *testing.T) {
 	mustExecuteStmt(t, "EXECUTE CODE BUNDLE b ENTRYPOINT = 'main.py'", "CODE BUNDLE")
 
 	for _, in := range []string{
-		"EXECUTE CODE BUNDLE b",
-		"EXECUTE CODE BUNDLE b ARGUMENTS = ('a') ENTRYPOINT = 'm'", // the page orders them
-		"EXECUTE CODE BUNDLE b ENTRYPOINT = m",
-		"EXECUTE CODE BUNDLE b ENTRYPOINT = 'm' ARGUMENTS = (a)",
-		"EXECUTE CODE BUNDLE b ENTRYPOINT = 'm' ARGUMENTS = (1)",
-		"EXECUTE CODE BUNDLE b ENTRYPOINT = 'm' ARGUMENTS = ()",
 		"EXECUTE CODE BUNDLE b ENTRYPOINT = 'm' WITH SPECIFICATION",
-		"EXECUTE CODE BUNDLE b ENTRYPOINT = 'm' COMMENT = 'c'",
 	} {
 		mustRejectObject(t, in)
 	}

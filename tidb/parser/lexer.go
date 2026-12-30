@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // tidbSupportedFeatures lists TiDB v8.5 feature IDs recognized in /*T![feature] */ comments.
@@ -2166,8 +2167,7 @@ func scanExecClose(input string, pos int, m *execCloseMemo) int {
 				break
 			}
 
-		case ch == '#', ch == '-' && pos+1 < len(input) && input[pos+1] == '-' &&
-			(pos+2 >= len(input) || input[pos+2] == ' ' || input[pos+2] == '\t' || input[pos+2] == '\n' || input[pos+2] == '\r'):
+		case ch == '#', IsDashComment(input, pos):
 			// A line comment runs to the end of the line, taking any "*/" with it.
 			for pos < len(input) && input[pos] != '\n' {
 				pos++
@@ -2438,23 +2438,14 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		ch := l.input[l.pos]
 
 		// Whitespace
-		if ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' {
+		if unicode.IsSpace(rune(ch)) {
 			l.pos++
 			continue
 		}
 
-		// Line comment: -- must be followed by a space, tab, newline, or end-of-input (per MySQL spec).
-		if ch == '-' && l.pos+1 < len(l.input) && l.input[l.pos+1] == '-' {
-			// Check third character: must be space, tab, newline, or end of input.
-			if l.pos+2 >= len(l.input) || l.input[l.pos+2] == ' ' || l.input[l.pos+2] == '\t' || l.input[l.pos+2] == '\n' || l.input[l.pos+2] == '\r' {
-				l.pos += 2
-				for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-					l.pos++
-				}
-				continue
-			}
-			// Not a comment; break and let the main scanner handle '-' as a token.
-			break
+		if IsDashComment(l.input, l.pos) {
+			l.pos = skipDashComment(l.input, l.pos)
+			continue
 		}
 
 		// Line comment: #

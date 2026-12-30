@@ -46,7 +46,8 @@ import (
 
 // parseCallStmt parses
 //
-//	CALL <proc_name> ( [ <arg> [ , ... ] ] ) [ INTO :<snowflake_scripting_variable> ]
+//	CALL <proc_name> ( [ <arg> [ , ... ] ] ) [ INTO [ : ]<snowflake_scripting_variable> ]
+//	CALL <object>!<method> ( [ <arg> [ , ... ] ] ) [ INTO [ : ]<snowflake_scripting_variable> ]
 //
 // (https://docs.snowflake.com/en/sql-reference/sql/call). The CALL keyword has
 // NOT yet been consumed when this function is called.
@@ -61,35 +62,23 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 		return nil, err
 	}
 	stmt.Name = name
-
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	// An empty argument list, CALL p(), has none.
-	for !p.curIs(')') || len(stmt.Args) > 0 {
-		arg, err := p.parseCallArg()
-		if err != nil {
+	if p.curIs(tokBang) {
+		p.advance() // consume '!'
+		if stmt.Method, err = p.parseIdent(); err != nil {
 			return nil, err
 		}
-		stmt.Args = append(stmt.Args, arg)
-
-		if !p.curIs(',') {
-			break
-		}
-		p.advance() // consume ','
 	}
 
-	if _, err := p.expect(')'); err != nil {
+	if stmt.Args, err = p.parseCallArgList(); err != nil {
 		return nil, err
 	}
 	// INTO :<snowflake_scripting_variable>
 	if p.curIs(kwINTO) {
 		p.advance() // consume INTO
-		if _, err := p.expect(':'); err != nil {
-			return nil, err
+		if p.curIs(':') {
+			p.advance() // consume ':'
 		}
-		v, err := p.parseIdent()
+		v, err := p.parseScriptName()
 		if err != nil {
 			return nil, err
 		}
@@ -99,6 +88,28 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 	return stmt, nil
 }
 
+// parseCallArgList reads ( [ <arg> [ , ... ] ] ), the arguments of CALL and
+// EXECUTE NOTEBOOK. An empty list has none.
+func (p *Parser) parseCallArgList() ([]*ast.CallArg, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	var args []*ast.CallArg
+	for !p.curIs(')') || len(args) > 0 {
+		arg, err := p.parseCallArg()
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, arg)
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	_, err := p.expect(')')
+	return args, err
+}
+
 // parseCallArg parses one CALL argument: either a positional expression or a
 // named argument `<name> => <expr>`. A named argument is detected by a leading
 // identifier immediately followed by the `=>` (tokAssoc) operator.
@@ -106,7 +117,7 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 	start := p.cur.Loc.Start
 
 	// Named argument: <name> => <expr>.
-	if p.isIdentToken() && p.nextIs(tokAssoc) {
+	if isNameToken(p.cur.Type) && p.nextIs(tokAssoc) {
 		name, err := p.parseIdent()
 		if err != nil {
 			return nil, err
@@ -170,7 +181,7 @@ func (p *Parser) parseExecuteStmt() (ast.Node, error) {
 	case p.curIs(kwTASK):
 		if p.startsTaskGraph() {
 			// EXECUTE TASK GRAPH <name>, or a task named GRAPH.
-			return p.parseTaskOrGraph(func() (ast.Node, error) {
+			return p.parseEither(func() (ast.Node, error) {
 				return p.parseExecuteTaskStmt(execTok.Loc, true)
 			}, func() (ast.Node, error) {
 				return p.parseExecuteTaskStmt(execTok.Loc, false)
@@ -196,8 +207,12 @@ func (p *Parser) parseExecuteStmt() (ast.Node, error) {
 
 // parseExecuteImmediateStmt parses
 //
-//	EXECUTE IMMEDIATE { '<string>' | $$<body>$$ | <variable> | $<session_var> }
+//	EXECUTE IMMEDIATE { '<string>' | $$<body>$$ | <variable> | $<session_var> | <expr> }
 //	                  [ USING ( <bind_var> [ , ... ] ) ]
+//
+// (https://docs.snowflake.com/en/sql-reference/sql/execute-immediate).
+// An expression, 'a' || b or :x, is kept as one; a lone string, body or
+// variable has its own Source.
 //
 // On entry cur is the IMMEDIATE keyword. start is the Loc of the EXECUTE word.
 func (p *Parser) parseExecuteImmediateStmt(start ast.Loc) (ast.Node, error) {
@@ -215,6 +230,15 @@ func (p *Parser) parseExecuteImmediateStmt(start ast.Loc) (ast.Node, error) {
 	switch {
 	case p.curIs(kwFROM):
 		return p.parseExecuteImmediateFrom(stmt)
+
+	case p.executesExpr():
+		expr, err := p.parseExpr()
+		if err != nil {
+			return nil, err
+		}
+		stmt.Source = ast.ExecImmExpr
+		stmt.Expr = expr
+		stmt.Loc.End = p.prev.Loc.End
 
 	case p.curIs(tokVariable):
 		// $<session_variable>. The lexer strips the leading $; Str is the name.
@@ -263,6 +287,16 @@ func (p *Parser) parseExecuteImmediateStmt(start ast.Loc) (ast.Node, error) {
 	}
 
 	return stmt, nil
+}
+
+// executesExpr reports whether the text EXECUTE IMMEDIATE runs, at cur, is an
+// expression other than a lone string, body or variable. A string that spans
+// lines is no token of the lexer's, so it is only ever a lone one.
+func (p *Parser) executesExpr() bool {
+	if p.curIs(tokString) || p.curIs(tokVariable) || p.isIdentToken() {
+		return p.nextIs('.') || p.nextIs('(') || p.nextIs(tokConcat)
+	}
+	return p.curIs(':') || p.curIs('?') || p.curIs('(') || p.curIs(tokInt)
 }
 
 // parseExecuteImmediateFrom parses the rest of

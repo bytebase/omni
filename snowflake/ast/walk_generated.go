@@ -36,11 +36,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.UserGroup != nil {
 			Walk(v, n.UserGroup)
 		}
-		for _, item := range n.Contacts {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 	case *AlterAlertStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -72,8 +67,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
-		if n.SetProps != nil {
-			walkDBSchemaProps(v, n.SetProps)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 		for _, item := range n.Tags {
 			if item != nil {
@@ -87,6 +84,11 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.FeaturePolicy != nil {
 			Walk(v, n.FeaturePolicy)
+		}
+		for _, item := range n.Accounts {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 		if n.LinkedCatalog != nil {
 			walkLinkedCatalogUpdate(v, n.LinkedCatalog)
@@ -106,66 +108,23 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Tags {
-			if item != nil {
-				walkTagAssignment(v, item)
-			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.ClusterBy {
-			Walk(v, item)
-		}
 		for _, item := range n.MoreNames {
 			if item != nil {
 				Walk(v, item)
 			}
 		}
-		if n.PolicyName != nil {
-			Walk(v, n.PolicyName)
-		}
-		if n.AddPolicyName != nil {
-			Walk(v, n.AddPolicyName)
-		}
-		for _, item := range n.ColumnActions {
+		for _, item := range n.Actions {
 			if item != nil {
-				walkAlterViewColumnAction(v, item)
+				walkAlterTableAction(v, item)
 			}
 		}
-		Walk(v, n.FrozenWhere)
 	case *AlterExternalTableStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		for _, item := range n.Files {
+		for _, item := range n.Actions {
 			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Tags {
-			if item != nil {
-				walkTagAssignment(v, item)
-			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
+				walkAlterTableAction(v, item)
 			}
 		}
 	case *AlterFileFormatStmt:
@@ -209,18 +168,17 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+		if n.NewName != nil {
+			Walk(v, n.NewName)
+		}
 	case *AlterMaterializedViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.ClusterBy {
-			Walk(v, item)
-		}
-		if n.DataMetric != nil {
-			walkDataMetricAction(v, n.DataMetric)
+		for _, item := range n.Actions {
+			if item != nil {
+				walkAlterTableAction(v, item)
+			}
 		}
 	case *AlterNetworkRuleStmt:
 		if n.Name != nil {
@@ -230,6 +188,9 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
+		}
+		if n.NewName != nil {
+			Walk(v, n.NewName)
 		}
 	case *AlterPipeStmt:
 		if n.Name != nil {
@@ -310,6 +271,11 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.Tags {
 			if item != nil {
 				walkTagAssignment(v, item)
@@ -327,11 +293,6 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.ArgTypes {
 			if item != nil {
 				Walk(v, item)
-			}
-		}
-		for _, item := range n.TableArgs {
-			if item != nil {
-				walkRoutineTableArgType(v, item)
 			}
 		}
 		if n.NewName != nil {
@@ -359,8 +320,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
-		if n.SetProps != nil {
-			walkDBSchemaProps(v, n.SetProps)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 		for _, item := range n.Tags {
 			if item != nil {
@@ -397,19 +360,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Materialization != nil {
 			Walk(v, n.Materialization)
 		}
-		if n.Warehouse != nil {
-			Walk(v, n.Warehouse)
-		}
 		Walk(v, n.ImmutableWhere)
 		for _, item := range n.Dimensions {
-			if item != nil {
-				Walk(v, item)
-			}
+			Walk(v, item)
 		}
 		for _, item := range n.Metrics {
-			if item != nil {
-				Walk(v, item)
-			}
+			Walk(v, item)
 		}
 		Walk(v, n.Where)
 	case *AlterSequenceStmt:
@@ -419,6 +375,7 @@ func walkChildren(v Visitor, node Node) {
 		if n.NewName != nil {
 			Walk(v, n.NewName)
 		}
+		walkSequenceClauses(v, &n.SequenceClauses)
 	case *AlterSessionStmt:
 		for _, item := range n.Options {
 			if item != nil {
@@ -511,7 +468,12 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-		for _, item := range n.MaskingPolicies {
+		for _, item := range n.Policies {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.PolicyArgs {
 			if item != nil {
 				Walk(v, item)
 			}
@@ -574,41 +536,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.Tags {
+		for _, item := range n.Actions {
 			if item != nil {
-				walkTagAssignment(v, item)
+				walkAlterTableAction(v, item)
 			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		if n.PolicyName != nil {
-			Walk(v, n.PolicyName)
-		}
-		if n.MaskingPolicy != nil {
-			Walk(v, n.MaskingPolicy)
-		}
-		for _, item := range n.ColumnActions {
-			if item != nil {
-				walkAlterViewColumnAction(v, item)
-			}
-		}
-		if n.AddPolicyName != nil {
-			Walk(v, n.AddPolicyName)
-		}
-		if n.DataMetric != nil {
-			walkDataMetricAction(v, n.DataMetric)
-		}
-		if n.ColumnType != nil {
-			Walk(v, n.ColumnType)
-		}
-		if n.ProjectionPolicy != nil {
-			Walk(v, n.ProjectionPolicy)
 		}
 	case *AlterWarehouseStmt:
 		if n.Name != nil {
@@ -655,7 +586,19 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Args {
-			Walk(v, item)
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Procedures {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.With {
+			if item != nil {
+				walkCTE(v, item)
+			}
 		}
 	case *CaseExpr:
 		Walk(v, n.Operand)
@@ -732,11 +675,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Into != nil {
 			Walk(v, n.Into)
 		}
-		for _, item := range n.IntoOptions {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 		if n.FromTable != nil {
 			Walk(v, n.FromTable)
 		}
@@ -754,8 +692,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.From != nil {
 			Walk(v, n.From)
 		}
-		if n.Transform != nil {
-			Walk(v, n.Transform)
+		Walk(v, n.FromQuery)
+		if n.FromTable != nil {
+			Walk(v, n.FromTable)
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -788,26 +727,6 @@ func walkChildren(v Visitor, node Node) {
 			if item != nil {
 				Walk(v, item)
 			}
-		}
-	case *CreateAiFunctionStmt:
-		if n.Name != nil {
-			Walk(v, n.Name)
-		}
-		for _, item := range n.Args {
-			if item != nil {
-				walkRoutineArg(v, item)
-			}
-		}
-		if n.ReturnType != nil {
-			Walk(v, n.ReturnType)
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		if n.Experiment != nil {
-			Walk(v, n.Experiment)
 		}
 	case *CreateAlertStmt:
 		if n.Name != nil {
@@ -847,7 +766,11 @@ func walkChildren(v Visitor, node Node) {
 		if n.ReplicaOf != nil {
 			Walk(v, n.ReplicaOf)
 		}
-		walkDBSchemaProps(v, &n.Props)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.Tags {
 			if item != nil {
 				walkTagAssignment(v, item)
@@ -883,9 +806,29 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.PartitionBy {
 			Walk(v, item)
 		}
-		Walk(v, n.StartAt)
+		if n.StartAt != nil {
+			walkCloneSource(v, n.StartAt)
+		}
+		if n.Backfill != nil {
+			walkCloneSource(v, n.Backfill)
+		}
 		if n.FromBackup != nil {
 			walkBackupSource(v, n.FromBackup)
+		}
+		for _, item := range n.Constraints {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Indexes {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Tags {
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateEventTableStmt:
 		if n.Name != nil {
@@ -916,6 +859,16 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+		for _, item := range n.Constraints {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Indexes {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		Walk(v, n.UsingTemplate)
 		for _, item := range n.PartitionBy {
 			Walk(v, item)
@@ -936,6 +889,9 @@ func walkChildren(v Visitor, node Node) {
 	case *CreateFileFormatStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
+		}
+		if n.Clone != nil {
+			Walk(v, n.Clone)
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -973,9 +929,14 @@ func walkChildren(v Visitor, node Node) {
 				walkViewColumn(v, item)
 			}
 		}
-		for _, item := range n.ViewCols {
+		for _, item := range n.Constraints {
 			if item != nil {
-				walkViewColumn(v, item)
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
 			}
 		}
 		for _, item := range n.ClusterBy {
@@ -1008,6 +969,11 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+		for _, item := range n.Tags {
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
+		}
 		Walk(v, n.Copy)
 	case *CreatePolicyStmt:
 		if n.Name != nil {
@@ -1025,6 +991,11 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.Options {
 			if item != nil {
 				Walk(v, item)
+			}
+		}
+		for _, item := range n.Tags {
+			if item != nil {
+				walkTagAssignment(v, item)
 			}
 		}
 	case *CreateReplicationGroupStmt:
@@ -1051,6 +1022,11 @@ func walkChildren(v Visitor, node Node) {
 		if n.Clone != nil {
 			Walk(v, n.Clone)
 		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.Tags {
 			if item != nil {
 				walkTagAssignment(v, item)
@@ -1070,13 +1046,16 @@ func walkChildren(v Visitor, node Node) {
 		}
 		for _, item := range n.ReturnTable {
 			if item != nil {
-				walkRoutineTableColumn(v, item)
+				walkRoutineArg(v, item)
 			}
 		}
 		for _, item := range n.Options {
 			if item != nil {
 				Walk(v, item)
 			}
+		}
+		if n.Experiment != nil {
+			Walk(v, n.Experiment)
 		}
 	case *CreateSchemaStmt:
 		if n.Name != nil {
@@ -1088,7 +1067,11 @@ func walkChildren(v Visitor, node Node) {
 		if n.FromBackupSet != nil {
 			Walk(v, n.FromBackupSet)
 		}
-		walkDBSchemaProps(v, &n.Props)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		for _, item := range n.Tags {
 			if item != nil {
 				walkTagAssignment(v, item)
@@ -1117,6 +1100,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
+		if n.Clone != nil {
+			Walk(v, n.Clone)
+		}
+		walkSequenceClauses(v, &n.SequenceClauses)
 	case *CreateShareStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -1129,6 +1116,9 @@ func walkChildren(v Visitor, node Node) {
 	case *CreateStageStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
+		}
+		if n.Clone != nil {
+			Walk(v, n.Clone)
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -1284,9 +1274,14 @@ func walkChildren(v Visitor, node Node) {
 				walkViewColumn(v, item)
 			}
 		}
-		for _, item := range n.ViewCols {
+		for _, item := range n.Constraints {
 			if item != nil {
-				walkViewColumn(v, item)
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
 			}
 		}
 		for _, item := range n.Tags {
@@ -1337,9 +1332,9 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-		for _, item := range n.TableArgs {
+		for _, item := range n.Options {
 			if item != nil {
-				walkRoutineTableArgType(v, item)
+				Walk(v, item)
 			}
 		}
 	case *DollarRef:
@@ -1366,11 +1361,6 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
-		for _, item := range n.TableArgs {
-			if item != nil {
-				walkRoutineTableArgType(v, item)
-			}
-		}
 		if n.GracePeriodInDays != nil {
 			Walk(v, n.GracePeriodInDays)
 		}
@@ -1379,6 +1369,7 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 	case *ExecuteImmediateStmt:
+		Walk(v, n.Expr)
 		for _, item := range n.Vars {
 			if item != nil {
 				Walk(v, item)
@@ -1392,14 +1383,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Query)
 	case *ExplainStmt:
 		Walk(v, n.Stmt)
-	case *ExternalColumnDef:
-		if n.DataType != nil {
-			Walk(v, n.DataType)
-		}
-		Walk(v, n.Expr)
-		if n.Constraint != nil {
-			walkInlineConstraint(v, n.Constraint)
-		}
 	case *File:
 		for _, item := range n.Stmts {
 			Walk(v, item)
@@ -1430,8 +1413,13 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 	case *GrantStmt:
-		if n.Role != nil {
-			Walk(v, n.Role)
+		for _, item := range n.Roles {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.RoleClass != nil {
+			Walk(v, n.RoleClass)
 		}
 		if n.On != nil {
 			Walk(v, n.On)
@@ -1451,6 +1439,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.ContainerName != nil {
 			Walk(v, n.ContainerName)
 		}
+	case *GrantedRole:
+		if n.Name != nil {
+			Walk(v, n.Name)
+		}
 	case *Grantee:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -1458,19 +1450,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Class != nil {
 			Walk(v, n.Class)
 		}
-	case *GroupOption:
-		if n.Lit != nil {
-			Walk(v, n.Lit)
-		}
-		for _, item := range n.Pairs {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.List {
-			if item != nil {
-				Walk(v, item)
-			}
+	case *GroupingExpr:
+		for _, item := range n.Items {
+			Walk(v, item)
 		}
 	case *IffExpr:
 		Walk(v, n.Cond)
@@ -1512,7 +1494,15 @@ func walkChildren(v Visitor, node Node) {
 		for i := range n.Pairs {
 			walkKeyValuePair(v, &n.Pairs[i])
 		}
+		if n.Star != nil {
+			Walk(v, n.Star)
+		}
 	case *LambdaExpr:
+		for _, item := range n.Types {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		Walk(v, n.Body)
 	case *LikeExpr:
 		Walk(v, n.Expr)
@@ -1525,8 +1515,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Stage != nil {
 			Walk(v, n.Stage)
 		}
-		if n.Pattern != nil {
-			Walk(v, n.Pattern)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 	case *MatchDefine:
 		Walk(v, n.Cond)
@@ -1614,6 +1606,10 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *ObjectTypeField:
+		if n.Type != nil {
+			Walk(v, n.Type)
+		}
 	case *OuterJoinExpr:
 		Walk(v, n.Operand)
 	case *ParenExpr:
@@ -1659,12 +1655,51 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *QuantifiedExpr:
+		if n.Query != nil {
+			Walk(v, n.Query)
+		}
+	case *QueryExpr:
+		for _, item := range n.With {
+			if item != nil {
+				walkCTE(v, item)
+			}
+		}
+		Walk(v, n.Query)
+		for _, item := range n.OrderBy {
+			if item != nil {
+				walkOrderItem(v, item)
+			}
+		}
+		Walk(v, n.Limit)
+		Walk(v, n.Offset)
+		if n.Fetch != nil {
+			walkFetchClause(v, n.Fetch)
+		}
+		if n.ForUpdate != nil {
+			walkForUpdateClause(v, n.ForUpdate)
+		}
 	case *RemoveStmt:
 		if n.Stage != nil {
 			Walk(v, n.Stage)
 		}
-		if n.Pattern != nil {
-			Walk(v, n.Pattern)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+	case *ResampleClause:
+		if n.Using != nil {
+			Walk(v, n.Using)
+		}
+		Walk(v, n.Increment)
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
+		for _, item := range n.Metadata {
+			if item != nil {
+				walkSelectTarget(v, item)
+			}
 		}
 	case *ResultScanStmt:
 		Walk(v, n.Source)
@@ -1673,17 +1708,28 @@ func walkChildren(v Visitor, node Node) {
 		if n.On != nil {
 			Walk(v, n.On)
 		}
-		if n.Role != nil {
-			Walk(v, n.Role)
+		for _, item := range n.Roles {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.RoleClass != nil {
+			Walk(v, n.RoleClass)
 		}
 		if n.Grantee != nil {
 			Walk(v, n.Grantee)
+		}
+	case *RowExpr:
+		for _, item := range n.Items {
+			Walk(v, item)
 		}
 	case *SampleClause:
 		Walk(v, n.Quantity)
 		Walk(v, n.Seed)
 	case *ScriptAssignStmt:
 		Walk(v, n.Value)
+	case *ScriptAsyncStmt:
+		Walk(v, n.Stmt)
 	case *ScriptBlockStmt:
 		for _, item := range n.Decls {
 			Walk(v, item)
@@ -1716,6 +1762,9 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.ExcArgs {
 			Walk(v, item)
 		}
+		if n.Procedure != nil {
+			Walk(v, n.Procedure)
+		}
 	case *ScriptExceptionHandler:
 		for _, item := range n.Body {
 			Walk(v, item)
@@ -1723,6 +1772,7 @@ func walkChildren(v Visitor, node Node) {
 	case *ScriptForStmt:
 		Walk(v, n.Start)
 		Walk(v, n.End)
+		Walk(v, n.Source)
 		for _, item := range n.Body {
 			Walk(v, item)
 		}
@@ -1744,6 +1794,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		Walk(v, n.Default)
 		Walk(v, n.Query)
+		for _, item := range n.ExcArgs {
+			Walk(v, item)
+		}
 	case *ScriptLoopStmt:
 		for _, item := range n.Body {
 			Walk(v, item)
@@ -1799,6 +1852,22 @@ func walkChildren(v Visitor, node Node) {
 		if n.Fetch != nil {
 			walkFetchClause(v, n.Fetch)
 		}
+	case *SemanticViewClause:
+		for _, item := range n.Items {
+			if item != nil {
+				walkSelectTarget(v, item)
+			}
+		}
+	case *SemanticViewSource:
+		if n.Name != nil {
+			Walk(v, n.Name)
+		}
+		for _, item := range n.Clauses {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		Walk(v, n.Where)
 	case *SetOperationStmt:
 		Walk(v, n.Left)
 		Walk(v, n.Right)
@@ -1811,6 +1880,11 @@ func walkChildren(v Visitor, node Node) {
 	case *ShowStmt:
 		if n.ScopeName != nil {
 			Walk(v, n.ScopeName)
+		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 		if n.QualifierName != nil {
 			Walk(v, n.QualifierName)
@@ -1825,6 +1899,9 @@ func walkChildren(v Visitor, node Node) {
 	case *StarExpr:
 		if n.Qualifier != nil {
 			Walk(v, n.Qualifier)
+		}
+		if n.Ilike != nil {
+			Walk(v, n.Ilike)
 		}
 	case *SubqueryExpr:
 		Walk(v, n.Query)
@@ -1844,6 +1921,17 @@ func walkChildren(v Visitor, node Node) {
 		if n.DollarN != nil {
 			Walk(v, n.DollarN)
 		}
+		if n.Stage != nil {
+			Walk(v, n.Stage)
+		}
+		for _, item := range n.StageOptions {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.SemanticView != nil {
+			Walk(v, n.SemanticView)
+		}
 		if n.Nested != nil {
 			Walk(v, n.Nested)
 		}
@@ -1862,6 +1950,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Unpivot != nil {
 			Walk(v, n.Unpivot)
 		}
+		if n.Resample != nil {
+			Walk(v, n.Resample)
+		}
 		if n.Sample != nil {
 			Walk(v, n.Sample)
 		}
@@ -1872,8 +1963,31 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 	case *TypeName:
+		if n.KeyType != nil {
+			Walk(v, n.KeyType)
+		}
 		if n.ElementType != nil {
 			Walk(v, n.ElementType)
+		}
+		for _, item := range n.Fields {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Columns {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.UserType != nil {
+			Walk(v, n.UserType)
+		}
+	case *TypedLiteral:
+		if n.Type != nil {
+			Walk(v, n.Type)
+		}
+		if n.Value != nil {
+			Walk(v, n.Value)
 		}
 	case *UnaryExpr:
 		Walk(v, n.Expr)
@@ -1881,9 +1995,15 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
+		if n.NewName != nil {
+			Walk(v, n.NewName)
+		}
 	case *UndropSchemaStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
+		}
+		if n.NewName != nil {
+			Walk(v, n.NewName)
 		}
 	case *UndropStmt:
 		if n.Name != nil {
@@ -1921,6 +2041,11 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *WindowExpr:
+		Walk(v, n.Expr)
+		if n.Over != nil {
+			walkWindowSpec(v, n.Over)
+		}
 	}
 }
 
@@ -1930,56 +2055,8 @@ func walkTagAssignment(v Visitor, n *TagAssignment) {
 	}
 }
 
-func walkDBSchemaProps(v Visitor, n *DBSchemaProps) {
-	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-	for _, item := range n.Contacts {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
 func walkLinkedCatalogUpdate(v Visitor, n *LinkedCatalogUpdate) {
 	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
-func walkAlterViewColumnAction(v Visitor, n *AlterViewColumnAction) {
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
-	}
-	for _, item := range n.Tags {
-		if item != nil {
-			walkTagAssignment(v, item)
-		}
-	}
-	for _, item := range n.UnsetTags {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
-func walkDataMetricAction(v Visitor, n *DataMetricAction) {
-	for _, item := range n.Functions {
-		if item != nil {
-			walkDataMetricFunctionClause(v, item)
-		}
-	}
-}
-
-func walkRoutineTableArgType(v Visitor, n *RoutineTableArgType) {
-	for _, item := range n.Types {
 		if item != nil {
 			Walk(v, item)
 		}
@@ -2000,13 +2077,20 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 			walkColumnAlter(v, item)
 		}
 	}
+	if n.Index != nil {
+		Walk(v, n.Index)
+	}
 	if n.Constraint != nil {
 		Walk(v, n.Constraint)
 	}
 	for _, item := range n.ClusterBy {
 		Walk(v, item)
 	}
-	Walk(v, n.ReclusterWhere)
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
 	for _, item := range n.Tags {
 		if item != nil {
 			walkTagAssignment(v, item)
@@ -2020,25 +2104,41 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 	if n.PolicyName != nil {
 		Walk(v, n.PolicyName)
 	}
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
+	for _, item := range n.SearchOptOn {
+		Walk(v, item)
 	}
 	if n.DataMetric != nil {
 		walkDataMetricAction(v, n.DataMetric)
 	}
+	Walk(v, n.Where)
+	for _, item := range n.Files {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	for _, item := range n.Partitions {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	if n.Location != nil {
+		Walk(v, n.Location)
+	}
+	Walk(v, n.Partition)
+	Walk(v, n.NewPartition)
+	Walk(v, n.AsOf)
+}
+
+func walkSequenceClauses(v Visitor, n *SequenceClauses) {
 	for _, item := range n.Options {
 		if item != nil {
 			Walk(v, item)
 		}
 	}
-	Walk(v, n.Partition)
-	Walk(v, n.NewPartition)
-	if n.VersionTag != nil {
-		Walk(v, n.VersionTag)
-	}
+}
+
+func walkCTE(v Visitor, n *CTE) {
+	Walk(v, n.Query)
 }
 
 func walkWhenClause(v Visitor, n *WhenClause) {
@@ -2051,18 +2151,6 @@ func walkInlineConstraint(v Visitor, n *InlineConstraint) {
 		walkForeignKeyRef(v, n.References)
 	}
 	Walk(v, n.Check)
-}
-
-func walkRoutineArg(v Visitor, n *RoutineArg) {
-	if n.Type != nil {
-		Walk(v, n.Type)
-	}
-	Walk(v, n.Default)
-	for _, item := range n.Table {
-		if item != nil {
-			walkRoutineTableColumn(v, item)
-		}
-	}
 }
 
 func walkCloneSource(v Visitor, n *CloneSource) {
@@ -2090,6 +2178,9 @@ func walkViewColumn(v Visitor, n *ViewColumn) {
 			walkTagAssignment(v, item)
 		}
 	}
+	if n.InlineConstraint != nil {
+		walkInlineConstraint(v, n.InlineConstraint)
+	}
 }
 
 func walkRowAccessPolicy(v Visitor, n *RowAccessPolicy) {
@@ -2098,9 +2189,15 @@ func walkRowAccessPolicy(v Visitor, n *RowAccessPolicy) {
 	}
 }
 
-func walkRoutineTableColumn(v Visitor, n *RoutineTableColumn) {
+func walkRoutineArg(v Visitor, n *RoutineArg) {
 	if n.Type != nil {
 		Walk(v, n.Type)
+	}
+	Walk(v, n.Default)
+	for _, item := range n.Table {
+		if item != nil {
+			walkRoutineArg(v, item)
+		}
 	}
 }
 
@@ -2159,8 +2256,12 @@ func walkMergeWhen(v Visitor, n *MergeWhen) {
 	}
 }
 
-func walkCTE(v Visitor, n *CTE) {
-	Walk(v, n.Query)
+func walkFetchClause(v Visitor, n *FetchClause) {
+	Walk(v, n.Count)
+}
+
+func walkForUpdateClause(v Visitor, n *ForUpdateClause) {
+	Walk(v, n.Wait)
 }
 
 func walkSelectTarget(v Visitor, n *SelectTarget) {
@@ -2179,10 +2280,6 @@ func walkGroupByClause(v Visitor, n *GroupByClause) {
 	}
 }
 
-func walkFetchClause(v Visitor, n *FetchClause) {
-	Walk(v, n.Count)
-}
-
 func walkSetVar(v Visitor, n *SetVar) {
 	Walk(v, n.Value)
 }
@@ -2198,6 +2295,30 @@ func walkUpdateSet(v Visitor, n *UpdateSet) {
 		Walk(v, n.Column)
 	}
 	Walk(v, n.Value)
+}
+
+func walkColumnAlter(v Visitor, n *ColumnAlter) {
+	if n.DataType != nil {
+		Walk(v, n.DataType)
+	}
+	Walk(v, n.DefaultExpr)
+}
+
+func walkDataMetricAction(v Visitor, n *DataMetricAction) {
+	for _, item := range n.Functions {
+		if item != nil {
+			walkDataMetricFunctionClause(v, item)
+		}
+	}
+}
+
+func walkWindowFrame(v Visitor, n *WindowFrame) {
+	walkWindowBound(v, &n.Start)
+	walkWindowBound(v, &n.End)
+}
+
+func walkStarReplace(v Visitor, n *StarReplace) {
+	Walk(v, n.Expr)
 }
 
 func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
@@ -2220,26 +2341,10 @@ func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
 	}
 }
 
-func walkColumnAlter(v Visitor, n *ColumnAlter) {
-	if n.DataType != nil {
-		Walk(v, n.DataType)
-	}
-	Walk(v, n.DefaultExpr)
-}
-
-func walkWindowFrame(v Visitor, n *WindowFrame) {
-	walkWindowBound(v, &n.Start)
-	walkWindowBound(v, &n.End)
-}
-
-func walkStarReplace(v Visitor, n *StarReplace) {
-	Walk(v, n.Expr)
+func walkWindowBound(v Visitor, n *WindowBound) {
+	Walk(v, n.Offset)
 }
 
 func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
 	Walk(v, n.Expr)
-}
-
-func walkWindowBound(v Visitor, n *WindowBound) {
-	Walk(v, n.Offset)
 }

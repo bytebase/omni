@@ -34,3 +34,46 @@ CREATE MATERIALIZED VIEW omni_dump.b_totals COMMENT 'totals' AS SELECT lookup_id
 CREATE VIEW omni_dump.a_totals AS SELECT total FROM omni_dump.b_totals;
 CREATE VIEW omni_dump.a_cte AS WITH parent AS (SELECT * FROM omni_dump_z.parent)
   SELECT parent.id, omni_dump.lookup.label FROM parent JOIN omni_dump.lookup ON omni_dump.lookup.id = parent.id;
+
+CREATE TABLE omni_dump.iceberg (a INT NOT NULL COMMENT 'c', b STRING, c DATE) USING ICEBERG CLUSTER BY (a) COMMENT 'ice'
+  TBLPROPERTIES ('omni.note' = 'i', 'delta.enableDeletionVectors' = 'false', 'delta.enableRowTracking' = 'false');
+CREATE TABLE omni_dump.clone SHALLOW CLONE omni_dump.lookup;
+CREATE VIEW omni_dump.a_metric WITH METRICS LANGUAGE YAML AS $$
+version: 0.1
+source: omni_dump_z.recent
+dimensions:
+  - name: lookup_id
+    expr: lookup_id
+measures:
+  - name: facts
+    expr: count(1)
+$$;
+CREATE STREAMING TABLE omni_dump.a_stream (CONSTRAINT positive EXPECT (id > 0) ON VIOLATION DROP ROW) AS SELECT id, region FROM STREAM omni_dump_z.parent;
+
+-- Routines: what masks a table comes before it, and what reads one after.
+CREATE FUNCTION omni_dump_z.z_mask(label STRING COMMENT 'it''s') RETURNS STRING COMMENT 'hides; "it"' RETURN IF(is_account_group_member('all'), label, '*');
+CREATE FUNCTION omni_dump_z.z_filter(id INT) RETURNS BOOLEAN RETURN EXISTS (SELECT 1 FROM omni_dump.lookup l WHERE l.id = z_filter.id);
+CREATE TABLE omni_dump.a_masked (id INT, label STRING MASK omni_dump_z.z_mask) WITH ROW FILTER omni_dump_z.z_filter ON (id);
+CREATE FUNCTION omni_dump.f_rows(top INT DEFAULT 5, names ARRAY<STRING> DEFAULT array('a')) RETURNS TABLE (id BIGINT COMMENT 'the fact', `la bel` STRING) RETURN SELECT id, label FROM omni_dump.a_recent LIMIT 5;
+CREATE FUNCTION omni_dump.f_count() RETURNS BIGINT DEFAULT COLLATION UTF8_LCASE RETURN SELECT count(*) FROM omni_dump.f_rows(1) WHERE `la bel` = 'A';
+CREATE FUNCTION omni_dump.f_chosen() RETURNS DOUBLE DETERMINISTIC RETURN rand() -- once
+;
+CREATE FUNCTION omni_dump.f_parts(parts STRUCT<`a b`: INT COMMENT 'x', c: STRING COLLATE UNICODE>) RETURNS STRUCT<`a b`: INT> RETURN named_struct('a b', parts.`a b`);
+CREATE FUNCTION omni_dump.p_scalar(a STRING) RETURNS STRING LANGUAGE PYTHON AS $body$
+return a + '$$' + "\n;"  # it's
+$body$;
+CREATE FUNCTION omni_dump.p_rows(n INT) RETURNS TABLE (a INT, b STRING) LANGUAGE PYTHON HANDLER 'Rows' AS $$
+class Rows:
+  def eval(self, n):
+    for i in range(n):
+      yield i, str(i)
+$$;
+CREATE VIEW omni_dump.a_calls AS SELECT omni_dump.f_count() AS facts, abs(r.id) AS id FROM omni_dump.f_rows() r;
+CREATE PROCEDURE omni_dump.r_invoker(a INT, INOUT b STRING, OUT c BIGINT) LANGUAGE SQL SQL SECURITY INVOKER COMMENT 'it''s' AS BEGIN
+  -- the caller's names
+  SET c = (SELECT count(*) FROM lookup) + a;
+END;
+CREATE PROCEDURE omni_dump.r_definer(a INT DEFAULT 1) LANGUAGE SQL SQL SECURITY DEFINER AS BEGIN
+  INSERT INTO omni_dump.a_masked SELECT id, label FROM omni_dump.lookup WHERE id = a;
+  SELECT omni_dump.f_count();
+END;

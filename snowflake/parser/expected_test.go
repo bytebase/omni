@@ -17,7 +17,7 @@ func TestExpectedKeywords(t *testing.T) {
 		want   []string
 		absent []string
 	}{
-		{prefix: "", want: []string{"SELECT", "WITH", "CREATE", "EXECUTE", "LS", "UNDROP", "WHILE"}},
+		{prefix: "", want: []string{"SELECT", "WITH", "CREATE", "EXECUTE", "LS", "UNDROP"}, absent: []string{"WHILE"}},
 		{prefix: "SELECT ", want: []string{"DISTINCT", "TOP", "CASE", "NOT", "EXISTS"}, absent: []string{"FROM", "WHERE"}},
 		{prefix: "SELECT a ", want: []string{"FROM", "AS", "QUALIFY", "UNION", "MINUS"}},
 		{prefix: "SELECT a FROM t ", want: []string{"WHERE", "QUALIFY", "JOIN", "ASOF", "AT", "BEFORE", "CHANGES", "MATCH_RECOGNIZE", "PIVOT", "SAMPLE", "LIMIT"}},

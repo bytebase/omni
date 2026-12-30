@@ -11,6 +11,19 @@ import (
 // Helpers
 // ---------------------------------------------------------------------------
 
+// TestScript_Transaction holds what Snowflake answers for a BEGIN in a block.
+func TestScript_Transaction(t *testing.T) {
+	block := mustScriptBlock(t, "BEGIN BEGIN TRANSACTION NAME x; COMMIT; END")
+	if _, ok := block.Body[0].(*ast.BeginStmt); !ok || len(block.Body) != 2 {
+		t.Errorf("body = %T of %d statements, want *ast.BeginStmt and COMMIT", block.Body[0], len(block.Body))
+	}
+	for _, script := range []string{"BEGIN BEGIN WORK; COMMIT; END", "BEGIN BEGIN NAME x; COMMIT; END", "BEGIN BEGIN; COMMIT; END"} {
+		if _, err := Parse(script); err == nil {
+			t.Errorf("Parse(%q) succeeded, want an error", script)
+		}
+	}
+}
+
 // mustScriptBlock parses input (a single segment) into a *ast.ScriptBlockStmt
 // via the public best-effort entry point, asserting no errors and exactly one
 // statement.
@@ -110,14 +123,6 @@ func TestScript_MultipleBodyStatements(t *testing.T) {
 	}
 }
 
-func TestScript_TrailingSemicolonOptionalBeforeEnd(t *testing.T) {
-	// No ';' before END (lenient — legacy task_scripting_statement_list SEMI?).
-	block := mustScriptBlock(t, "BEGIN SELECT 1; SELECT 2 END")
-	if len(block.Body) != 2 {
-		t.Fatalf("body = %d, want 2", len(block.Body))
-	}
-}
-
 func TestScript_DeclareBeginEnd(t *testing.T) {
 	block := mustScriptBlock(t, "DECLARE x INT; BEGIN RETURN x; END")
 	if len(block.Decls) != 1 {
@@ -139,23 +144,6 @@ func TestScript_EndLabel(t *testing.T) {
 	block := mustScriptBlock(t, "BEGIN SELECT 1; END my_label")
 	if block.Label.Name != "my_label" {
 		t.Errorf("label = %q, want my_label", block.Label.Normalize())
-	}
-}
-
-// TestScript_NestedEndNoSemicolon guards that an inner block's END does not
-// swallow the OUTER block's END as a label when no ';' separates them
-// (`BEGIN BEGIN ... END END`). END is a non-reserved keyword, so a naive
-// label scan would consume it; tryParseScriptLabel must reject keyword tokens.
-func TestScript_NestedEndNoSemicolon(t *testing.T) {
-	block := mustScriptBlock(t, "BEGIN BEGIN SELECT 1; END END")
-	if !block.Label.IsEmpty() {
-		t.Errorf("outer label = %q, want empty (END is not a label)", block.Label.Name)
-	}
-	if len(block.Body) != 1 {
-		t.Fatalf("outer body = %d, want 1 (the inner block)", len(block.Body))
-	}
-	if _, ok := block.Body[0].(*ast.ScriptBlockStmt); !ok {
-		t.Errorf("body[0] = %T, want *ast.ScriptBlockStmt", block.Body[0])
 	}
 }
 
@@ -531,8 +519,8 @@ func TestScript_ForCursor(t *testing.T) {
 	if s.Kind != ast.ScriptForCursor {
 		t.Fatalf("kind = %v, want ScriptForCursor", s.Kind)
 	}
-	if s.Source.Name != "c1" {
-		t.Errorf("source = %q, want c1", s.Source.Normalize())
+	if s.Source.(*ast.ColumnRef).Parts[0].Name != "c1" {
+		t.Errorf("source = %v, want c1", s.Source)
 	}
 }
 
@@ -890,14 +878,24 @@ func TestScript_Negatives(t *testing.T) {
 		{"if missing THEN", "BEGIN IF (x) SELECT 1; END IF; END"},
 		{"if missing parens", "BEGIN IF x THEN SELECT 1; END IF; END"},
 		{"unterminated for", "BEGIN FOR i IN 1 TO 3 DO SELECT i; END"},
-		{"for missing TO", "BEGIN FOR i IN 1 DO SELECT i; END FOR; END"},
 		{"unterminated while", "BEGIN WHILE (x) DO SELECT 1; END"},
 		{"unterminated loop", "BEGIN LOOP SELECT 1; END"},
 		{"repeat missing until", "BEGIN REPEAT SELECT 1; END REPEAT; END"},
 		{"case no when", "BEGIN CASE END CASE; END"},
 		{"exception no when", "BEGIN SELECT 1; EXCEPTION END"},
 		{"fetch missing into", "BEGIN FETCH c1; END"},
-		{"let missing value", "BEGIN LET x INT; END"},
+		{"no semicolon before END", "BEGIN SELECT 1; SELECT 2 END;"},
+		{"no semicolon after a nested block", "BEGIN BEGIN SELECT 1; END END"},
+		{"no statement", "BEGIN END"},
+		{"empty statement first", "BEGIN ; SELECT 1; END"},
+		{"no statement after THEN", "BEGIN IF (x) THEN END IF; END"},
+		{"loop closed by another", "BEGIN WHILE (x) DO SELECT 1; END LOOP; END"},
+		{"assignment without a value", "BEGIN x := ; END"},
+		{"variable named BEGIN", "BEGIN LET begin := 1; END"},
+		{"exception number not a literal", "DECLARE e EXCEPTION (a, 'b'); BEGIN RAISE e; END"},
+		{"procedure without RETURNS", "DECLARE p PROCEDURE () BEGIN CALL p(); END"},
+		{"RETURN outside a block", "RETURN 1"},
+		{"LET outside a block", "LET x := 1"},
 		{"cursor missing for", "DECLARE c CURSOR SELECT 1; BEGIN RETURN 1; END"},
 		{"declare missing semicolon", "DECLARE x INT y FLOAT; BEGIN RETURN 1; END"},
 	}
@@ -1130,5 +1128,52 @@ func TestScript_BlockThenStatementSegmentation(t *testing.T) {
 				t.Errorf("last stmt = %T, want *ast.SelectStmt (trailing, not absorbed)", last)
 			}
 		})
+	}
+}
+
+// TestScript_AcceptedForms are blocks a live account parses.
+func TestScript_AcceptedForms(t *testing.T) {
+	for _, body := range []string{
+		"LET x INT;",
+		"LET x := 1;;",
+		"x := (begin + 1);",
+		"loop := 1;",
+		"LET r RESULTSET := (SELECT 1);",
+		"LET r RESULTSET := ASYNC (INSERT INTO t VALUES (1));",
+		"LET r RESULTSET := (BEGIN RETURN 1; END); RETURN 1;",
+		"r := (SHOW TABLES);",
+		"r := (SHOW TABLES ->> SELECT * FROM $1);",
+		"r := ASYNC (BEGIN LOOP BREAK; END LOOP; END); RETURN 1;",
+		"LET c CURSOR FOR r;",
+		"LET c CURSOR FOR CALL p();",
+		"LET c CURSOR FOR SELECT 1 FOR UPDATE;",
+		"ASYNC (INSERT INTO t VALUES (1)); AWAIT ALL;",
+		"AWAIT r; CANCEL r;",
+		"RETURN TABLE(r);",
+		"RETURN TABLE(RESULTSET_FROM_CURSOR(c));",
+		"SHOW TABLES ->> SELECT * FROM $1;",
+		"LET r RESULTSET DEFAULT (BEGIN LOOP BREAK; END LOOP; END); RETURN 1;",
+		"SELECT async(begin IS NULL);",
+		"x := (begin IS NULL);",
+		"x := (begin REGEXP 'a');",
+		"FOR i IN 1 TO 3 DO NULL; END FOR;",
+		"FOR i IN REVERSE 1 TO 3 LOOP NULL; END LOOP;",
+		"NULL; EXCEPTION WHEN a OR OTHER CONTINUE THEN NULL;",
+	} {
+		sql := "BEGIN " + body + " END"
+		if segments := Split(sql + "; SELECT 1"); len(segments) != 2 {
+			t.Errorf("%s: Split cuts it into %d statements", sql, len(segments)-1)
+		}
+		mustScriptBlock(t, sql)
+	}
+	for _, bound := range []string{"1", "+1", "-1", "(1)", ":a", "a"} {
+		loop, ok := firstBodyStmt(t, mustScriptBlock(t, "BEGIN FOR i IN REVERSE "+bound+" TO 3 DO NULL; END FOR; END")).(*ast.ScriptForStmt)
+		if !ok || !loop.Reverse {
+			t.Errorf("FOR i IN REVERSE %s does not count down", bound)
+		}
+	}
+	block := mustScriptBlock(t, "DECLARE p PROCEDURE () RETURNS INT AS BEGIN RETURN 1; END; BEGIN CALL p(); END")
+	if d := decl(t, block, 0); d.Procedure == nil {
+		t.Error("the declared procedure has no node")
 	}
 }

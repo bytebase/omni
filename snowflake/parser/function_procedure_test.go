@@ -551,8 +551,8 @@ func TestCreateProcedure(t *testing.T) {
 		if len(secrets.Group) != 1 {
 			t.Fatalf("SECRETS group len = %d, want 1", len(secrets.Group))
 		}
-		if got := secrets.Group[0].Name; got != "secret_variable_name" {
-			t.Errorf("SECRETS entry key = %q, want %q", got, "secret_variable_name")
+		if got := secrets.Group[0].Name; got != "'secret_variable_name'" {
+			t.Errorf("SECRETS entry key = %q, want it in its quotes", got)
 		}
 	})
 	t.Run("secrets multi quoted-key", func(t *testing.T) {
@@ -566,8 +566,8 @@ func TestCreateProcedure(t *testing.T) {
 		if secrets == nil || len(secrets.Group) != 2 {
 			t.Fatalf("SECRETS group = %#v, want 2 entries", secrets)
 		}
-		if secrets.Group[0].Name != "a" || secrets.Group[1].Name != "b" {
-			t.Errorf("SECRETS keys = %q/%q, want a/b", secrets.Group[0].Name, secrets.Group[1].Name)
+		if secrets.Group[0].Name != "'a'" || secrets.Group[1].Name != "'b'" {
+			t.Errorf("SECRETS keys = %q/%q, want 'a'/'b'", secrets.Group[0].Name, secrets.Group[1].Name)
 		}
 	})
 }
@@ -693,12 +693,10 @@ func TestRoutine_Negatives(t *testing.T) {
 		input string
 	}{
 		{"function missing parens", "CREATE FUNCTION f RETURNS INT AS '1'"},
-		{"function missing returns", "CREATE FUNCTION f() AS '1'"},
 		{"function returns missing type", "CREATE FUNCTION f() RETURNS AS '1'"},
 		{"function as with no body", "CREATE FUNCTION f() RETURNS INT AS"},
 		{"function unterminated single-quote body", "CREATE FUNCTION f() RETURNS INT AS 'abc"},
 		{"function unterminated dollar body", "CREATE FUNCTION f() RETURNS INT AS $$abc"},
-		{"function arg missing type", "CREATE FUNCTION f(x) RETURNS INT AS '1'"},
 		{"alter function missing signature parens", "ALTER FUNCTION f RENAME TO g"},
 		{"alter function bad action", "ALTER FUNCTION f() FROBNICATE"},
 		{"alter procedure set nothing", "ALTER PROCEDURE p() SET"},

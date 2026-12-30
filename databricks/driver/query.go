@@ -2,12 +2,14 @@ package driver
 
 import (
 	"context"
+	"encoding/base64"
 	"fmt"
+	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
 
-	"github.com/databricks/databricks-sdk-go"
 	dbsql "github.com/databricks/databricks-sdk-go/service/sql"
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
@@ -133,22 +135,37 @@ func splitCommands(script string) ([]driver.Command, error) {
 }
 
 // queryStatement runs one statement and returns its whole answer, for the
-// statements the driver itself asks.
+// statements the driver itself asks. An answer over the inline limit is read as
+// a user's query is: the keys of many wide tables can pass it.
 func (d *Driver) queryStatement(ctx context.Context, statement string) (*driver.Result, error) {
-	answer, err := d.execute(ctx, d.request(statement, driver.QueryOptions{}))
+	answer, err := d.query(ctx, statement, driver.QueryOptions{})
 	if err != nil {
 		return nil, err
 	}
-	result := &driver.Result{Statement: statement, Columns: answer.columns, Truncated: answer.truncated}
+	return answer.readAll(ctx, statement)
+}
+
+func (d *Driver) queryRequest(ctx context.Context, request statementRequest) (*driver.Result, error) {
+	answer, err := d.execute(ctx, request)
+	if err != nil {
+		return nil, err
+	}
+	return answer.readAll(ctx, request.Statement)
+}
+
+// readAll returns the whole answer of statement.
+func (a *statementAnswer) readAll(ctx context.Context, statement string) (*driver.Result, error) {
+	result := &driver.Result{Statement: statement, Columns: a.columns, Truncated: a.truncated}
 	for more := true; more; {
-		for _, cells := range answer.rows {
-			row := make([]driver.Value, len(answer.columns))
-			if err := answer.decode(cells, row); err != nil {
+		for _, cells := range a.rows {
+			row := make([]driver.Value, len(a.columns))
+			if err := a.decode(cells, row); err != nil {
 				return nil, err
 			}
 			result.Rows = append(result.Rows, row)
 		}
-		if more, err = answer.nextChunk(ctx); err != nil {
+		var err error
+		if more, err = a.nextChunk(ctx); err != nil {
 			return nil, err
 		}
 	}
@@ -158,14 +175,14 @@ func (d *Driver) queryStatement(ctx context.Context, statement string) (*driver.
 // statementAnswer is the answer of one statement that ran: its columns and one
 // chunk of its rows at a time.
 type statementAnswer struct {
-	client      *databricks.WorkspaceClient
+	driver      *Driver
 	statementID string
 	columns     []driver.Column
 	// truncated is whether the server cut the result short.
 	truncated bool
 	// rows is the chunk in hand, and next the index of the one after it, 0 at
 	// the result's end.
-	rows [][]string
+	rows [][]*string
 	next int
 
 	// external is whether the rows are in cloud storage, storage what reads
@@ -176,10 +193,10 @@ type statementAnswer struct {
 }
 
 // request asks for statement's result with opts' schema and row limit.
-func (d *Driver) request(statement string, opts driver.QueryOptions) dbsql.ExecuteStatementRequest {
-	request := dbsql.ExecuteStatementRequest{
+func (d *Driver) request(statement string, opts driver.QueryOptions) statementRequest {
+	request := statementRequest{
 		Statement:   statement,
-		WarehouseId: d.warehouseID,
+		WarehouseID: d.warehouseID,
 		Catalog:     d.catalog,
 		Schema:      opts.Schema,
 	}
@@ -191,24 +208,18 @@ func (d *Driver) request(statement string, opts driver.QueryOptions) dbsql.Execu
 	return request
 }
 
-// execute runs one statement through the warehouse. The SDK's ExecuteAndWait
-// polls a long-running statement and returns the completed response, or the
-// text of a FAILED status.
+// execute runs one statement through the warehouse and returns its answer.
 //
 // A query states its columns even when it returned no rows; a command states
 // neither columns nor an affected count.
-func (d *Driver) execute(ctx context.Context, request dbsql.ExecuteStatementRequest) (*statementAnswer, error) {
-	response, err := d.client.StatementExecution.ExecuteAndWait(ctx, request)
+func (d *Driver) execute(ctx context.Context, request statementRequest) (*statementAnswer, error) {
+	response, err := d.runStatement(ctx, request)
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute statement: %w", err)
 	}
-	if response == nil {
-		return nil, fmt.Errorf("no response")
-	}
-
 	answer := &statementAnswer{
-		client:      d.client,
-		statementID: response.StatementId,
+		driver:      d,
+		statementID: response.StatementID,
 		external:    request.Disposition == dbsql.DispositionExternalLinks,
 		storage:     d.storage,
 	}
@@ -252,19 +263,17 @@ func (a *statementAnswer) nextChunk(ctx context.Context) (bool, error) {
 
 // fetchChunk asks the workspace for chunk index: its rows, or a new link to
 // them.
-func (a *statementAnswer) fetchChunk(ctx context.Context, index int) (*dbsql.ResultData, error) {
-	data, err := a.client.StatementExecution.GetStatementResultChunkNByStatementIdAndChunkIndex(ctx, a.statementID, index)
-	if err != nil {
+func (a *statementAnswer) fetchChunk(ctx context.Context, index int) (*resultData, error) {
+	data := &resultData{}
+	path := fmt.Sprintf("%s/%s/result/chunks/%d", statementsPath, url.PathEscape(a.statementID), index)
+	if err := a.driver.call(ctx, http.MethodGet, path, nil, nil, data); err != nil {
 		return nil, fmt.Errorf("failed to fetch result chunk %d: %w", index, err)
-	}
-	if data == nil {
-		return nil, fmt.Errorf("no result chunk %d", index)
 	}
 	return data, nil
 }
 
 // take puts the rows of chunk index in hand.
-func (a *statementAnswer) take(ctx context.Context, index int, data *dbsql.ResultData) error {
+func (a *statementAnswer) take(ctx context.Context, index int, data *resultData) error {
 	if a.external {
 		return a.readExternal(ctx, index, data)
 	}
@@ -282,7 +291,7 @@ func (a *statementAnswer) complete() error {
 }
 
 // decode converts one row's cells into row, which holds a value per column.
-func (a *statementAnswer) decode(cells []string, row []driver.Value) error {
+func (a *statementAnswer) decode(cells []*string, row []driver.Value) error {
 	if len(cells) != len(a.columns) {
 		return fmt.Errorf("row has %d cells but the statement states %d columns", len(cells), len(a.columns))
 	}
@@ -310,67 +319,35 @@ func toColumns(columnInfo []dbsql.ColumnInfo) []driver.Column {
 	return columns
 }
 
-// toValue maps one JSON_ARRAY cell onto the contract's kinds, as Bytebase's
-// conversion did: the typed primitives become typed values, and every other
-// type stays the text the API stated. A JSON null is the empty string in this
-// format, so an empty value in a non-STRING column is NULL; an empty STRING
-// stays the empty string.
-func toValue(typeName string, value string) (driver.Value, error) {
-	switch strings.ToUpper(typeName) {
-	case string(dbsql.ColumnInfoTypeNameBoolean):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
+// toValue maps one JSON_ARRAY cell onto the contract's kinds: the typed
+// primitives become typed values, BINARY the bytes its base64 states, and every
+// other type stays the text the API stated. That text holds a TIMESTAMP to the
+// millisecond, whatever the column does. A nil cell is NULL.
+func toValue(typeName string, cell *string) (driver.Value, error) {
+	if cell == nil {
+		return driver.Value{Kind: driver.Null}, nil
+	}
+	value := *cell
+	switch dbsql.ColumnInfoTypeName(strings.ToUpper(typeName)) {
+	case dbsql.ColumnInfoTypeNameBoolean:
 		parsed, err := strconv.ParseBool(value)
-		if err != nil {
-			return driver.Value{}, err
-		}
-		return driver.Value{Kind: driver.Bool, Bool: parsed}, nil
-	case string(dbsql.ColumnInfoTypeNameBinary):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
-		return driver.Value{Kind: driver.Bytes, Bytes: []byte(value)}, nil
-	case string(dbsql.ColumnInfoTypeNameShort), string(dbsql.ColumnInfoTypeNameInt):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
+		return driver.Value{Kind: driver.Bool, Bool: parsed}, err
+	case dbsql.ColumnInfoTypeNameBinary:
+		parsed, err := base64.StdEncoding.DecodeString(value)
+		return driver.Value{Kind: driver.Bytes, Bytes: parsed}, err
+	case dbsql.ColumnInfoTypeNameByte, dbsql.ColumnInfoTypeNameShort, dbsql.ColumnInfoTypeNameInt:
 		parsed, err := strconv.ParseInt(value, 10, 32)
-		if err != nil {
-			return driver.Value{}, err
-		}
-		return driver.Value{Kind: driver.Int32, Int64: parsed}, nil
-	case string(dbsql.ColumnInfoTypeNameLong):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
+		return driver.Value{Kind: driver.Int32, Int64: parsed}, err
+	case dbsql.ColumnInfoTypeNameLong:
 		parsed, err := strconv.ParseInt(value, 10, 64)
-		if err != nil {
-			return driver.Value{}, err
-		}
-		return driver.Value{Kind: driver.Int64, Int64: parsed}, nil
-	case string(dbsql.ColumnInfoTypeNameFloat):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
+		return driver.Value{Kind: driver.Int64, Int64: parsed}, err
+	case dbsql.ColumnInfoTypeNameFloat:
 		parsed, err := strconv.ParseFloat(value, 32)
-		if err != nil {
-			return driver.Value{}, err
-		}
-		return driver.Value{Kind: driver.Float32, Float64: parsed}, nil
-	case string(dbsql.ColumnInfoTypeNameDouble):
-		if value == "" {
-			return driver.Value{Kind: driver.Null}, nil
-		}
+		return driver.Value{Kind: driver.Float32, Float64: parsed}, err
+	case dbsql.ColumnInfoTypeNameDouble:
 		parsed, err := strconv.ParseFloat(value, 64)
-		if err != nil {
-			return driver.Value{}, err
-		}
-		return driver.Value{Kind: driver.Float64, Float64: parsed}, nil
+		return driver.Value{Kind: driver.Float64, Float64: parsed}, err
 	default:
-		if value == "" && !strings.EqualFold(typeName, string(dbsql.ColumnInfoTypeNameString)) {
-			return driver.Value{Kind: driver.Null}, nil
-		}
 		return driver.Value{Kind: driver.String, String: value}, nil
 	}
 }

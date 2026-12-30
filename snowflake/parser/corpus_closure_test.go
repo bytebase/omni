@@ -28,7 +28,7 @@ import (
 // in multilineString mode (split.go), so those segment correctly and parse via
 // the normal Split path; corpusWholeFile is consequently empty.
 //
-// Coverage snapshot: 650/657 files parse clean (all via Split), 7 files
+// Coverage snapshot: 653/657 files parse clean (all via Split), 4 files
 // skipped (categorized below). Since the strict trailing-token check landed
 // in parseSingle, "parses clean" additionally proves every statement consumes
 // its input to the end — a prefix-parse with silently-dropped trailing tokens
@@ -169,30 +169,8 @@ var corpusWholeFile = map[string]string{}
 //
 // Grouped by root cause. Counts in comments are at authoring time.
 var corpusSkips = map[string]string{
-	// --- DEPENDENCY GAP: $N:path semi-structured ref + stage path as a table ref (T5) ---
-	// (Bare $N as a table ref and the SHOW ... ->> ... FROM $1 result-pipe now
-	// parse via gap-from-values; these two remain because they additionally need
-	// a stage-path source (@s1/, @my_stage) and the $N:path semi-structured cast.)
-	"official/create-external-table/example_01.sql": "DEPENDENCY GAP: SELECT metadata$filename FROM @s1/ — stage-path table ref + metadata$col not parsed",
-	"official/create-table/example_06.sql":          "DEPENDENCY GAP: CTAS AS SELECT $1:o_custkey::number FROM @my_stage — $N:path semi-structured + stage table ref",
-
-	// --- RESIDUAL GAP: Snowflake Scripting blocks (DECLARE..BEGIN..END, CALL ... INTO) ---
-	// The PROCEDURE AS DECLARE..BEGIN..END body now routes to the scripting parser
-	// (gap-scripting-split), so the block itself parses; these two remain only for
-	// an EXECUTE IMMEDIATE argument-grammar gap inside the body, NOT a split/body
-	// gap: example_01 uses `EXECUTE IMMEDIATE <var> || '...'` (a string EXPRESSION
-	// argument, not a bare variable) and example_04 uses `rs := (EXECUTE IMMEDIATE
-	// :bind USING (...))` (a parenthesized EXECUTE IMMEDIATE assigned to a RESULTSET
-	// + a `:`-bind argument). Both are owned by the EXECUTE IMMEDIATE node.
-	"official/execute-immediate/example_01.sql": "RESIDUAL GAP: EXECUTE IMMEDIATE <var> || '...' string-expression argument (block body now parses; EXECUTE IMMEDIATE expr-arg not yet supported)",
-	"official/execute-immediate/example_04.sql": "RESIDUAL GAP: rs := (EXECUTE IMMEDIATE :bind USING (...)) parenthesized-statement assignment + :bind arg (block body now parses; this EXECUTE IMMEDIATE form not yet supported)",
-
-	// --- RESIDUAL GAP / MALFORMED: legacy select.sql expression corpus ---
-	// LEFT(...)/ILIKE(...) used as function names, lowercase `union` inside a
-	// derived-table subquery, and to_date(SELECT ...) (a scalar subquery written
-	// without parentheses — a legacy-corpus malformation). Mixed residual-gap and
-	// docs-typo; tracked as one entry.
-	"legacy/select.sql": "RESIDUAL GAP/MALFORMED: LEFT()/ILIKE() as function names, lowercase `union` in derived table, and to_date(SELECT...) (unparenthesized scalar subquery, a legacy malformation)",
+	// --- MALFORMED: docs ellipsis ---
+	"official/create-task/example_10.sql": "MALFORMED: the task's block holds a literal `...` for statements left out",
 
 	// --- MALFORMED: docs typo, surfaced by the strict trailing-token check ---
 	// The example's SELECT list is missing the comma between
@@ -201,5 +179,9 @@ var corpusSkips = map[string]string{
 	// `(` is genuinely invalid SQL. The parser used to "accept" the file only
 	// by silently dropping everything from that `(` on; strict Parse now
 	// correctly rejects it.
+	// --- MALFORMED: the account refuses parentheses around a pipe's COPY ---
+	"official/get/example_03.sql":         "MALFORMED: a target path with neither quotes nor file://, a syntax error on a real account",
+	"official/create-pipe/example_03.sql": "MALFORMED: CREATE PIPE ... AS (COPY INTO ...), a syntax error on a real account",
+
 	"official/create-dynamic-table/example_12.sql": "MALFORMED: docs example missing comma in SELECT list (COUNT(...) DATE_TRUNC(...)) — invalid SQL, correctly rejected since the strict trailing-token check",
 }

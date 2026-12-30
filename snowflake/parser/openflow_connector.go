@@ -10,17 +10,10 @@ func init() {
 	registerObject(&objectForm{
 		words:  []string{"OPENFLOW", "CONNECTOR"},
 		create: parseCreateOpenflowConnector,
-		alter:  applicationTagless(parseAlterOpenflowConnector, "SET"),
+		alter:  parseAlterOpenflowConnector,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-openflow-connector
 		drop: true,
-		// ALTER ... SET documents DISPLAY_NAME and COMMENT together, or
-		// DEFAULT_VERSION alone (parseAlterOpenflowConnector), and no UNSET.
-		props: objectProps{
-			"DISPLAY_NAME":    propString,
-			"COMMENT":         propString,
-			"DEFAULT_VERSION": propStringOr("FIRST", "LAST"),
-		},
-		unset: []string{},
+		mods: modOrReplace, // the page writes none, and the server takes it
 	})
 }
 
@@ -58,30 +51,21 @@ func parseCreateOpenflowConnector(p *Parser, s *ast.ObjectStmt) error {
 	if _, err := p.expect(kwFROM); err != nil {
 		return err
 	}
-	allowed := objectProps{"COMMENT": propString}
 	if p.acceptWords("DEFINITION") {
-		def, err := p.parseObjectSimpleName()
+		def, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "FROM DEFINITION", start).Names = []*ast.ObjectName{def}
-		allowed["DISPLAY_NAME"] = propString
 	} else {
-		ref, err := p.expect(tokString)
+		src, err := p.parseObjectSourceValue()
 		if err != nil {
 			return err
 		}
-		lit := &ast.CopyOption{Lit: &ast.Literal{Kind: ast.LitString, Value: ref.Str, Loc: ref.Loc}, Loc: ref.Loc}
-		p.addObjectKeywordsClause(s, "FROM", start).Options = []*ast.CopyOption{lit}
+		p.addObjectKeywordsClause(s, "FROM", start).Options = []*ast.CopyOption{src}
 	}
-	if !p.startsObjectProperty() {
-		return nil
-	}
-	props, err := p.parseObjectProperties(s, "", false)
-	if err != nil {
-		return err
-	}
-	return notebookCheckOptions(props, allowed)
+	_, err = p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterOpenflowConnector reads what follows the name of
@@ -153,16 +137,12 @@ func parseAlterOpenflowConnector(p *Parser, s *ast.ObjectStmt) error {
 			c.Keywords = "PUSH TO"
 			c.Options = []*ast.CopyOption{{Lit: &ast.Literal{Kind: ast.LitString, Value: uri.Str, Loc: uri.Loc}, Loc: uri.Loc}}
 		}
-		props, err := p.parseObjectProperties(s, "", true)
+		props, err := p.parseObjectProperties(s, "", false)
 		if err != nil {
 			return err
 		}
-		pushProps := objectProps{"USERNAME": propString, "PASSWORD": propString, "NAME": propString, "EMAIL": propString, "COMMENT": propString}
-		if err := notebookCheckOptions(props, pushProps); err != nil {
-			return err
-		}
-		if err := p.requireObjectProperties(props, "USERNAME", "PASSWORD", "NAME", "EMAIL"); err != nil {
-			return err
+		if props == nil {
+			return noIfExists()
 		}
 		// The run's options belong to PUSH: fold them into its clause.
 		c.Options = append(c.Options, props.Options...)
@@ -175,6 +155,12 @@ func parseAlterOpenflowConnector(p *Parser, s *ast.ObjectStmt) error {
 	case p.acceptWords("STOP"):
 		p.addObjectKeywordsClause(s, "STOP", start)
 		return nil
+	case p.acceptWords("SUSPEND"):
+		p.addObjectKeywordsClause(s, "SUSPEND", start)
+		return nil
+	case p.acceptWords("RESUME"):
+		p.addObjectKeywordsClause(s, "RESUME", start)
+		return nil
 	case p.acceptWords("TERMINATE"):
 		c := p.addObjectKeywordsClause(s, "TERMINATE", start)
 		if p.acceptWords("FORCE") {
@@ -183,32 +169,18 @@ func parseAlterOpenflowConnector(p *Parser, s *ast.ObjectStmt) error {
 		}
 		return nil
 	}
-	if err := p.parseObjectAlterCommentOrRename(s, actSet|actRename); err != nil {
-		return err
-	}
-	// SET DEFAULT_VERSION goes alone; DISPLAY_NAME and COMMENT go together.
-	if c := s.Clauses[len(s.Clauses)-1]; c.Keywords == "SET" && len(c.Options) > 1 {
-		for _, o := range c.Options {
-			if o.Name == "DEFAULT_VERSION" {
-				return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error: DEFAULT_VERSION is set alone"}
-			}
-		}
-	}
-	return nil
+	return p.parseAlterObjectActions(s, actSet|actUnset|actRename)
 }
 
 // parseOpenflowConnectorComment reads an optional COMMENT = <string> into
 // clause c's options.
 func (p *Parser) parseOpenflowConnectorComment(c *ast.ObjectClause) error {
-	if !p.curWord("COMMENT") || !p.nextIs('=') {
+	if !p.startsProperty() {
 		return nil
 	}
-	o, err := p.parseObjectProperty()
+	o, err := p.parseProperty()
 	if err != nil {
 		return err
-	}
-	if !propString.matches(o) {
-		return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error: a comment is a string"}
 	}
 	c.Options = append(c.Options, o)
 	c.Loc.End = p.prev.Loc.End

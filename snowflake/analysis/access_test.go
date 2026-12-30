@@ -119,6 +119,8 @@ func TestAccessesCTEScope(t *testing.T) {
 		want            []string
 	}{
 		{"a CTE", "WITH c AS (SELECT * FROM t) SELECT * FROM c", []string{"T"}},
+		{"in an ORDER BY after a parenthesis", "WITH c AS (SELECT * FROM t) SELECT id FROM c UNION (SELECT id FROM u) ORDER BY (SELECT MAX(id) FROM c)", []string{"T", "U"}},
+		{"out of the parenthesis it ends in", "(WITH c AS (SELECT * FROM t) SELECT id FROM c) UNION (SELECT id FROM u) ORDER BY (SELECT MAX(id) FROM c)", []string{"C", "T", "U"}},
 		{"in a subquery", "WITH c AS (SELECT * FROM t) SELECT id FROM u WHERE id IN (SELECT id FROM c)", []string{"T", "U"}},
 		{"in a derived table", "WITH c AS (SELECT * FROM t) SELECT * FROM (SELECT * FROM c) AS q", []string{"T"}},
 		{"shadowing a table", "WITH t AS (SELECT * FROM u) SELECT * FROM t", []string{"U"}},
@@ -153,6 +155,12 @@ func TestAccessesCTEScope(t *testing.T) {
 		{"qualified by the database", "WITH c AS (SELECT * FROM t) SELECT * FROM c, db.public.c AS x", []string{"C", "T"}},
 		{"qualified by another database", "WITH c AS (SELECT * FROM t) SELECT * FROM c, db2.public.c AS x", []string{"DB2.PUBLIC.C", "T"}},
 
+		// A WITH before a parenthesis reaches into it and after it.
+		{"before a parenthesis", "WITH c AS (SELECT * FROM t) (SELECT * FROM c) UNION (SELECT id, name FROM c)", []string{"T"}},
+		{"after a parenthesis", "WITH c AS (SELECT * FROM t) (SELECT * FROM u) ORDER BY (SELECT MAX(id) FROM c)", []string{"T", "U"}},
+		{"recursion sorted after a parenthesis", "WITH r AS ((SELECT id FROM t) UNION ALL (SELECT id FROM r) ORDER BY 1) SELECT * FROM r", []string{"T"}},
+		{"a CALL", "WITH c AS (SELECT * FROM t) CALL p((SELECT MAX(id) FROM c))", []string{"T"}},
+
 		// An unquoted name is the upper-case one, and a quoted one itself.
 		{"unquoted names of two cases", "WITH Cte AS (SELECT * FROM t) SELECT * FROM cTE", []string{"T"}},
 		{"a quoted upper-case CTE", `WITH "C" AS (SELECT * FROM t) SELECT * FROM c`, []string{"T"}},
@@ -164,6 +172,7 @@ func TestAccessesCTEScope(t *testing.T) {
 		// The recursive term of UNION ALL reads the CTE, with the keyword or
 		// without it. The anchor and any other body read the table.
 		{"recursion", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT r.id FROM r JOIN u ON r.id = u.id) SELECT * FROM r", []string{"T", "U"}},
+		{"recursion by a string", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT r.id FROM TABLE('r') JOIN IDENTIFIER('R') AS s ON r.id = s.id) SELECT * FROM r", []string{"T"}},
 		{"recursion without the keyword", "WITH r AS (SELECT id FROM t UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"T"}},
 		{"recursion after two anchors", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT id FROM u UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"T", "U"}},
 		{"the anchor of a recursion", "WITH RECURSIVE r AS (SELECT id FROM r UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"R"}},
@@ -244,6 +253,23 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "SELECT * FROM IDENTIFIER('t')", want: []string{"T"}},
 		{statement: `SELECT * FROM IDENTIFIER('db2.public."t"')`, want: []string{"DB2.PUBLIC.t"}, unexpanded: []string{"DB2.PUBLIC.t"}},
 		{statement: "INSERT INTO IDENTIFIER('db2.public.t') SELECT * FROM t", want: []string{"DB2.PUBLIC.T", "T"}},
+
+		// So is TABLE of a string.
+		{statement: "SELECT * FROM TABLE('db2.public.t')", want: []string{"DB2.PUBLIC.T"}},
+		{statement: "WITH c AS (SELECT * FROM t) SELECT * FROM TABLE('c')", want: []string{"T"}},
+		{statement: "SELECT * FROM db2..t", want: []string{"DB2.PUBLIC.T"}},
+
+		// A stage is no table.
+		{statement: "INSERT INTO t SELECT $1, $2 FROM @s/a.csv", want: []string{"T"}},
+		{statement: "COPY INTO t FROM (SELECT $1, u.id FROM @s, u)", want: []string{"T", "U"}},
+
+		// The tables a function takes, and the object whose method it is.
+		{statement: "INSERT INTO t SELECT * FROM TABLE(f(TABLE(u)))", want: []string{"F", "T", "U"}, unexpanded: []string{"F"}, conditions: true},
+		{statement: "INSERT INTO t SELECT * FROM TABLE(m!FORECAST(1))", want: []string{"M", "T"}, unexpanded: []string{"M"}},
+		{statement: "INSERT INTO t SELECT a FROM SEMANTIC_VIEW(sv METRICS a WHERE b = (SELECT MAX(id) FROM u))", want: []string{"SV", "T", "U"}, unexpanded: []string{"SV"}, conditions: true},
+
+		{statement: "(SELECT id FROM t) LIMIT (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
+		{statement: "SELECT id FROM t FOR UPDATE", want: []string{"T"}},
 
 		// The system views of a database, and a shared one's.
 		{statement: "SELECT * FROM t, INFORMATION_SCHEMA.TABLES", want: []string{"DB.INFORMATION_SCHEMA.TABLES", "T"}},
@@ -418,6 +444,8 @@ func TestAccessesRefuse(t *testing.T) {
 		{"SELECT * FROM TABLE(RESULT_SCAN('01b0')) ->> SELECT * FROM $1", "RESULT_SCAN"},
 		{"SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
 		{"SELECT * FROM IDENTIFIER('a' || 'b')", "IDENTIFIER('a' || 'b')"},
+		{"SELECT * FROM TABLE($x)", "TABLE($x)"},
+		{"SELECT $1 FROM @s/a.csv", "@s/a.csv"},
 		{"SELECT * FROM IDENTIFIER($x).t", "IDENTIFIER($x).t"},
 		{"SELECT * FROM t, IDENTIFIER($x) AS x", "IDENTIFIER($x)"},
 		{"SELECT (SELECT MAX(id) FROM IDENTIFIER($x)) FROM t", "IDENTIFIER($x)"},

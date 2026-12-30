@@ -16,12 +16,12 @@ func (s Segment) Empty() bool {
 	for i < len(t) {
 		b := t[i]
 		// Skip whitespace.
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			i++
 			continue
 		}
 		// Skip -- line comments (MySQL requires space/tab/newline after --).
-		if isDashComment(t, i) {
+		if IsDashComment(t, i) {
 			i = skipDashComment(t, i)
 			continue
 		}
@@ -105,11 +105,11 @@ func skipToEndOfWord(sql string, i int) int {
 	return i
 }
 
-// skipWhitespace skips spaces, tabs, and newlines (NOT comments).
+// skipWhitespace skips whitespace (NOT comments).
 func skipWhitespace(sql string, i int) int {
 	for i < len(sql) {
 		b := sql[i]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			i++
 		} else {
 			break
@@ -146,7 +146,7 @@ func prevWord(sql string, i int) string {
 	j := i - 1
 	for j >= 0 {
 		b := sql[j]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			j--
 		} else {
 			break
@@ -293,8 +293,8 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		// Whitespace and comments preserve the previous token in a CASE
 		// expression and leave routine characteristics open.
-		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
-			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#'
+		significant := !IsSpace(b) &&
+			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !IsDashComment(sql, i) && b != '#'
 
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
 		// and the routine body, keep atStmtStart=true across characteristic
@@ -333,7 +333,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			i = mode.skipBlockCommentMySQL(sql, i)
 
 		// Dash line comment: transparent to atStmtStart.
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 
 		// Hash line comment: transparent to atStmtStart.
@@ -543,7 +543,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 				atStmtStart = true
 			case ':':
 				atStmtStart = true
-			case ' ', '\t', '\r', '\n':
+			case ' ', '\t', '\r', '\n', '\v', '\f':
 				// whitespace — transparent to atStmtStart
 			default:
 				atStmtStart = false
@@ -634,9 +634,9 @@ func (mode LexOptions) skipHandlerConditions(sql string, i int) int {
 func (mode LexOptions) skipSpaceAndComments(sql string, i int) int {
 	for i < len(sql) {
 		switch {
-		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
+		case IsSpace(sql[i]):
 			i++
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
@@ -689,18 +689,29 @@ func skipBacktick(sql string, i int) int {
 	return i // unterminated
 }
 
-// isDashComment returns true if position i starts a MySQL -- comment.
-// MySQL requires -- to be followed by a space, tab, newline, or end-of-input.
-func isDashComment(sql string, i int) bool {
+// IsSpace reports whether c is whitespace between tokens: the server's
+// my_isspace, which takes a vertical tab and a form feed besides the space, the
+// tab and the line breaks.
+// https://github.com/mysql/mysql-server/blob/mysql-8.0.42/strings/sql_chars.cc#L87-L88
+func IsSpace(c byte) bool {
+	return c == ' ' || c >= '\t' && c <= '\r'
+}
+
+// IsDashComment reports whether a -- comment starts at sql[i], by the server's
+// my_isspace || my_iscntrl test on the byte after the dashes.
+// https://github.com/mysql/mysql-server/blob/mysql-8.0.42/sql/sql_lex.cc#L1404-L1409
+// EOF qualifies, but an embedded NUL stops MY_LEX_COMMENT immediately.
+// Do not swallow the rest of that line as a comment.
+// https://github.com/mysql/mysql-server/blob/mysql-8.0.42/sql/sql_lex.cc#L1821-L1826
+func IsDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false
 	}
-	// Must be followed by whitespace or end of input.
-	if i+2 >= len(sql) {
+	if i+2 == len(sql) {
 		return true
 	}
 	c := sql[i+2]
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+	return (c > 0 && c <= ' ') || c == 0x7f
 }
 
 // skipDashComment skips a -- line comment starting at position i.
@@ -789,7 +800,7 @@ func (mode LexOptions) skipExecutableComment(sql string, i int) (int, bool) {
 			i = mode.skipQuoted(sql, i)
 		case sql[i] == '`':
 			i = skipBacktick(sql, i)
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
@@ -832,11 +843,11 @@ func (mode LexOptions) isCreateRoutineHeader(sql string, stmtStart, procPos int)
 		for i < procPos {
 			b := sql[i]
 			switch {
-			case b == ' ' || b == '\t' || b == '\r' || b == '\n':
+			case IsSpace(b):
 				i++
 			case b == '/' && i+1 < procPos && sql[i+1] == '*':
 				i = mode.skipBlockCommentMySQL(sql, i)
-			case isDashComment(sql, i):
+			case IsDashComment(sql, i):
 				i = skipDashComment(sql, i)
 			case b == '#':
 				i = skipHashComment(sql, i)

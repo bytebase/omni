@@ -8,27 +8,12 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"ONLINE", "FEATURE", "TABLE"},
-		create:    parseCreateOnlineFeatureTable,
-		alter:     parseAlterOnlineFeatureTable,
-		orReplace: true,
+		words:  []string{"ONLINE", "FEATURE", "TABLE"},
+		create: parseCreateOnlineFeatureTable,
+		alter:  parseAlterOnlineFeatureTable,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-online-feature-table
 		drop: true,
-		// The CREATE page writes no IF NOT EXISTS.
-		noIfNotExists: true,
-		props: objectProps{
-			"TARGET_LAG":       propString,
-			"WAREHOUSE":        propName,
-			"REFRESH_MODE":     propOneOf("AUTO", "FULL", "INCREMENTAL"),
-			"TIMESTAMP_COLUMN": propName,
-			"COMMENT":          propString,
-		},
-		alterProps: objectProps{
-			"COMMENT":    propString,
-			"TARGET_LAG": propString,
-			"WAREHOUSE":  propName,
-		},
-		unset: []string{}, // UNSET takes only TAG
 	})
 }
 
@@ -56,11 +41,14 @@ func parseCreateOnlineFeatureTable(p *Parser, s *ast.ObjectStmt) error {
 		return err
 	}
 
-	// The properties, where COMMENT may follow WITH as TAG may.
+	// The properties, each of which may follow WITH as TAG may.
 	props := &ast.ObjectClause{Loc: ast.Loc{Start: p.cur.Loc.Start}}
 	for {
-		if p.curIs(kwWITH) && p.nextWord("COMMENT") {
+		if p.curIs(kwWITH) && !p.nextIs(kwTAG) {
 			p.advance() // consume WITH
+			if !p.startsProperty() {
+				return p.syntaxErrorAtCur()
+			}
 		}
 		switch {
 		case p.startsWithTags() && (p.curIs(kwWITH) || p.nextIs('(')):
@@ -70,8 +58,8 @@ func parseCreateOnlineFeatureTable(p *Parser, s *ast.ObjectStmt) error {
 			}
 			props.Tags = append(props.Tags, tags...)
 			continue
-		case p.startsObjectProperty():
-			opt, err := p.parseObjectProperty()
+		case p.startsProperty():
+			opt, err := p.parseProperty()
 			if err != nil {
 				return err
 			}
@@ -80,24 +68,16 @@ func parseCreateOnlineFeatureTable(p *Parser, s *ast.ObjectStmt) error {
 		}
 		break
 	}
-	if len(props.Options) == 0 {
-		return p.syntaxErrorAtCur()
-	}
-	if err := aiCheckOptions(props.Options, nil); err != nil {
-		return err
-	}
-	props.Loc.End = p.prev.Loc.End
-	s.Clauses = append(s.Clauses, props)
-	if err := p.requireObjectProperties(props, "TARGET_LAG", "WAREHOUSE"); err != nil {
-		return err
+	if len(props.Options) > 0 || len(props.Tags) > 0 {
+		props.Loc.End = p.prev.Loc.End
+		s.Clauses = append(s.Clauses, props)
 	}
 
 	start = p.cur.Loc.Start
 	if _, err := p.expect(kwFROM); err != nil {
 		return err
 	}
-	// The page writes the source as a single <source>.
-	src, err := p.parseObjectSimpleName()
+	src, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}

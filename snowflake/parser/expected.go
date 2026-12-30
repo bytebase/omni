@@ -157,13 +157,3 @@ func (p *Parser) curNameWord(upper string) bool {
 	p.wantWords(upper)
 	return false
 }
-
-// nextNameWord is tokIsWord(p.peekNext(), upper), recorded in collection
-// mode.
-func (p *Parser) nextNameWord(upper string) bool {
-	if tokIsWord(p.peekNext(), upper) {
-		return true
-	}
-	p.wantNextWords(upper)
-	return false
-}

@@ -19,6 +19,7 @@ import (
 	cockroachdbcompletion "github.com/bytebase/omni/cockroachdb/completion"
 	cosmosdbanalysis "github.com/bytebase/omni/cosmosdb/analysis"
 	databricksanalysis "github.com/bytebase/omni/databricks/analysis"
+	databrickscompletion "github.com/bytebase/omni/databricks/completion"
 	dorisanalysis "github.com/bytebase/omni/doris/analysis"
 	doriscompletion "github.com/bytebase/omni/doris/completion"
 	dynamodbanalysis "github.com/bytebase/omni/dynamodb/analysis"
@@ -81,7 +82,7 @@ var values = map[engine.Kind][]any{
 	engine.ClickHouse:    {clickhouseanalysis.Engine, clickhousecompletion.Engine},
 	engine.CockroachDB:   {cockroachdbanalysis.Engine, cockroachdbcatalog.Engine, cockroachdbcompletion.Engine},
 	engine.CosmosDB:      {cosmosdbanalysis.Engine},
-	engine.Databricks:    {databricksanalysis.Engine},
+	engine.Databricks:    {databricksanalysis.Engine, databrickscompletion.Engine},
 	engine.Doris:         {dorisanalysis.Engine, doriscompletion.Engine},
 	engine.DynamoDB:      {dynamodbanalysis.Engine, dynamodbcompletion.Engine},
 	engine.Elasticsearch: {elasticsearchanalysis.Engine},

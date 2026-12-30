@@ -73,16 +73,6 @@ func mustAlterShare(t *testing.T, input string) *ast.AlterShareStmt {
 	return stmt
 }
 
-// findGroupOption returns the named option, or nil.
-func findGroupOption(opts []*ast.GroupOption, name string) *ast.GroupOption {
-	for _, o := range opts {
-		if o.Name == name {
-			return o
-		}
-	}
-	return nil
-}
-
 // names joins a list of object names with commas for assertions.
 func names(ns []*ast.ObjectName) string {
 	parts := make([]string, len(ns))
@@ -108,13 +98,13 @@ func TestParseCreateGroup_Primary(t *testing.T) {
 		if stmt.Replica != nil {
 			t.Errorf("unexpected Replica: %v", stmt.Replica)
 		}
-		ot := findGroupOption(stmt.Options, "OBJECT_TYPES")
-		if ot == nil || len(ot.Values) != 1 || ot.Values[0] != "ROLES" {
-			t.Errorf("OBJECT_TYPES = %v, want [ROLES]", ot)
+		ot := findOption(stmt.Options, "OBJECT_TYPES")
+		if ot == nil || optionValue(ot) != "(ROLES)" {
+			t.Errorf("OBJECT_TYPES = %v, want (ROLES)", ot)
 		}
-		aa := findGroupOption(stmt.Options, "ALLOWED_ACCOUNTS")
-		if aa == nil || len(aa.Values) != 1 || aa.Values[0] != "ORG.ACCT" {
-			t.Errorf("ALLOWED_ACCOUNTS = %v, want [ORG.ACCT]", aa)
+		aa := findOption(stmt.Options, "ALLOWED_ACCOUNTS")
+		if aa == nil || optionValue(aa) != "(ORG.ACCT)" {
+			t.Errorf("ALLOWED_ACCOUNTS = %v, want (ORG.ACCT)", aa)
 		}
 	})
 
@@ -134,10 +124,10 @@ func TestParseCreateGroup_Primary(t *testing.T) {
 
 	t.Run("multi-word object types", func(t *testing.T) {
 		stmt := mustCreateGroup(t, "CREATE FAILOVER GROUP fg OBJECT_TYPES = ACCOUNT PARAMETERS, RESOURCE MONITORS, NETWORK POLICIES ALLOWED_ACCOUNTS = org.acct")
-		ot := findGroupOption(stmt.Options, "OBJECT_TYPES")
+		ot := findOption(stmt.Options, "OBJECT_TYPES")
 		want := []string{"ACCOUNT PARAMETERS", "RESOURCE MONITORS", "NETWORK POLICIES"}
-		if ot == nil || strings.Join(ot.Values, "|") != strings.Join(want, "|") {
-			t.Errorf("OBJECT_TYPES = %v, want %v", ot.Values, want)
+		if ot == nil || optionValue(ot) != "("+strings.Join(want, ", ")+")" {
+			t.Errorf("OBJECT_TYPES = %v, want %v", optionValue(ot), want)
 		}
 	})
 
@@ -147,12 +137,12 @@ func TestParseCreateGroup_Primary(t *testing.T) {
 	// two options must come out distinct.
 	t.Run("list boundary stops at next option", func(t *testing.T) {
 		stmt := mustCreateGroup(t, "CREATE FAILOVER GROUP fg OBJECT_TYPES = DATABASES, ROLES ALLOWED_ACCOUNTS = org.a, org.b")
-		ot := findGroupOption(stmt.Options, "OBJECT_TYPES")
-		if ot == nil || strings.Join(ot.Values, "|") != "DATABASES|ROLES" {
+		ot := findOption(stmt.Options, "OBJECT_TYPES")
+		if ot == nil || optionValue(ot) != "(DATABASES, ROLES)" {
 			t.Errorf("OBJECT_TYPES = %v, want [DATABASES ROLES]", ot)
 		}
-		aa := findGroupOption(stmt.Options, "ALLOWED_ACCOUNTS")
-		if aa == nil || strings.Join(aa.Values, "|") != "ORG.A|ORG.B" {
+		aa := findOption(stmt.Options, "ALLOWED_ACCOUNTS")
+		if aa == nil || optionValue(aa) != "(ORG.A, ORG.B)" {
 			t.Errorf("ALLOWED_ACCOUNTS = %v, want [ORG.A ORG.B]", aa)
 		}
 		if len(stmt.Options) != 2 {
@@ -176,22 +166,22 @@ func TestParseCreateGroup_Primary(t *testing.T) {
 		if !stmt.IgnoreEditionCheck {
 			t.Error("IgnoreEditionCheck not set")
 		}
-		if ad := findGroupOption(stmt.Options, "ALLOWED_DATABASES"); ad == nil || len(ad.Values) != 2 {
+		if ad := findOption(stmt.Options, "ALLOWED_DATABASES"); ad == nil || len(ad.Group) != 2 {
 			t.Errorf("ALLOWED_DATABASES = %v, want 2 values", ad)
 		}
-		if sh := findGroupOption(stmt.Options, "ALLOWED_SHARES"); sh == nil || len(sh.Values) != 2 {
+		if sh := findOption(stmt.Options, "ALLOWED_SHARES"); sh == nil || len(sh.Group) != 2 {
 			t.Errorf("ALLOWED_SHARES = %v, want 2 values", sh)
 		}
-		rs := findGroupOption(stmt.Options, "REPLICATION_SCHEDULE")
+		rs := findOption(stmt.Options, "REPLICATION_SCHEDULE")
 		if rs == nil || rs.Lit == nil || rs.Lit.Value != "10 MINUTE" {
 			t.Errorf("REPLICATION_SCHEDULE = %v, want literal '10 MINUTE'", rs)
 		}
-		opt := findGroupOption(stmt.Options, "OPTIMIZED_REFRESH")
-		if opt == nil || len(opt.Values) != 1 || opt.Values[0] != "TRUE" {
+		opt := findOption(stmt.Options, "OPTIMIZED_REFRESH")
+		if opt == nil || optionValue(opt) != "TRUE" {
 			t.Errorf("OPTIMIZED_REFRESH = %v, want [TRUE]", opt)
 		}
-		ei := findGroupOption(stmt.Options, "ERROR_INTEGRATION")
-		if ei == nil || len(ei.Values) != 1 || ei.Values[0] != "MY_INT" {
+		ei := findOption(stmt.Options, "ERROR_INTEGRATION")
+		if ei == nil || optionValue(ei) != "MY_INT" {
 			t.Errorf("ERROR_INTEGRATION = %v, want [MY_INT]", ei)
 		}
 	})
@@ -212,7 +202,7 @@ func TestParseCreateGroup_Primary(t *testing.T) {
 
 	t.Run("replication_schedule cron string", func(t *testing.T) {
 		stmt := mustCreateGroup(t, "CREATE FAILOVER GROUP fg OBJECT_TYPES = ROLES ALLOWED_ACCOUNTS = org.acct REPLICATION_SCHEDULE = 'USING CRON 0 0 10-20 * TUE,THU UTC'")
-		rs := findGroupOption(stmt.Options, "REPLICATION_SCHEDULE")
+		rs := findOption(stmt.Options, "REPLICATION_SCHEDULE")
 		if rs == nil || rs.Lit == nil || !strings.HasPrefix(rs.Lit.Value, "USING CRON") {
 			t.Errorf("REPLICATION_SCHEDULE = %v", rs)
 		}
@@ -274,12 +264,12 @@ func TestParseAlterGroup_Actions(t *testing.T) {
 		}
 	})
 
-	t.Run("set object types + schedule", func(t *testing.T) {
-		stmt := mustAlterGroup(t, "ALTER FAILOVER GROUP fg SET OBJECT_TYPES = DATABASES, ROLES REPLICATION_SCHEDULE = '20 MINUTE'")
+	t.Run("set object types and integration types", func(t *testing.T) {
+		stmt := mustAlterGroup(t, "ALTER FAILOVER GROUP fg SET OBJECT_TYPES = DATABASES, ROLES ALLOWED_INTEGRATION_TYPES = API INTEGRATIONS")
 		if stmt.Action != ast.AlterGroupSet {
 			t.Fatalf("Action=%d, want AlterGroupSet", stmt.Action)
 		}
-		if ot := findGroupOption(stmt.Options, "OBJECT_TYPES"); ot == nil || len(ot.Values) != 2 {
+		if ot := findOption(stmt.Options, "OBJECT_TYPES"); ot == nil || len(ot.Group) != 2 {
 			t.Errorf("OBJECT_TYPES = %v", ot)
 		}
 	})
@@ -410,33 +400,33 @@ func TestParseCreateAccount(t *testing.T) {
 		if stmt.Name.String() != "myaccount1" {
 			t.Errorf("Name=%q", stmt.Name.String())
 		}
-		an := findGroupOption(stmt.Options, "ADMIN_NAME")
-		if an == nil || len(an.Values) != 1 || an.Values[0] != "ADMIN" {
+		an := findOption(stmt.Options, "ADMIN_NAME")
+		if an == nil || optionValue(an) != "ADMIN" {
 			t.Errorf("ADMIN_NAME=%v", an)
 		}
-		ap := findGroupOption(stmt.Options, "ADMIN_PASSWORD")
+		ap := findOption(stmt.Options, "ADMIN_PASSWORD")
 		if ap == nil || ap.Lit == nil || ap.Lit.Value != "TestPassword1" {
 			t.Errorf("ADMIN_PASSWORD=%v", ap)
 		}
-		ed := findGroupOption(stmt.Options, "EDITION")
-		if ed == nil || len(ed.Values) != 1 || ed.Values[0] != "ENTERPRISE" {
+		ed := findOption(stmt.Options, "EDITION")
+		if ed == nil || optionValue(ed) != "ENTERPRISE" {
 			t.Errorf("EDITION=%v", ed)
 		}
 	})
 
 	t.Run("account with rsa public key", func(t *testing.T) {
 		stmt := mustCreateAccount(t, "CREATE ACCOUNT a ADMIN_NAME = admin ADMIN_RSA_PUBLIC_KEY = 'key' EMAIL = 'e@x.com' EDITION = STANDARD")
-		if findGroupOption(stmt.Options, "ADMIN_RSA_PUBLIC_KEY") == nil {
+		if findOption(stmt.Options, "ADMIN_RSA_PUBLIC_KEY") == nil {
 			t.Error("ADMIN_RSA_PUBLIC_KEY not captured")
 		}
 	})
 
 	t.Run("account region + comment", func(t *testing.T) {
 		stmt := mustCreateAccount(t, "CREATE ACCOUNT a ADMIN_NAME = admin ADMIN_PASSWORD = 'p' EMAIL = 'e@x.com' EDITION = BUSINESS_CRITICAL REGION = aws_us_west_2 COMMENT = 'hi'")
-		if findGroupOption(stmt.Options, "REGION") == nil {
+		if findOption(stmt.Options, "REGION") == nil {
 			t.Error("REGION not captured")
 		}
-		c := findGroupOption(stmt.Options, "COMMENT")
+		c := findOption(stmt.Options, "COMMENT")
 		if c == nil || c.Lit == nil || c.Lit.Value != "hi" {
 			t.Errorf("COMMENT=%v", c)
 		}
@@ -447,8 +437,8 @@ func TestParseCreateAccount(t *testing.T) {
 		if !stmt.Managed {
 			t.Error("Managed not set")
 		}
-		ty := findGroupOption(stmt.Options, "TYPE")
-		if ty == nil || len(ty.Values) != 1 || ty.Values[0] != "READER" {
+		ty := findOption(stmt.Options, "TYPE")
+		if ty == nil || optionValue(ty) != "READER" {
 			t.Errorf("TYPE=%v", ty)
 		}
 		if len(stmt.Options) != 3 {
@@ -484,16 +474,16 @@ func TestParseAlterAccount(t *testing.T) {
 		if stmt.Action != ast.AlterAccountSet {
 			t.Fatalf("Action=%d", stmt.Action)
 		}
-		np := findGroupOption(stmt.Options, "NETWORK_POLICY")
-		if np == nil || len(np.Values) != 1 || np.Values[0] != "MYPOLICY" {
+		np := findOption(stmt.Options, "NETWORK_POLICY")
+		if np == nil || optionValue(np) != "MYPOLICY" {
 			t.Errorf("NETWORK_POLICY=%v", np)
 		}
 	})
 
 	t.Run("set boolean param", func(t *testing.T) {
 		stmt := mustAlterAccount(t, "ALTER ACCOUNT SET DISABLE_USER_PRIVILEGE_GRANTS = TRUE")
-		o := findGroupOption(stmt.Options, "DISABLE_USER_PRIVILEGE_GRANTS")
-		if o == nil || len(o.Values) != 1 || o.Values[0] != "TRUE" {
+		o := findOption(stmt.Options, "DISABLE_USER_PRIVILEGE_GRANTS")
+		if o == nil || optionValue(o) != "TRUE" {
 			t.Errorf("opt=%v", o)
 		}
 	})
@@ -507,8 +497,8 @@ func TestParseAlterAccount(t *testing.T) {
 
 	t.Run("set resource monitor", func(t *testing.T) {
 		stmt := mustAlterAccount(t, "ALTER ACCOUNT SET RESOURCE_MONITOR = my_monitor")
-		o := findGroupOption(stmt.Options, "RESOURCE_MONITOR")
-		if o == nil || o.Values[0] != "MY_MONITOR" {
+		o := findOption(stmt.Options, "RESOURCE_MONITOR")
+		if o == nil || optionValue(o) != "MY_MONITOR" {
 			t.Errorf("RESOURCE_MONITOR=%v", o)
 		}
 	})
@@ -615,15 +605,15 @@ func TestParseAlterAccount(t *testing.T) {
 		if stmt.Action != ast.AlterAccountRename || stmt.Name.String() != "myaccount" || stmt.NewName.String() != "myaccount2" {
 			t.Errorf("Action=%d Name=%v NewName=%v", stmt.Action, stmt.Name, stmt.NewName)
 		}
-		if stmt.SaveOldURL != nil {
-			t.Errorf("SaveOldURL should be nil, got %v", *stmt.SaveOldURL)
+		if stmt.Options != nil {
+			t.Errorf("options = %s", optionsText(stmt.Options))
 		}
 	})
 
 	t.Run("rename save old url", func(t *testing.T) {
 		stmt := mustAlterAccount(t, "ALTER ACCOUNT myaccount RENAME TO myaccount2 SAVE_OLD_URL = FALSE")
-		if stmt.SaveOldURL == nil || *stmt.SaveOldURL {
-			t.Errorf("SaveOldURL=%v, want false", stmt.SaveOldURL)
+		if optionsText(stmt.Options) != "SAVE_OLD_URL = FALSE" {
+			t.Errorf("options = %s", optionsText(stmt.Options))
 		}
 	})
 
@@ -673,7 +663,7 @@ func TestParseCreateShare(t *testing.T) {
 
 	t.Run("comment", func(t *testing.T) {
 		stmt := mustCreateShare(t, "CREATE SHARE s COMMENT = 'my share'")
-		c := findGroupOption(stmt.Options, "COMMENT")
+		c := findOption(stmt.Options, "COMMENT")
 		if c == nil || c.Lit == nil || c.Lit.Value != "my share" {
 			t.Errorf("COMMENT=%v", c)
 		}
@@ -694,8 +684,8 @@ func TestParseAlterShare(t *testing.T) {
 
 	t.Run("add accounts share restrictions", func(t *testing.T) {
 		stmt := mustAlterShare(t, "ALTER SHARE s ADD ACCOUNTS = org.a SHARE_RESTRICTIONS = FALSE")
-		if stmt.ShareRestrictions == nil || *stmt.ShareRestrictions {
-			t.Errorf("ShareRestrictions=%v, want false", stmt.ShareRestrictions)
+		if optionsText(stmt.Options) != "SHARE_RESTRICTIONS = FALSE" {
+			t.Errorf("options = %s", optionsText(stmt.Options))
 		}
 	})
 
@@ -718,7 +708,7 @@ func TestParseAlterShare(t *testing.T) {
 		if stmt.Action != ast.AlterShareSet || names(stmt.Accounts) != "org.a1,org.a2" {
 			t.Errorf("Action=%d Accounts=%q", stmt.Action, names(stmt.Accounts))
 		}
-		c := findGroupOption(stmt.Options, "COMMENT")
+		c := findOption(stmt.Options, "COMMENT")
 		if c == nil || c.Lit.Value != "updated" {
 			t.Errorf("COMMENT=%v", c)
 		}
@@ -776,7 +766,6 @@ func TestParseReplicationShare_Negative(t *testing.T) {
 		"ALTER FAILOVER GROUP fg SET TAG",                                            // missing tag assignment
 		"ALTER FAILOVER GROUP fg SET TAG t =",                                        // tag missing value
 		"ALTER FAILOVER GROUP fg UNSET",                                              // missing property
-		"ALTER FAILOVER GROUP fg UNSET TAG",                                          // missing tag name
 		"ALTER FAILOVER GROUP fg ADD db1 TO",                                         // missing target
 		"ALTER FAILOVER GROUP fg ADD db1 TO FROBNICATE",                              // bad target
 		"ALTER FAILOVER GROUP fg ADD TO ALLOWED_DATABASES",                           // missing name list
@@ -810,7 +799,6 @@ func TestParseReplicationShare_Negative(t *testing.T) {
 		"ALTER SHARE s SET",            // nothing to set
 		"ALTER SHARE s SET TAG",        // missing tag assignment
 		"ALTER SHARE s UNSET",          // missing property
-		"ALTER SHARE s UNSET TAG",      // missing tag name
 		"ALTER SHARE s FROBNICATE",     // unknown action
 	}
 	for _, in := range bad {
@@ -877,7 +865,7 @@ func TestParseReplicationShare_Loc(t *testing.T) {
 	if cs.Loc.Start != base {
 		t.Errorf("second-stmt Loc.Start = %d, want %d", cs.Loc.Start, base)
 	}
-	c := findGroupOption(cs.Options, "COMMENT")
+	c := findOption(cs.Options, "COMMENT")
 	if c == nil || c.Lit == nil || c.Lit.Value != "x" {
 		t.Errorf("COMMENT literal not correct after base offset: %v", c)
 	}

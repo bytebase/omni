@@ -990,8 +990,8 @@ func (p *Parser) parseGrantPrivLevel() (*nodes.TableRef, error) {
 	// grant_ident holds a table to check_table_name and its database to check_db_name. A
 	// `*` after the database leaves it alone, which is why `a `.* runs.
 	if p.cur.Type != '.' {
-		if identifierNameRefused(name) {
-			return nil, &ParseError{Message: "Incorrect table name '" + name + "'", Position: start}
+		if err := refuseTableName(name, start); err != nil {
+			return nil, err
 		}
 	} else if p.peekNext().Type != '*' {
 		if err := refuseDatabaseName(name, start); err != nil {
@@ -1011,8 +1011,8 @@ func (p *Parser) parseGrantPrivLevel() (*nodes.TableRef, error) {
 			if err != nil {
 				return nil, err
 			}
-			if identifierNameRefused(name2) {
-				return nil, &ParseError{Message: "Incorrect table name '" + name2 + "'", Position: nameStart}
+			if err := refuseTableName(name2, nameStart); err != nil {
+				return nil, err
 			}
 			ref.Schema = name
 			ref.Name = name2

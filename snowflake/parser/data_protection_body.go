@@ -30,14 +30,13 @@ func parseCreateStorageLifecyclePolicy(p *Parser, s *ast.ObjectStmt) error {
 	if err != nil {
 		return err
 	}
-	ret, body, err := p.parseBodyReturns("BOOLEAN", false)
+	ret, body, err := p.parseBodyReturns()
 	if err != nil {
 		return err
 	}
 	c := p.addObjectKeywordsClause(s, "AS", start)
 	c.Params, c.Type, c.Body = params, ret, body
-	_, err = p.parseObjectProperties(s, "", false)
-	return err
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseCreateDataMovementRule reads what follows the name of
@@ -57,7 +56,7 @@ func parseCreateDataMovementRule(p *Parser, s *ast.ObjectStmt) error {
 		return p.syntaxErrorAtCur()
 	}
 	start := p.cur.Loc.Start
-	typ, err := p.parseObjectProperty()
+	typ, err := p.parseNamedProperty("TYPE", propString)
 	if err != nil {
 		return err
 	}
@@ -67,7 +66,7 @@ func parseCreateDataMovementRule(p *Parser, s *ast.ObjectStmt) error {
 	}
 	if p.atWords("COMMENT") && p.nextIs('=') {
 		start := p.cur.Loc.Start
-		comment, err := p.parseObjectProperty()
+		comment, err := p.parseProperty()
 		if err != nil {
 			return err
 		}
@@ -92,55 +91,11 @@ func (p *Parser) parseMaxRowsBody(s *ast.ObjectStmt, keywords string, start int)
 	if _, err := p.expect(')'); err != nil {
 		return err
 	}
-	ret, body, err := p.parseBodyReturns("INTEGER", true)
+	ret, body, err := p.parseBodyReturns()
 	if err != nil {
 		return err
 	}
 	c := p.addObjectKeywordsClause(s, keywords, start)
 	c.Params, c.Type, c.Body = []*ast.PolicyArg{}, ret, body
 	return nil
-}
-
-// parseBodyReturns reads RETURNS <typ> -> <body>, typ being the one type the
-// page writes. paren says the page writes the body in parentheses,
-// -> ( <expression> ); it is then a ParenExpr.
-func (p *Parser) parseBodyReturns(typ string, paren bool) (*ast.TypeName, ast.Node, error) {
-	if _, err := p.expect(kwRETURNS); err != nil {
-		return nil, nil, err
-	}
-	if !p.curWord(typ) {
-		return nil, nil, p.syntaxErrorAtCur()
-	}
-	ret, err := p.parseDataType()
-	if err != nil {
-		return nil, nil, err
-	}
-	body, err := p.parseArrowBody(paren)
-	if err != nil {
-		return nil, nil, err
-	}
-	return ret, body, nil
-}
-
-// parseArrowBody reads -> <expression>, or -> ( <expression> ) into a
-// ParenExpr when paren is set.
-func (p *Parser) parseArrowBody(paren bool) (ast.Node, error) {
-	if _, err := p.expect(tokArrow); err != nil {
-		return nil, err
-	}
-	if !paren {
-		return p.parseExpr()
-	}
-	open, err := p.expect('(')
-	if err != nil {
-		return nil, err
-	}
-	expr, err := p.parseExpr()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return &ast.ParenExpr{Expr: expr, Loc: ast.Loc{Start: open.Loc.Start, End: p.prev.Loc.End}}, nil
 }

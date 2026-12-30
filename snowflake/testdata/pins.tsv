@@ -1,9 +1,12 @@
-# The docs this engine's committed answers come from. default judges compat.tsv:
+# The docs and the account this engine's committed answers come from. default is
+# what SnowflakeDocs.g4, which generates compat.tsv's statements, was read from:
 # the Syntax blocks of the pages its image (the command index) lists, their
 # SHA-256 as snowflake/parser/cmd/docsgrammar reads them, and the date they
 # were read, which is the pin's source tag.
-# driver records snowflake/driver's tapes on a scratch account: its release, and
-# the SHA-256 of SELECT CURRENT_VERSION()'s answer.
+# parser judges compat.tsv and driver records snowflake/driver's tapes, both on a
+# scratch account: its release, the SHA-256 of SELECT CURRENT_VERSION()'s answer,
+# and the date it was asked.
 # columns: role, image, digest, source tag
 default	https://docs.snowflake.com/en/sql-reference/sql-all	sha256:9c6ceb51048d241b559f5412c9e28a6f7b3abe96d417c0bc248c0d60a34ac529	2026-11-18
+parser	snowflake:10.44.109	sha256:a5227a98d20b6fee41e18d53026b6f745d7476271f629040882bd51f6e3b87ec	2026-12-30
 driver	snowflake:10.44.109	sha256:a5227a98d20b6fee41e18d53026b6f745d7476271f629040882bd51f6e3b87ec	2026-12-29

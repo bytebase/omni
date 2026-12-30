@@ -36,7 +36,7 @@
         FULL_NAME     VARCHAR(10),
         POSITION      VARCHAR(100)
     );
-    ALTER TABLE CUSTOMER DROP PRIMARY KEY(ID);
+    ALTER TABLE CUSTOMER DROP PRIMARY KEY;
   want:
     - status: 2
       code: 601
@@ -110,8 +110,8 @@
         POSTAL_CODE   VARCHAR(100),
         COUNTRY       VARCHAR(100)
     );
-    ALTER TABLE CUSTOMER DROP PRIMARY KEY(ID);
-    ALTER TABLE ORDERING DROP PRIMARY KEY(ORDER_ID);
+    ALTER TABLE CUSTOMER DROP PRIMARY KEY;
+    ALTER TABLE ORDERING DROP PRIMARY KEY;
   want:
     - status: 2
       code: 601
@@ -134,9 +134,9 @@
 # not the line of the last statement.
 - statement: |-
     CREATE TABLE t1 (id INT PRIMARY KEY);
-    ALTER TABLE t1 DROP PRIMARY KEY(id);
+    ALTER TABLE t1 DROP PRIMARY KEY;
     CREATE TABLE t2 (id INT PRIMARY KEY);
-    ALTER TABLE t2 DROP PRIMARY KEY(id);
+    ALTER TABLE t2 DROP PRIMARY KEY;
   want:
     - status: 2
       code: 601

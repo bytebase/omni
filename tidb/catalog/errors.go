@@ -23,6 +23,7 @@ const (
 	ErrDupTable                          = 1050
 	ErrUnknownTable                      = 1051
 	ErrDupColumn                         = 1060
+	ErrTooLongIdent                      = 1059
 	ErrWrongDBName                       = 1102
 	ErrWrongTableName                    = 1103
 	ErrDupKeyName                        = 1061
@@ -239,6 +240,7 @@ var sqlStateMap = map[int]string{
 	ErrDupTable:                            "42S01",
 	ErrUnknownTable:                        "42S02",
 	ErrDupColumn:                           "42S21",
+	ErrTooLongIdent:                        "42000",
 	ErrWrongDBName:                         "42000",
 	ErrWrongTableName:                      "42000",
 	ErrWrongNameForIndex:                   "42000",
@@ -521,6 +523,11 @@ func errNoSuchTable(db, name string) error {
 func errPartitionMgmtOnNonPartitioned() error {
 	return &Error{Code: ErrPartitionMgmtOnNonPartitioned, SQLState: sqlState(ErrPartitionMgmtOnNonPartitioned),
 		Message: "Partition management on a not partitioned table is not possible"}
+}
+
+func errTooLongIdent(name string) error {
+	return &Error{Code: ErrTooLongIdent, SQLState: sqlState(ErrTooLongIdent),
+		Message: fmt.Sprintf("Identifier name '%s' is too long", name)}
 }
 
 func errWrongDBName(name string) error {

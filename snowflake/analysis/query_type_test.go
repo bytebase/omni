@@ -48,6 +48,9 @@ func TestQueryTypeOf(t *testing.T) {
 		want omnianalysis.QueryType
 	}{
 		{"SELECT 1;", omnianalysis.Select},
+		{"(SELECT 1) ORDER BY 1;", omnianalysis.Select},
+		{"SELECT * FROM T1 FOR UPDATE;", omnianalysis.Select},
+		{"WITH P AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN 1; END' CALL P();", omnianalysis.DML},
 		{"USE ROLE R1;", omnianalysis.Select},
 		{"SET X = 1;", omnianalysis.Select},
 		{"UNSET X;", omnianalysis.Select},
@@ -73,9 +76,7 @@ func TestQueryTypeOf(t *testing.T) {
 		{"ROLLBACK;", omnianalysis.DML},
 		{"BEGIN SELECT 1; END;", omnianalysis.DML},
 		{"DECLARE X INT; BEGIN RETURN X; END;", omnianalysis.DML},
-		{"LET X := 1;", omnianalysis.DML},
-		{"OPEN C;", omnianalysis.DML},
-		{"FETCH C INTO X;", omnianalysis.DML},
+		{"BEGIN LET X := 1; OPEN C; FETCH C INTO X; END;", omnianalysis.DML},
 		{"EXECUTE NOTEBOOK N();", omnianalysis.DML},
 		{"GRANT SELECT ON TABLE T1 TO ROLE R1;", omnianalysis.DDL},
 		{"REVOKE SELECT ON TABLE T1 FROM ROLE R1;", omnianalysis.DDL},

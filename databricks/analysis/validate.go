@@ -20,7 +20,8 @@ var errNestingDepthExceeded = errors.New("maximum nesting depth exceeded")
 // Decision is AST-backed via databricks/parser: every non-empty statement in a
 // script must parse as a read-only Databricks SQL query (SELECT, WITH ...
 // SELECT/VALUES/TABLE/FROM pipeline, FROM ... query/pipeline, VALUES, TABLE,
-// SHOW, DESCRIBE/DESC, or non-executing EXPLAIN over a read-only statement).
+// SHOW, DESCRIBE/DESC, LIST, or non-executing EXPLAIN over a read-only
+// statement).
 // External script transforms (MAP/REDUCE/SELECT TRANSFORM ... USING),
 // EXPLAIN ANALYZE, EXPLAIN over writes, nested EXPLAIN, CTEs feeding writes,
 // FROM-first inserts, DML, DDL, DCL, SET, USE, CALL, EXECUTE IMMEDIATE,
@@ -39,12 +40,12 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 			continue
 		}
 		if body, off, ok := explainAnalyzeBody(seg.Text); ok {
-			if _, err := parser.ParseDatabricks(body); err != nil {
+			if _, err := parser.Parse(body); err != nil {
 				return false, false, syntaxError(script, offsetParseError(err, seg.ByteStart+off))
 			}
 			return false, false, nil
 		}
-		res, err := parser.ParseDatabricks(seg.Text)
+		res, err := parser.Parse(seg.Text)
 		if err != nil {
 			offsetErr := offsetParseError(err, seg.ByteStart)
 			var pe *parser.ParseError
@@ -73,7 +74,7 @@ func isReadOnlyAST(stmt parser.Statement) bool {
 	switch ps.Kind {
 	case parser.StmtQuery:
 		return !ps.HasTransform && !ps.HasEmptyPipe
-	case parser.StmtShow, parser.StmtDescribe:
+	case parser.StmtShow, parser.StmtDescribe, parser.StmtList:
 		return true
 	case parser.StmtExplain:
 		inner, ok := ps.Inner.(*parser.ParsedStmt)

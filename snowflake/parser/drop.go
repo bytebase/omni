@@ -1,535 +1,253 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"math"
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // ---------------------------------------------------------------------------
-// DROP statement dispatch
+// DROP and UNDROP
 // ---------------------------------------------------------------------------
+//
+// The server reads DROP and UNDROP alike for nearly every kind of object,
+// whatever the kind's own page writes:
+//
+//	DROP <kind> [ IF EXISTS ] <name> [ CASCADE | RESTRICT | FORCE | PURGE | NOPURGE ]
+//	UNDROP <kind> <name> [ RENAME TO <new_name> ]
 
-// parseDropStmt parses DROP <object_type> [IF EXISTS] name [CASCADE|RESTRICT].
-// The DROP keyword has NOT yet been consumed when this function is called.
-func (p *Parser) parseDropStmt() (ast.Node, error) {
-	dropTok := p.advance() // consume DROP
-	start := dropTok.Loc
+// dropKind is one kind of object DROP takes.
+type dropKind struct {
+	words []string // the kind's keywords, uppercased
+	kind  ast.DropObjectKind
+	// orName is as objectForm has it: DROP TASK graph.
+	orName bool
+	// strict is set where the server takes neither UNDROP nor an option after
+	// DROP's name, and noIfExists where it takes no DROP ... IF EXISTS.
+	strict, noIfExists bool
+}
 
-	// An object read by its documented shape (object.go) whose page documents
-	// DROP <kind> [ IF EXISTS ] <name>.
-	if f := p.matchObjectForm(formDrops); f != nil && f.drop {
-		for range f.words {
-			p.advance()
+// dropKinds holds the kinds below and, from registerObject, the registered
+// objects.
+var dropKinds = []*dropKind{
+	{words: []string{"TABLE"}, kind: ast.DropTable},
+	{words: []string{"ICEBERG", "TABLE"}, kind: ast.DropTable},
+	{words: []string{"DYNAMIC", "TABLE"}, kind: ast.DropDynamicTable},
+	{words: []string{"EXTERNAL", "TABLE"}, kind: ast.DropExternalTable},
+	{words: []string{"EVENT", "TABLE"}, kind: ast.DropObject},
+	{words: []string{"INTERACTIVE", "TABLE"}, kind: ast.DropObject},
+	{words: []string{"VIEW"}, kind: ast.DropView},
+	{words: []string{"MATERIALIZED", "VIEW"}, kind: ast.DropMaterializedView},
+	{words: []string{"SEMANTIC", "VIEW"}, kind: ast.DropObject},
+	{words: []string{"DATABASE"}, kind: ast.DropObject}, // an ast.DropDatabaseStmt
+	{words: []string{"SCHEMA"}, kind: ast.DropObject},   // an ast.DropSchemaStmt
+	{words: []string{"SEQUENCE"}, kind: ast.DropSequence},
+	{words: []string{"STREAM"}, kind: ast.DropStream},
+	{words: []string{"TASK"}, kind: ast.DropTask},
+	{words: []string{"TASK", "GRAPH"}, kind: ast.DropObject, orName: true},
+	{words: []string{"ALERT"}, kind: ast.DropAlert},
+	{words: []string{"PIPE"}, kind: ast.DropPipe},
+	{words: []string{"STAGE"}, kind: ast.DropStage},
+	{words: []string{"FILE", "FORMAT"}, kind: ast.DropFileFormat},
+	{words: []string{"FILE_FORMAT"}, kind: ast.DropFileFormat},
+	{words: []string{"FUNCTION"}, kind: ast.DropFunction},
+	{words: []string{"PROCEDURE"}, kind: ast.DropProcedure},
+	{words: []string{"TAG"}, kind: ast.DropTag},
+	{words: []string{"SECRET"}, kind: ast.DropObject},
+	{words: []string{"GIT", "REPOSITORY"}, kind: ast.DropObject},
+	{words: []string{"ROLE"}, kind: ast.DropRole},
+	{words: []string{"DATABASE", "ROLE"}, kind: ast.DropObject},
+	{words: []string{"USER"}, kind: ast.DropUser},
+	{words: []string{"WAREHOUSE"}, kind: ast.DropWarehouse},
+	{words: []string{"RESOURCE", "MONITOR"}, kind: ast.DropResourceMonitor},
+	{words: []string{"SHARE"}, kind: ast.DropShare},
+	{words: []string{"ACCOUNT"}, kind: ast.DropObject},
+	{words: []string{"MANAGED", "ACCOUNT"}, kind: ast.DropManagedAccount},
+	{words: []string{"CONNECTION"}, kind: ast.DropConnection},
+	{words: []string{"FAILOVER", "GROUP"}, kind: ast.DropFailoverGroup},
+	{words: []string{"REPLICATION", "GROUP"}, kind: ast.DropReplicationGroup},
+	{words: []string{"EXTERNAL", "VOLUME"}, kind: ast.DropObject},
+	{words: []string{"NETWORK", "RULE"}, kind: ast.DropNetworkRule},
+	{words: []string{"NETWORK", "POLICY"}, kind: ast.DropNetworkPolicy},
+	{words: []string{"MASKING", "POLICY"}, kind: ast.DropMaskingPolicy},
+	{words: []string{"ROW", "ACCESS", "POLICY"}, kind: ast.DropRowAccessPolicy},
+	{words: []string{"SESSION", "POLICY"}, kind: ast.DropSessionPolicy},
+	{words: []string{"PASSWORD", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"AUTHENTICATION", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"AGGREGATION", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"PROJECTION", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"JOIN", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"PRIVACY", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"PACKAGES", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"FEATURE", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"MAINTENANCE", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"INGRESS", "POLICY"}, kind: ast.DropObject},
+	{words: []string{"INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"API", "INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"CATALOG", "INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"EXTERNAL", "ACCESS", "INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"NOTIFICATION", "INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"SECURITY", "INTEGRATION"}, kind: ast.DropIntegration},
+	{words: []string{"STORAGE", "INTEGRATION"}, kind: ast.DropIntegration},
+}
+
+func (d *dropKind) object() string { return strings.Join(d.words, " ") }
+
+// matchDropKind reports the kind of at most max keywords whose keywords start at
+// cur, preferring the longest, or nil. It consumes nothing.
+func (p *Parser) matchDropKind(max int) *dropKind {
+	var best *dropKind
+	for _, d := range dropKinds {
+		if len(d.words) <= max && (best == nil || len(d.words) > len(best.words)) && p.atWords(d.words...) {
+			best = d
 		}
-		node, err := p.parseDropObject(ast.DropObject, start, !f.dropNoIfExists, false)
-		if err == nil && f.nameParts > 0 {
-			_, err = p.checkFormNameParts(f, node.(*ast.DropStmt).Name)
-		}
-		if err != nil {
-			return nil, err
-		}
-		ds := node.(*ast.DropStmt)
-		ds.Object = f.kind
-		if f.dropCascade && p.curIs(kwCASCADE) {
-			p.advance() // consume CASCADE
-			ds.Cascade = true
-			ds.Loc.End = p.prev.Loc.End
-		}
-		if f.dropForce && p.curIs(kwFORCE) {
-			p.advance() // consume FORCE
-			ds.Force = true
-			ds.Loc.End = p.prev.Loc.End
-		}
-		return ds, nil
 	}
-	// DROP INDEX [ IF EXISTS ] <table_name>.<index_name> (index.go).
+	return best
+}
+
+// parseDropKind reads the object of a DROP or an UNDROP by read, which parses
+// what follows it for a given kind.
+func (p *Parser) parseDropKind(d *dropKind, start int, read func(d *dropKind, start int) (ast.Node, error)) (ast.Node, error) {
+	if !d.orName {
+		return read(d, start)
+	}
+	return p.parseEither(func() (ast.Node, error) {
+		return read(d, start)
+	}, func() (ast.Node, error) {
+		return read(p.matchDropKind(len(d.words)-1), start)
+	})
+}
+
+// parseDropStmt parses a DROP statement. cur is DROP.
+func (p *Parser) parseDropStmt() (ast.Node, error) {
+	start := p.advance().Loc.Start // consume DROP
+
 	if p.curIs(kwINDEX) {
 		p.advance() // consume INDEX
 		return p.parseDropIndexStmt(start)
 	}
-	// DROP [ <integration kind> ] INTEGRATION (integration.go).
-	if p.acceptDropIntegrationKind() {
-		return p.parseDropIntegrationStmt(start)
+	d := p.matchDropKind(math.MaxInt)
+	if d == nil {
+		return nil, p.syntaxErrorAtCur()
 	}
-	// Policies read by their docs pages (policy.go).
-	if d := p.startsDocPolicy(); d != nil {
-		return p.parseDropDocPolicy(start, d)
-	}
-	// Objects created and altered on other paths (drop_docs.go).
-	if d := p.startsDocDrop(); d != nil {
-		return p.parseDocDrop(start, d)
-	}
+	return p.parseDropKind(d, start, p.parseDropOf)
+}
 
+// parseDropOf parses what follows DROP, whose offset is start, for an object
+// of kind d. cur is d's first keyword.
+func (p *Parser) parseDropOf(d *dropKind, start int) (ast.Node, error) {
+	kindStart := p.cur.Loc.Start
+	for range d.words {
+		p.advance()
+	}
+	stmt := &ast.DropStmt{Kind: d.kind, Iceberg: d.words[0] == "ICEBERG", Loc: ast.Loc{Start: start}}
+	if d.kind == ast.DropObject {
+		stmt.Object = d.object()
+	}
+	if !d.noIfExists {
+		if err := p.parseIfExists(&stmt.IfExists); err != nil {
+			return nil, err
+		}
+	}
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
+	if d.kind == ast.DropFunction || d.kind == ast.DropProcedure {
+		if p.curIs('(') {
+			if stmt.ArgTypes, err = p.parseSignature(); err != nil {
+				return nil, err
+			}
+			stmt.HasArgs = true
+		}
+	}
 	switch {
-	case p.curIs(kwDATABASE):
-		// DROP DATABASE ROLE [ IF EXISTS ] <name>
-		// (https://docs.snowflake.com/en/sql-reference/sql/drop-database-role),
-		// whose name a database may qualify.
-		if p.startsDropDatabaseRole() {
-			p.advance() // consume DATABASE
-			p.advance() // consume ROLE
-			node, err := p.parseDropObject(ast.DropObject, start, true, false)
-			if err != nil {
-				return nil, err
-			}
-			ds := node.(*ast.DropStmt)
-			ds.Object = "DATABASE ROLE"
-			if !ds.Name.Database.IsEmpty() {
-				return nil, &ParseError{
-					Position: ds.Name.Loc.Start, End: ds.Name.Loc.End,
-					Message: "syntax error: a database role's name has at most 2 part(s)",
-				}
-			}
-			return ds, nil
-		}
-		// DATABASE handled by T2.1; parseDropDatabaseStmt consumes DATABASE.
-		return p.parseDropDatabaseStmt()
-
-	case p.curIs(kwSCHEMA):
-		// SCHEMA handled by T2.1; parseDropSchemaStmt consumes SCHEMA.
-		return p.parseDropSchemaStmt()
-
-	case p.curIs(kwTABLE):
-		p.advance() // consume TABLE
-		return p.parseDropTableStmt(start, false)
-
-	case p.curIs(kwVIEW):
-		p.advance() // consume VIEW
-		return p.parseDropObject(ast.DropView, start, true, false)
-
-	case p.curIs(kwMATERIALIZED):
-		// MATERIALIZED VIEW
-		p.advance() // consume MATERIALIZED
-		if _, err := p.expect(kwVIEW); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropMaterializedView, start, true, false)
-
-	case p.curIs(kwDYNAMIC):
-		// DROP DYNAMIC TABLE [ IF EXISTS ] <name>
-		// (https://docs.snowflake.com/en/sql-reference/sql/drop-dynamic-table)
-		p.advance() // consume DYNAMIC
-		if _, err := p.expect(kwTABLE); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropDynamicTable, start, true, false)
-
-	case p.curIs(kwEXTERNAL):
-		// EXTERNAL TABLE
-		p.advance() // consume EXTERNAL
-		if _, err := p.expect(kwTABLE); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropExternalTable, start, true, true)
-
-	case p.curIs(kwSTREAM):
-		p.advance() // consume STREAM
-		return p.parseDropObject(ast.DropStream, start, true, false)
-
-	case p.curIs(kwTASK):
-		// DROP TASK, or DROP TASK GRAPH (task_graph.go).
-		task := func() (ast.Node, error) {
-			p.advance() // consume TASK
-			return p.parseDropObject(ast.DropTask, start, true, false)
-		}
-		if p.startsTaskGraph() {
-			return p.parseTaskOrGraph(func() (ast.Node, error) {
-				p.advance() // consume TASK
-				p.advance() // consume GRAPH
-				node, err := p.parseDropObject(ast.DropObject, start, true, false)
-				if err != nil {
-					return nil, err
-				}
-				node.(*ast.DropStmt).Object = taskGraphForm.kind
-				return node, nil
-			}, task)
-		}
-		return task()
-
-	case p.curIs(kwSEQUENCE):
-		p.advance() // consume SEQUENCE
-		return p.parseDropObject(ast.DropSequence, start, true, true)
-
-	case p.curIs(kwSTAGE):
-		p.advance() // consume STAGE
-		return p.parseDropObject(ast.DropStage, start, true, false)
-
-	case p.curIs(kwFILE_FORMAT):
-		p.advance() // consume FILE_FORMAT (single keyword token)
-		return p.parseDropObject(ast.DropFileFormat, start, true, false)
-
-	case p.curIs(kwFILE):
-		// FILE FORMAT — two-word form using separate FILE and FORMAT tokens
-		p.advance() // consume FILE
-		if _, err := p.expect(kwFORMAT); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropFileFormat, start, true, false)
-
-	case p.curIs(kwFUNCTION):
-		p.advance() // consume FUNCTION
-		return p.parseDropObject(ast.DropFunction, start, true, false)
-
-	case p.curIs(kwPROCEDURE):
-		p.advance() // consume PROCEDURE
-		return p.parseDropObject(ast.DropProcedure, start, true, false)
-
-	case p.curIs(kwPIPE):
-		p.advance() // consume PIPE
-		return p.parseDropObject(ast.DropPipe, start, true, false)
-
-	case p.curIs(kwTAG):
-		p.advance() // consume TAG
-		return p.parseDropObject(ast.DropTag, start, true, false)
-
-	case p.curIs(kwROLE):
-		p.advance() // consume ROLE
-		return p.parseDropObject(ast.DropRole, start, true, false)
-
-	case p.curIs(kwWAREHOUSE):
-		p.advance() // consume WAREHOUSE
-		return p.parseDropObject(ast.DropWarehouse, start, true, false)
-
-	case p.curIs(kwNETWORK):
-		// DROP NETWORK RULE (gap-network-rule) and DROP NETWORK POLICY. NETWORK is
-		// reserved but RULE is not, so NETWORK RULE lexes as kwNETWORK followed by a
-		// "RULE" identifier; POLICY is a reserved keyword, so NETWORK POLICY lexes as
-		// kwNETWORK followed by kwPOLICY.
-		if p.peekIsWord("RULE") {
-			p.advance() // consume NETWORK
-			p.advance() // consume RULE
-			return p.parseDropObject(ast.DropNetworkRule, start, true, false)
-		}
-		if p.nextIs(kwPOLICY) {
-			p.advance() // consume NETWORK
-			p.advance() // consume POLICY
-			return p.parseDropObject(ast.DropNetworkPolicy, start, true, false)
-		}
-		return p.unsupportedDrop()
-
-	case p.curIs(kwALERT):
-		p.advance() // consume ALERT
-		return p.parseDropObject(ast.DropAlert, start, true, false)
-
-	case p.curIs(kwCONNECTION):
-		p.advance() // consume CONNECTION
-		return p.parseDropObject(ast.DropConnection, start, true, false)
-
-	case p.curIs(kwFAILOVER):
-		// FAILOVER GROUP
-		p.advance() // consume FAILOVER
-		if _, err := p.expect(kwGROUP); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropFailoverGroup, start, true, false)
-
-	case p.curIs(kwMANAGED):
-		// MANAGED ACCOUNT
-		p.advance() // consume MANAGED
-		if _, err := p.expect(kwACCOUNT); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropManagedAccount, start, true, false)
-
-	case p.curIs(kwMASKING):
-		// MASKING POLICY
-		p.advance() // consume MASKING
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropMaskingPolicy, start, true, false)
-
-	case p.curIs(kwREPLICATION):
-		// REPLICATION GROUP
-		p.advance() // consume REPLICATION
-		if _, err := p.expect(kwGROUP); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropReplicationGroup, start, true, false)
-
-	case p.curIs(kwRESOURCE):
-		// RESOURCE MONITOR
-		p.advance() // consume RESOURCE
-		if _, err := p.expect(kwMONITOR); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropResourceMonitor, start, true, false)
-
-	case p.curIs(kwROW):
-		// ROW ACCESS POLICY
-		p.advance() // consume ROW
-		if _, err := p.expect(kwACCESS); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropRowAccessPolicy, start, true, false)
-
-	case p.curIs(kwSESSION):
-		// SESSION POLICY
-		p.advance() // consume SESSION
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return nil, err
-		}
-		return p.parseDropObject(ast.DropSessionPolicy, start, true, false)
-
-	case p.curIs(kwSHARE):
-		p.advance() // consume SHARE
-		return p.parseDropObject(ast.DropShare, start, true, false)
-
-	case p.curIs(kwUSER):
-		p.advance() // consume USER
-		return p.parseDropObject(ast.DropUser, start, true, false)
-
-	default:
-		// DROP ICEBERG TABLE. ICEBERG is not a reserved keyword, so it is
-		// matched by text and only before TABLE.
-		if p.curIsWord("ICEBERG") && p.nextIs(kwTABLE) {
-			p.advance() // consume ICEBERG
-			p.advance() // consume TABLE
-			return p.parseDropTableStmt(start, true)
-		}
-		// Emit a targeted error for recognized-but-unimplemented DROP forms,
-		// or a generic error for completely unknown object types.
-		return p.unsupportedDrop()
-	}
-}
-
-// unsupportedDrop emits a targeted "DROP <obj> ... not yet supported" error for
-// a recognized-but-unimplemented (or unknown) DROP object type at cur, and
-// skips to the next statement for error recovery.
-func (p *Parser) unsupportedDrop() (ast.Node, error) {
-	objText := p.cur.Str
-	if objText == "" {
-		objText = TokenName(p.cur.Type)
-	}
-	err := &ParseError{
-		Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-		Message: "DROP " + objText + " statement parsing is not yet supported",
-	}
-	p.skipToNextStatement()
-	return nil, err
-}
-
-// parseDropObject is the shared helper that parses the [IF EXISTS] name
-// [CASCADE|RESTRICT] tail common to most DROP forms.
-//
-// kind is the already-determined DropObjectKind.
-// start is the Loc of the DROP token.
-// ifExistsOK controls whether IF EXISTS is accepted.
-// cascadeOK controls whether CASCADE/RESTRICT are accepted.
-func (p *Parser) parseDropObject(kind ast.DropObjectKind, start ast.Loc, ifExistsOK, cascadeOK bool) (ast.Node, error) {
-	stmt := &ast.DropStmt{
-		Kind: kind,
-		Loc:  ast.Loc{Start: start.Start},
-	}
-
-	// Optional IF EXISTS
-	if ifExistsOK && p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Object name
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// A data metric function's signature, ( TABLE ( ... ) [ , TABLE ( ... ) ] )
-	// (data_metric_function.go).
-	if kind == ast.DropFunction && p.startsDataMetricTableArgs() {
-		args, err := p.parseDataMetricTableArgs()
-		if err != nil {
-			return nil, err
-		}
-		stmt.TableArgs = args
-	}
-
-	// Optional argument-type signature for FUNCTION / PROCEDURE overload
-	// disambiguation: DROP FUNCTION f(NUMBER, VARCHAR) / DROP PROCEDURE p().
-	if (kind == ast.DropFunction || kind == ast.DropProcedure) && stmt.TableArgs == nil && p.curIs('(') {
-		p.advance() // consume '('
-		stmt.HasArgs = true
-		for !p.curIs(')') && !p.curIs(tokEOF) {
-			argType, err := p.parseDataType()
-			if err != nil {
-				return nil, err
-			}
-			stmt.ArgTypes = append(stmt.ArgTypes, argType)
-			if p.curIs(',') {
-				p.advance() // consume ','
-				continue
-			}
-			break
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-	}
-
-	// Optional CASCADE | RESTRICT
-	if cascadeOK {
-		switch {
-		case p.curIs(kwCASCADE):
-			p.advance()
-			stmt.Cascade = true
-		case p.curIs(kwRESTRICT):
-			p.advance()
-			stmt.Restrict = true
-		}
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// ---------------------------------------------------------------------------
-// UNDROP statement dispatch
-// ---------------------------------------------------------------------------
-
-// parseUndropStmt parses UNDROP <object_type> name.
-// The UNDROP keyword has NOT yet been consumed when this function is called.
-func (p *Parser) parseUndropStmt() (ast.Node, error) {
-	undropTok := p.advance() // consume UNDROP
-	start := undropTok.Loc
-
-	// An object read by its documented shape (object.go) whose page documents
-	// UNDROP <kind> <name>.
-	if f := p.matchObjectForm(formUndrops); f != nil && f.undrop {
-		for range f.words {
-			p.advance()
-		}
-		node, err := p.parseUndropObject(ast.UndropObject, start)
-		if err != nil {
-			return nil, err
-		}
-		us := node.(*ast.UndropStmt)
-		if _, err := p.checkFormNameParts(f, us.Name); err != nil {
-			return nil, err
-		}
-		us.Object = f.kind
-		if f.undropRename {
-			if err := p.parseUndropRename(us); err != nil {
-				return nil, err
-			}
-		}
-		return us, nil
-	}
-
-	switch {
-	case p.curIs(kwDATABASE):
-		// DATABASE handled by T2.1; parseUndropDatabaseStmt consumes DATABASE.
-		return p.parseUndropDatabaseStmt()
-
-	case p.curIs(kwSCHEMA):
-		// SCHEMA handled by T2.1; parseUndropSchemaStmt consumes SCHEMA.
-		return p.parseUndropSchemaStmt()
-
-	case p.curIs(kwTABLE):
-		p.advance() // consume TABLE
-		return p.parseUndropObject(ast.UndropTable, start)
-
-	case p.curIs(kwDYNAMIC):
-		// UNDROP DYNAMIC TABLE
-		p.advance() // consume DYNAMIC
-		if _, err := p.expect(kwTABLE); err != nil {
-			return nil, err
-		}
-		return p.parseUndropObject(ast.UndropDynamicTable, start)
-
-	case p.curIs(kwTAG):
-		p.advance() // consume TAG
-		return p.parseUndropObject(ast.UndropTag, start)
-
-	default:
-		if o := p.startsUndropObject(); o != nil {
-			return p.parseUndropOther(o, start)
-		}
-		// UNDROP ICEBERG TABLE
-		// (https://docs.snowflake.com/en/sql-reference/sql/undrop-iceberg-table).
-		if p.curIsWord("ICEBERG") && p.nextIs(kwTABLE) {
-			p.advance() // consume ICEBERG
-			p.advance() // consume TABLE
-			node, err := p.parseUndropObject(ast.UndropTable, start)
-			if err != nil {
-				return nil, err
-			}
-			node.(*ast.UndropStmt).Iceberg = true
-			return node, nil
-		}
-		objText := p.cur.Str
-		if objText == "" {
-			objText = TokenName(p.cur.Type)
-		}
-		err := &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "UNDROP " + objText + " statement parsing is not yet supported",
-		}
-		p.skipToNextStatement()
-		return nil, err
-	}
-}
-
-// parseUndropObject parses the name following the UNDROP <type> keywords.
-func (p *Parser) parseUndropObject(kind ast.UndropObjectKind, start ast.Loc) (ast.Node, error) {
-	stmt := &ast.UndropStmt{
-		Kind: kind,
-		Loc:  ast.Loc{Start: start.Start},
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseDropTableStmt parses the tail of DROP [ ICEBERG ] TABLE, after TABLE:
-//
-//	[ IF EXISTS ] <name> [ CASCADE | RESTRICT ] [ PURGE | NOPURGE ]
-//
-// PURGE / NOPURGE come from DROP ICEBERG TABLE, whose ICEBERG keyword is
-// optional (https://docs.snowflake.com/en/sql-reference/sql/drop-iceberg-table).
-func (p *Parser) parseDropTableStmt(start ast.Loc, iceberg bool) (ast.Node, error) {
-	node, err := p.parseDropObject(ast.DropTable, start, true, true)
-	if err != nil {
-		return nil, err
-	}
-	stmt := node.(*ast.DropStmt)
-	stmt.Iceberg = iceberg
-	switch {
-	case p.curIsWord("PURGE"):
-		p.advance() // consume PURGE
+	case d.strict:
+	case p.acceptWords("CASCADE"):
+		stmt.Cascade = true
+	case p.acceptWords("RESTRICT"):
+		stmt.Restrict = true
+	case p.acceptWords("FORCE"):
+		stmt.Force = true
+	case p.acceptWords("PURGE"):
 		stmt.Purge = true
-	case p.curIsWord("NOPURGE"):
-		p.advance() // consume NOPURGE
+	case p.acceptWords("NOPURGE"):
 		stmt.NoPurge = true
+	case stmt.Object == "ACCOUNT" && p.acceptWords("GRACE_PERIOD_IN_DAYS"):
+		// https://docs.snowflake.com/en/sql-reference/sql/drop-account
+		if _, err := p.expect('='); err != nil {
+			return nil, err
+		}
+		tok, err := p.expect(tokInt)
+		if err != nil {
+			return nil, err
+		}
+		stmt.GracePeriodInDays = &ast.Literal{Kind: ast.LitInt, Value: tok.Str, Ival: tok.Ival, Loc: tok.Loc}
 	}
 	stmt.Loc.End = p.prev.Loc.End
+
+	// Bytebase reports these two at the object keyword.
+	switch stmt.Object {
+	case "DATABASE":
+		return &ast.DropDatabaseStmt{
+			IfExists: stmt.IfExists, Name: stmt.Name, Cascade: stmt.Cascade, Restrict: stmt.Restrict,
+			Force: stmt.Force, Purge: stmt.Purge, NoPurge: stmt.NoPurge, Loc: ast.Loc{Start: kindStart, End: stmt.Loc.End},
+		}, nil
+	case "SCHEMA":
+		return &ast.DropSchemaStmt{
+			IfExists: stmt.IfExists, Name: stmt.Name, Cascade: stmt.Cascade, Restrict: stmt.Restrict,
+			Force: stmt.Force, Purge: stmt.Purge, NoPurge: stmt.NoPurge, Loc: ast.Loc{Start: kindStart, End: stmt.Loc.End},
+		}, nil
+	}
 	return stmt, nil
 }
 
-// startsDropDatabaseRole reports whether cur, after DROP, begins DATABASE ROLE
-// <name>: DATABASE, then ROLE, then a token other than the end of the
-// statement, CASCADE or RESTRICT, which would make ROLE the name of the
-// database DROP DATABASE drops. It consumes nothing.
-func (p *Parser) startsDropDatabaseRole() bool {
-	if !p.curIs(kwDATABASE) || !p.nextIs(kwROLE) {
-		return false
+// parseUndropStmt parses an UNDROP statement. cur is UNDROP.
+func (p *Parser) parseUndropStmt() (ast.Node, error) {
+	start := p.advance().Loc.Start // consume UNDROP
+
+	d := p.matchDropKind(math.MaxInt)
+	if d == nil || d.strict {
+		return nil, p.syntaxErrorAtCur()
 	}
-	snap := p.snapshot()
-	defer p.restore(snap)
-	p.advance() // DATABASE
-	p.advance() // ROLE
-	switch {
-	case p.curIs(tokEOF), p.curIs(';'), p.curIs(tokFlow), p.curIs(kwCASCADE), p.curIs(kwRESTRICT):
-		return false
+	return p.parseDropKind(d, start, p.parseUndropOf)
+}
+
+// parseUndropOf parses what follows UNDROP, whose offset is start, for an
+// object of kind d. cur is d's first keyword.
+func (p *Parser) parseUndropOf(d *dropKind, start int) (ast.Node, error) {
+	for range d.words {
+		p.advance()
 	}
-	return true
+	stmt := &ast.UndropStmt{Iceberg: d.words[0] == "ICEBERG", Loc: ast.Loc{Start: start}}
+	switch d.kind {
+	case ast.DropTable:
+		stmt.Kind = ast.UndropTable
+	case ast.DropDynamicTable:
+		stmt.Kind = ast.UndropDynamicTable
+	case ast.DropTag:
+		stmt.Kind = ast.UndropTag
+	default:
+		stmt.Kind = ast.UndropObject
+		stmt.Object = d.object()
+	}
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
+	if p.curIs(kwRENAME) && d.kind != ast.DropStage {
+		if stmt.NewName, err = p.parseRenameTo(); err != nil {
+			return nil, err
+		}
+	}
+	stmt.Loc.End = p.prev.Loc.End
+
+	switch stmt.Object {
+	case "DATABASE":
+		return &ast.UndropDatabaseStmt{Name: stmt.Name, NewName: stmt.NewName, Loc: stmt.Loc}, nil
+	case "SCHEMA":
+		return &ast.UndropSchemaStmt{Name: stmt.Name, NewName: stmt.NewName, Loc: stmt.Loc}, nil
+	}
+	return stmt, nil
 }

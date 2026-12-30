@@ -108,6 +108,9 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 		if tableNS(newDB)[newKey] != nil || viewNS(newDB)[newKey] != nil || seqNS(newDB)[newKey] != nil {
 			return errDupTableQualified(newDB.Name, pair.New.Name)
 		}
+		if err := checkNameLength(pair.New.Name); err != nil {
+			return err
+		}
 		switch {
 		case tbl != nil:
 			delete(tableNS(oldDB), oldKey)

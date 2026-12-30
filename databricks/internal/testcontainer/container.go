@@ -36,9 +36,11 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/databricks/databricks-sdk-go"
 	sdkconfig "github.com/databricks/databricks-sdk-go/config"
@@ -258,9 +260,24 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-// live answers one request from the pinned workspace. It reads the host and
-// token from the environment and refuses a host other than the pin's, so a
-// recording cannot write answers under the wrong pin.
+// credentials reads a recording's host and token from the environment. It
+// refuses a host other than the pin's, so a recording cannot write answers
+// under the wrong pin.
+func credentials(t testing.TB, pin enginetest.Pin) (host, token string) {
+	t.Helper()
+	host = strings.TrimRight(strings.TrimSpace(os.Getenv("DATABRICKS_HOST")), "/")
+	host = strings.TrimPrefix(host, "https://")
+	token = strings.TrimSpace(os.Getenv("DATABRICKS_TOKEN"))
+	if host == "" || token == "" {
+		t.Fatalf("testcontainer: recording needs DATABRICKS_HOST and DATABRICKS_TOKEN")
+	}
+	if host != pin.Image {
+		t.Fatalf("testcontainer: DATABRICKS_HOST names %q, but pins.tsv pins %q", host, pin.Image)
+	}
+	return host, token
+}
+
+// live answers one request from the pinned workspace.
 func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, error) {
 	t.Helper()
 	var req request
@@ -279,40 +296,67 @@ func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, 
 		b, err := json.Marshal(answer{Status: http.StatusOK, Gzip: compressed})
 		return string(b), err
 	}
-	host := strings.TrimRight(strings.TrimSpace(os.Getenv("DATABRICKS_HOST")), "/")
-	host = strings.TrimPrefix(host, "https://")
-	token := strings.TrimSpace(os.Getenv("DATABRICKS_TOKEN"))
-	if host == "" || token == "" {
-		t.Fatalf("testcontainer: recording needs DATABRICKS_HOST and DATABRICKS_TOKEN")
-	}
-	if host != pin.Image {
-		t.Fatalf("testcontainer: DATABRICKS_HOST names %q, but pins.tsv pins %q", host, pin.Image)
-	}
-	httpReq, err := http.NewRequest(req.Method, "https://"+host+req.Route, strings.NewReader(req.Body))
+	host, token := credentials(t, pin)
+	resp, body, err := ask(host, token, req)
 	if err != nil {
 		return "", err
 	}
-	httpReq.Header.Set("Authorization", "Bearer "+token)
-	httpReq.Header.Set("Content-Type", "application/json")
-	resp, err := http.DefaultClient.Do(httpReq)
-	if err != nil {
-		return "", err
+	// How often a slow statement is asked about varies, so a tape holds its end
+	// only.
+	for strings.HasPrefix(req.Route, "/api/2.0/sql/statements") {
+		var running statementAnswer
+		if json.Unmarshal(body, &running) != nil || running.Status == nil || (running.Status.State != "PENDING" && running.Status.State != "RUNNING") {
+			break
+		}
+		time.Sleep(time.Second)
+		resp, body, err = ask(host, token, request{Method: http.MethodGet, Route: "/api/2.0/sql/statements/" + running.StatementID})
+		if err != nil {
+			return "", err
+		}
 	}
-	defer func() { _ = resp.Body.Close() }()
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
+	if isScript(req) {
+		body = madeUp.ReplaceAll(body, nil)
 	}
 	contentType := resp.Header.Get("Content-Type")
 	body, contentType = narrow(links, req.Route, contentType, body, resp.StatusCode)
 	if bytes.Count(body, []byte(`"external_link"`)) != bytes.Count(body, []byte(`"external_link":"https://`+StorageHost+`/`)) {
 		return "", fmt.Errorf("testcontainer: the answer to %s still holds a presigned URL", req.Route)
 	}
+	if bytes.Contains(body, []byte("__unitystorage")) {
+		return "", fmt.Errorf("testcontainer: the answer to %s holds a storage path of the account: %s", req.Route, req.Body)
+	}
 	b, err := json.Marshal(answer{Status: resp.StatusCode, ContentType: contentType, Body: string(body)})
 	if err != nil {
 		return "", err
 	}
 	return string(b), nil
+}
+
+// isScript reports whether a request runs a BEGIN ... END script. Its answer is
+// one row that no later request asks for, so a tape leaves out the statement's
+// ID: stand-ins are numbered as answers arrive, and scripts can run at once.
+func isScript(req request) bool {
+	var body struct {
+		Statement string `json:"statement"`
+	}
+	return json.Unmarshal([]byte(req.Body), &body) == nil && strings.HasPrefix(body.Statement, "BEGIN\n")
+}
+
+// ask sends one request to the workspace and reads the whole answer.
+func ask(host, token string, req request) (*http.Response, []byte, error) {
+	httpReq, err := http.NewRequest(req.Method, "https://"+host+req.Route, strings.NewReader(req.Body))
+	if err != nil {
+		return nil, nil, err
+	}
+	httpReq.Header.Set("Authorization", "Bearer "+token)
+	httpReq.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(httpReq)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	body, err := io.ReadAll(resp.Body)
+	return resp, body, err
 }
 
 // narrow keeps what the driver reads of an answer, in one order. A service
@@ -364,8 +408,18 @@ func narrow(links *links, route, contentType string, body []byte, status int) ([
 		if ok {
 			return narrowed, "application/json"
 		}
-	case strings.HasPrefix(path, "/api/2.1/unity-catalog/tables/"):
-		narrowed, ok := narrowTable(body)
+	case path == "/api/2.1/unity-catalog/functions":
+		narrowed, ok := narrowRoutines(body)
+		if ok {
+			return narrowed, "application/json"
+		}
+	case strings.HasPrefix(path, "/api/2.1/unity-catalog/functions/"):
+		narrowed, ok := narrowRoutine(body)
+		if ok {
+			return narrowed, "application/json"
+		}
+	case path == "/api/2.0/sql/sessions", strings.HasPrefix(path, "/api/2.0/sql/sessions/"):
+		narrowed, ok := narrowSession(body)
 		if ok {
 			return narrowed, "application/json"
 		}
@@ -418,14 +472,24 @@ type column struct {
 	Position int    `json:"position,omitempty"`
 	Nullable bool   `json:"nullable"`
 	Comment  string `json:"comment,omitempty"`
+	TypeJSON string `json:"type_json,omitempty"`
+	// PartitionIndex is 0 for the first partition and absent for no partition.
+	PartitionIndex *int      `json:"partition_index,omitempty"`
+	Mask           *function `json:"mask,omitempty"`
+}
+
+// function is a column mask or a row filter.
+type function struct {
+	Name             string   `json:"function_name"`
+	UsingColumnNames []string `json:"using_column_names,omitempty"`
+	InputColumnNames []string `json:"input_column_names,omitempty"`
 }
 
 type result struct {
-	ChunkIndex     int        `json:"chunk_index,omitempty"`
-	RowOffset      int        `json:"row_offset,omitempty"`
-	RowCount       int        `json:"row_count,omitempty"`
-	DataArray      [][]string `json:"data_array,omitempty"`
-	NextChunkIndex int        `json:"next_chunk_index,omitempty"`
+	ChunkIndex     int         `json:"chunk_index,omitempty"`
+	RowOffset      int         `json:"row_offset,omitempty"`
+	DataArray      [][]*string `json:"data_array,omitempty"`
+	NextChunkIndex int         `json:"next_chunk_index,omitempty"`
 
 	ExternalLinks []externalLink `json:"external_links,omitempty"`
 }
@@ -458,7 +522,23 @@ func narrowStatement(links *links, body []byte) ([]byte, bool) {
 	if response.Manifest != nil && response.Manifest.Schema != nil && len(response.Manifest.Schema.Columns) == 1 && response.Manifest.Schema.Columns[0].Name == "plan" && response.Result != nil {
 		for i, row := range response.Result.DataArray {
 			for j, cell := range row {
-				response.Result.DataArray[i][j] = expressionID.ReplaceAllString(cell, "#0")
+				if cell != nil {
+					plan := expressionID.ReplaceAllString(*cell, "#0")
+					response.Result.DataArray[i][j] = &plan
+				}
+			}
+		}
+	}
+	if response.Manifest != nil && response.Manifest.Schema != nil && response.Result != nil {
+		for i, column := range response.Manifest.Schema.Columns {
+			if column.Name != "information" {
+				continue
+			}
+			for _, row := range response.Result.DataArray {
+				if i < len(row) && row[i] != nil {
+					kept := narrowInformation(*row[i])
+					row[i] = &kept
+				}
 			}
 		}
 	}
@@ -511,17 +591,6 @@ func narrowSchemas(body []byte) ([]byte, bool) {
 	return narrowed, err == nil
 }
 
-func narrowTable(body []byte) ([]byte, bool) {
-	var response table
-	if err := json.Unmarshal(body, &response); err != nil {
-		return nil, false
-	}
-	sortColumns(response.Columns)
-	response.keepProperties()
-	narrowed, err := json.Marshal(response)
-	return narrowed, err == nil
-}
-
 func sortColumns(columns []column) {
 	sort.SliceStable(columns, func(i, j int) bool {
 		if columns[i].Position != columns[j].Position {
@@ -541,8 +610,7 @@ func narrowTables(body []byte) ([]byte, bool) {
 	}
 	for i := range response.Tables {
 		sortColumns(response.Tables[i].Columns)
-		// The driver reads a view's properties from its own record.
-		response.Tables[i].Properties = nil
+		response.Tables[i].keepProperties()
 	}
 	sort.Slice(response.Tables, func(i, j int) bool { return response.Tables[i].Name < response.Tables[j].Name })
 	narrowed, err := json.Marshal(response)
@@ -554,25 +622,125 @@ type table struct {
 	CatalogName      string            `json:"catalog_name,omitempty"`
 	SchemaName       string            `json:"schema_name,omitempty"`
 	TableType        string            `json:"table_type,omitempty"`
+	DataSourceFormat string            `json:"data_source_format,omitempty"`
 	ViewDefinition   string            `json:"view_definition,omitempty"`
 	Comment          string            `json:"comment,omitempty"`
 	Columns          []column          `json:"columns,omitempty"`
-	ViewDependencies *viewDependencies `json:"view_dependencies,omitempty"`
+	RowFilter        *function         `json:"row_filter,omitempty"`
 	Properties       map[string]string `json:"properties,omitempty"`
 }
 
-// keepProperties drops the properties the driver does not read: a view holds
-// every setting of the session that wrote it.
-func (t *table) keepProperties() {
-	maps.DeleteFunc(t.Properties, func(name, _ string) bool { return !strings.HasPrefix(name, "view.catalogAndNamespace.") })
+// madeUpProperties are the prefixes of the properties the service writes for
+// itself: when a table last changed, the names it made up for hidden columns, IDs,
+// and every setting of the session that wrote a view.
+var madeUpProperties = []string{
+	"delta.lastCommitTimestamp", "delta.lastUpdateVersion", "delta.rowTracking.materialized",
+	"io.unitycatalog.", "pipelines.", "spark.internal.", "spark.sql.statistics.",
+	"view.sqlConfig.", "write.data.path", "write.metadata.path",
 }
 
-type viewDependencies struct {
-	Dependencies []struct {
-		Table *struct {
-			TableFullName string `json:"table_full_name"`
-		} `json:"table,omitempty"`
-	} `json:"dependencies,omitempty"`
+// keepProperties drops the properties the service makes up, which the driver
+// leaves out of a definition.
+func (t *table) keepProperties() {
+	maps.DeleteFunc(t.Properties, func(name, _ string) bool {
+		return slices.ContainsFunc(madeUpProperties, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
+	})
+}
+
+// routine is a function or procedure, without its owner, its IDs and the settings
+// of the session that wrote it.
+type routine struct {
+	Name              string             `json:"name"`
+	CatalogName       string             `json:"catalog_name,omitempty"`
+	SchemaName        string             `json:"schema_name,omitempty"`
+	DataType          string             `json:"data_type,omitempty"`
+	FullDataType      string             `json:"full_data_type,omitempty"`
+	RoutineBody       string             `json:"routine_body,omitempty"`
+	RoutineDefinition string             `json:"routine_definition,omitempty"`
+	ExternalLanguage  string             `json:"external_language,omitempty"`
+	ParameterStyle    string             `json:"parameter_style,omitempty"`
+	IsDeterministic   bool               `json:"is_deterministic,omitempty"`
+	SQLDataAccess     string             `json:"sql_data_access,omitempty"`
+	SecurityType      string             `json:"security_type,omitempty"`
+	Comment           string             `json:"comment,omitempty"`
+	Properties        string             `json:"properties,omitempty"`
+	InputParams       *routineParameters `json:"input_params,omitempty"`
+	ReturnParams      *routineParameters `json:"return_params,omitempty"`
+}
+
+type routineParameters struct {
+	Parameters []struct {
+		Name             string `json:"name"`
+		TypeText         string `json:"type_text,omitempty"`
+		TypeJSON         string `json:"type_json,omitempty"`
+		Position         int    `json:"position"`
+		ParameterDefault string `json:"parameter_default,omitempty"`
+		Comment          string `json:"comment,omitempty"`
+	} `json:"parameters,omitempty"`
+}
+
+func (r *routine) keepProperties() error {
+	if r.Properties == "" {
+		return nil
+	}
+	properties := map[string]string{}
+	if err := json.Unmarshal([]byte(r.Properties), &properties); err != nil {
+		return err
+	}
+	maps.DeleteFunc(properties, func(name, _ string) bool { return strings.HasPrefix(name, "sqlConfig.") })
+	kept, err := json.Marshal(properties)
+	r.Properties = string(kept)
+	return err
+}
+
+func narrowRoutines(body []byte) ([]byte, bool) {
+	var response struct {
+		Functions     []routine `json:"functions"`
+		NextPageToken string    `json:"next_page_token,omitempty"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return nil, false
+	}
+	for i := range response.Functions {
+		if err := response.Functions[i].keepProperties(); err != nil {
+			return nil, false
+		}
+	}
+	sort.Slice(response.Functions, func(i, j int) bool { return response.Functions[i].Name < response.Functions[j].Name })
+	narrowed, err := json.Marshal(response)
+	return narrowed, err == nil
+}
+
+func narrowRoutine(body []byte) ([]byte, bool) {
+	var response routine
+	if json.Unmarshal(body, &response) != nil || response.Name == "" || response.keepProperties() != nil {
+		return nil, false
+	}
+	narrowed, err := json.Marshal(response)
+	return narrowed, err == nil
+}
+
+// narrowSession keeps the session's ID, which the tape replaces.
+func narrowSession(body []byte) ([]byte, bool) {
+	var response struct {
+		SessionID string `json:"session_id,omitempty"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return nil, false
+	}
+	narrowed, err := json.Marshal(response)
+	return narrowed, err == nil
+}
+
+// narrowInformation keeps the constraints of what SHOW TABLE EXTENDED states of
+// a table, which also names its owner, its storage and when it was created.
+func narrowInformation(information string) string {
+	start := strings.LastIndex(information, "\nTable Constraints: ")
+	if start < 0 {
+		return ""
+	}
+	line, _, _ := strings.Cut(information[start+1:], "\n")
+	return "\n" + line + "\n"
 }
 
 func narrowWorkspaceList(body []byte) ([]byte, bool) {

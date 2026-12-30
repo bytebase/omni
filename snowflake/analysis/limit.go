@@ -18,6 +18,7 @@ import (
 // operand of a set operation, the query of a result pipe):
 //
 //   - LIMIT n, FETCH n and TOP n become min(n, limit); n = 0 becomes limit.
+//     A LIMIT or FETCH after the query's closing parenthesis goes first.
 //   - With no limiting clause, " LIMIT <limit>" is appended at the end of that
 //     SELECT, inside any wrapping parentheses.
 //
@@ -35,43 +36,32 @@ func RewriteResultLimit(statement string, limit int) (string, error) {
 		return "", fmt.Errorf("expected exactly 1 statement, got %d", len(file.Stmts))
 	}
 
-	sel := findRightMostSelect(file.Stmts[0])
-	if sel == nil {
+	query := outermostLimit(file.Stmts[0])
+	if query == nil {
 		return trimmed + "\n;", nil
 	}
-
-	if sel.Limit != nil {
-		spliced, err := spliceLimitNumber(trimmed, ast.NodeLoc(sel.Limit), limit)
-		if err != nil {
-			return "", fmt.Errorf("statement: %s: %w", statement, err)
-		}
-		return spliced + "\n;", nil
+	count := query.limit
+	if count == nil && query.fetch != nil {
+		count = query.fetch.Count
 	}
-
-	if sel.Fetch != nil {
-		spliced, err := spliceLimitNumber(trimmed, ast.NodeLoc(sel.Fetch.Count), limit)
-		if err != nil {
-			return "", fmt.Errorf("statement: %s: %w", statement, err)
-		}
-		return spliced + "\n;", nil
-	}
-
 	// LIMIT must precede OFFSET, so a bare OFFSET cannot take an appended LIMIT.
-	if sel.Offset != nil {
+	if count == nil && query.offset != nil {
 		return "", fmt.Errorf("statement has OFFSET without LIMIT/FETCH: %s", statement)
 	}
-
-	if sel.Top != nil {
-		spliced, err := spliceLimitNumber(trimmed, ast.NodeLoc(sel.Top), limit)
+	if count == nil {
+		count = query.top
+	}
+	if count != nil {
+		spliced, err := spliceLimitNumber(trimmed, ast.NodeLoc(count), limit)
 		if err != nil {
 			return "", fmt.Errorf("statement: %s: %w", statement, err)
 		}
 		return spliced + "\n;", nil
 	}
 
-	end := sel.Loc.End
-	if !sel.Loc.IsValid() || end > len(trimmed) {
-		return "", fmt.Errorf("invalid select location %v for statement: %s", sel.Loc, statement)
+	end := query.loc.End
+	if !query.loc.IsValid() || end > len(trimmed) {
+		return "", fmt.Errorf("invalid query location %v for statement: %s", query.loc, statement)
 	}
 	return trimmed[:end] + fmt.Sprintf(" LIMIT %d", limit) + trimmed[end:] + "\n;", nil
 }
@@ -93,19 +83,33 @@ func spliceLimitNumber(text string, loc ast.Loc, limitCount int) (string, error)
 	return text[:loc.Start] + strconv.Itoa(limit) + text[loc.End:], nil
 }
 
-// findRightMostSelect returns the right-most SELECT of the outermost query, or
-// nil for a statement that is not a query.
-func findRightMostSelect(node ast.Node) *ast.SelectStmt {
+// limitClauses are the clauses that limit the rows of a query, and the query's
+// range, at whose end a LIMIT can go.
+type limitClauses struct {
+	limit, offset, top ast.Node
+	fetch              *ast.FetchClause
+	loc                ast.Loc
+}
+
+// outermostLimit returns the clauses that limit the outermost query of node:
+// those after its closing parenthesis, or else those of its right-most SELECT.
+// It is nil for a statement that is not a query.
+func outermostLimit(node ast.Node) *limitClauses {
 	switch n := node.(type) {
 	case *ast.SelectStmt:
-		return n
+		return &limitClauses{limit: n.Limit, offset: n.Offset, top: n.Top, fetch: n.Fetch, loc: n.Loc}
+	case *ast.QueryExpr:
+		if len(n.OrderBy) == 0 && n.Limit == nil && n.Offset == nil && n.Fetch == nil {
+			return outermostLimit(n.Query)
+		}
+		return &limitClauses{limit: n.Limit, offset: n.Offset, fetch: n.Fetch, loc: n.Loc}
 	case *ast.SetOperationStmt:
-		return findRightMostSelect(n.Right)
+		return outermostLimit(n.Right)
 	case *ast.ResultScanStmt:
-		return findRightMostSelect(n.Query)
+		return outermostLimit(n.Query)
 	case *ast.ShowStmt:
 		if n.Pipe != nil {
-			return findRightMostSelect(n.Pipe)
+			return outermostLimit(n.Pipe)
 		}
 		return nil
 	default:

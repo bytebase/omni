@@ -22,6 +22,7 @@ const (
 	ErrUnknownDatabase                   = 1049
 	ErrDupTable                          = 1050
 	ErrUnknownTable                      = 1051
+	ErrTooLongIdent                      = 1059
 	ErrDupColumn                         = 1060
 	ErrDupKeyName                        = 1061
 	ErrDupEntry                          = 1062
@@ -46,6 +47,8 @@ const (
 	ErrKeyColumnDoesNotExist             = 1072
 	ErrFunctionNotDefined                = 1128
 	ErrWrongObject                       = 1347
+	ErrWrongDBName                       = 1102
+	ErrWrongTableName                    = 1103
 	ErrTooBigDisplayWidth                = 1439
 	ErrPartitionMgmtOnNonPartitioned     = 1505
 	ErrNoDatabaseSelected                = 1046
@@ -208,6 +211,7 @@ var sqlStateMap = map[int]string{
 	ErrDupTable:                          "42S01",
 	ErrUnknownTable:                      "42S02",
 	ErrNoTablesUsed:                      "HY000",
+	ErrTooLongIdent:                      "42000",
 	ErrDupColumn:                         "42S21",
 	ErrDupKeyName:                        "42000",
 	ErrDupEntry:                          "23000",
@@ -231,6 +235,8 @@ var sqlStateMap = map[int]string{
 	ErrKeyColumnDoesNotExist:             "42000",
 	ErrFunctionNotDefined:                "HY000",
 	ErrWrongObject:                       "HY000",
+	ErrWrongDBName:                       "42000",
+	ErrWrongTableName:                    "42000",
 	ErrTooBigDisplayWidth:                "42000",
 	ErrPartitionMgmtOnNonPartitioned:     "HY000",
 	ErrNoDatabaseSelected:                "3D000",
@@ -342,6 +348,14 @@ func errNoSuchTable(db, name string) error {
 func errDupColumn(name string) error {
 	return &Error{Code: ErrDupColumn, SQLState: sqlState(ErrDupColumn),
 		Message: fmt.Sprintf("Duplicate column name '%s'", name)}
+}
+
+func errTooLongIdent(name string) error {
+	return &Error{Code: ErrTooLongIdent, SQLState: sqlState(ErrTooLongIdent), Message: fmt.Sprintf("Identifier name '%s' is too long", name)}
+}
+
+func errWrongTableName(name string) error {
+	return &Error{Code: ErrWrongTableName, SQLState: sqlState(ErrWrongTableName), Message: fmt.Sprintf("Incorrect table name '%s'", name)}
 }
 
 func errDupKeyName(name string) error {

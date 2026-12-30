@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -61,14 +62,17 @@ func TestDumpRestores(t *testing.T) {
 	t.Cleanup(func() { dropCorpus(t, d) })
 	dropCorpus(t, d)
 	execute(t, d, string(corpus))
-	// A view whose names resolve in the schema of the session that wrote it.
+	// A view and a function whose names resolve in the schema of the session that wrote it.
 	session, err := d.Session(context.Background())
 	require.NoError(t, err)
 	defer func() { _ = session.Close() }()
-	results, err := session.Query(context.Background(), "CREATE VIEW omni_dump.a_session AS SELECT recent.id FROM recent JOIN parent USING (id)", driver.QueryOptions{Schema: "omni_dump_z"})
+	results, err := session.Query(context.Background(), "CREATE VIEW omni_dump.a_session AS SELECT recent.id FROM recent JOIN parent USING (id);"+
+		"CREATE FUNCTION omni_dump.f_session(a INT DEFAULT abs(-1)) RETURNS STRING RETURN (SELECT max(region) FROM parent WHERE id > a) || z_mask('x')", driver.QueryOptions{Schema: "omni_dump_z"})
 	require.NoError(t, err)
-	require.Len(t, results, 1)
-	require.NoError(t, results[0].Err)
+	require.Len(t, results, 2)
+	for _, result := range results {
+		require.NoError(t, result.Err)
+	}
 
 	source := syncCorpus(t, d)
 	dumped := dump(t, d, source)
@@ -120,6 +124,63 @@ func withoutChosen(statements string) string {
 	})
 }
 
+// TestDefinitionsMatchTheServer holds each statement the sync writes from a
+// listing to the one the workspace's SHOW CREATE TABLE states of the same object.
+func TestDefinitionsMatchTheServer(t *testing.T) {
+	d := openTape(t)
+	corpus, err := os.ReadFile(filepath.Join("testdata", "definitions", "corpus.sql"))
+	require.NoError(t, err)
+	const schema = "omni_definitions"
+	drop := func() {
+		execute(t, d, "DROP SCHEMA IF EXISTS "+deparse.QualifiedName(d.catalog, schema)+" CASCADE")
+	}
+	t.Cleanup(drop)
+	drop()
+	execute(t, d, string(corpus))
+
+	ctx := context.Background()
+	listing := d.client.Tables.List(ctx, catalogapi.ListTablesRequest{CatalogName: d.catalog, SchemaName: schema})
+	var tables []catalogapi.TableInfo
+	for listing.HasNext(ctx) {
+		table, err := listing.Next(ctx)
+		require.NoError(t, err)
+		tables = append(tables, table)
+	}
+	require.Len(t, tables, strings.Count(string(corpus), "\nCREATE TABLE ")+strings.Count(string(corpus), "\nCREATE VIEW "))
+	listed, err := d.readConstraints(ctx, tables)
+	require.NoError(t, err)
+	for i := range tables {
+		info := &tables[i]
+		t.Run(info.Name, func(t *testing.T) {
+			constraints, err := listed.constraintsOf(info)
+			require.NoError(t, err)
+			got, err := definition(info, constraints, info.ViewDefinition)
+			require.NoError(t, err)
+			want, err := d.showCreateTable(ctx, info)
+			require.NoError(t, err)
+			// The server leaves a view's catalog out.
+			want = strings.Replace(want, "CREATE VIEW "+schema+".", "CREATE VIEW "+d.catalog+"."+schema+".", 1)
+			require.Equal(t, spelling(want), spelling(got))
+		})
+	}
+}
+
+// plainName matches a quoted name the server writes without its quotes.
+var plainName = regexp.MustCompile("`([A-Za-z_][A-Za-z0-9_]*)`")
+
+// spelling writes a statement one way where the server's choice says nothing:
+// its quotes, its spaces after a comma, and the lines around a metric view.
+func spelling(statement string) string {
+	statement = plainName.ReplaceAllString(statement, "$1")
+	statement = regexp.MustCompile(` ?, ?`).ReplaceAllString(statement, ",")
+	for from, to := range map[string]string{
+		"\nUSING delta\n": "\nUSING DELTA\n", "USING COLUMNS (": "USING COLUMNS(", "\nAS\n$$\n": "\nAS $$", "\n\n$$": "\n$$",
+	} {
+		statement = strings.ReplaceAll(statement, from, to)
+	}
+	return strings.TrimSpace(statement)
+}
+
 func execute(t *testing.T, d *Driver, script string) {
 	t.Helper()
 	_, err := d.Execute(context.Background(), script, driver.ExecuteOptions{})
@@ -158,6 +219,26 @@ func TestQuery(t *testing.T) {
 
 func TestExecute(t *testing.T) {
 	checkExecute(t, openTape(t), "omni_driver_probe")
+}
+
+// TestExecuteInOneSession holds that a script's statement sees the schema and the
+// variable the ones before it set, and the script after it does not.
+func TestExecuteInOneSession(t *testing.T) {
+	d := openTape(t)
+	schema := deparse.QualifiedName(d.catalog, "omni_session")
+	drop := func() { execute(t, d, "DROP SCHEMA IF EXISTS "+schema+" CASCADE") }
+	t.Cleanup(drop)
+	drop()
+	ctx := context.Background()
+	affected, err := d.Execute(ctx, "CREATE SCHEMA "+schema+"; USE SCHEMA omni_session; DECLARE v INT DEFAULT 7;"+
+		"CREATE TABLE t (a INT); CREATE TEMPORARY VIEW w AS SELECT v AS a; INSERT INTO t SELECT a FROM w", driver.ExecuteOptions{})
+	require.NoError(t, err)
+	require.EqualValues(t, 1, affected)
+	result, err := d.queryStatement(ctx, "SELECT a FROM "+schema+".t")
+	require.NoError(t, err)
+	require.Equal(t, [][]driver.Value{{{Kind: driver.Int32, Int64: 7}}}, result.Rows)
+	_, err = d.Execute(ctx, "INSERT INTO t VALUES (1)", driver.ExecuteOptions{})
+	require.ErrorContains(t, err, "TABLE_OR_VIEW_NOT_FOUND")
 }
 
 func TestPing(t *testing.T) {

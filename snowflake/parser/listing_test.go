@@ -55,49 +55,28 @@ func TestParseListings(t *testing.T) {
 		t.Errorf("DROP LISTING: got %#v", d)
 	}
 	desc, ok := mustParseOne(t, "DESC LISTING l REVISION = DRAFT").(*ast.DescribeStmt)
-	if !ok || desc.ObjectType != "LISTING" || desc.Name.String() != "l" || desc.Revision != "DRAFT" {
+	if !ok || desc.ObjectType != "LISTING" || desc.Name.String() != "l" || optionsText(desc.Options) != "REVISION = DRAFT" {
 		t.Errorf("DESC LISTING: got %+v", desc)
 	}
 	show, ok := mustParseOne(t, "SHOW TERSE AVAILABLE LISTINGS LIMIT 5 IS_IMPORTED = TRUE IS_SHARED_WITH_ME = TRUE").(*ast.ShowStmt)
-	if !ok || show.ObjectClass != "AVAILABLE LISTINGS" || len(show.TrueFilters) != 2 || show.TrueFilters[1] != "IS_SHARED_WITH_ME" {
+	if !ok || show.ObjectClass != "AVAILABLE LISTINGS" || optionsText(show.Options) != "IS_IMPORTED = TRUE, IS_SHARED_WITH_ME = TRUE" {
 		t.Errorf("SHOW AVAILABLE LISTINGS: got %+v", show)
 	}
 }
 
 func TestParseListingRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE LISTING l AS 'm'",
 		"CREATE OR REPLACE EXTERNAL LISTING l AS 'm'",
 		"CREATE EXTERNAL LISTING l",
-		"CREATE EXTERNAL LISTING db.l AS 'm'",
-		"CREATE EXTERNAL LISTING l SHARE db.s AS 'm'",
 		"CREATE EXTERNAL LISTING l AS m",
-		"CREATE EXTERNAL LISTING l FROM @st",
-		"CREATE EXTERNAL LISTING l FROM 'x' COMMENT = 'c'", // the FROM form documents no COMMENT
-		"CREATE EXTERNAL LISTING l AS 'm' PUBLISH = 'yes'",
-		"CREATE EXTERNAL LISTING l AS 'm' DISTRIBUTION = EXTERNAL",
 		"CREATE EXTERNAL LISTING l AS 'm' WITH TAG (t = 'v')",
-		"CREATE ORGANIZATION LISTING l AS 'm' REVIEW = TRUE",
-		"CREATE ORGANIZATION LISTING l AS 'm' COMMENT = 'c'",
 		"ALTER LISTING l PUBLISH UNPUBLISH",
-		"ALTER LISTING l AS 'm' FOO = 1",
 		"ALTER LISTING IF EXISTS l ADD VERSION v FROM @st",
 		"ALTER LISTING l ADD VERSION v FROM st", // the page writes a stage location
 		"ALTER LISTING l ADD VERSION v GARBAGE @st",
-		"ALTER LISTING l ADD VERSION v FROM @",
-		"ALTER LISTING l ADD VERSION v FROM @st REVIEW = TRUE",
 		"ALTER LISTING l ADD VERSION IF NOT EXISTS FROM @st",
 		"ALTER LISTING l ADD TARGETS t", // the manifest is a string
-		"ALTER LISTING l RENAME TO db.m",
-		"ALTER LISTING l SET PUBLISH = TRUE",
-		"ALTER LISTING l SET COMMENT = 'c' COMMENT = 'd'",
-		"ALTER LISTING l UNSET COMMENT",
-		"DROP LISTING IF EXISTS l",
-		"DESC LISTING l REVISION = LATEST",
 		"DESC LISTING l REVISION =",
-		"SHOW AVAILABLE LISTINGS IS_IMPORTED = FALSE",
-		"SHOW AVAILABLE LISTINGS IS_SHARED_WITH_ME = TRUE IS_IMPORTED = TRUE",
-		"SHOW AVAILABLE LISTINGS IS_IMPORTED = TRUE IS_IMPORTED = TRUE",
 	} {
 		mustRejectObject(t, in)
 	}

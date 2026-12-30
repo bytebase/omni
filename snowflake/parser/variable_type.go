@@ -9,28 +9,20 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"VARIABLE"},
-		create:    applicationTagless(parseCreateVariable, ""),
-		alter:     applicationTagless(parseAlterVariable, "SET"),
-		orReplace: true,
+		words:  []string{"VARIABLE"},
+		create: parseCreateVariable,
+		alter:  parseAlterVariable,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-variable
 		drop: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/undrop-variable
-		undrop: true,
-		props:  objectProps{"COMMENT": propString},
 	})
 	registerObject(&objectForm{
-		words:     []string{"TYPE"},
-		create:    applicationTagless(parseCreateType, ""),
-		alter:     applicationTagless(parseAlterType, "SET"),
-		orReplace: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/drop-type writes no
-		// IF EXISTS.
-		drop:           true,
-		dropNoIfExists: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/undrop-type
-		undrop: true,
-		props:  objectProps{"COMMENT": propString},
+		words:  []string{"TYPE"},
+		create: parseCreateType,
+		alter:  parseAlterType,
+		mods:   modOrReplace,
+		// https://docs.snowflake.com/en/sql-reference/sql/drop-type
+		drop: true,
 	})
 }
 
@@ -81,7 +73,10 @@ func parseAlterVariable(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "DROP DEFAULT", start)
 		return nil
 	}
-	return p.parseObjectAlterCommentOrRename(s, actSet|actUnset|actRename)
+	if p.curIs(kwSET) || p.curIs(kwUNSET) {
+		return p.parseAlterComment(s)
+	}
+	return p.parseAlterObjectActions(s, actRename)
 }
 
 // parseCreateType reads what follows the name of
@@ -97,7 +92,10 @@ func parseCreateType(p *Parser, s *ast.ObjectStmt) error {
 	if err := p.parseObjectTypeClause(s, "AS"); err != nil {
 		return err
 	}
-	return p.parseObjectComment(s)
+	if err := p.parseObjectComment(s); err != nil {
+		return err
+	}
+	return p.parseObjectTags(s)
 }
 
 // parseAlterType reads what follows the name of
@@ -107,17 +105,7 @@ func parseCreateType(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-type
 func parseAlterType(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseObjectAlterCommentOrRename(s, actSet|actUnset)
-}
-
-// parseObjectAlterCommentOrRename reads one of the shared ALTER actions allow
-// names, failing when none starts at cur.
-func (p *Parser) parseObjectAlterCommentOrRename(s *ast.ObjectStmt, allow objectActions) error {
-	ok, err := p.parseObjectAlterCommon(s, allow)
-	if err != nil || ok {
-		return err
-	}
-	return p.syntaxErrorAtCur()
+	return p.parseAlterObjectActions(s, actSet|actUnset|actTags)
 }
 
 // parseObjectTypeClause reads a data type, after keywords when they are not
@@ -150,12 +138,17 @@ func (p *Parser) parseObjectDefault(s *ast.ObjectStmt, keywords string) error {
 	return nil
 }
 
-// parseObjectComment reads an optional COMMENT = '<string_literal>' run; the
-// registry holds its name and value to the object's props.
+// parseObjectComment reads an optional COMMENT = '<string_literal>', the one
+// property the server takes here.
 func (p *Parser) parseObjectComment(s *ast.ObjectStmt) error {
-	if !p.startsObjectProperty() {
+	start := p.cur.Loc.Start
+	if !p.startsProperty() {
 		return nil
 	}
-	_, err := p.parseObjectProperties(s, "", false)
-	return err
+	opt, err := p.parseNamedProperty("COMMENT", propString)
+	if err != nil {
+		return err
+	}
+	p.addObjectKeywordsClause(s, "", start).Options = []*ast.CopyOption{opt}
+	return nil
 }

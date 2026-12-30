@@ -112,6 +112,24 @@ func TestQuerySpanResults(t *testing.T) {
 		{"((WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3)) UNION ALL SELECT E FROM T3 UNION ALL SELECT F FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E,DB.PUBLIC.T3.F plain"}},
 		{"(WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3 UNION SELECT E FROM T3) UNION ALL SELECT F FROM T3", []string{"E<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.F plain"}},
 		{"WITH T3 AS (SELECT A AS E FROM T1) SELECT E FROM T3 UNION SELECT E FROM T3 UNION (SELECT E FROM T3)", []string{"E<-DB.PUBLIC.T1.A plain"}},
+		// A WITH, an ORDER BY and a limit outside a parenthesis.
+		{"WITH C AS (SELECT A FROM T1) (SELECT * FROM C) UNION (SELECT E FROM T3)", []string{"A<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E plain"}},
+		{"WITH C AS (SELECT A FROM T1) (SELECT * FROM C) ORDER BY A LIMIT 1", []string{"A<-DB.PUBLIC.T1.A plain"}},
+		{"WITH R AS ((SELECT A, B FROM T1) UNION ALL (SELECT B, A FROM R) ORDER BY 1) SELECT * FROM R", []string{"A<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain", "B<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain"}},
+		{"SELECT A FROM T1 FOR UPDATE", []string{"A<-DB.PUBLIC.T1.A plain"}},
+		// A star in an expression reads its columns, but for COUNT(*).
+		{"SELECT HASH(*) AS H, COUNT(*) AS N FROM T3", []string{"H<-DB.PUBLIC.T3.E,DB.PUBLIC.T3.F", "N<-"}},
+		{"SELECT {*} AS O, {T.* EXCLUDE F} AS X, {* ILIKE 'f'} AS Y FROM T3 T", []string{"O<-DB.PUBLIC.T3.E,DB.PUBLIC.T3.F", "X<-DB.PUBLIC.T3.E", "Y<-DB.PUBLIC.T3.F"}},
+		{"SELECT HASH(T3.* EXCLUDE (E)) AS H FROM T1, T3", []string{"H<-DB.PUBLIC.T3.F"}},
+		// Every operand of a comparison.
+		{"SELECT A > ALL (SELECT E FROM T3) AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T3.E"}},
+		{"SELECT (A, B) IN ((C, 1)) AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B,DB.PUBLIC.T1.C"}},
+		{"SELECT A LIKE ANY (B, 'x') AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
+		{"SELECT A FROM TABLE('DB.PUBLIC.T1')", []string{"A<-DB.PUBLIC.T1.A plain"}},
+		{"SELECT T1.A, X.E FROM IDENTIFIER('t1'), TABLE('T3') X", []string{"A<-DB.PUBLIC.T1.A plain", "E<-DB.PUBLIC.T3.E plain"}},
+		{"WITH R (X, Y) AS (SELECT A, B FROM T1 UNION ALL SELECT Y, X FROM TABLE('r')) SELECT * FROM R", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain", "Y<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain"}},
+		{"WITH T1 AS (SELECT E FROM T3) SELECT * FROM TABLE('T1')", []string{"E<-DB.PUBLIC.T3.E plain"}},
+		{"SELECT A FROM DB..T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		// IDENTIFIER of a string is the column named in it.
 		{"SELECT IDENTIFIER('a') FROM T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		{"SELECT IDENTIFIER('a')::INT FROM T1", []string{"A<-DB.PUBLIC.T1.A"}},
@@ -326,14 +344,27 @@ func TestQuerySpanErrors(t *testing.T) {
 		"SELECT * FROM T1 MATCH_RECOGNIZE (MEASURES FIRST(A) AS SECRET ONE ROW PER MATCH PATTERN (X) DEFINE X AS TRUE)":                  "MATCH_RECOGNIZE table sources are not supported",
 		"SELECT A FROM T1 MATCH_RECOGNIZE (MEASURES FIRST(A) AS SECRET ALL ROWS PER MATCH PATTERN (X) DEFINE X AS TRUE) M":               "MATCH_RECOGNIZE table sources are not supported",
 		"SELECT * FROM (SELECT A, B FROM T1) MATCH_RECOGNIZE (PARTITION BY B MEASURES LAST(A) AS SECRET PATTERN (X+) DEFINE X AS A > 0)": "MATCH_RECOGNIZE table sources are not supported",
-		"SHOW TABLES ->> SELECT * FROM $1":                                          "result-pipe (->>) statements are not supported",
-		"SELECT * FROM T1 ->> SELECT * FROM $1":                                     "result-pipe (->>) statements are not supported",
-		"SELECT * FROM (VALUES (1, 2)) AS V(A, B)":                                  "unsupported query node type",
-		"WITH R AS (SELECT A FROM T1 UNION ALL SELECT A, B FROM R) SELECT * FROM R": "recursive clause",
+		"SELECT A FROM T1 WHERE A IN (SELECT $1 FROM @S)":                                                                                "stages, semantic views, RESAMPLE",
+		"SELECT M FROM SEMANTIC_VIEW(V METRICS M)":                                                                                       "stages, semantic views, RESAMPLE",
+		"SELECT * FROM T1 RESAMPLE (USING A INCREMENT BY 1)":                                                                             "stages, semantic views, RESAMPLE",
+		"SHOW TABLES ->> SELECT * FROM $1":                                                                                               "result-pipe (->>) statements are not supported",
+		"SELECT * FROM T1 ->> SELECT * FROM $1":                                                                                          "result-pipe (->>) statements are not supported",
+		"SELECT * FROM (VALUES (1, 2)) AS V(A, B)":                                                                                       "unsupported query node type",
+		"WITH R AS (SELECT A FROM T1 UNION ALL SELECT A, B FROM R) SELECT * FROM R":                                                      "recursive clause",
 	} {
 		_, err := resolveSpan(t, sql)
 		require.ErrorAsf(t, err, &resolveErr, "%s", sql)
 		require.ErrorContainsf(t, err, want, "%s", sql)
+	}
+
+	// Access refuses a stage, and names a function that the span does not.
+	for _, sql := range []string{
+		"SELECT $1 FROM @S",
+		"SELECT * FROM TABLE(F(TABLE(T1)))",
+		"SELECT * FROM TABLE(F(X => TABLE(SELECT A FROM T1)))",
+	} {
+		_, _, err := resolveQuerySpan(sql, resolveOptions{DefaultDatabase: "DB", ResolveTable: catalog.resolve})
+		require.ErrorContainsf(t, err, "not supported for query span extraction yet", "%s", sql)
 	}
 
 	_, err = resolveSpan(t, "SELECT 1; SELECT 2")

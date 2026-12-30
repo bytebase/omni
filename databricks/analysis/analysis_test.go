@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -151,6 +152,9 @@ func TestClassifyStatement(t *testing.T) {
 		{statement: "SELECT * FROM t", want: true},
 		{statement: "WITH c AS (SELECT 1 AS n) SELECT n FROM c", want: true},
 		{statement: "SHOW TABLES", want: true},
+		{statement: "SHOW GRANTS ON TABLE t", want: true},
+		{statement: "LIST '/Volumes/a/b/c'", want: true},
+		{statement: "DESCRIBE HISTORY t", want: true},
 		{statement: "DESCRIBE t", want: true},
 		{statement: "DESC t", want: true},
 		{statement: "EXPLAIN SELECT 1", want: true},
@@ -168,6 +172,10 @@ func TestClassifyStatement(t *testing.T) {
 		{statement: "DELETE FROM t", want: false},
 		{statement: "MERGE INTO t USING s ON t.id = s.id WHEN MATCHED THEN DELETE", want: false},
 		{statement: "CREATE TABLE t (a int)", want: false},
+		{statement: "USE CATALOG a", want: false},
+		{statement: "OPTIMIZE t", want: false},
+		{statement: "GRANT SELECT ON TABLE t TO a", want: false},
+		{statement: "CREATE MATERIALIZED VIEW v AS SELECT 1", want: false},
 		{statement: "", want: false},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
@@ -243,5 +251,44 @@ func TestSplitCompoundBlock(t *testing.T) {
 	}
 	if stmts[1].Text != "\nSELECT 3;" {
 		t.Errorf("stmt[1] = %q", stmts[1].Text)
+	}
+}
+
+// TestSplitDatabricksStatements holds the statements whose own text has
+// semicolons, and BEGIN TRANSACTION, which opens no block.
+func TestSplitDatabricksStatements(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		want []string
+	}{
+		{"transaction", []string{"BEGIN TRANSACTION;", " INSERT INTO t VALUES (1);", " COMMIT;", " SELECT 1"}},
+		{"work", []string{"BEGIN WORK;", " SELECT 1;", " ROLLBACK"}},
+		{"atomic block", []string{"BEGIN ATOMIC INSERT INTO t VALUES (1); DELETE FROM t; END;", " SELECT 1"}},
+		{"procedure", []string{
+			"CREATE OR REPLACE PROCEDURE p(IN begin INT) LANGUAGE SQL SQL SECURITY INVOKER AS BEGIN DECLARE x INT; IF x > 1 THEN SELECT 1; END IF; END;",
+			" SELECT 1",
+		}},
+		{"procedure with a bad body", []string{"CREATE PROCEDURE p() SQL SECURITY INVOKER AS BEGIN SELECT FROM WHERE; END;", " SELECT 1"}},
+		{"python function", []string{
+			"CREATE FUNCTION f(a INT) RETURNS INT LANGUAGE PYTHON AS $$\nx = a; return x\n$$;",
+			" SELECT f(1)",
+		}},
+		{"tagged body", []string{"CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS $b$ a; $$ b; $b$;", " SELECT f()"}},
+		{"metric view", []string{"CREATE VIEW v WITH METRICS LANGUAGE YAML AS $$\nversion: 1; a\n$$;", " SELECT 1"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			script := strings.Join(tc.want, "")
+			statements, err := Engine.Split(script)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var got []string
+			for _, s := range statements {
+				got = append(got, s.Text)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("Split(%q) = %q, want %q", script, got, tc.want)
+			}
+		})
 	}
 }

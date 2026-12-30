@@ -327,3 +327,29 @@ func TestSplitSimple(t *testing.T) {
 		})
 	}
 }
+
+func TestDashCommentControlBytes(t *testing.T) {
+	// The same line must disappear from the token stream, the statement
+	// ranges and the scan for an executable comment's closing delimiter.
+	for _, c := range []byte{1, '\v', '\f', '\r', 0x1f, 0x7f} {
+		line := "--" + string(c) + " ignored; ?"
+		sql := "SELECT 1 " + line + "\n+ 2"
+		if parts := Split(sql); len(parts) != 1 || parts[0].Text != sql || parts[0].Empty() {
+			t.Errorf("split after %#x: %+v", c, parts)
+		}
+		if tokens := Tokenize(sql); len(tokens) != 4 {
+			t.Errorf("tokens after %#x: %+v", c, tokens)
+		}
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("parse after %#x: %v", c, err)
+		}
+		if _, err := Parse("SELECT 1 /*! " + line + " */\n + 2 */"); err != nil {
+			t.Errorf("executable comment after %#x: %v", c, err)
+		}
+	}
+	for _, sql := range []string{"SELECT 2--1; SELECT 3", "SELECT 1 --\x00; SELECT 3", "SELECT '--\x7f'; SELECT 3"} {
+		if len(Split(sql)) != 2 {
+			t.Errorf("unexpected comment in %q", sql)
+		}
+	}
+}

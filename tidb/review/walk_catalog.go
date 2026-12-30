@@ -177,6 +177,7 @@ var catalogCodes = map[int]review.FindingCode{
 	1091: review.ObjectNotFound,
 	1176: review.ObjectNotFound,
 	1280: review.ReservedName,
+	1059: review.NameTooLong,
 	1305: review.ObjectNotFound,
 	1347: review.WrongObjectKind,
 	1488: review.ObjectNotFound,

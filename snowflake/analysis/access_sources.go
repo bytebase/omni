@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -27,6 +26,9 @@ type namedSources struct {
 	// unnamed says why the text does not name everything the statement reads,
 	// or is nil.
 	unnamed error
+	// elsewhere is set for a statement that returns what no table holds: it
+	// reads a variable, or calls a function that is not in valueFunctions.
+	elsewhere bool
 }
 
 // sourcesOf returns what node names. A statement that defines or maintains an
@@ -39,8 +41,19 @@ func sourcesOf(node ast.Node) *namedSources {
 
 func (s *namedSources) addTable(name *ast.ObjectName) {
 	if name != nil {
-		s.tables = append(s.tables, name)
+		s.tables = append(s.tables, s.written(name))
 	}
+}
+
+// written returns the name that name stands for, as parser.WrittenName does, or name
+// itself where the text does not say that.
+func (s *namedSources) written(name *ast.ObjectName) *ast.ObjectName {
+	written, err := parser.WrittenName(name)
+	if err != nil {
+		s.addUnnamed(err)
+		return name
+	}
+	return written
 }
 
 func (s *namedSources) addUnnamed(err error) {
@@ -54,24 +67,6 @@ func (s *namedSources) addUnnamed(err error) {
 func (s *namedSources) addSelector(name string) {
 	s.selectors = append(s.selectors, name)
 	s.addUnnamed(fmt.Errorf("%s reads what its arguments select when it runs, which its text does not name", name))
-}
-
-// resolveWrittenNames replaces each name written as IDENTIFIER('...') by the
-// one its string holds. It leaves one that a variable or an expression gives
-// when the statement runs, and returns an error for the first of them.
-func (s *namedSources) resolveWrittenNames() error {
-	var unnamed error
-	for _, names := range [][]*ast.ObjectName{s.tables, s.functions} {
-		for i, name := range names {
-			written, err := writtenName(name)
-			if err != nil {
-				unnamed = cmp.Or(unnamed, err)
-				continue
-			}
-			names[i] = written
-		}
-	}
-	return unnamed
 }
 
 // tableResources returns names as table-level resources, those without a
@@ -120,6 +115,18 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 	case *ast.SetOperationStmt:
 		w.query(n, "")
 		return nil
+	case *ast.QueryExpr:
+		if n.Query != nil {
+			w.query(n, "")
+			return nil
+		}
+	case *ast.CallStmt:
+		if len(n.With) > 0 {
+			call := *n
+			call.With = nil
+			ast.Walk(w.with(n.With), &call)
+			return nil
+		}
 	case *ast.ResultScanStmt:
 		w.pipe(n)
 		return nil
@@ -128,6 +135,14 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 		w.results = 1
 	case *ast.TableRef:
 		w.tableRef(n)
+	case *ast.FuncCallExpr:
+		if !unqualified(&n.Name) || !n.Method.IsEmpty() || !valueFunctions()[normalizeIdentifier(n.Name.Name)] {
+			w.sources.elsewhere = true
+		}
+	case *ast.DollarRef:
+		w.sources.elsewhere = w.sources.elsewhere || !n.Positional
+	case *ast.BindVariable:
+		w.sources.elsewhere = true
 	case *ast.InsertStmt:
 		w.sources.addTable(n.Target)
 	case *ast.InsertMultiStmt:
@@ -157,6 +172,14 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 // The parser hangs a WITH clause on the leftmost SELECT of a set operation,
 // and it reaches every operand unless a parenthesis closes before one.
 func (w sourceWalker) query(node ast.Node, self string) {
+	if query, ok := node.(*ast.QueryExpr); ok {
+		inner := w.with(query.With)
+		inner.query(query.Query, self)
+		tail := *query
+		tail.With, tail.Query = nil, nil
+		ast.Walk(inner, &tail)
+		return
+	}
 	var operations []*ast.SetOperationStmt
 	for op, ok := node.(*ast.SetOperationStmt); ok; op, ok = node.(*ast.SetOperationStmt) {
 		operations = append(operations, op)
@@ -215,7 +238,11 @@ func selfReferences(query ast.Node, self string) map[*ast.TableRef]bool {
 			add(n.Left)
 			add(n.Right)
 		case *ast.TableRef:
-			if n.Name != nil && unqualified(n.Name) && normalizeIdentifier(n.Name.Name) == self {
+			if n.Name == nil {
+				return
+			}
+			// A name the text does not say is no reference it can tell.
+			if name, err := parser.WrittenName(n.Name); err == nil && unqualified(name) && normalizeIdentifier(name.Name) == self {
 				references[n] = true
 			}
 		default:
@@ -269,10 +296,10 @@ func (w sourceWalker) pipe(node ast.Node) {
 func (w sourceWalker) tableRef(ref *ast.TableRef) {
 	switch {
 	case ref.Name != nil:
-		if w.recursive[ref] || w.isCTE(ref.Name) {
-			w.sources.ctes = append(w.sources.ctes, ref.Name)
+		if name := w.sources.written(ref.Name); w.recursive[ref] || w.isCTE(name) {
+			w.sources.ctes = append(w.sources.ctes, name)
 		} else {
-			w.sources.addTable(ref.Name)
+			w.sources.addTable(name)
 		}
 	case ref.FuncCall != nil:
 		w.tableFunction(ref.FuncCall)
@@ -284,6 +311,11 @@ func (w sourceWalker) tableRef(ref *ast.TableRef) {
 		if n, err := strconv.Atoi(ref.DollarN.Name); err != nil || n < 1 || n > w.results {
 			w.sources.addUnnamed(fmt.Errorf("$%s in FROM names no statement of a result pipe", ref.DollarN.Name))
 		}
+	case ref.Stage != nil:
+		// Its files hold what no table's name tells.
+		w.sources.addUnnamed(fmt.Errorf("%s in FROM is files, not a table", ref.Stage.Raw))
+	case ref.SemanticView != nil:
+		w.sources.addTable(ref.SemanticView.Name)
 	default:
 	}
 }
@@ -316,11 +348,12 @@ var tablelessFunctions = map[string]bool{
 
 func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 	name := normalizeIdentifier(call.Name.Name)
+	builtin := unqualified(&call.Name) && call.Method.IsEmpty()
 	switch {
-	case unqualified(&call.Name) && tablelessFunctions[name]:
-	case unqualified(&call.Name) && selectorFunctions[name]:
+	case builtin && tablelessFunctions[name]:
+	case builtin && selectorFunctions[name]:
 		w.sources.addSelector(name)
-	case unqualified(&call.Name) && name == "VALIDATE":
+	case builtin && name == "VALIDATE":
 		// It returns the rows a past COPY INTO the table rejected.
 		//
 		// https://docs.snowflake.com/en/sql-reference/functions/validate
@@ -332,7 +365,7 @@ func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 		}
 		w.sources.addSelector(name)
 	default:
-		w.sources.functions = append(w.sources.functions, &call.Name)
+		w.sources.functions = append(w.sources.functions, w.sources.written(&call.Name))
 	}
 }
 
@@ -346,51 +379,10 @@ func objectNameOf(ref *ast.ColumnRef) *ast.ObjectName {
 	return name
 }
 
-// isIdentifierCall reports whether the parser read part from IDENTIFIER(...),
-// whose text it keeps as an unquoted name.
-func isIdentifierCall(part ast.Ident) bool {
-	return !part.Quoted && strings.Contains(part.Name, "(")
-}
-
 // isUnnamedDatabase reports whether database is what a USE leaves of a name
 // given as IDENTIFIER(...): the text of the call.
 func isUnnamedDatabase(database string) bool {
 	return strings.HasPrefix(database, "IDENTIFIER") && strings.Contains(database, "(")
-}
-
-// writtenName returns the name that name stands for: itself, or the name in
-// the string of IDENTIFIER('...').
-//
-// https://docs.snowflake.com/en/sql-reference/identifier-literal
-func writtenName(name *ast.ObjectName) (*ast.ObjectName, error) {
-	if !slices.ContainsFunc(name.Parts(), isIdentifierCall) {
-		return name, nil
-	}
-	if unqualified(name) {
-		if text, ok := identifierLiteral(name.Name.Name); ok {
-			if written, errs := parser.ParseObjectName(text); len(errs) == 0 && !slices.ContainsFunc(written.Parts(), isIdentifierCall) {
-				return written, nil
-			}
-		}
-	}
-	return nil, fmt.Errorf("the text of the statement does not say what %s names", name)
-}
-
-// identifierLiteral returns the string in the text of an IDENTIFIER('...').
-func identifierLiteral(call string) (string, bool) {
-	file, err := parser.Parse("SELECT " + call)
-	if err != nil || len(file.Stmts) != 1 {
-		return "", false
-	}
-	sel, ok := file.Stmts[0].(*ast.SelectStmt)
-	if !ok || len(sel.Targets) != 1 {
-		return "", false
-	}
-	identifier, ok := sel.Targets[0].Expr.(*ast.FuncCallExpr)
-	if !ok {
-		return "", false
-	}
-	return stringArgument(identifier)
 }
 
 // stringArgument returns the string call has for its one argument.

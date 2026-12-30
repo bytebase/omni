@@ -84,8 +84,8 @@ func TestGrantRole_ToRole(t *testing.T) {
 	if stmt.RoleKind != ast.GrantedAccountRole {
 		t.Errorf("role kind = %v, want GrantedAccountRole", stmt.RoleKind)
 	}
-	if stmt.Role.Normalize() != "ANALYST" {
-		t.Errorf("role = %q, want ANALYST", stmt.Role.Normalize())
+	if stmt.Roles[0].Name.Normalize() != "ANALYST" {
+		t.Errorf("role = %q, want ANALYST", stmt.Roles[0].Name.Normalize())
 	}
 	if stmt.Grantee.Kind != ast.GranteeRole {
 		t.Errorf("grantee kind = %v, want GranteeRole", stmt.Grantee.Kind)
@@ -119,8 +119,8 @@ func TestGrantDatabaseRole_ToDatabaseRole(t *testing.T) {
 	if stmt.RoleKind != ast.GrantedDatabaseRole {
 		t.Errorf("role kind = %v, want GrantedDatabaseRole", stmt.RoleKind)
 	}
-	if stmt.Role.Normalize() != "MYDB.DR1" {
-		t.Errorf("role = %q, want MYDB.DR1", stmt.Role.Normalize())
+	if stmt.Roles[0].Name.Normalize() != "MYDB.DR1" {
+		t.Errorf("role = %q, want MYDB.DR1", stmt.Roles[0].Name.Normalize())
 	}
 	if stmt.Grantee.Kind != ast.GranteeDatabaseRole {
 		t.Errorf("grantee kind = %v, want GranteeDatabaseRole", stmt.Grantee.Kind)
@@ -165,8 +165,8 @@ func TestGrantApplicationRole_ToUser(t *testing.T) {
 	if stmt.RoleKind != ast.GrantedApplicationRole {
 		t.Errorf("role kind = %v, want GrantedApplicationRole", stmt.RoleKind)
 	}
-	if stmt.Role.Normalize() != "APP1.AR1" {
-		t.Errorf("role = %q, want APP1.AR1", stmt.Role.Normalize())
+	if stmt.Roles[0].Name.Normalize() != "APP1.AR1" {
+		t.Errorf("role = %q, want APP1.AR1", stmt.Roles[0].Name.Normalize())
 	}
 	if stmt.Grantee.Kind != ast.GranteeUser {
 		t.Errorf("grantee kind = %v, want GranteeUser", stmt.Grantee.Kind)
@@ -207,8 +207,8 @@ func TestRevokeRole_FromRole(t *testing.T) {
 	if stmt.Kind != ast.RevokeRole {
 		t.Errorf("kind = %v, want RevokeRole", stmt.Kind)
 	}
-	if stmt.Role.Normalize() != "PUBLIC" {
-		t.Errorf("role = %q, want PUBLIC", stmt.Role.Normalize())
+	if stmt.Roles[0].Name.Normalize() != "PUBLIC" {
+		t.Errorf("role = %q, want PUBLIC", stmt.Roles[0].Name.Normalize())
 	}
 	if stmt.Grantee.Kind != ast.GranteeRole {
 		t.Errorf("grantee kind = %v, want GranteeRole", stmt.Grantee.Kind)

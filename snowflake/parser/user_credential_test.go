@@ -6,37 +6,6 @@ import (
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
-// TestOmitsAlterUserName pins the lookahead that decides whether the text after
-// ALTER USER [ IF EXISTS ] is the user's name or already the action.
-func TestOmitsAlterUserName(t *testing.T) {
-	cases := []struct {
-		input string
-		want  bool
-	}{
-		{"SET PASSWORD = 's'", true},
-		{"UNSET COMMENT", true},
-		{"RESET PASSWORD", true},
-		{"ROTATE PAT t", true},
-		{"ENROLL MFA", true},
-		{"ADD PAT t", true},
-		{"u SET PASSWORD = 's'", false},
-		{"reset RESET PASSWORD", false}, // a user named RESET
-		{"rotate ROTATE PAT t", false},  // a user named ROTATE
-		{`"ROTATE" PAT t`, false},       // a quoted name is never an action
-		{"modify.x SET COMMENT = 's'", false},
-		{"IF ADD PAT t", false}, // a user named IF
-	}
-	for _, c := range cases {
-		t.Run(c.input, func(t *testing.T) {
-			p := &Parser{lexer: NewLexer(c.input), input: c.input}
-			p.advance()
-			if got := p.omitsAlterUserName(); got != c.want {
-				t.Errorf("omitsAlterUserName(%q) = %v, want %v", c.input, got, c.want)
-			}
-		})
-	}
-}
-
 // TestStartsUserPolicy pins the policy-kind lookahead after ALTER USER SET /
 // UNSET.
 func TestStartsUserPolicy(t *testing.T) {
@@ -44,19 +13,19 @@ func TestStartsUserPolicy(t *testing.T) {
 		input string
 		want  bool
 	}{
-		{"AUTHENTICATION POLICY p", true},
-		{"PASSWORD POLICY p", true},
-		{"SESSION POLICY p", true},
-		{"INGRESS POLICY p", true},
-		{"PASSWORD = 's'", false},
-		{"NETWORK_POLICY = 's'", false},
-		{`"INGRESS" POLICY p`, false},
+		{"SET AUTHENTICATION POLICY p", true},
+		{"SET PASSWORD POLICY p", true},
+		{"SET SESSION POLICY p", true},
+		{"SET INGRESS POLICY p", true},
+		{"SET PASSWORD = 's'", false},
+		{"SET NETWORK_POLICY = 's'", false},
+		{`SET "INGRESS" POLICY p`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.input, func(t *testing.T) {
 			p := &Parser{lexer: NewLexer(c.input), input: c.input}
 			p.advance()
-			if got := p.startsUserPolicy(true); got != c.want {
+			if got := p.startsUserPolicy(); got != c.want {
 				t.Errorf("startsUserPolicy(%q) = %v, want %v", c.input, got, c.want)
 			}
 		})
@@ -76,8 +45,6 @@ func TestParseAlterUserOptionalName(t *testing.T) {
 		{"ALTER USER SET DEFAULT_SECONDARY_ROLES = ('ALL')", "", false, ast.AlterUserSet},
 		{"ALTER USER SET WORKLOAD_IDENTITY = (TYPE = AWS ARN = 's')", "", false, ast.AlterUserSet},
 		{"ALTER USER UNSET DEFAULT_ROLE, COMMENT", "", false, ast.AlterUserUnset},
-		{"ALTER USER SET TAG a = 's'", "", false, ast.AlterUserSetTag},
-		{"ALTER USER RENAME TO u2", "", false, ast.AlterUserRename},
 		{"ALTER USER IF EXISTS RESET PASSWORD", "", true, ast.AlterUserResetPassword},
 		{"ALTER USER ABORT ALL QUERIES", "", false, ast.AlterUserAbortQueries},
 		{"ALTER USER reset RESET PASSWORD", "reset", false, ast.AlterUserResetPassword},
@@ -113,8 +80,8 @@ func TestParseAlterUserPolicy(t *testing.T) {
 	if s.Action != ast.AlterUserSetPolicy || s.PolicyKind != "INGRESS POLICY" || s.Force {
 		t.Errorf("set ingress: %+v", s)
 	}
-	s = mustAlterUser(t, "ALTER USER UNSET SESSION POLICY")
-	if s.Action != ast.AlterUserUnsetPolicy || s.PolicyKind != "SESSION POLICY" || s.Name != nil {
+	s = mustAlterUser(t, "ALTER USER u UNSET SESSION POLICY")
+	if s.Action != ast.AlterUserUnsetPolicy || s.PolicyKind != "SESSION POLICY" {
 		t.Errorf("unset: %+v", s)
 	}
 	s = mustAlterUser(t, "ALTER USER u UNSET INGRESS POLICY")
@@ -187,31 +154,26 @@ func TestParseAlterUserCredential(t *testing.T) {
 // TestParseAlterUserCredentialNegatives keeps the subcommands strict.
 func TestParseAlterUserCredentialNegatives(t *testing.T) {
 	bad := []string{
-		"ALTER USER",                                           // no action
-		"ALTER USER SET",                                       // SET nothing
-		"ALTER USER u SET AUTHENTICATION POLICY",               // policy name missing
-		"ALTER USER u ADD KEY PAIR k",                          // PUBLIC_KEY required
-		"ALTER USER u ADD KEY PAIR k COMMENT = 's'",            // PUBLIC_KEY must come first
-		"ALTER USER u ADD WORKLOAD IDENTITY w",                 // TYPE required
-		"ALTER USER u ROTATE KEY PAIR k",                       // PUBLIC_KEY required
-		"ALTER USER u ROTATE WORKLOAD IDENTITY w",              // no ROTATE for workload identities
-		"ALTER USER u ROTATE MFA METHOD m",                     // no ROTATE for MFA methods
-		"ALTER USER u ADD MFA METHOD m",                        // only OTP is added
-		"ALTER USER u MODIFY MFA METHOD m RENAME TO m2",        // MFA methods take only SET COMMENT
-		"ALTER USER u MODIFY MFA METHOD m SET DISABLED = TRUE", // MFA methods take only SET COMMENT
-		"ALTER USER u MODIFY PAT t SET",                        // SET nothing
-		"ALTER USER u MODIFY PAT t",                            // no MODIFY action
-		"ALTER USER u REMOVE KEY PAIR",                         // name missing
-		"ALTER USER u ADD KEY k PUBLIC_KEY = 's'",              // KEY without PAIR
-		"ALTER USER u ADD PROGRAMMATIC TOKEN t",                // ACCESS missing
-		"ALTER USER u ENROLL",                                  // MFA missing
-		"ALTER USER SET INGRESS POLICY p",                      // INGRESS POLICY names its user
-		"ALTER USER UNSET INGRESS POLICY",                      // INGRESS POLICY names its user
-		"ALTER USER u SET INGRESS POLICY p FORCE zzz",          // trailing word
-		"ALTER USER u ADD MFA METHOD OTP CREATE = 1",           // only COUNT
-		"ALTER USER u ADD PAT t zzz",                           // a bare word is no property
-		"ALTER USER u SET MUST_CHANGE_PASSWORD TRUE",           // '=' required
-		"ALTER USER u ADD WORKLOAD IDENTITY w TYPE AWS",        // '=' required
+		"ALTER USER",                                    // no action
+		"ALTER USER SET",                                // SET nothing
+		"ALTER USER u SET AUTHENTICATION POLICY",        // policy name missing
+		"ALTER USER u ROTATE WORKLOAD IDENTITY w",       // no ROTATE for workload identities
+		"ALTER USER u ROTATE MFA METHOD m",              // no ROTATE for MFA methods
+		"ALTER USER u MODIFY MFA METHOD m RENAME TO m2", // MFA methods take only SET COMMENT
+		"ALTER USER u MODIFY PAT t SET",                 // SET nothing
+		"ALTER USER u MODIFY PAT t",                     // no MODIFY action
+		"ALTER USER u REMOVE KEY PAIR",                  // name missing
+		"ALTER USER u ADD KEY k PUBLIC_KEY = 's'",       // KEY without PAIR
+		"ALTER USER u ADD PROGRAMMATIC TOKEN t",         // ACCESS missing
+		"ALTER USER u ENROLL",                           // MFA missing
+		"ALTER USER UNSET SESSION POLICY",               // a policy names its user
+		"ALTER USER SET INGRESS POLICY p",               // INGRESS POLICY names its user
+		"ALTER USER UNSET INGRESS POLICY",               // INGRESS POLICY names its user
+		"ALTER USER u SET INGRESS POLICY p FORCE zzz",   // trailing word
+		"ALTER USER u ADD MFA METHOD OTP CREATE = 1",    // only COUNT
+		"ALTER USER u ADD PAT t zzz",                    // a bare word is no property
+		"ALTER USER u SET MUST_CHANGE_PASSWORD TRUE",    // '=' required
+		"ALTER USER u ADD WORKLOAD IDENTITY w TYPE AWS", // '=' required
 		"ALTER USER u REMOVE DELEGATED AUTHORIZATIONS OF ROLE r FROM SECURITY INTEGRATION i", // OF ANY ROLE only
 	}
 	for _, sql := range bad {

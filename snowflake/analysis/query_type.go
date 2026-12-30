@@ -26,7 +26,7 @@ import (
 //     COMMENT, GRANT and REVOKE.
 func QueryTypeOf(node ast.Node) analysis.QueryType {
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOperationStmt,
+	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr,
 		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
 		return analysis.Select
 
@@ -61,7 +61,8 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		*ast.ScriptIfStmt, *ast.ScriptCaseStmt, *ast.ScriptForStmt,
 		*ast.ScriptWhileStmt, *ast.ScriptRepeatStmt, *ast.ScriptLoopStmt,
 		*ast.ScriptBreakStmt, *ast.ScriptContinueStmt, *ast.ScriptReturnStmt,
-		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt:
+		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt,
+		*ast.ScriptNullStmt, *ast.ScriptAsyncStmt, *ast.ScriptAwaitStmt, *ast.ScriptCancelStmt:
 		// A USE inside a block, perhaps run conditionally, switches the
 		// database of the statements after the block in a way the span
 		// cannot follow.
@@ -101,7 +102,7 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		*ast.CreateRoleStmt, *ast.AlterRoleStmt,
 		*ast.CreateUserStmt, *ast.AlterUserStmt,
 		*ast.CreatePolicyStmt, *ast.AlterPolicyStmt,
-		*ast.CreateRoutineStmt, *ast.CreateAiFunctionStmt, *ast.AlterRoutineStmt,
+		*ast.CreateRoutineStmt, *ast.AlterRoutineStmt,
 		*ast.CreateDynamicTableStmt, *ast.AlterDynamicTableStmt,
 		*ast.CreateExternalTableStmt, *ast.AlterExternalTableStmt,
 		*ast.CreateEventTableStmt,

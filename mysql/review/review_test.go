@@ -161,6 +161,21 @@ func TestSyntax(t *testing.T) {
 	})
 }
 
+// TestSkipTrivia: a comment ends the search for a statement's first token
+// nowhere the server reads one, a control byte after its dashes included.
+func TestSkipTrivia(t *testing.T) {
+	for _, trivia := range []string{" \t\n", "-- c\n", "--\n", "--\f c\n", "--\x01c\n", "--\x7f c\n", "# c\n", "/* c */", "--"} {
+		if got := skipTrivia(trivia+"x", 0, len(trivia)); got != len(trivia) {
+			t.Errorf("skipTrivia(%q) = %d, want %d", trivia, got, len(trivia))
+		}
+	}
+	for _, code := range []string{"--x", "--\x00 c\n", "- c\n", "/*! c */"} {
+		if got := skipTrivia(code, 0, len(code)); got != 0 {
+			t.Errorf("skipTrivia(%q) = %d, want 0", code, got)
+		}
+	}
+}
+
 func TestRequireWhere(t *testing.T) {
 	runCases(t, review.RequireWhere, []ruleCase{
 		{
@@ -182,6 +197,11 @@ func TestRequireWhere(t *testing.T) {
 
 func TestRequireIsNull(t *testing.T) {
 	runCases(t, review.RequireIsNull, []ruleCase{
+		{
+			name: "a comparison spaced with a vertical tab and a form feed",
+			sql:  "SELECT * FROM t WHERE n\v=\fNULL;",
+			want: []finding{{0, "n\v=\fNULL", "`n = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},
+		},
 		{
 			name: "comparisons a predicate tests",
 			sql:  "SELECT * FROM t WHERE n = NULL OR NULL <> code;\nUPDATE t SET n = 1 WHERE NOT (code != NULL);\nSELECT * FROM t JOIN p ON t.p_id = NULL;",

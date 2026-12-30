@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -617,11 +618,6 @@ func TestParseStatements(t *testing.T) {
 			kind: StmtSet,
 		},
 		{
-			name: "case-sensitive CTE names in WITH INSERT",
-			sql:  `WITH c AS (SELECT 1), C AS (SELECT 2) INSERT INTO t SELECT * FROM c`,
-			kind: StmtInsert,
-		},
-		{
 			name: "case-sensitive tblproperties keys",
 			sql:  `CREATE TABLE t (x INT) TBLPROPERTIES ('k' = 'a', 'K' = 'b')`,
 			kind: StmtCreateTable,
@@ -1072,16 +1068,6 @@ func TestParseStatements(t *testing.T) {
 			kind: StmtAlterTable,
 		},
 		{
-			name: "create table named identifier with column list",
-			sql:  `CREATE TABLE identifier (a INT)`,
-			kind: StmtCreateTable,
-		},
-		{
-			name: "create function named identifier with parameter list",
-			sql:  `CREATE FUNCTION identifier(x INT) RETURNS INT RETURN x`,
-			kind: StmtCreateFunction,
-		},
-		{
 			name: "create index on table named identifier",
 			sql:  `CREATE INDEX idx ON identifier (a)`,
 			kind: StmtCreateIndex,
@@ -1230,8 +1216,6 @@ func TestParseErrors(t *testing.T) {
 		{"dangling comma in partition by", "FROM f(TABLE t PARTITION BY a,)"},
 		{"unquoted hyphenated create table", "CREATE TABLE my-table (a INT)"},
 		{"unquoted hyphenated select from", "SELECT * FROM my-table"},
-		{"unpivot incomplete single alias", "SELECT * FROM t UNPIVOT (v FOR k IN (a AS))"},
-		{"unpivot incomplete multi alias", "SELECT * FROM t UNPIVOT ((v1, v2) FOR k IN ((a, b) AS))"},
 		{"pipe where with window", "FROM t |> WHERE x > 0 WINDOW w AS (PARTITION BY x)"},
 		{"pipe pivot with unpivot", "FROM t |> PIVOT(SUM(a) FOR b IN (1)) UNPIVOT(v FOR k IN (c))"},
 		{"group by alias then grouping sets", "SELECT a FROM t GROUP BY a AS x, GROUPING SETS ((b))"},
@@ -1271,15 +1255,12 @@ func TestParseErrors(t *testing.T) {
 		{"left semi join lateral", "SELECT * FROM t LEFT SEMI JOIN LATERAL (SELECT 1 AS id) s ON t.id = s.id"},
 		{"join lateral bare table", "SELECT * FROM t JOIN LATERAL x"},
 		{"comma lateral bare table", "SELECT * FROM t, LATERAL x"},
-		{"qualified tvf lateral.f", "SELECT * FROM lateral.f(1)"},
 		{"invalid sqlstate short", "BEGIN DECLARE bad CONDITION FOR SQLSTATE 'abc'; SELECT 1; END"},
 		{"invalid sqlstate 00000", "BEGIN DECLARE bad CONDITION FOR SQLSTATE '00000'; SELECT 1; END"},
 		{"invalid sqlstate in handler", "BEGIN DECLARE CONTINUE HANDLER FOR SQLSTATE '01000' SELECT 1; SELECT 1; END"},
 		{"invalid function resource type", "CREATE FUNCTION f AS 'com.example.F' USING garbage 's3://bucket/f.jar'"},
 		{"describe table as json without extended", "DESCRIBE TABLE t AS JSON"},
 		{"describe table partition without value", "DESC SELECT PARTITION(a)"},
-		{"create view positional parameter marker", "CREATE VIEW v AS SELECT ? AS x"},
-		{"create view named parameter marker", "CREATE OR REPLACE TEMP VIEW v AS SELECT :param AS x"},
 		{"declare var boolean missing default", "DECLARE VAR BOOLEAN"},
 		{"declare var default unsupported type", "DECLARE VAR DEFAULT a"},
 		{"declare var interval unsupported type", "DECLARE VAR INTERVAL YEAR"},
@@ -1289,7 +1270,6 @@ func TestParseErrors(t *testing.T) {
 		{"group by rollup empty set", "SELECT 1 FROM t GROUP BY ROLLUP(())"},
 		{"semi as table alias", "SELECT * FROM t semi WHERE x = 1"},
 		{"anti as table alias", "SELECT * FROM t AS anti"},
-		{"collate trim unsupported", "SELECT a COLLATE TRIM"},
 		{"pipe aggregate group by all", "SELECT a |> AGGREGATE SUM(a) GROUP BY ALL"},
 		{"unary minus then plus before 128Y out of range", "SELECT -+128Y"},
 		{"timestamp invalid timezone suffix", "SELECT TIMESTAMP '2020-01-01 12:00:00+garbage'"},
@@ -1357,18 +1337,11 @@ func TestParseErrors(t *testing.T) {
 		{"alter table replace columns first", "ALTER TABLE t REPLACE COLUMNS (a INT FIRST)"},
 		{"alter table replace columns nested name", "ALTER TABLE t REPLACE COLUMNS (s.a INT)"},
 		{"alter table replace columns default", "ALTER TABLE t REPLACE COLUMNS (a INT DEFAULT 1)"},
-		{"create table column default positional param", "CREATE TABLE t (a INT DEFAULT ?)"},
-		{"alter table column set default named param", "ALTER TABLE t ALTER COLUMN a SET DEFAULT :p"},
-		{"declare variable default positional param", "DECLARE x INT DEFAULT ?"},
 		{"create table options path and location", "CREATE TABLE t (a INT) USING parquet OPTIONS (path '/tmp/a') LOCATION '/tmp/b'"},
 		{"create table location and options path", "CREATE TABLE t (a INT) USING parquet LOCATION '/tmp/b' OPTIONS ('PATH' = '/tmp/a')"},
 		{"replace table options path and location", "REPLACE TABLE t (a INT) USING parquet OPTIONS (path '/tmp/a') LOCATION '/tmp/b'"},
-		{"cache table as select positional param", "CACHE TABLE t AS SELECT ?"},
-		{"cache table select named param", "CACHE TABLE t SELECT :p"},
 		{"cache table qualified target with query", "CACHE TABLE db.t AS SELECT 1"},
 		{"cache table qualified target without AS query", "CACHE TABLE db.t SELECT 1"},
-		{"generated column positional param", "CREATE TABLE t (a INT GENERATED ALWAYS AS (?))"},
-		{"generated column named param", "CREATE TABLE t (a INT GENERATED ALWAYS AS (:p))"},
 		{"double literal just above max", "SELECT 1.7976931348623158e308D"},
 		{"negative double literal just below min", "SELECT -1.7976931348623158e308D"},
 		{"exponent literal just above double max", "SELECT 1.7976931348623158e308"},
@@ -1460,6 +1433,8 @@ func TestParseErrors(t *testing.T) {
 		{"empty tablesample in pipe", "FROM t |> TABLESAMPLE ()"},
 		{"unrecognized character at in select", "SELECT @x"},
 		{"unrecognized character dollar in select", "SELECT $1"},
+		{"digit in a dollar quote's tag", "CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS $a1$return 1$a1$"},
+		{"underscore in a dollar quote's tag", "CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS $a_b$return 1$a_b$"},
 		{"pipe set dotted target", "FROM t |> SET a.b = 1"},
 		{"qualified star on parenthesized expression", "SELECT (a + b).* FROM t"},
 		{"qualified star on star", "SELECT *.* FROM t"},
@@ -1859,12 +1834,11 @@ func TestStatementSpansAndMultiStatement(t *testing.T) {
 	}
 }
 
-// TestParseEveryAlternativeChecks pins the AstBuilder checks the
-// (every alternative) rows found, each verdict Apache Spark 4.0.5's
-// parsePlan answer: `!` for NOT where no blockBang runs, parameter markers
-// where a Literal is required, ROW FORMAT SERDE without STORED AS in CREATE
-// TABLE LIKE or in TRANSFORM, and a calendar INTERVAL in ADD or REPLACE
-// COLUMNS.
+// TestParseEveryAlternativeChecks pins the checks the (every alternative)
+// rows found, each verdict the pinned workspace's: `!` for NOT where no
+// blockBang runs, parameter markers and SERDE clauses that Apache Spark 4.0.5
+// refuses, IDENTIFIER( as nothing but the clause, and a calendar INTERVAL in
+// ADD or REPLACE COLUMNS.
 func TestParseEveryAlternativeChecks(t *testing.T) {
 	accept := []string{
 		"MERGE INTO a USING a ON a WHEN ! MATCHED THEN INSERT *",
@@ -1877,6 +1851,20 @@ func TestParseEveryAlternativeChecks(t *testing.T) {
 		"CREATE VIEW IF ! EXISTS a AS SELECT 1",
 		"CREATE FUNCTION IF ! EXISTS f AS 'x'",
 		"DESC a PARTITION(a = 1)",
+		"DESC a PARTITION(a = ?)",
+		"INSERT INTO a PARTITION(a = :b) SELECT 1",
+		"CREATE VIEW v AS SELECT ? AS x",
+		"CREATE OR REPLACE TEMP VIEW v AS SELECT :param AS x",
+		"CREATE TABLE t (a INT DEFAULT ?)",
+		"CREATE TABLE t (a INT GENERATED ALWAYS AS (:p))",
+		"ALTER TABLE t ALTER COLUMN a SET DEFAULT :p",
+		"DECLARE x INT DEFAULT ?",
+		"CACHE TABLE t AS SELECT ?",
+		"CACHE TABLE t SELECT :p",
+		"MAP a ROW FORMAT SERDE 's' USING 's'",
+		"SELECT TRANSFORM(a) USING 's' ROW FORMAT SERDE 's' FROM t",
+		"SELECT * FROM lateral.f(1)",
+		"SELECT a COLLATE TRIM",
 		"CREATE TABLE a PARTITIONED BY(a(1))",
 		"SELECT a FROM t WHERE a = ?",
 		"CREATE TABLE a LIKE a ROW FORMAT SERDE 's' STORED AS TEXTFILE",
@@ -1888,16 +1876,15 @@ func TestParseEveryAlternativeChecks(t *testing.T) {
 	}
 	reject := []string{
 		"CREATE TABLE a (a INT ! NULL)",
+		"CREATE TABLE identifier (a INT)",
+		"CREATE FUNCTION identifier(x INT) RETURNS INT RETURN x",
+		"WITH c AS (SELECT 1), C AS (SELECT 2) INSERT INTO t SELECT * FROM c",
 		"ALTER TABLE a ADD COLUMN a INT ! NULL",
 		"CREATE TABLE IF ! EXISTS a (a INT)",
 		"ALTER TABLE a ADD IF ! EXISTS PARTITION (a = 1)",
-		"DESC a PARTITION(a = ?)",
-		"INSERT INTO a PARTITION(a = :b) SELECT 1",
 		"CREATE TABLE a PARTITIONED BY(bucket(?, a))",
 		"CREATE TABLE a LIKE a ROW FORMAT SERDE 's'",
 		"CREATE TABLE a LIKE a ROW FORMAT SERDE 's' LOCATION 'x'",
-		"MAP a ROW FORMAT SERDE 's' USING 's'",
-		"SELECT TRANSFORM(a) USING 's' ROW FORMAT SERDE 's' FROM t",
 		"ALTER TABLE a ADD COLUMN a INTERVAL",
 		"ALTER TABLE a ADD COLUMN a ARRAY<INTERVAL>",
 		"ALTER TABLE a REPLACE COLUMNS (a STRUCT<x: INTERVAL>)",
@@ -1910,6 +1897,45 @@ func TestParseEveryAlternativeChecks(t *testing.T) {
 	for _, sql := range reject {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted, want an error", sql)
+		}
+	}
+}
+
+func TestNames(t *testing.T) {
+	for sql, want := range map[string][]string{
+		"SELECT f(a), CAST(b AS INT), s.g(h(1)) FROM t, tf(1) WHERE EXISTS (SELECT 1 FROM c.s.u)":   {"f()", "s.g()", "h()", "t", "tf()", "c.s.u"},
+		"WITH q AS (SELECT 1) SELECT * FROM q JOIN `odd.name`":                                      {"odd.name"},
+		"BEGIN IF f() THEN INSERT INTO t SELECT * FROM u; END IF; CALL p(1); END":                   {"f()", "t", "u", "CALL p"},
+		"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE; DELETE FROM d":                 {"t", "s", "d"},
+		"WITH s AS (SELECT 1 AS a FROM u) MERGE INTO s USING s ON s.a = 1 WHEN MATCHED THEN DELETE": {"u", "s"},
+		"WITH s AS (SELECT 1 AS a) MERGE INTO t USING d.s ON s.a = 1 WHEN MATCHED THEN DELETE":      {"t", "d.s"},
+		"SELECT IDENTIFIER('f')(1) FROM IDENTIFIER('t')":                                            nil,
+		"CREATE TABLE t (a INT)": nil,
+		// Read first as a call and then as a column and a list.
+		"SELECT a FROM t WHERE a IN (1)": {"t"},
+	} {
+		res, err := Parse(sql)
+		if err != nil {
+			t.Errorf("%s: %v", sql, err)
+			continue
+		}
+		var got []string
+		for _, ref := range res.Names {
+			name := strings.Join(ref.Parts, ".")
+			if text := strings.ReplaceAll(sql[ref.Loc.Start:ref.Loc.End], "`", ""); text != name {
+				t.Errorf("%s: %s is at %q", sql, name, text)
+			}
+			switch ref.Kind {
+			case NameFunction:
+				name += "()"
+			case NameProcedure:
+				name = "CALL " + name
+			default:
+			}
+			got = append(got, name)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: names = %q, want %q", sql, got, want)
 		}
 	}
 }

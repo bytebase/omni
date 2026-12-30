@@ -8,10 +8,9 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"INDEX"},
-		create:    parseCreateIndex,
-		orReplace: true,
-		nameParts: 1, // the page writes <index_name>; the table qualifies it
+		words:  []string{"INDEX"},
+		create: parseCreateIndex,
+		mods:   modOrReplace,
 	})
 }
 
@@ -63,13 +62,13 @@ func (p *Parser) parseObjectColumnGroup() (*ast.CopyOption, error) {
 	}
 	opt := &ast.CopyOption{Loc: ast.Loc{Start: open.Loc.Start}}
 	for {
-		col, err := p.parseIdent()
+		col, err := p.parseObjectName() // the server reads a qualified column too
 		if err != nil {
 			return nil, err
 		}
-		entry := &ast.CopyOption{Name: col.Normalize(), Bare: true, Loc: col.Loc}
-		if col.Quoted {
-			entry.Name = col.String()
+		entry := &ast.CopyOption{Name: col.String(), Bare: true, Loc: col.Loc}
+		if col.Schema.IsEmpty() && !col.Name.Quoted {
+			entry.Name = col.Name.Normalize()
 		}
 		opt.Group = append(opt.Group, entry)
 		if !p.curIs(',') {
@@ -91,8 +90,8 @@ func (p *Parser) parseObjectColumnGroup() (*ast.CopyOption, error) {
 // after INDEX (https://docs.snowflake.com/en/sql-reference/sql/drop-index).
 // The table may be qualified, so the name has two to four parts: the last is
 // the index, held in Name, and the rest the table, held in Table.
-func (p *Parser) parseDropIndexStmt(start ast.Loc) (ast.Node, error) {
-	stmt := &ast.DropStmt{Kind: ast.DropObject, Object: "INDEX", Loc: ast.Loc{Start: start.Start}}
+func (p *Parser) parseDropIndexStmt(start int) (ast.Node, error) {
+	stmt := &ast.DropStmt{Kind: ast.DropObject, Object: "INDEX", Loc: ast.Loc{Start: start}}
 	if err := p.parseIfExists(&stmt.IfExists); err != nil {
 		return nil, err
 	}
@@ -108,11 +107,13 @@ func (p *Parser) parseDropIndexStmt(start ast.Loc) (ast.Node, error) {
 		}
 		p.advance() // consume '.'
 	}
-	if len(parts) < 2 {
-		return nil, p.syntaxErrorAtCur()
-	}
 	index := parts[len(parts)-1]
+	stmt.Name = &ast.ObjectName{Name: index, Loc: index.Loc}
+	stmt.Loc.End = p.prev.Loc.End
 	tableParts := parts[:len(parts)-1]
+	if len(tableParts) == 0 {
+		return stmt, nil
+	}
 	table := &ast.ObjectName{
 		Name: tableParts[len(tableParts)-1],
 		Loc:  ast.Loc{Start: tableParts[0].Loc.Start, End: tableParts[len(tableParts)-1].Loc.End},
@@ -124,7 +125,5 @@ func (p *Parser) parseDropIndexStmt(start ast.Loc) (ast.Node, error) {
 		table.Schema = tableParts[0]
 	}
 	stmt.Table = table
-	stmt.Name = &ast.ObjectName{Name: index, Loc: index.Loc}
-	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }

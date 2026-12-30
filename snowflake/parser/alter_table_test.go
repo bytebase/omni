@@ -1,807 +1,412 @@
 package parser
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
-// ---------------------------------------------------------------------------
-// Test helpers
-// ---------------------------------------------------------------------------
-
-func testParseAlterTable(input string) (*ast.AlterTableStmt, []ParseError) {
-	result := ParseBestEffort(input)
-	if len(result.File.Stmts) == 0 {
-		return nil, result.Errors
-	}
-	stmt, ok := result.File.Stmts[0].(*ast.AlterTableStmt)
-	if !ok {
-		return nil, append(result.Errors, ParseError{Message: "not an AlterTableStmt"})
-	}
-	return stmt, result.Errors
-}
-
-func requireAlterTable(t *testing.T, input string) *ast.AlterTableStmt {
+func requireStmt[T ast.Node](t *testing.T, sql string) T {
 	t.Helper()
-	stmt, errs := testParseAlterTable(input)
-	if len(errs) > 0 {
-		t.Fatalf("parse errors for %q: %v", input, errs)
-	}
-	if stmt == nil {
-		t.Fatalf("expected AlterTableStmt for %q, got nil", input)
+	stmt, ok := mustParseOne(t, sql).(T)
+	if !ok {
+		t.Fatalf("ParseStrict(%q): got another statement", sql)
 	}
 	return stmt
 }
 
-func requireAction(t *testing.T, stmt *ast.AlterTableStmt, idx int) *ast.AlterTableAction {
+func requireParseErrors(t *testing.T, sqls ...string) {
 	t.Helper()
-	if idx >= len(stmt.Actions) {
-		t.Fatalf("expected action[%d], only %d actions", idx, len(stmt.Actions))
-	}
-	return stmt.Actions[idx]
-}
-
-// ---------------------------------------------------------------------------
-// RENAME TO (lint-critical: migration_compatibility)
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_RenameTo(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t1 RENAME TO t2")
-	if stmt.Name.Normalize() != "T1" {
-		t.Errorf("name = %q, want T1", stmt.Name.Normalize())
-	}
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableRename {
-		t.Errorf("kind = %v, want AlterTableRename", a.Kind)
-	}
-	if a.NewName == nil || a.NewName.Normalize() != "T2" {
-		t.Errorf("NewName = %v, want T2", a.NewName)
+	for _, sql := range sqls {
+		mustNotParse(t, sql)
 	}
 }
 
-func TestAlterTable_RenameToIfExists(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE IF EXISTS mydb.myschema.t1 RENAME TO t2")
-	if !stmt.IfExists {
-		t.Error("expected IfExists = true")
-	}
-	if stmt.Name.Normalize() != "MYDB.MYSCHEMA.T1" {
-		t.Errorf("name = %q", stmt.Name.Normalize())
-	}
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableRename {
-		t.Errorf("kind = %v, want AlterTableRename", a.Kind)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// SWAP WITH
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_SwapWith(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE orders SWAP WITH orders_backup")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSwapWith {
-		t.Errorf("kind = %v, want AlterTableSwapWith", a.Kind)
-	}
-	if a.NewName == nil || a.NewName.Normalize() != "ORDERS_BACKUP" {
-		t.Errorf("NewName = %v", a.NewName)
+// alterActions returns what an ALTER of any table or view does.
+func alterActions(t *testing.T, sql string) []*ast.AlterTableAction {
+	t.Helper()
+	switch stmt := mustParseOne(t, sql).(type) {
+	case *ast.AlterTableStmt:
+		return stmt.Actions
+	case *ast.AlterDynamicTableStmt:
+		return stmt.Actions
+	case *ast.AlterExternalTableStmt:
+		return stmt.Actions
+	case *ast.AlterViewStmt:
+		return stmt.Actions
+	case *ast.AlterMaterializedViewStmt:
+		return stmt.Actions
+	default:
+		t.Fatalf("%q: got %T", sql, stmt)
+		return nil
 	}
 }
 
-// ---------------------------------------------------------------------------
-// ADD COLUMN (lint-critical: column detection)
-// ---------------------------------------------------------------------------
+// The only action of an ALTER.
+func alterAction(t *testing.T, sql string) *ast.AlterTableAction {
+	t.Helper()
+	actions := alterActions(t, sql)
+	if len(actions) != 1 {
+		t.Fatalf("%q: %d actions, want 1", sql, len(actions))
+	}
+	return actions[0]
+}
 
-func TestAlterTable_AddColumn_Simple(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD COLUMN age INT")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddColumn {
-		t.Fatalf("kind = %v, want AlterTableAddColumn", a.Kind)
-	}
-	if len(a.Columns) != 1 {
-		t.Fatalf("expected 1 column, got %d", len(a.Columns))
-	}
-	col := a.Columns[0]
-	if col.Name.Normalize() != "AGE" {
-		t.Errorf("col name = %q, want AGE", col.Name.Normalize())
-	}
-	if col.DataType == nil || col.DataType.Kind != ast.TypeInt {
-		t.Errorf("col datatype = %v, want Int", col.DataType)
+// What each ALTER here does, and that it is accepted, is a Snowflake account's
+// answer, as is every refusal in TestAlterTable_Refused.
+func TestAlterTable_Kinds(t *testing.T) {
+	for _, c := range []struct {
+		sql  string
+		kind ast.AlterTableActionKind
+	}{
+		{"ALTER TABLE a RENAME TO b", ast.AlterTableRename},
+		{"ALTER EXTERNAL TABLE a RENAME TO b", ast.AlterTableRename},
+		{"ALTER VIEW IF EXISTS a RENAME TO b.c", ast.AlterTableRename},
+		{"ALTER ICEBERG TABLE a SWAP WITH b", ast.AlterTableSwapWith},
+		{"ALTER TABLE a ADD COLUMN IF NOT EXISTS b INT", ast.AlterTableAddColumn},
+		{"ALTER TABLE a ADD b INT, COLUMN c INT AS (b + 1)", ast.AlterTableAddColumn},
+		{"ALTER TABLE a ADD (COLUMN b INT, IF NOT EXISTS c INT)", ast.AlterTableAddColumn},
+		{"ALTER TABLE a ADD index INT", ast.AlterTableAddColumn},
+		{"ALTER ICEBERG TABLE a ADD partition INT", ast.AlterTableAddColumn},
+		{"ALTER INTERACTIVE TABLE a ADD b INT", ast.AlterTableAddColumn},
+		{"ALTER TABLE a DROP COLUMN IF EXISTS b, c RESTRICT", ast.AlterTableDropColumn},
+		{"ALTER TABLE a DROP (b, COLUMN c) CASCADE", ast.AlterTableDropColumn},
+		{"ALTER TABLE a DROP search", ast.AlterTableDropColumn},
+		{"ALTER TABLE a DROP clustering", ast.AlterTableDropColumn},
+		{"ALTER TABLE a DROP primary, storage, data", ast.AlterTableDropColumn},
+		{"ALTER ICEBERG TABLE a DROP version_tag", ast.AlterTableDropColumn},
+		{"ALTER ICEBERG TABLE a DROP version_tag, c", ast.AlterTableDropColumn},
+		{"ALTER TABLE a RENAME COLUMN IF EXISTS b TO c", ast.AlterTableRenameColumn},
+		{"ALTER TABLE a ADD INDEX i (b, c) COMMENT 'c'", ast.AlterTableAddIndex},
+		{"ALTER TABLE a ADD PRIMARY KEY (b)", ast.AlterTableAddConstraint},
+		{"ALTER VIEW a ADD CONSTRAINT x UNIQUE (b)", ast.AlterTableAddConstraint},
+		{"ALTER TABLE a ADD CONSTRAINT x FOREIGN KEY (b) REFERENCES c (d) ON DELETE CASCADE", ast.AlterTableAddConstraint},
+		{"ALTER TABLE a ADD CHECK (b > 0)", ast.AlterTableAddConstraint},
+		{"ALTER TABLE a DROP PRIMARY KEY", ast.AlterTableDropConstraint},
+		{"ALTER TABLE a DROP UNIQUE (b) CASCADE", ast.AlterTableDropConstraint},
+		{"ALTER TABLE a DROP FOREIGN KEY (b)", ast.AlterTableDropConstraint},
+		{"ALTER DYNAMIC TABLE a DROP CONSTRAINT x RESTRICT", ast.AlterTableDropConstraint},
+		{"ALTER TABLE a RENAME CONSTRAINT x TO y", ast.AlterTableRenameConstraint},
+		{"ALTER TABLE a MODIFY PRIMARY KEY RELY", ast.AlterTableAlterConstraint},
+		{"ALTER VIEW a ALTER UNIQUE (b) NOT ENFORCED NORELY COMMENT 'c'", ast.AlterTableAlterConstraint},
+		{"ALTER TABLE a MODIFY primary INT", ast.AlterTableAlterColumn},
+		{"ALTER TABLE a CLUSTER BY LINEAR (b, c)", ast.AlterTableClusterBy},
+		{"ALTER MATERIALIZED VIEW a DROP CLUSTERING KEY", ast.AlterTableDropClusterKey},
+		{"ALTER TABLE a RECLUSTER MAX_SIZE = 1 WHERE b > 1", ast.AlterTableRecluster},
+		{"ALTER DYNAMIC TABLE a SUSPEND RECLUSTER", ast.AlterTableSuspendRecluster},
+		{"ALTER TABLE a RESUME RECLUSTER", ast.AlterTableResumeRecluster},
+		{"ALTER DYNAMIC TABLE a SUSPEND", ast.AlterTableSuspend},
+		{"ALTER MATERIALIZED VIEW a RESUME", ast.AlterTableResume},
+		{"ALTER TABLE a SET z = 1, y = 2 x = 3", ast.AlterTableSet},
+		{"ALTER TABLE a SET TAG = 1", ast.AlterTableSet},
+		{"ALTER TABLE a SET CONTACT steward = b, support = c.d", ast.AlterTableSet},
+		{"ALTER EVENT TABLE a SET z = 1", ast.AlterTableSet},
+		{"ALTER TABLE a UNSET z, TAG", ast.AlterTableUnset},
+		{"ALTER VIEW a UNSET CONTACT steward, support", ast.AlterTableUnset},
+		{"ALTER TABLE a UNSET DCM PROJECT", ast.AlterTableUnset},
+		{"ALTER VIEW a SET SECURE", ast.AlterTableSetSecure},
+		{"ALTER MATERIALIZED VIEW a UNSET SECURE", ast.AlterTableUnsetSecure},
+		{"ALTER TABLE a SET TAG b.t = 'v', u = 1", ast.AlterTableSetTag},
+		{"ALTER DYNAMIC TABLE a UNSET TAG t, u", ast.AlterTableUnsetTag},
+		{"ALTER TABLE a ADD ROW ACCESS POLICY p ON ()", ast.AlterTableAddRowAccessPolicy},
+		{"ALTER VIEW a DROP ROW ACCESS POLICY p", ast.AlterTableDropRowAccessPolicy},
+		{"ALTER TABLE a DROP ALL ROW ACCESS POLICIES", ast.AlterTableDropAllRowAccessPolicies},
+		{"ALTER TABLE a SET AGGREGATION POLICY p ENTITY KEY (b) FORCE", ast.AlterTableSetAggregationPolicy},
+		{"ALTER VIEW a UNSET AGGREGATION POLICY", ast.AlterTableUnsetAggregationPolicy},
+		{"ALTER TABLE a ADD STORAGE LIFECYCLE POLICY p ON (b)", ast.AlterTableAddStorageLifecyclePolicy},
+		{"ALTER INTERACTIVE TABLE a DROP STORAGE LIFECYCLE POLICY", ast.AlterTableDropStorageLifecyclePolicy},
+		{"ALTER TABLE a ALTER b SET MASKING POLICY p USING (b, c) FORCE", ast.AlterTableSetMaskingPolicy},
+		{"ALTER VIEW a MODIFY COLUMN b UNSET MASKING POLICY", ast.AlterTableUnsetMaskingPolicy},
+		{"ALTER TABLE a ALTER b SET PROJECTION POLICY p FORCE", ast.AlterTableSetProjectionPolicy},
+		{"ALTER TABLE a ALTER b UNSET PROJECTION POLICY", ast.AlterTableUnsetProjectionPolicy},
+		{"ALTER TABLE a ALTER b SET TAG t = 'v', u = 'w'", ast.AlterTableSetColumnTag},
+		{"ALTER VIEW a ALTER COLUMN b UNSET TAG t, u", ast.AlterTableUnsetColumnTag},
+		{"ALTER TABLE a ADD SEARCH OPTIMIZATION", ast.AlterTableAddSearchOpt},
+		{"ALTER TABLE a DROP SEARCH OPTIMIZATION ON b, 5", ast.AlterTableDropSearchOpt},
+		{"ALTER ICEBERG TABLE a SUSPEND SEARCH OPTIMIZATION", ast.AlterTableSuspendSearchOpt},
+		{"ALTER DYNAMIC TABLE a RESUME SEARCH OPTIMIZATION", ast.AlterTableResumeSearchOpt},
+		{"ALTER ICEBERG TABLE a REFRESH 'metadata/v2.json'", ast.AlterTableRefresh},
+		{"ALTER DYNAMIC TABLE a REFRESH COPY SESSION", ast.AlterTableRefresh},
+		{"ALTER EXTERNAL TABLE a REFRESH", ast.AlterTableRefresh},
+		{"ALTER EXTERNAL TABLE a ADD FILES ('b', 'c')", ast.AlterTableAddFiles},
+		{"ALTER EXTERNAL TABLE a REMOVE FILES ('b')", ast.AlterTableRemoveFiles},
+		{"ALTER EXTERNAL TABLE a ADD PARTITION (b = '1', c = 2) LOCATION 'd/e'", ast.AlterTableAddPartition},
+		{"ALTER EXTERNAL TABLE a DROP PARTITION LOCATION @s/d", ast.AlterTableDropPartition},
+		{"ALTER DYNAMIC TABLE a SET EXECUTE AS USER u USE SECONDARY ROLES r, s", ast.AlterTableSetExecuteAsUser},
+		{"ALTER DYNAMIC TABLE a UNSET EXECUTE AS USER", ast.AlterTableUnsetExecuteAsUser},
+		{"ALTER DYNAMIC TABLE a SET FROZEN WHERE (b > 1)", ast.AlterTableSetImmutableWhere},
+		{"ALTER DYNAMIC TABLE a UNSET IMMUTABLE WHERE", ast.AlterTableUnsetImmutableWhere},
+		{"ALTER ICEBERG TABLE a CONVERT TO MANAGED BASE_LOCATION = 'p', z = 1", ast.AlterTableConvertToManaged},
+		{"ALTER ICEBERG TABLE a OPTIMIZE (REMOVE_POSITION_DELETES)", ast.AlterTableOptimize},
+		{"ALTER ICEBERG TABLE a ADD PARTITION BY (BUCKET(10, c))", ast.AlterTableAddPartitionBy},
+		{"ALTER ICEBERG TABLE a DROP PARTITION BY (c)", ast.AlterTableDropPartitionBy},
+		{"ALTER ICEBERG TABLE a REPLACE PARTITION BY (DAY(c)) WITH (HOUR(c))", ast.AlterTableReplacePartitionBy},
+		{"ALTER ICEBERG TABLE a CREATE VERSION_TAG IF NOT EXISTS v", ast.AlterTableCreateVersionTag},
+		{"ALTER ICEBERG TABLE a ALTER VERSION_TAG v AS OF VERSION 3 RETAIN 1 DAYS", ast.AlterTableAlterVersionTag},
+		{"ALTER ICEBERG TABLE a ALTER version_tag SET NOT NULL", ast.AlterTableAlterColumn},
+		{"ALTER ICEBERG TABLE a REPLACE VERSION_TAG v AS OF TIMESTAMP 3", ast.AlterTableReplaceVersionTag},
+		{"ALTER ICEBERG TABLE a DROP VERSION_TAG IF EXISTS v", ast.AlterTableDropVersionTag},
+		{"ALTER ICEBERG TABLE a UPGRADE TO ICEBERG VERSION 3", ast.AlterTableUpgradeIcebergVersion},
+		// The Standard Edition refuses join policies, which the pages document.
+		{"ALTER TABLE a SET JOIN POLICY p FORCE", ast.AlterTableSetJoinPolicy},
+		{"ALTER VIEW a SET JOIN POLICY p ALLOWED JOIN KEYS (b, c)", ast.AlterTableSetJoinPolicy},
+		{"ALTER VIEW a UNSET JOIN POLICY", ast.AlterTableUnsetJoinPolicy},
+	} {
+		if got := alterAction(t, c.sql).Kind; got != c.kind {
+			t.Errorf("%q: kind %v, want %v", c.sql, got, c.kind)
+		}
 	}
 }
 
-func TestAlterTable_AddColumn_NoColumnKeyword(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD name VARCHAR(100)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddColumn {
-		t.Fatalf("kind = %v, want AlterTableAddColumn", a.Kind)
+func TestAlterTable_Statement(t *testing.T) {
+	const sql = "ALTER ICEBERG TABLE IF EXISTS d.s.a RENAME TO b"
+	stmt := requireStmt[*ast.AlterTableStmt](t, sql)
+	if !stmt.Iceberg || !stmt.IfExists || stmt.Name.Normalize() != "D.S.A" || stmt.Actions[0].NewName.Normalize() != "B" {
+		t.Errorf("stmt = %+v", stmt)
 	}
-	if len(a.Columns) != 1 || a.Columns[0].Name.Normalize() != "NAME" {
-		t.Errorf("unexpected columns: %v", a.Columns)
+	if got := sql[stmt.Loc.Start:stmt.Loc.End]; got != "ICEBERG TABLE IF EXISTS d.s.a RENAME TO b" {
+		t.Errorf("statement text = %q", got)
 	}
-}
-
-func TestAlterTable_AddColumn_IfNotExists(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD COLUMN IF NOT EXISTS email VARCHAR")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddColumn {
-		t.Fatalf("kind = %v, want AlterTableAddColumn", a.Kind)
+	if loc := stmt.Actions[0].Loc; sql[loc.Start:loc.End] != "RENAME TO b" {
+		t.Errorf("action text = %q", sql[loc.Start:loc.End])
 	}
-	if !a.IfNotExists {
-		t.Error("expected IfNotExists = true")
+	if stmt := requireStmt[*ast.AlterTableStmt](t, "ALTER EVENT TABLE a SET z = 1"); !stmt.Event {
+		t.Errorf("stmt = %+v", stmt)
 	}
-	if len(a.Columns) != 1 || a.Columns[0].Name.Normalize() != "EMAIL" {
-		t.Errorf("unexpected columns: %v", a.Columns)
+	if stmt := requireStmt[*ast.AlterDynamicTableStmt](t, "ALTER DYNAMIC TABLE a, b, c REFRESH"); len(stmt.MoreNames) != 2 {
+		t.Errorf("stmt = %+v", stmt)
 	}
 }
 
-func TestAlterTable_AddColumn_Multiple(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD COLUMN col1 INT, col2 VARCHAR(50), col3 BOOLEAN")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddColumn {
-		t.Fatalf("kind = %v, want AlterTableAddColumn", a.Kind)
+func TestAlterTable_Columns(t *testing.T) {
+	a := alterAction(t, "ALTER TABLE a ADD COLUMN b NUMBER(3) NOT NULL DEFAULT 1 COMMENT 'c', d INT PRIMARY KEY")
+	if len(a.Columns) != 2 || !a.Columns[0].NotNull || a.Columns[0].Default == nil || *a.Columns[0].Comment != "c" || a.Columns[1].InlineConstraint == nil {
+		t.Errorf("columns = %+v", a.Columns)
 	}
-	if len(a.Columns) != 3 {
-		t.Fatalf("expected 3 columns, got %d", len(a.Columns))
+	a = alterAction(t, `ALTER TABLE a DROP COLUMN IF EXISTS b, "c" CASCADE`)
+	if !a.IfExists || !a.Cascade || len(a.DropColumnNames) != 2 || !a.DropColumnNames[1].Quoted {
+		t.Errorf("action = %+v", a)
 	}
-	if a.Columns[0].Name.Normalize() != "COL1" {
-		t.Errorf("col[0] name = %q", a.Columns[0].Name.Normalize())
+	a = alterAction(t, "ALTER TABLE a RENAME COLUMN b TO c")
+	if a.OldName.Name != "b" || a.NewColName.Name != "c" {
+		t.Errorf("action = %+v", a)
 	}
-	if a.Columns[2].Name.Normalize() != "COL3" {
-		t.Errorf("col[2] name = %q", a.Columns[2].Name.Normalize())
-	}
-}
 
-func TestAlterTable_AddColumn_WithOptions(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD COLUMN id INT NOT NULL DEFAULT 0 COMMENT 'primary key'")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddColumn {
-		t.Fatalf("kind = %v, want AlterTableAddColumn", a.Kind)
+	for change, kind := range map[string]ast.ColumnAlterKind{
+		"SET DATA TYPE INT RENAME FIELDS": ast.ColumnAlterSetDataType,
+		"TYPE VARCHAR(3) COLLATE 'en'":    ast.ColumnAlterSetDataType,
+		"foo":                             ast.ColumnAlterSetDataType,
+		"SET DEFAULT 1 + 1":               ast.ColumnAlterSetDefault,
+		"DEFAULT s.NEXTVAL":               ast.ColumnAlterSetDefault,
+		"DROP DEFAULT":                    ast.ColumnAlterDropDefault,
+		"SET NOT NULL":                    ast.ColumnAlterSetNotNull,
+		"NOT NULL":                        ast.ColumnAlterSetNotNull,
+		"DROP NOT NULL":                   ast.ColumnAlterDropNotNull,
+		"COMMENT 'c'":                     ast.ColumnAlterSetComment,
+		"UNSET COMMENT":                   ast.ColumnAlterUnsetComment,
+		"WRITE DEFAULT 1":                 ast.ColumnAlterSetWriteDefault,
+		"DROP WRITE DEFAULT":              ast.ColumnAlterDropWriteDefault,
+	} {
+		sql := "ALTER TABLE a ALTER b " + change
+		if a := alterAction(t, sql); a.Kind != ast.AlterTableAlterColumn || a.ColumnAlters[0].Kind != kind || a.ColumnAlters[0].Column.Name != "b" {
+			t.Errorf("%q: action = %+v", sql, a)
+		}
 	}
-	col := a.Columns[0]
-	if !col.NotNull {
-		t.Error("expected NotNull = true")
+	for _, sql := range []string{
+		"ALTER TABLE a ALTER b SET NOT NULL, COLUMN c DROP DEFAULT, d INT",
+		"ALTER TABLE a MODIFY (b SET NOT NULL, COLUMN c DROP DEFAULT, d INT)",
+	} {
+		if a := alterAction(t, sql); len(a.ColumnAlters) != 3 || a.Loc.End != len(sql) {
+			t.Errorf("%q: action = %+v", sql, a)
+		}
 	}
-	if col.Default == nil {
-		t.Error("expected Default != nil")
-	}
-	if col.Comment == nil || *col.Comment != "primary key" {
-		t.Errorf("comment = %v", col.Comment)
-	}
-}
 
-// ---------------------------------------------------------------------------
-// DROP COLUMN (lint-critical: naming convention check)
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_DropColumn_Simple(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP COLUMN age")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropColumn {
-		t.Fatalf("kind = %v, want AlterTableDropColumn", a.Kind)
-	}
-	if len(a.DropColumnNames) != 1 || a.DropColumnNames[0].Normalize() != "AGE" {
-		t.Errorf("DropColumnNames = %v", a.DropColumnNames)
-	}
-}
-
-func TestAlterTable_DropColumn_IfExists(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP COLUMN IF EXISTS salary")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropColumn {
-		t.Fatalf("kind = %v, want AlterTableDropColumn", a.Kind)
-	}
-	if !a.IfExists {
-		t.Error("expected IfExists = true")
-	}
-	if len(a.DropColumnNames) != 1 || a.DropColumnNames[0].Normalize() != "SALARY" {
-		t.Errorf("DropColumnNames = %v", a.DropColumnNames)
+	// The policies and the tags of several columns are an action a column.
+	for _, sql := range []string{
+		"ALTER TABLE a ALTER b SET MASKING POLICY p, c SET MASKING POLICY q",
+		"ALTER TABLE a ALTER (b SET MASKING POLICY p, c SET MASKING POLICY q)",
+		"ALTER TABLE a ALTER COLUMN b UNSET MASKING POLICY, COLUMN c UNSET MASKING POLICY",
+		"ALTER VIEW a ALTER b SET TAG t = 'v', u = 'w', c SET TAG t = 'v'",
+		"ALTER TABLE a ALTER COLUMN b UNSET TAG t, u, COLUMN c UNSET TAG t",
+		"ALTER DYNAMIC TABLE a ALTER b SET PROJECTION POLICY p, c SET PROJECTION POLICY q",
+	} {
+		if actions := alterActions(t, sql); len(actions) != 2 || actions[0].Column.Name != "b" || actions[1].Column.Name != "c" || actions[1].Loc.End != len(sql) {
+			t.Errorf("%q: %d actions", sql, len(actions))
+		}
 	}
 }
 
-func TestAlterTable_DropColumn_Multiple(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP COLUMN col1, col2, col3")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropColumn {
-		t.Fatalf("kind = %v, want AlterTableDropColumn", a.Kind)
+func TestAlterTable_Constraints(t *testing.T) {
+	a := alterAction(t, "ALTER TABLE a ADD CONSTRAINT x FOREIGN KEY (b) REFERENCES c (d)")
+	if a.Constraint.Name.Name != "x" || a.Constraint.Type != ast.ConstrForeignKey || a.Constraint.References.Table.Normalize() != "C" {
+		t.Errorf("constraint = %+v", a.Constraint)
 	}
-	if len(a.DropColumnNames) != 3 {
-		t.Fatalf("expected 3 drop cols, got %d", len(a.DropColumnNames))
+	if a := alterAction(t, "ALTER TABLE a DROP PRIMARY KEY CASCADE"); !a.IsPrimaryKey || !a.Cascade {
+		t.Errorf("action = %+v", a)
 	}
-}
-
-func TestAlterTable_DropColumn_NoColumnKeyword(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP salary")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropColumn {
-		t.Fatalf("kind = %v, want AlterTableDropColumn", a.Kind)
+	if a := alterAction(t, "ALTER TABLE a DROP UNIQUE (b)"); !a.DropUnique || len(a.ConstraintCols) != 1 {
+		t.Errorf("action = %+v", a)
 	}
-	if len(a.DropColumnNames) != 1 || a.DropColumnNames[0].Normalize() != "SALARY" {
-		t.Errorf("DropColumnNames = %v", a.DropColumnNames)
+	if a := alterAction(t, "ALTER TABLE a DROP CONSTRAINT x"); a.ConstraintName.Name != "x" {
+		t.Errorf("action = %+v", a)
+	}
+	a = alterAction(t, "ALTER TABLE a MODIFY FOREIGN KEY (b) DISABLE NOVALIDATE RELY")
+	if a.ConstraintTarget != "FOREIGN KEY" || a.ConstraintProps != "DISABLE NOVALIDATE RELY" {
+		t.Errorf("action = %+v", a)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// RENAME COLUMN
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_RenameColumn(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t RENAME COLUMN old_name TO new_name")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableRenameColumn {
-		t.Fatalf("kind = %v, want AlterTableRenameColumn", a.Kind)
+func TestAlterTable_PoliciesAndProperties(t *testing.T) {
+	a := alterAction(t, "ALTER TABLE a ALTER b SET MASKING POLICY d.p USING (b, c) FORCE")
+	if a.PolicyName.Normalize() != "D.P" || len(a.PolicyCols) != 2 || !a.PolicyForce {
+		t.Errorf("action = %+v", a)
 	}
-	if a.OldName.Normalize() != "OLD_NAME" {
-		t.Errorf("OldName = %q", a.OldName.Normalize())
+	a = alterAction(t, "ALTER TABLE a SET AGGREGATION POLICY p ENTITY KEY (b, c)")
+	if len(a.PolicyKeys) != 2 || a.PolicyForce {
+		t.Errorf("action = %+v", a)
 	}
-	if a.NewColName.Normalize() != "NEW_NAME" {
-		t.Errorf("NewColName = %q", a.NewColName.Normalize())
+	actions := alterActions(t, "ALTER VIEW a DROP ROW ACCESS POLICY p, ADD ROW ACCESS POLICY q ON (b)")
+	if len(actions) != 2 || actions[0].PolicyName.Normalize() != "P" || actions[1].PolicyName.Normalize() != "Q" || len(actions[1].PolicyCols) != 1 {
+		t.Errorf("actions = %+v", actions)
 	}
-}
-
-// ---------------------------------------------------------------------------
-// ADD CONSTRAINT (lint-critical: PK/FK/UK detection)
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_AddPrimaryKey(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD PRIMARY KEY (id)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddConstraint {
-		t.Fatalf("kind = %v, want AlterTableAddConstraint", a.Kind)
+	a = alterAction(t, "ALTER TABLE a SET COMMENT = 'c' z = (y = 1)")
+	if len(a.Options) != 2 || a.Options[0].Name != "COMMENT" || len(a.Options[1].Group) != 1 {
+		t.Errorf("options = %+v", a.Options)
 	}
-	if a.Constraint == nil {
-		t.Fatal("Constraint is nil")
+	a = alterAction(t, "ALTER TABLE a UNSET CONTACT steward, support")
+	if !slices.Equal(a.UnsetProps, []string{"CONTACT STEWARD", "CONTACT SUPPORT"}) {
+		t.Errorf("unset = %q", a.UnsetProps)
 	}
-	if a.Constraint.Type != ast.ConstrPrimaryKey {
-		t.Errorf("constraint type = %v, want PRIMARY KEY", a.Constraint.Type)
+	a = alterAction(t, "ALTER DYNAMIC TABLE a SET EXECUTE AS USER u USE SECONDARY ROLES ALL")
+	if a.ExecuteAs.User.Name != "u" || a.ExecuteAs.RolesKeyword != "ALL" {
+		t.Errorf("execute as = %+v", a.ExecuteAs)
 	}
-	if len(a.Constraint.Columns) != 1 || a.Constraint.Columns[0].Normalize() != "ID" {
-		t.Errorf("columns = %v", a.Constraint.Columns)
+	// ANALYZER '...' is a constant with a type word before it.
+	a = alterAction(t, "ALTER TABLE a ADD SEARCH OPTIMIZATION ON EQUALITY(*), FULL_TEXT(b, ANALYZER 'x'), FULL_TEXT(b, ANALYZER => 'x')")
+	if len(a.SearchOptOn) != 3 {
+		t.Errorf("on = %+v", a.SearchOptOn)
+	}
+	a = alterAction(t, "ALTER ICEBERG TABLE a CREATE OR REPLACE VERSION_TAG v AS OF VERSION 12 RETAIN 3 HOURS")
+	if !a.OrReplace || a.VersionTag.Name != "v" || a.AsOfKind != "VERSION" || a.AsOf == nil || *a.RetainCount != 3 || a.RetainUnit != "HOURS" {
+		t.Errorf("action = %+v", a)
 	}
 }
 
-func TestAlterTable_AddPrimaryKeyNamed(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD CONSTRAINT pk_t PRIMARY KEY (id, code)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddConstraint {
-		t.Fatalf("kind = %v, want AlterTableAddConstraint", a.Kind)
+func TestAlterTable_DataMetricFunctions(t *testing.T) {
+	a := alterAction(t, "ALTER TABLE a ADD DATA METRIC FUNCTION m ON (), snowflake.core.f ON (b, c, TABLE (d.r (k))) "+
+		"WITHIN GROUP (g) GROUP LIMIT 10 FILTER (b > 0) EXECUTE AS ROLE r EXPECTATION e (value = 0), e2 (value < 5) "+
+		"ANOMALY_DETECTION = TRUE, SENSITIVITY = 'LOW'")
+	if a.Kind != ast.AlterTableDataMetric || a.DataMetric.Kind != ast.DataMetricAdd || len(a.DataMetric.Functions) != 2 {
+		t.Fatalf("action = %+v", a)
 	}
-	if a.Constraint.Name.Normalize() != "PK_T" {
-		t.Errorf("constraint name = %q", a.Constraint.Name.Normalize())
+	f := a.DataMetric.Functions[1]
+	if len(f.Columns) != 2 || f.RefTable.Normalize() != "D.R" || len(f.RefColumns) != 1 || len(f.WithinGroup) != 1 || *f.GroupLimit != 10 ||
+		f.Filter == nil || f.ExecuteAs.Name != "r" || len(f.Expectations) != 2 || len(f.Options) != 2 {
+		t.Errorf("clause = %+v", f)
 	}
-	if a.Constraint.Type != ast.ConstrPrimaryKey {
-		t.Errorf("constraint type = %v", a.Constraint.Type)
+	for sql, want := range map[string][]ast.DataMetricModifyKind{
+		"SUSPEND, m ON (b) RESUME":                              {ast.DataMetricModifySuspend, ast.DataMetricModifyResume},
+		"ADD EXPECTATION e (value > 1), e2 (value < 9)":         {ast.DataMetricModifyAddExpectation},
+		"DROP EXPECTATION e, e2, m ON (b) FILTER ()":            {ast.DataMetricModifyDropExpectation, ast.DataMetricModifyFilter},
+		"SET SENSITIVITY = 'LOW' DATA_QUALITY_NOTIFICATION = b": {ast.DataMetricModifySet},
+		"MODIFY EXPECTATION e (value > 1), m ON (b) FILTER (b)": {ast.DataMetricModifyModifyExpectation, ast.DataMetricModifyFilter},
+	} {
+		a := alterAction(t, "ALTER TABLE a MODIFY DATA METRIC FUNCTION m ON (b) "+sql)
+		var got []ast.DataMetricModifyKind
+		for _, f := range a.DataMetric.Functions {
+			got = append(got, f.Modify)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: changes %v, want %v", sql, got, want)
+		}
 	}
-	if len(a.Constraint.Columns) != 2 {
-		t.Errorf("expected 2 columns, got %d", len(a.Constraint.Columns))
+	if a := alterAction(t, "ALTER TABLE a DROP DATA METRIC FUNCTION m ON (b), n ON ()"); len(a.DataMetric.Functions) != 2 {
+		t.Errorf("action = %+v", a)
 	}
-}
-
-func TestAlterTable_AddUniqueConstraint(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD UNIQUE (email)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddConstraint {
-		t.Fatalf("kind = %v, want AlterTableAddConstraint", a.Kind)
-	}
-	if a.Constraint.Type != ast.ConstrUnique {
-		t.Errorf("constraint type = %v, want UNIQUE", a.Constraint.Type)
-	}
-}
-
-func TestAlterTable_AddForeignKey(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE orders ADD FOREIGN KEY (customer_id) REFERENCES customers (id)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddConstraint {
-		t.Fatalf("kind = %v, want AlterTableAddConstraint", a.Kind)
-	}
-	if a.Constraint.Type != ast.ConstrForeignKey {
-		t.Errorf("constraint type = %v, want FOREIGN KEY", a.Constraint.Type)
-	}
-	if a.Constraint.References == nil {
-		t.Fatal("References is nil")
-	}
-	if a.Constraint.References.Table.Normalize() != "CUSTOMERS" {
-		t.Errorf("references table = %q", a.Constraint.References.Table.Normalize())
+	if a := alterAction(t, "ALTER TABLE a MODIFY data INT"); a.Kind != ast.AlterTableAlterColumn {
+		t.Errorf("action = %+v", a)
 	}
 }
 
-// ---------------------------------------------------------------------------
-// DROP CONSTRAINT (lint-critical)
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_DropConstraintNamed(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP CONSTRAINT pk_t")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropConstraint {
-		t.Fatalf("kind = %v, want AlterTableDropConstraint", a.Kind)
-	}
-	if a.ConstraintName.Normalize() != "PK_T" {
-		t.Errorf("ConstraintName = %q", a.ConstraintName.Normalize())
-	}
-}
-
-func TestAlterTable_DropConstraintCascade(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP CONSTRAINT fk_c CASCADE")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropConstraint {
-		t.Fatalf("kind = %v, want AlterTableDropConstraint", a.Kind)
-	}
-	if !a.Cascade {
-		t.Error("expected Cascade = true")
-	}
-}
-
-func TestAlterTable_DropPrimaryKey(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP PRIMARY KEY")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropConstraint {
-		t.Fatalf("kind = %v, want AlterTableDropConstraint", a.Kind)
-	}
-	if !a.IsPrimaryKey {
-		t.Error("expected IsPrimaryKey = true")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// RENAME CONSTRAINT
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_RenameConstraint(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t RENAME CONSTRAINT old_pk TO new_pk")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableRenameConstraint {
-		t.Fatalf("kind = %v, want AlterTableRenameConstraint", a.Kind)
-	}
-	if a.ConstraintName.Normalize() != "OLD_PK" {
-		t.Errorf("ConstraintName = %q", a.ConstraintName.Normalize())
-	}
-	if a.NewConstraintName.Normalize() != "NEW_PK" {
-		t.Errorf("NewConstraintName = %q", a.NewConstraintName.Normalize())
-	}
-}
-
-// ---------------------------------------------------------------------------
-// CLUSTER BY / DROP CLUSTERING KEY
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_ClusterBy(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t CLUSTER BY (col1, col2)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableClusterBy {
-		t.Fatalf("kind = %v, want AlterTableClusterBy", a.Kind)
-	}
-	if len(a.ClusterBy) != 2 {
-		t.Errorf("ClusterBy exprs = %d, want 2", len(a.ClusterBy))
-	}
-}
-
-func TestAlterTable_ClusterByLinear(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t CLUSTER BY LINEAR (col1)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableClusterBy {
-		t.Fatalf("kind = %v, want AlterTableClusterBy", a.Kind)
-	}
-	if !a.Linear {
-		t.Error("expected Linear = true")
-	}
-}
-
-func TestAlterTable_DropClusteringKey(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP CLUSTERING KEY")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropClusterKey {
-		t.Fatalf("kind = %v, want AlterTableDropClusterKey", a.Kind)
-	}
-}
-
-func TestAlterTable_SuspendRecluster(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SUSPEND RECLUSTER")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSuspendRecluster {
-		t.Fatalf("kind = %v, want AlterTableSuspendRecluster", a.Kind)
-	}
-}
-
-func TestAlterTable_ResumeRecluster(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t RESUME RECLUSTER")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableResumeRecluster {
-		t.Fatalf("kind = %v, want AlterTableResumeRecluster", a.Kind)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// ALTER/MODIFY COLUMN variants
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_AlterColumn_SetDataType(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c SET DATA TYPE VARCHAR(200)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAlterColumn {
-		t.Fatalf("kind = %v, want AlterTableAlterColumn", a.Kind)
-	}
-	if len(a.ColumnAlters) != 1 {
-		t.Fatalf("expected 1 ColumnAlter, got %d", len(a.ColumnAlters))
-	}
-	ca := a.ColumnAlters[0]
-	if ca.Column.Normalize() != "C" {
-		t.Errorf("column = %q", ca.Column.Normalize())
-	}
-	if ca.Kind != ast.ColumnAlterSetDataType {
-		t.Errorf("alter kind = %v", ca.Kind)
-	}
-	if ca.DataType == nil || ca.DataType.Kind != ast.TypeVarchar {
-		t.Errorf("datatype = %v", ca.DataType)
-	}
-}
-
-func TestAlterTable_AlterColumn_TypeShorthand(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c TYPE NUMBER(10,2)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAlterColumn {
-		t.Fatalf("kind = %v, want AlterTableAlterColumn", a.Kind)
-	}
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterSetDataType {
-		t.Errorf("alter kind = %v", ca.Kind)
-	}
-}
-
-func TestAlterTable_ModifyColumn_DropDefault(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t MODIFY COLUMN c DROP DEFAULT")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAlterColumn {
-		t.Fatalf("kind = %v, want AlterTableAlterColumn", a.Kind)
-	}
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterDropDefault {
-		t.Errorf("alter kind = %v, want DropDefault", ca.Kind)
-	}
-}
-
-func TestAlterTable_AlterColumn_SetNotNull(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c SET NOT NULL")
-	a := requireAction(t, stmt, 0)
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterSetNotNull {
-		t.Errorf("alter kind = %v, want SetNotNull", ca.Kind)
-	}
-}
-
-func TestAlterTable_AlterColumn_DropNotNull(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c DROP NOT NULL")
-	a := requireAction(t, stmt, 0)
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterDropNotNull {
-		t.Errorf("alter kind = %v, want DropNotNull", ca.Kind)
-	}
-}
-
-func TestAlterTable_AlterColumn_Comment(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c COMMENT 'my column'")
-	a := requireAction(t, stmt, 0)
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterSetComment {
-		t.Errorf("alter kind = %v, want SetComment", ca.Kind)
-	}
-	if ca.Comment == nil || *ca.Comment != "my column" {
-		t.Errorf("comment = %v", ca.Comment)
-	}
-}
-
-func TestAlterTable_AlterColumn_UnsetComment(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c UNSET COMMENT")
-	a := requireAction(t, stmt, 0)
-	ca := a.ColumnAlters[0]
-	if ca.Kind != ast.ColumnAlterUnsetComment {
-		t.Errorf("alter kind = %v, want UnsetComment", ca.Kind)
-	}
-}
-
-func TestAlterTable_AlterColumn_Parenthesized(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t MODIFY (col1 SET NOT NULL, col2 DROP DEFAULT)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAlterColumn {
-		t.Fatalf("kind = %v, want AlterTableAlterColumn", a.Kind)
-	}
-	if len(a.ColumnAlters) != 2 {
-		t.Fatalf("expected 2 ColumnAlters, got %d", len(a.ColumnAlters))
-	}
-	if a.ColumnAlters[0].Column.Normalize() != "COL1" {
-		t.Errorf("col[0] = %q", a.ColumnAlters[0].Column.Normalize())
-	}
-	if a.ColumnAlters[1].Column.Normalize() != "COL2" {
-		t.Errorf("col[1] = %q", a.ColumnAlters[1].Column.Normalize())
-	}
-}
-
-// ---------------------------------------------------------------------------
-// SET MASKING POLICY / UNSET MASKING POLICY
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_SetMaskingPolicy(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN ssn SET MASKING POLICY pii_mask")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSetMaskingPolicy {
-		t.Fatalf("kind = %v, want AlterTableSetMaskingPolicy", a.Kind)
-	}
-	if a.MaskColumn.Normalize() != "SSN" {
-		t.Errorf("MaskColumn = %q", a.MaskColumn.Normalize())
-	}
-	if a.MaskingPolicy == nil || a.MaskingPolicy.Normalize() != "PII_MASK" {
-		t.Errorf("MaskingPolicy = %v", a.MaskingPolicy)
-	}
-}
-
-func TestAlterTable_UnsetMaskingPolicy(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN ssn UNSET MASKING POLICY")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableUnsetMaskingPolicy {
-		t.Fatalf("kind = %v, want AlterTableUnsetMaskingPolicy", a.Kind)
-	}
-	if a.MaskColumn.Normalize() != "SSN" {
-		t.Errorf("MaskColumn = %q", a.MaskColumn.Normalize())
-	}
-}
-
-func TestAlterTable_ModifyColumn_SetMaskingPolicyWithForce(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t MODIFY COLUMN email SET MASKING POLICY email_mask USING (email, scope) FORCE")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSetMaskingPolicy {
-		t.Fatalf("kind = %v, want AlterTableSetMaskingPolicy", a.Kind)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// SET / UNSET table properties
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_SetComment(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SET COMMENT = 'my table'")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSet {
-		t.Fatalf("kind = %v, want AlterTableSet", a.Kind)
-	}
-	if len(a.Props) != 1 {
-		t.Fatalf("expected 1 prop, got %d", len(a.Props))
-	}
-	if a.Props[0].Name != "COMMENT" {
-		t.Errorf("prop name = %q", a.Props[0].Name)
-	}
-	if a.Props[0].Value != "my table" {
-		t.Errorf("prop value = %q", a.Props[0].Value)
-	}
-}
-
-func TestAlterTable_SetDataRetention(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SET DATA_RETENTION_TIME_IN_DAYS = 7")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSet {
-		t.Fatalf("kind = %v, want AlterTableSet", a.Kind)
-	}
-	if len(a.Props) < 1 || a.Props[0].Name != "DATA_RETENTION_TIME_IN_DAYS" {
-		t.Errorf("props = %v", a.Props)
-	}
-}
-
-func TestAlterTable_SetChangeTracking(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SET CHANGE_TRACKING = TRUE")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSet {
-		t.Fatalf("kind = %v, want AlterTableSet", a.Kind)
-	}
-}
-
-func TestAlterTable_UnsetProps(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t UNSET DATA_RETENTION_TIME_IN_DAYS, COMMENT")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableUnset {
-		t.Fatalf("kind = %v, want AlterTableUnset", a.Kind)
-	}
-	if len(a.UnsetProps) != 2 {
-		t.Fatalf("expected 2 unset props, got %d", len(a.UnsetProps))
-	}
-}
-
-// ---------------------------------------------------------------------------
-// SET TAG / UNSET TAG
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_SetTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t SET TAG (my_tag = 'v1', other_tag = 'v2')")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSetTag {
-		t.Fatalf("kind = %v, want AlterTableSetTag", a.Kind)
-	}
-	if len(a.Tags) != 2 {
-		t.Fatalf("expected 2 tags, got %d", len(a.Tags))
-	}
-	if a.Tags[0].Value != "v1" {
-		t.Errorf("tag[0] value = %q", a.Tags[0].Value)
-	}
-}
-
-func TestAlterTable_UnsetTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t UNSET TAG (my_tag, other_tag)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableUnsetTag {
-		t.Fatalf("kind = %v, want AlterTableUnsetTag", a.Kind)
-	}
-	if len(a.UnsetTags) != 2 {
-		t.Fatalf("expected 2 unset tags, got %d", len(a.UnsetTags))
-	}
-}
-
-// ---------------------------------------------------------------------------
-// ROW ACCESS POLICY
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_AddRowAccessPolicy(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD ROW ACCESS POLICY rap1 ON (col1, col2)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddRowAccessPolicy {
-		t.Fatalf("kind = %v, want AlterTableAddRowAccessPolicy", a.Kind)
-	}
-	if a.PolicyName == nil || a.PolicyName.Normalize() != "RAP1" {
-		t.Errorf("PolicyName = %v", a.PolicyName)
-	}
-	if len(a.PolicyCols) != 2 {
-		t.Errorf("PolicyCols = %v", a.PolicyCols)
-	}
-}
-
-func TestAlterTable_DropRowAccessPolicy(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP ROW ACCESS POLICY rap1")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropRowAccessPolicy {
-		t.Fatalf("kind = %v, want AlterTableDropRowAccessPolicy", a.Kind)
-	}
-	if a.PolicyName == nil || a.PolicyName.Normalize() != "RAP1" {
-		t.Errorf("PolicyName = %v", a.PolicyName)
-	}
-}
-
-func TestAlterTable_DropAllRowAccessPolicies(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP ALL ROW ACCESS POLICIES")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropAllRowAccessPolicies {
-		t.Fatalf("kind = %v, want AlterTableDropAllRowAccessPolicies", a.Kind)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// SEARCH OPTIMIZATION
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_AddSearchOptimization(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD SEARCH OPTIMIZATION")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddSearchOpt {
-		t.Fatalf("kind = %v, want AlterTableAddSearchOpt", a.Kind)
-	}
-	if len(a.SearchOptOn) != 0 {
-		t.Errorf("expected no ON targets, got %v", a.SearchOptOn)
-	}
-}
-
-func TestAlterTable_DropSearchOptimization(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP SEARCH OPTIMIZATION")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropSearchOpt {
-		t.Fatalf("kind = %v, want AlterTableDropSearchOpt", a.Kind)
-	}
-}
-
-func TestAlterTable_AddSearchOptimizationOnEquality(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ADD SEARCH OPTIMIZATION ON EQUALITY(col1)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableAddSearchOpt {
-		t.Fatalf("kind = %v, want AlterTableAddSearchOpt", a.Kind)
-	}
-	if len(a.SearchOptOn) != 1 {
-		t.Errorf("expected 1 ON target, got %v", a.SearchOptOn)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Column SET/UNSET TAG
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_SetColumnTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c SET TAG (sensitivity = 'pii')")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableSetColumnTag {
-		t.Fatalf("kind = %v, want AlterTableSetColumnTag", a.Kind)
-	}
-	if a.TagColumn.Normalize() != "C" {
-		t.Errorf("TagColumn = %q", a.TagColumn.Normalize())
-	}
-	if len(a.Tags) != 1 || a.Tags[0].Value != "pii" {
-		t.Errorf("tags = %v", a.Tags)
-	}
-}
-
-func TestAlterTable_UnsetColumnTag(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t ALTER COLUMN c UNSET TAG (sensitivity)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableUnsetColumnTag {
-		t.Fatalf("kind = %v, want AlterTableUnsetColumnTag", a.Kind)
-	}
-	if a.TagColumn.Normalize() != "C" {
-		t.Errorf("TagColumn = %q", a.TagColumn.Normalize())
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Recluster
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_Recluster(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t RECLUSTER MAX_SIZE = 1000 WHERE id > 0")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableRecluster {
-		t.Fatalf("kind = %v, want AlterTableRecluster", a.Kind)
-	}
-	if a.ReclusterMaxSize == nil || *a.ReclusterMaxSize != 1000 {
-		t.Errorf("ReclusterMaxSize = %v", a.ReclusterMaxSize)
-	}
-	if a.ReclusterWhere == nil {
-		t.Error("expected ReclusterWhere != nil")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Multi-action comma-separated (top-level)
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_MultiAction_DropUnique(t *testing.T) {
-	stmt := requireAlterTable(t, "ALTER TABLE t DROP UNIQUE (col1)")
-	a := requireAction(t, stmt, 0)
-	if a.Kind != ast.AlterTableDropConstraint {
-		t.Fatalf("kind = %v, want AlterTableDropConstraint", a.Kind)
-	}
-	if !a.DropUnique {
-		t.Error("expected DropUnique = true")
-	}
-}
-
-// ---------------------------------------------------------------------------
-// Location tracking
-// ---------------------------------------------------------------------------
-
-func TestAlterTable_LocTracking(t *testing.T) {
-	input := "ALTER TABLE t ADD COLUMN c INT"
-	stmt, errs := testParseAlterTable(input)
-	if len(errs) > 0 {
-		t.Fatalf("errors: %v", errs)
-	}
-	if !stmt.Loc.IsValid() {
-		t.Error("stmt.Loc is not valid")
-	}
-	// Loc.Start is at the TABLE token (ALTER is consumed by the dispatcher),
-	// consistent with how AlterDatabaseStmt and AlterSchemaStmt set their loc.
-	if stmt.Loc.Start <= 0 {
-		t.Errorf("stmt.Loc.Start = %d, expected > 0 (TABLE keyword position)", stmt.Loc.Start)
-	}
-	if stmt.Loc.End <= stmt.Loc.Start {
-		t.Errorf("stmt.Loc.End (%d) <= Start (%d)", stmt.Loc.End, stmt.Loc.Start)
-	}
-}
-
-// TestAlterTable_DropPrimaryKeyWithColumns covers the legacy-tolerated
-// `DROP PRIMARY KEY (cols)` form (strict Parse #303 exposed that the column
-// list was previously absorbed by the silent trailing-token drop).
-func TestAlterTable_DropPrimaryKeyWithColumns(t *testing.T) {
-	file, err := Parse("ALTER TABLE CUSTOMER DROP PRIMARY KEY(ID);")
-	if err != nil {
-		t.Fatalf("parse error: %v", err)
-	}
-	stmt, ok := file.Stmts[0].(*ast.AlterTableStmt)
-	if !ok {
-		t.Fatalf("expected AlterTableStmt, got %T", file.Stmts[0])
-	}
-	if len(stmt.Actions) != 1 || stmt.Actions[0].Kind != ast.AlterTableDropConstraint || !stmt.Actions[0].IsPrimaryKey {
-		t.Fatalf("expected DROP PRIMARY KEY action, got %+v", stmt.Actions[0])
-	}
+func TestAlterTable_Refused(t *testing.T) {
+	requireParseErrors(t,
+		// One ALTER, one action, of a sort its object takes.
+		"ALTER TABLE a",
+		"ALTER TABLE a ADD b INT, DROP c",
+		"ALTER TABLE a SET z = 1, UNSET y",
+		"ALTER TABLE a RENAME TO b, SET z = 1",
+		"ALTER TABLE a IF EXISTS RENAME TO b",
+		"ALTER HYBRID TABLE a RENAME TO b",
+		"ALTER TABLE a SUSPEND",
+		"ALTER TABLE a REFRESH",
+		"ALTER TABLE a UPGRADE TO ICEBERG VERSION 3",
+		"ALTER ICEBERG TABLE a RECLUSTER",
+		"ALTER EVENT TABLE a RENAME TO b",
+		"ALTER EXTERNAL TABLE a ADD COLUMN b INT",
+		"ALTER EXTERNAL TABLE a SET TAG t = 'v'",
+		"ALTER VIEW a ADD b INT",
+		"ALTER VIEW a ALTER b INT",
+		"ALTER MATERIALIZED VIEW a ADD PRIMARY KEY (b)",
+		"ALTER DYNAMIC TABLE a, b SUSPEND",
+		// Columns.
+		"ALTER TABLE a ADD b",
+		"ALTER TABLE a ADD COLUMN (b INT)",
+		"ALTER TABLE a ADD b INT, PRIMARY KEY (b)",
+		"ALTER TABLE a ADD CONSTRAINT INT",
+		"ALTER TABLE a ADD INDEX i (b) INCLUDE (c)",
+		"ALTER TABLE a DROP COLUMN (b)",
+		"ALTER TABLE a DROP b CASCADE, c",
+		"ALTER TABLE a DROP COLUMN constraint",
+		"ALTER TABLE a ALTER b SET TYPE INT",
+		"ALTER TABLE a ALTER b NULL",
+		"ALTER TABLE a ALTER b SET COMMENT 'c'",
+		"ALTER TABLE a ALTER b COMMENT",
+		"ALTER TABLE a ALTER b UNSET",
+		"ALTER TABLE a ALTER b SET NOT NULL, c SET MASKING POLICY p",
+		"ALTER TABLE a ALTER b SET TAG t = 'v', c SET MASKING POLICY p",
+		"ALTER TABLE a ALTER (b SET PROJECTION POLICY p)",
+		"ALTER TABLE a ALTER b UNSET MASKING POLICY",
+		"ALTER TABLE a ALTER b UNSET TAG t",
+		"ALTER TABLE a ALTER b SET MASKING POLICY p USING ()",
+		// Constraints.
+		"ALTER TABLE a DROP PRIMARY KEY (b)",
+		"ALTER TABLE a DROP UNIQUE",
+		"ALTER TABLE a DROP CONSTRAINT IF EXISTS x",
+		"ALTER TABLE a DROP PRIMARY KEY CASCADE RESTRICT",
+		"ALTER TABLE a MODIFY PRIMARY KEY",
+		"ALTER TABLE a MODIFY PRIMARY KEY (b) RELY",
+		"ALTER TABLE a MODIFY CONSTRAINT x VALIDATE",
+		"ALTER TABLE a MODIFY COLUMN CONSTRAINT x RELY",
+		// Properties, tags and policies.
+		"ALTER TABLE a SET",
+		"ALTER TABLE a SET z",
+		"ALTER TABLE a SET z = 1,",
+		"ALTER TABLE a SET TAG (t = 'v')",
+		"ALTER TABLE a SET TAG t = 'v' z = 1",
+		"ALTER TABLE a UNSET z y",
+		"ALTER VIEW a UNSET SECURE, z",
+		"ALTER TABLE a SET SECURE",
+		"ALTER TABLE a DROP ROW ACCESS POLICIES",
+		"ALTER TABLE a DROP ROW ACCESS POLICY p, DROP ROW ACCESS POLICY q",
+		"ALTER DYNAMIC TABLE a SET z = 1, EXECUTE AS USER u",
+		"ALTER DYNAMIC TABLE a UNSET z, FROZEN WHERE",
+		"ALTER TABLE a SUSPEND SEARCH OPTIMIZATION ON EQUALITY(b)",
+		"ALTER TABLE a DROP SEARCH OPTIMIZATION ON *",
+		"ALTER TABLE a ADD DATA METRIC FUNCTION m",
+		"ALTER TABLE a ADD DATA METRIC FUNCTION m ON (b, TABLE r (k))",
+		"ALTER TABLE a ADD DATA METRIC FUNCTION m ON (b) FILTER ()",
+		"ALTER TABLE a ADD DATA METRIC FUNCTION m ON (b) z = 1",
+		"ALTER TABLE a ADD DATA METRIC FUNCTION m ON (b) EXPECTATION e (1) EXECUTE AS ROLE r",
+		"ALTER TABLE a MODIFY DATA METRIC FUNCTION m SET SENSITIVITY = 'LOW'",
+		"ALTER TABLE a MODIFY DATA METRIC FUNCTION m ON (b)",
+		// Iceberg and external tables.
+		"ALTER ICEBERG TABLE a ADD PARTITION BY (b, c)",
+		"ALTER ICEBERG TABLE a REPLACE PARTITION BY (b)",
+		"ALTER ICEBERG TABLE a OPTIMIZE ()",
+		"ALTER ICEBERG TABLE a CREATE VERSION_TAG b.v",
+		"ALTER EXTERNAL TABLE a ADD PARTITION () LOCATION 'd'",
+		"ALTER EXTERNAL TABLE a ADD PARTITION (b = 1 c = 2) LOCATION 'd'",
+		"ALTER EXTERNAL TABLE a DROP PARTITION (b = 1)",
+	)
 }

@@ -1,306 +1,232 @@
 package parser
 
-import (
-	"strings"
-
-	"github.com/bytebase/omni/snowflake/ast"
-)
+import "github.com/bytebase/omni/snowflake/ast"
 
 // ---------------------------------------------------------------------------
-// DATA METRIC FUNCTION
+// The data metric functions of a table or a view
+//
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-table
 // ---------------------------------------------------------------------------
-//
-// A data metric function (DMF) is a function over one or two tables. Its
-// CREATE is read into an ast.CreateRoutineStmt of Kind
-// RoutineDataMetricFunction, and its ALTER, which the docs write as ALTER
-// FUNCTION with a signature of TABLE ( ... ) argument types, into an
-// ast.AlterRoutineStmt with TableArgs. Both follow their pages strictly.
-//
-// https://docs.snowflake.com/en/sql-reference/sql/create-data-metric-function
-// https://docs.snowflake.com/en/sql-reference/sql/alter-function-dmf
 
-// maxDataMetricTables is how many TABLE arguments a DMF takes: the docs
-// write one, and an optional second for a referential check.
-const maxDataMetricTables = 2
-
-// startsDataMetricTableArgs reports whether a DMF signature,
-// ( TABLE ( ... ) ... ), starts at cur. It consumes nothing.
-func (p *Parser) startsDataMetricTableArgs() bool {
-	return p.curIs('(') && p.nextIs(kwTABLE)
-}
-
-// parseDataMetricTableArgs reads a data metric function's signature, which
-// ALTER, DESC and DROP FUNCTION write as
+// parseDataMetricAction reads what follows ADD, DROP or MODIFY, which is kind:
 //
-//	( TABLE ( <arg_data_type> [ , ... ] ) [ , TABLE ( <arg_data_type> [ , ... ] ) ] )
+//	DATA METRIC FUNCTION <metric> ON ( <args> ) [ <options> ] [ , <metric> ON ( <args> ) ... ]
 //
-// https://docs.snowflake.com/en/sql-reference/sql/alter-function-dmf
-// https://docs.snowflake.com/en/sql-reference/sql/desc-function-dmf
-// https://docs.snowflake.com/en/sql-reference/sql/drop-function-dmf
-//
-// cur is the signature's '('.
-func (p *Parser) parseDataMetricTableArgs() ([]*ast.RoutineTableArgType, error) {
-	p.advance() // consume '('
-	var args []*ast.RoutineTableArgType
-	for {
-		argStart := p.cur.Loc.Start
-		if _, err := p.expect(kwTABLE); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		arg := &ast.RoutineTableArgType{}
-		for {
-			typ, err := p.parseDataType()
-			if err != nil {
-				return nil, err
-			}
-			arg.Types = append(arg.Types, typ)
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		arg.Loc = ast.Loc{Start: argStart, End: p.prev.Loc.End}
-		args = append(args, arg)
-		if !p.curIs(',') || len(args) == maxDataMetricTables {
-			break
-		}
-		p.advance() // consume ','
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return args, nil
-}
-
-// startsCreateDataMetricFunction reports whether [ SECURE ] DATA METRIC FUNCTION
-// starts at cur. It consumes nothing.
-func (p *Parser) startsCreateDataMetricFunction() bool {
-	return p.atWords("DATA", "METRIC", "FUNCTION") || p.atWords("SECURE", "DATA", "METRIC", "FUNCTION")
-}
-
-// parseCreateDataMetricFunction reads
-//
-//	CREATE [ OR REPLACE ] [ SECURE ] DATA METRIC FUNCTION [ IF NOT EXISTS ] <name>
-//	  ( <table_arg> TABLE ( <col_arg> <data_type> [ , ... ] )
-//	    [ , <table_arg> TABLE ( <col_arg> <data_type> [ , ... ] ) ] )
-//	  RETURNS NUMBER [ [ NOT ] NULL ]
-//	  [ LANGUAGE SQL ]
-//	  [ COMMENT = '<string>' ]
-//	  AS '<expression>'
-//
-// cur is SECURE or DATA; start is the CREATE token's Loc. IF NOT EXISTS
-// excludes OR REPLACE, as the page writes the two forms apart.
-func (p *Parser) parseCreateDataMetricFunction(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
-	if orAlter {
-		return p.unsupported("CREATE")
-	}
-	stmt := &ast.CreateRoutineStmt{
-		Kind:      ast.RoutineDataMetricFunction,
-		OrReplace: orReplace,
-		Secure:    p.acceptWords("SECURE"),
-		Loc:       ast.Loc{Start: start.Start},
-	}
+// The properties of an added metric end the list.
+func (p *Parser) parseDataMetricAction(kind ast.DataMetricActionKind) (*ast.DataMetricAction, error) {
+	act := &ast.DataMetricAction{Kind: kind, Loc: ast.Loc{Start: p.cur.Loc.Start}}
 	if err := p.expectWords("DATA", "METRIC", "FUNCTION"); err != nil {
 		return nil, err
 	}
-	if !orReplace {
-		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
+	for {
+		f := &ast.DataMetricFunctionClause{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+		var err error
+		if f.Name, err = p.parseObjectName(); err != nil {
 			return nil, err
 		}
-	}
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	for {
-		arg, err := p.parseDataMetricTableArg()
+		if err := p.parseDataMetricArgs(f); err != nil {
+			return nil, err
+		}
+		switch kind {
+		case ast.DataMetricAdd:
+			err = p.parseDataMetricOptions(f)
+		case ast.DataMetricModify:
+			err = p.parseDataMetricChange(f)
+		}
 		if err != nil {
 			return nil, err
 		}
-		stmt.Args = append(stmt.Args, arg)
-		if !p.curIs(',') || len(stmt.Args) == maxDataMetricTables {
+		f.Loc.End = p.prev.Loc.End
+		act.Functions = append(act.Functions, f)
+		if len(f.Options) > 0 || !p.curIs(',') {
 			break
 		}
 		p.advance() // consume ','
 	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
+	act.Loc.End = p.prev.Loc.End
+	return act, nil
+}
 
-	if _, err := p.expect(kwRETURNS); err != nil {
-		return nil, err
+// parseDataMetricArgs reads ON ( [ <col> [ , ... ] ] [ , TABLE ( <table> ( <col> [ , ... ] ) ) ] ).
+func (p *Parser) parseDataMetricArgs(f *ast.DataMetricFunctionClause) error {
+	if _, err := p.expect(kwON); err != nil {
+		return err
 	}
-	if !p.curWord("NUMBER") || p.nextIs('(') {
-		return nil, p.syntaxErrorAtCur()
+	if _, err := p.expect('('); err != nil {
+		return err
 	}
-	ret, err := p.parseDataType()
-	if err != nil {
-		return nil, err
+	if _, ok := p.match(')'); ok {
+		return nil
 	}
-	stmt.ReturnType = ret
-	switch {
-	case p.curIs(kwNOT) && p.nextIs(kwNULL):
-		p.advance() // consume NOT
-		p.advance() // consume NULL
-		stmt.ReturnNotNull = true
-	case p.curIs(kwNULL):
-		p.advance() // consume NULL
-		stmt.ReturnNull = true
-	}
-
-	if lang := p.cur; p.acceptWords("LANGUAGE") {
-		if err := p.expectWords("SQL"); err != nil {
-			return nil, err
-		}
-		stmt.Options = append(stmt.Options, &ast.CopyOption{
-			Name: "LANGUAGE", Words: "SQL",
-			Loc: ast.Loc{Start: lang.Loc.Start, End: p.prev.Loc.End},
-		})
-	}
-	if p.curIs(kwCOMMENT) {
-		if !p.nextIs('=') {
-			return nil, syntaxErrorAtTok(p.peekNext())
-		}
-		opt, err := p.parseObjectProperty()
+	for {
+		col, err := p.parseIdent()
 		if err != nil {
-			return nil, err
+			return err
 		}
-		if !propString.matches(opt) {
-			return nil, &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error at or near COMMENT"}
+		f.Columns = append(f.Columns, col)
+		if _, ok := p.match(','); !ok {
+			break
 		}
-		stmt.Options = append(stmt.Options, opt)
+		if !p.curIs(kwTABLE) {
+			continue
+		}
+		p.advance() // consume TABLE
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if f.RefTable, err = p.parseObjectName(); err != nil {
+			return err
+		}
+		if f.RefColumns, err = p.parseIdentListInParens(); err != nil {
+			return err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+		break // the other table ends the list
 	}
-
-	if !p.curIs(kwAS) {
-		return nil, p.syntaxErrorAtCur()
-	}
-	// The body is a quoted expression: a procedure's bare DECLARE / BEGIN
-	// block, which parseRoutineBody also reads, is not one.
-	if next := p.peekNext(); p.nextIs(kwBEGIN) || p.nextIs(kwDECLARE) {
-		return nil, syntaxErrorAtTok(next)
-	}
-	body, dollar, end, err := p.parseRoutineBody()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Body = body
-	stmt.BodyDollar = dollar
-	stmt.Loc.End = end
-	return stmt, nil
+	_, err := p.expect(')')
+	return err
 }
 
-// parseDataMetricTableArg reads <arg> TABLE ( <col> <data_type> [ , ... ] ),
-// which names at least one column.
-func (p *Parser) parseDataMetricTableArg() (*ast.RoutineArg, error) {
-	name, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwTABLE); err != nil {
-		return nil, err
-	}
-	if p.curIs('(') && p.nextIs(')') {
-		return nil, syntaxErrorAtTok(p.peekNext())
-	}
-	cols, err := p.parseRoutineTableColumns()
-	if err != nil {
-		return nil, err
-	}
-	return &ast.RoutineArg{Name: name, Table: cols, Loc: ast.Loc{Start: name.Loc.Start, End: p.prev.Loc.End}}, nil
-}
-
-// startsDataMetricSignature reports whether cur begins a DMF's ALTER
-// signature, ( TABLE ( ... ): a plain function's argument type is never
-// TABLE. It consumes nothing.
-func (p *Parser) startsDataMetricSignature() bool {
-	return p.curIs('(') && p.nextIs(kwTABLE)
-}
-
-// parseAlterDataMetricFunction reads the rest of
+// parseDataMetricOptions reads the options of an added metric, in the order the
+// server takes them:
 //
-//	ALTER FUNCTION [ IF EXISTS ] <name>
-//	  ( TABLE ( <arg_type> [ , ... ] ) [ , TABLE ( <arg_type> [ , ... ] ) ] )
-//	  { RENAME TO <new_name>
-//	  | SET SECURE | UNSET SECURE
-//	  | SET COMMENT = '<string>' | UNSET COMMENT
-//	  | SET TAG <tag> = '<value>' [ , ... ]
-//	  | UNSET TAG <tag> [ , ... ] }
+//	[ WITHIN GROUP ( <col> [ , ... ] ) [ GROUP LIMIT <n> ] ]
+//	[ FILTER ( <expr> ) ]
+//	[ EXECUTE AS ROLE <role> ]
+//	[ EXPECTATION <name> ( <expr> ) [ , ... ] ]
+//	[ <properties> ]
 //
-// once stmt holds IF EXISTS and the name. cur is the signature's '('.
-func (p *Parser) parseAlterDataMetricFunction(stmt *ast.AlterRoutineStmt) (ast.Node, error) {
-	args, err := p.parseDataMetricTableArgs()
-	if err != nil {
-		return nil, err
-	}
-	stmt.TableArgs = args
-
-	switch {
-	case p.curIs(kwRENAME):
-		newName, err := p.parseRenameTo()
-		if err != nil {
-			return nil, err
+// where a property is ANOMALY_DETECTION, SENSITIVITY or DATA_QUALITY_NOTIFICATION.
+func (p *Parser) parseDataMetricOptions(f *ast.DataMetricFunctionClause) error {
+	var err error
+	if p.acceptWords("WITHIN", "GROUP") {
+		if f.WithinGroup, err = p.parseIdentListInParens(); err != nil {
+			return err
 		}
-		stmt.Action = ast.AlterRoutineRename
-		stmt.NewName = newName
-	case p.curIs(kwSET) && p.nextIs(kwTAG):
-		p.advance() // consume SET
-		p.advance() // consume TAG
-		tags, err := p.parseObjectTagList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterRoutineSetTag
-		stmt.Tags = tags
-	case p.curIs(kwUNSET) && p.nextIs(kwTAG):
-		p.advance() // consume UNSET
-		p.advance() // consume TAG
-		names, err := p.parseObjectNameList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterRoutineUnsetTag
-		stmt.UnsetTags = names
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		switch {
-		case p.curWord("SECURE"):
-			tok := p.advance()
-			stmt.Options = []*ast.CopyOption{{Name: "SECURE", Bare: true, Loc: tok.Loc}}
-		case p.curIs(kwCOMMENT) && p.nextIs('='):
-			opt, err := p.parseObjectProperty()
+		if p.acceptWords("GROUP", "LIMIT") {
+			n, err := p.expect(tokInt)
 			if err != nil {
-				return nil, err
+				return err
 			}
-			if !propString.matches(opt) {
-				return nil, &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error at or near COMMENT"}
-			}
-			stmt.Options = []*ast.CopyOption{opt}
-		default:
-			return nil, p.syntaxErrorAtCur()
+			f.GroupLimit = &n.Ival
 		}
-		stmt.Action = ast.AlterRoutineSet
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		if !p.curWord("SECURE") && !p.curWord("COMMENT") {
-			return nil, p.syntaxErrorAtCur()
-		}
-		stmt.Action = ast.AlterRoutineUnset
-		stmt.UnsetProps = []string{strings.ToUpper(p.advance().Str)}
-	default:
-		return nil, p.syntaxErrorAtCur()
 	}
+	if p.curWord("FILTER") {
+		if err := p.parseDataMetricFilter(f, false); err != nil {
+			return err
+		}
+	}
+	if p.acceptWords("EXECUTE", "AS", "ROLE") {
+		if f.ExecuteAs, err = p.parseIdent(); err != nil {
+			return err
+		}
+	}
+	if p.acceptWords("EXPECTATION") {
+		if err := p.parseDataMetricExpectations(f, true); err != nil {
+			return err
+		}
+	}
+	return p.parseDataMetricProperties(f)
+}
 
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
+// parseDataMetricProperties reads the few properties a metric has.
+func (p *Parser) parseDataMetricProperties(f *ast.DataMetricFunctionClause) error {
+	for p.curWord("ANOMALY_DETECTION") || p.curWord("SENSITIVITY") || p.curWord("DATA_QUALITY_NOTIFICATION") {
+		if !p.startsProperty() {
+			return p.syntaxErrorAtCur()
+		}
+		opt, err := p.parseProperty()
+		if err != nil {
+			return err
+		}
+		f.Options = append(f.Options, opt)
+		p.acceptPropertyComma()
+	}
+	return nil
+}
+
+// parseDataMetricChange reads what MODIFY changes in a metric:
+//
+//	SUSPEND | RESUME
+//	{ ADD | MODIFY } EXPECTATION <name> ( <expr> ) [ , ... ]
+//	DROP EXPECTATION <name> [ , ... ]
+//	FILTER ( [ <expr> ] )
+//	SET <properties>
+func (p *Parser) parseDataMetricChange(f *ast.DataMetricFunctionClause) error {
+	var err error
+	switch {
+	case p.acceptWords("SUSPEND"):
+		f.Modify = ast.DataMetricModifySuspend
+	case p.acceptWords("RESUME"):
+		f.Modify = ast.DataMetricModifyResume
+	case p.acceptWords("ADD", "EXPECTATION"):
+		f.Modify = ast.DataMetricModifyAddExpectation
+		err = p.parseDataMetricExpectations(f, true)
+	case p.acceptWords("MODIFY", "EXPECTATION"):
+		f.Modify = ast.DataMetricModifyModifyExpectation
+		err = p.parseDataMetricExpectations(f, true)
+	case p.acceptWords("DROP", "EXPECTATION"):
+		f.Modify = ast.DataMetricModifyDropExpectation
+		err = p.parseDataMetricExpectations(f, false)
+	case p.curWord("FILTER"):
+		f.Modify = ast.DataMetricModifyFilter
+		err = p.parseDataMetricFilter(f, true)
+	case p.acceptWords("SET"):
+		f.Modify = ast.DataMetricModifySet
+		if err = p.parseDataMetricProperties(f); err == nil && len(f.Options) == 0 {
+			return p.syntaxErrorAtCur()
+		}
+	default:
+		return p.syntaxErrorAtCur()
+	}
+	return err
+}
+
+// parseDataMetricFilter reads FILTER ( <expr> ), or with mayBeEmpty FILTER ( ),
+// which removes the filter.
+func (p *Parser) parseDataMetricFilter(f *ast.DataMetricFunctionClause, mayBeEmpty bool) error {
+	p.advance() // consume FILTER
+	f.HasFilter = true
+	var err error
+	if mayBeEmpty && p.curIs('(') && p.nextIs(')') {
+		p.advance() // consume '('
+		p.advance() // consume ')'
+		return nil
+	}
+	f.Filter, err = p.parseParenCondition()
+	return err
+}
+
+// parseDataMetricExpectations reads <name> ( <expr> ) [ , ... ], or the names
+// alone. A comma before `<metric> ON` stays unread.
+func (p *Parser) parseDataMetricExpectations(f *ast.DataMetricFunctionClause, withExpr bool) error {
+	for {
+		exp := &ast.DataMetricExpectation{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+		var err error
+		if exp.Name, err = p.parseIdent(); err != nil {
+			return err
+		}
+		if withExpr {
+			if exp.Expr, err = p.parseParenCondition(); err != nil {
+				return err
+			}
+		}
+		exp.Loc.End = p.prev.Loc.End
+		f.Expectations = append(f.Expectations, exp)
+		if !p.curIs(',') || p.commaStartsDataMetric() {
+			return nil
+		}
+		p.advance() // consume ','
+	}
+}
+
+// commaStartsDataMetric reports whether `, <metric> ON` begins at cur.
+func (p *Parser) commaStartsDataMetric() bool {
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume ','
+	_, err := p.parseObjectName()
+	return err == nil && p.curIs(kwON)
 }

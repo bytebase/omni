@@ -21,7 +21,30 @@ func (e *ParseError) Error() string {
 // ParseResult holds the parsed statements from a Databricks SQL input.
 type ParseResult struct {
 	Statements []Statement
+	// Names are the tables, views and routines the statements name: the ones a
+	// query reads or calls, a DML statement writes, or CALL runs, those inside a
+	// script included. The names a statement creates or drops are not here, nor
+	// are CTEs or a name an IDENTIFIER clause computes.
+	Names []NameRef
 }
+
+// NameRef is one name a statement uses.
+type NameRef struct {
+	TableRef
+	Kind NameKind
+}
+
+// NameKind is what a name is used as. The three resolve by rules of their own.
+type NameKind int
+
+const (
+	// NameTable is a table or view.
+	NameTable NameKind = iota
+	// NameFunction is a function an expression or a FROM clause calls.
+	NameFunction
+	// NameProcedure is a procedure CALL runs.
+	NameProcedure
+)
 
 // Statement is implemented by every top-level Databricks SQL statement node.
 type Statement interface {
@@ -77,6 +100,23 @@ const (
 	StmtExecuteImmediate StmtKind = "EXECUTE_IMMEDIATE"
 	StmtCompound         StmtKind = "COMPOUND"
 	StmtHiveNative       StmtKind = "HIVE_NATIVE"
+
+	// StmtCreateObject, StmtAlterObject, StmtDropObject and StmtUndrop are the
+	// DDL of the objects ParsedStmt.ObjectType names: catalogs, connections,
+	// credentials, external locations, flows, groups, policies, providers,
+	// recipients, shares, volumes.
+	StmtCreateObject    StmtKind = "CREATE_OBJECT"
+	StmtAlterObject     StmtKind = "ALTER_OBJECT"
+	StmtDropObject      StmtKind = "DROP_OBJECT"
+	StmtUndrop          StmtKind = "UNDROP"
+	StmtTag             StmtKind = "TAG"
+	StmtSync            StmtKind = "SYNC"
+	StmtList            StmtKind = "LIST"
+	StmtFileTransfer    StmtKind = "FILE_TRANSFER"
+	StmtTransaction     StmtKind = "TRANSACTION"
+	StmtCursor          StmtKind = "CURSOR"
+	StmtCreateProcedure StmtKind = "CREATE_PROCEDURE"
+	StmtDropProcedure   StmtKind = "DROP_PROCEDURE"
 )
 
 // TableRef identifies a table or view referenced by a parsed statement.
@@ -90,8 +130,12 @@ type TableRef struct {
 // ParsedStmt is a concrete parsed Databricks SQL statement node carrying its
 // statement kind, optional target name/text metadata, and source span.
 type ParsedStmt struct {
-	Kind   StmtKind
-	Target string
+	Kind StmtKind
+	// ObjectType is the kind of object the statement is on, in the words of the
+	// statement (CATALOG, EXTERNAL LOCATION, STREAMING TABLE), where Kind does
+	// not say it.
+	ObjectType string
+	Target     string
 	// TargetLoc records the source byte span of Target when applicable (e.g.
 	// CREATE VIEW / ALTER VIEW target name).
 	TargetLoc Loc

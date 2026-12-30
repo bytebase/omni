@@ -1,5 +1,7 @@
 package parser
 
+import "unicode"
+
 // Segment represents a portion of SQL text delimited by top-level semicolons.
 type Segment struct {
 	Text      string // the raw text of this segment (without trailing semicolon)
@@ -14,12 +16,12 @@ func (s Segment) Empty() bool {
 	for i < len(t) {
 		b := t[i]
 		// Skip whitespace.
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			i++
 			continue
 		}
-		// Skip -- line comments (MySQL requires space/tab/newline after --).
-		if isDashComment(t, i) {
+		// Skip -- line comments.
+		if IsDashComment(t, i) {
 			i = skipDashComment(t, i)
 			continue
 		}
@@ -112,11 +114,11 @@ func skipToEndOfWord(sql string, i int) int {
 	return i
 }
 
-// skipWhitespace skips spaces, tabs, and newlines (NOT comments).
+// skipWhitespace skips whitespace (NOT comments).
 func skipWhitespace(sql string, i int) int {
 	for i < len(sql) {
 		b := sql[i]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			i++
 		} else {
 			break
@@ -153,7 +155,7 @@ func prevWord(sql string, i int) string {
 	j := i - 1
 	for j >= 0 {
 		b := sql[j]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			j--
 		} else {
 			break
@@ -303,8 +305,8 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		// Whitespace and comments preserve the previous token in a CASE
 		// expression and leave routine characteristics open.
-		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
-			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !isDashComment(sql, i) && b != '#'
+		significant := !isSpace(b) &&
+			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !IsDashComment(sql, i) && b != '#'
 
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
 		// and the routine body, keep atStmtStart=true across characteristic
@@ -343,7 +345,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			i = skipBlockComment(sql, i, &closes)
 
 		// Dash line comment: transparent to atStmtStart.
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 
 		// Hash line comment: transparent to atStmtStart.
@@ -545,7 +547,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			switch b {
 			case ';', ':':
 				atStmtStart = true
-			case ' ', '\t', '\r', '\n':
+			case ' ', '\t', '\r', '\n', '\v', '\f':
 				// whitespace — transparent to atStmtStart.
 			default:
 				atStmtStart = false
@@ -608,18 +610,24 @@ func skipBacktick(sql string, i int) int {
 	return i // unterminated
 }
 
-// isDashComment returns true if position i starts a MySQL -- comment.
-// MySQL requires -- to be followed by a space, tab, newline, or end-of-input.
-func isDashComment(sql string, i int) bool {
+// isSpace reports whether c is whitespace between tokens. TiDB skips every byte
+// unicode.IsSpace holds for (skipWhitespace in pkg/parser/lexer.go), so the
+// lexer also skips 0x85 and 0xA0. They are left out here because a character's
+// later bytes hold them ("à" is C3 A0), and this is asked of any byte of a text.
+func isSpace(c byte) bool {
+	return c == ' ' || c >= '\t' && c <= '\r'
+}
+
+// IsDashComment reports whether a -- comment starts at sql[i]: two dashes at
+// the end of the input or before a byte unicode.IsSpace holds for. TiDB asks it
+// of the byte rather than of the character, so 0x85 and 0xA0 count, and unlike
+// MySQL it takes no other control byte.
+// https://github.com/pingcap/tidb/blob/v8.5.5/pkg/parser/lexer.go#L489-L498
+func IsDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false
 	}
-	// Must be followed by whitespace or end of input.
-	if i+2 >= len(sql) {
-		return true
-	}
-	c := sql[i+2]
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+	return i+2 == len(sql) || unicode.IsSpace(rune(sql[i+2]))
 }
 
 // skipDashComment skips a -- line comment starting at position i.
@@ -758,7 +766,7 @@ func scanExecutableComment(sql string, i int, m *execCloseMemo) (int, bool) {
 			i = LexOptions{}.skipQuoted(sql, i)
 		case sql[i] == '`':
 			i = skipBacktick(sql, i)
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)
@@ -854,9 +862,9 @@ func (c *splitCloses) skipHandlerConditions(sql string, i int) int {
 func (c *splitCloses) skipSpaceAndComments(sql string, i int) int {
 	for i < len(sql) {
 		switch {
-		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
+		case isSpace(sql[i]):
 			i++
-		case isDashComment(sql, i):
+		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
 		case sql[i] == '#':
 			i = skipHashComment(sql, i)

@@ -46,6 +46,12 @@ type Parser struct {
 	// FROM <query>, whose trailing PARTITION BY / COMMENT = / METADATA =
 	// clauses must not be read as an implicit alias (semantic_view.go).
 	inDatasetQuery bool
+	// inSemanticView is true in a CREATE SEMANTIC VIEW, whose windows take
+	// PARTITION BY EXCLUDING.
+	inSemanticView bool
+	// inTableCall is true from the TABLE( of a FROM source to the arguments of
+	// the function it calls, which alone can be tables: TABLE(f(TABLE(t))).
+	inTableCall bool
 	// wants is non-nil in collection mode, where token tests at the end of
 	// input are recorded (expected.go).
 	wants *expectation
@@ -95,6 +101,11 @@ func (p *Parser) match(types ...int) (Token, bool) {
 		}
 	}
 	return Token{}, false
+}
+
+// atStatementEnd reports whether the statement ends before cur.
+func (p *Parser) atStatementEnd() bool {
+	return p.curIs(tokEOF) || p.curIs(';') || p.curIs(tokFlow)
 }
 
 // expect consumes the current token if it matches the expected type.
@@ -233,13 +244,13 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 
 	// DML (12 cases)
 	case p.curIs(kwSELECT):
-		return p.parseQueryExpr()
+		return p.parseQueryStmt()
 	case p.curIs('('):
 		// Parenthesized query expression at top level, e.g. (SELECT 1) UNION (SELECT 2).
 		// Delegate to parseQueryExpr which handles the leading '('.
-		return p.parseQueryExpr()
+		return p.parseQueryStmt()
 	case p.curIs(kwWITH):
-		return p.parseWithQueryExpr()
+		return p.parseWithStmt()
 	case p.curIs(kwINSERT):
 		return p.parseInsertStmt()
 	case p.curIs(kwUPDATE):
@@ -303,19 +314,10 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 	case p.curIs(kwUNSET):
 		return p.parseUnsetStmt()
 
-	// Snowflake Scripting (T7.1). A top-level DECLARE opens a scripting block
-	// (DECLARE <decls> BEGIN <stmts> ... END). The remaining scripting
-	// keywords introduce individual scripting statements; Snowflake itself
-	// only accepts them inside a block, but omni parses them structurally at
-	// the top level too (a lenient superset, flagged in the divergence ledger)
-	// so best-effort parsing of partial / extracted bodies still yields an AST.
+	// Snowflake Scripting. A DECLARE opens a block as BEGIN does; the other
+	// scripting statements exist only in one (parseScriptStatement).
 	case p.curIs(kwDECLARE):
 		return p.parseScriptBlock()
-	case p.curIs(kwIF), p.curIs(kwCASE), p.curIs(kwFOR), p.curIs(kwRETURN), p.curIs(kwCONTINUE),
-		p.curIs(kwSCRIPT_WHILE), p.curIs(kwSCRIPT_LOOP), p.curIs(kwSCRIPT_REPEAT), p.curIs(kwSCRIPT_LET),
-		p.curIs(kwSCRIPT_BREAK), p.curIs(kwSCRIPT_EXIT), p.curIs(kwSCRIPT_ITERATE), p.curIs(kwSCRIPT_RAISE),
-		p.curIs(kwSCRIPT_OPEN), p.curIs(kwSCRIPT_CLOSE), p.curIs(kwFETCH):
-		return p.parseScriptStatement()
 
 	default:
 		// LS and RM are the documented aliases of LIST and REMOVE. EXECUTE
@@ -343,12 +345,9 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 //	<source-stmt> ->> <query>
 //
 // The source statement (typically a SHOW / metadata command) runs and exposes
-// its result set to the right-hand query as `$1`. `->>` is a top-level-only
-// construct in Snowflake, so it is recognized here — at the genuine statement
-// entry (parseSingle) — and NOT inside nested statement contexts (procedure
-// bodies, EXECUTE IMMEDIATE, pipe/task/dynamic-table bodies, scripting), all of
-// which call parseStmt directly and are therefore unaffected. Chained pipes
-// (`a ->> b ->> c`) nest left-associatively.
+// its result set to the right-hand query as `$1`. A statement of a Snowflake
+// Scripting block and the one a TASK or an ALERT runs may be such a chain too.
+// Chained pipes (`a ->> b ->> c`) nest left-associatively.
 func (p *Parser) parseTopStmt() (ast.Node, error) {
 	// Capture the start offset from the first token: the source statement may be
 	// a node type (e.g. *ShowStmt) that ast.NodeLoc does not cover, so we cannot

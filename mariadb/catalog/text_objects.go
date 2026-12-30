@@ -328,9 +328,9 @@ func (s *headerScanner) skip() {
 	for s.pos < len(s.text) {
 		rest := s.text[s.pos:]
 		switch {
-		case rest[0] == ' ' || rest[0] == '\t' || rest[0] == '\n' || rest[0] == '\r':
+		case mariadbparser.IsSpace(rest[0]):
 			s.pos++
-		case rest[0] == '#' || strings.HasPrefix(rest, "-- ") || strings.HasPrefix(rest, "--\t") || strings.HasPrefix(rest, "--\n"):
+		case rest[0] == '#' || mariadbparser.IsDashComment(rest, 0):
 			end := strings.IndexByte(rest, '\n')
 			if end < 0 {
 				end = len(rest) - 1

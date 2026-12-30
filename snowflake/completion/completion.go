@@ -50,6 +50,9 @@ func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 		return nil
 	}
 	prefix := stmt[:word.start]
+	if inStagePath(prefix) {
+		return nil
+	}
 	var out []analysis.Candidate
 	switch before := lastTokenType(prefix); before {
 	case '@', '$':
@@ -92,6 +95,23 @@ func complete(stmt string, caret int, cat *catalog) []analysis.Candidate {
 		out = append(out, c)
 	}
 	return out
+}
+
+// inStagePath reports whether prefix ends in a stage's name or in a path in it,
+// @stage/dir/, which runs to a space, a comma or a parenthesis.
+func inStagePath(prefix string) bool {
+	toks, _ := parser.Tokenize(prefix)
+	end := len(prefix)
+	for _, t := range slices.Backward(toks[:len(toks)-1]) { // EOF
+		if t.Loc.End != end || t.Type == '(' || t.Type == ')' || t.Type == ',' {
+			return false
+		}
+		if t.Type == '@' {
+			return true
+		}
+		end = t.Loc.Start
+	}
+	return false
 }
 
 // caretWordAt finds the word at caret. It fails when the caret is inside a

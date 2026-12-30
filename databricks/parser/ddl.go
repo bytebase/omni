@@ -1,33 +1,80 @@
 package parser
 
+import "strings"
+
 func (p *Parser) parseCreateStatement() (Statement, error) {
 	start := p.cur().Start
 	cp := p.save()
 
-	// Dispatch by looking past CREATE [OR REPLACE] [GLOBAL] [TEMPORARY] [EXTERNAL].
-	next := p.peek(1).Kind
-	switch next {
-	case kwNAMESPACE, kwDATABASE, kwSCHEMA:
-		return p.parseCreateNamespace()
-	case kwROLE:
-		return nil, p.errorf("CREATE ROLE is not valid")
-	case kwINDEX:
-		return p.parseCreateIndex()
-	case kwTEMPORARY:
-		if p.peek(2).Kind == kwMACRO {
-			return nil, p.errorf("CREATE TEMPORARY MACRO is not valid")
+	if object := p.atCreateRefreshed(); object != nil {
+		return p.parseCreateRefreshed(object)
+	}
+
+	// The objects a single word after CREATE names.
+	created := func(parse func(int) (Statement, error)) (Statement, error) {
+		p.advance()
+		return parse(start)
+	}
+	switch strings.ToUpper(p.peek(1).Text) {
+	case "BLOOMFILTER":
+		p.advance()
+		return p.parseBloomFilterIndex(start, StmtCreateIndex)
+	case "CATALOG":
+		return created(p.parseCreateCatalog)
+	case "CONNECTION", "SERVER":
+		return created(p.parseCreateConnection)
+	case "FOREIGN":
+		return created(p.parseCreateForeignCatalog)
+	case "GROUP":
+		return created(p.parseCreateGroup)
+	case "RECIPIENT":
+		return created(p.parseCreateRecipient)
+	case "SHARE":
+		return created(p.parseCreateShare)
+	case "VOLUME":
+		return created(p.parseCreateVolume)
+	case "EXTERNAL":
+		if isWord(p.peek(2), "VOLUME") {
+			return created(p.parseCreateVolume)
 		}
+		if isWord(p.peek(2), "LOCATION") {
+			return created(p.parseCreateExternalLocation)
+		}
+	case "NAMESPACE", "DATABASE", "SCHEMA":
+		return p.parseCreateNamespace()
+	case "INDEX":
+		return p.parseCreateIndex()
 	}
 
-	// CREATE OR REPLACE TABLE ... -> replaceTable
-	if next == kwOR && p.peek(2).Kind == kwREPLACE && p.peek(3).Kind == kwTABLE {
-		return p.parseReplaceTable()
-	}
-
-	// Scan modifiers to decide TABLE vs VIEW vs FUNCTION.
+	// Look past CREATE [OR REPLACE] [GLOBAL] [TEMPORARY] [EXTERNAL].
 	i := 1
-	if p.peek(i).Kind == kwOR && p.peek(i+1).Kind == kwREPLACE {
+	orReplace := p.peek(i).Kind == kwOR && p.peek(i+1).Kind == kwREPLACE
+	if orReplace {
 		i += 2
+	}
+	if isWord(p.peek(i), "FLOW") || isWord(p.peek(i), "POLICY") || isWord(p.peek(i), "PROCEDURE") {
+		for ; i > 0; i-- {
+			p.advance()
+		}
+		switch {
+		case p.atWords("FLOW"):
+			return p.parseCreateFlow(start)
+		case p.atWords("POLICY"):
+			return p.parseCreatePolicy(start)
+		}
+		return p.parseCreateProcedure(start, orReplace)
+	}
+	if p.peek(i).Kind == kwTEMPORARY && p.peek(i+1).Kind == kwTABLE {
+		for ; i > 0; i-- {
+			p.advance()
+		}
+		if orReplace {
+			return p.parseCreateTempTable(start, StmtReplaceTable)
+		}
+		return p.parseCreateTempTable(start, StmtCreateTable)
+	}
+	if orReplace && p.peek(i).Kind == kwTABLE {
+		return p.parseReplaceTable()
 	}
 	if p.peek(i).Kind == kwGLOBAL {
 		i++
@@ -37,11 +84,6 @@ func (p *Parser) parseCreateStatement() (Statement, error) {
 	}
 	if p.peek(i).Kind == kwEXTERNAL {
 		i++
-	}
-
-	// Databricks SQL CREATE [OR REPLACE] MATERIALIZED VIEW ... AS <query>.
-	if isWord(p.peek(i), "MATERIALIZED") && p.peek(i+1).Kind == kwVIEW {
-		return p.parseCreateMaterializedView()
 	}
 
 	switch p.peek(i).Kind {
@@ -54,13 +96,15 @@ func (p *Parser) parseCreateStatement() (Statement, error) {
 		p.restore(cp)
 		return p.parseCreateTable()
 	case kwVIEW:
-		// Try createView, fallback to createTempViewUsing.
-		stmt, err := p.parseCreateView()
-		if err == nil && p.isStatementEnd() {
-			return stmt, nil
-		}
-		p.restore(cp)
-		return p.parseCreateTempViewUsing()
+		var stmt Statement
+		err := p.firstComplete(func() (err error) {
+			stmt, err = p.parseCreateView()
+			return err
+		}, func() (err error) {
+			stmt, err = p.parseCreateTempViewUsing()
+			return err
+		})
+		return stmt, err
 	case kwFUNCTION:
 		return p.parseCreateFunction()
 	}
@@ -116,7 +160,7 @@ func (p *Parser) parseCreateNamespace() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	var seenComment, seenLocation, seenProps bool
+	var seenComment, seenLocation, seenProps, seenCollation, seenRetain bool
 	for {
 		switch p.cur().Kind {
 		case kwCOMMENT:
@@ -147,7 +191,35 @@ func (p *Parser) parseCreateNamespace() (Statement, error) {
 			if err := p.parseNamespacePropertyList(); err != nil {
 				return nil, err
 			}
+		case kwDEFAULT:
+			if seenCollation {
+				return nil, p.errorf("duplicate DEFAULT COLLATION clause in CREATE NAMESPACE")
+			}
+			seenCollation = true
+			if err := p.parseCollationSpec(); err != nil {
+				return nil, err
+			}
 		default:
+			if p.atWords("MANAGED", "LOCATION") {
+				if seenLocation {
+					return nil, p.errorf("duplicate LOCATION clause in CREATE NAMESPACE")
+				}
+				seenLocation = true
+				if err := p.parseManagedLocation(); err != nil {
+					return nil, err
+				}
+				continue
+			}
+			if p.atWords("RETAIN", "DROPPED") {
+				if seenRetain {
+					return nil, p.errorf("duplicate RETAIN DROPPED clause in CREATE NAMESPACE")
+				}
+				seenRetain = true
+				if err := p.parseRetainDropped("FOR"); err != nil {
+					return nil, err
+				}
+				continue
+			}
 			return &ParsedStmt{Kind: StmtCreateNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
@@ -158,23 +230,19 @@ func (p *Parser) parseCreateTable() (Statement, error) {
 	if _, err := p.expect(kwCREATE); err != nil {
 		return nil, err
 	}
-	isTemporary := p.match(kwTEMPORARY)
-	isExternal := p.match(kwEXTERNAL)
-	if isTemporary && isExternal {
-		return nil, p.errorf("CREATE TEMPORARY EXTERNAL TABLE is not supported")
+	form := createTable
+	if p.match(kwEXTERNAL) {
+		form = createExternalTable
 	}
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
-	ifNotExists := p.matchIfNotExists()
-	if isTemporary && ifNotExists {
-		return nil, p.errorf("CREATE TEMPORARY TABLE cannot specify IF NOT EXISTS")
-	}
+	p.matchIfNotExists()
 	target, err := p.parseIdentifierReference()
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseCreateOrReplaceTableBody(isTemporary); err != nil {
+	if err := p.parseCreateOrReplaceTableBody(form); err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{Kind: StmtCreateTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
@@ -190,6 +258,9 @@ func (p *Parser) parseReplaceTable() (Statement, error) {
 	if _, err := p.expect(kwREPLACE); err != nil {
 		return nil, err
 	}
+	if p.cur().Kind == kwTEMPORARY {
+		return p.parseCreateTempTable(start, StmtReplaceTable)
+	}
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
@@ -197,22 +268,38 @@ func (p *Parser) parseReplaceTable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseCreateOrReplaceTableBody(false); err != nil {
+	if err := p.parseCreateOrReplaceTableBody(replaceTable); err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{Kind: StmtReplaceTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
-func (p *Parser) parseCreateOrReplaceTableBody(isTemporary bool) error {
-	// Optional (colDefinitionList), careful not to mistake (query) for colDefinitionList!
-	hasColDefs := false
+// tableForm says which statement a table's body belongs to.
+type tableForm int
+
+const (
+	createTable tableForm = iota
+	createExternalTable
+	replaceTable
+)
+
+func (p *Parser) parseCreateOrReplaceTableBody(form tableForm) error {
+	if p.atClone() {
+		return p.parseClone()
+	}
+	// Optional column list, careful not to mistake (query) for one.
+	hasColDefs, hasExpectation := false, false
 	if p.cur().Kind == tokLParen {
 		cp := p.save()
-		p.advance()
-		if err := p.parseColDefinitionList(); err == nil && p.match(tokRParen) {
+		var err error
+		hasExpectation, err = p.parseColumnList(tableColumnList)
+		if err == nil {
 			hasColDefs = true
 		} else {
 			p.restore(cp)
+			if !p.looksLikeQueryStart() {
+				return err
+			}
 		}
 	}
 	hasUsing := false
@@ -222,47 +309,41 @@ func (p *Parser) parseCreateOrReplaceTableBody(isTemporary bool) error {
 			return err
 		}
 	}
-	hasTypedPartitionCols, err := p.parseCreateTableClauses(hasUsing)
+	hasTypedPartitionCols, err := p.parseCreateTableClauses(hasUsing, form == replaceTable)
 	if err != nil {
 		return err
 	}
-	hasQuery := false
+	if form == createTable && p.atWords("FLOW") {
+		return p.parseTableFlow()
+	}
+	if hasExpectation && form != replaceTable {
+		return p.errorf("CREATE TABLE takes expectations with a FLOW only")
+	}
 	if p.match(kwAS) {
-		hasQuery = true
 		if hasColDefs {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify a column list")
 		}
 		if hasTypedPartitionCols {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify partition column types")
-		}
-		if isTemporary {
-			return p.errorf("CREATE TEMPORARY TABLE AS SELECT is not supported")
 		}
 		if err := p.parseQuery(); err != nil {
 			return err
 		}
 	} else if p.looksLikeQueryStart() {
-		hasQuery = true
 		if hasColDefs {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify a column list")
 		}
 		if hasTypedPartitionCols {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify partition column types")
 		}
-		if isTemporary {
-			return p.errorf("CREATE TEMPORARY TABLE AS SELECT is not supported")
-		}
 		if err := p.parseQuery(); err != nil {
 			return err
 		}
 	}
-	if isTemporary && !hasUsing && !hasQuery {
-		return p.errorf("CREATE TEMPORARY TABLE requires a USING provider")
-	}
 	return nil
 }
 
-func (p *Parser) parseCreateTableClauses(hasUsing bool) (bool, error) {
+func (p *Parser) parseCreateTableClauses(hasUsing, replace bool) (bool, error) {
 	var (
 		hasOptions            bool
 		hasOptionsPath        bool
@@ -278,6 +359,7 @@ func (p *Parser) parseCreateTableClauses(hasUsing bool) (bool, error) {
 		hasComment            bool
 		hasCollation          bool
 		hasTblProps           bool
+		hasRowFilter          bool
 	)
 	for {
 		switch p.cur().Kind {
@@ -326,7 +408,7 @@ func (p *Parser) parseCreateTableClauses(hasUsing bool) (bool, error) {
 				return false, p.errorf("CLUSTER BY cannot be combined with CLUSTERED BY")
 			}
 			hasClusterBy = true
-			if err := p.parseClusterBySpec(); err != nil {
+			if err := p.parseClusterBy(); err != nil {
 				return false, err
 			}
 		case kwCLUSTERED:
@@ -374,6 +456,14 @@ func (p *Parser) parseCreateTableClauses(hasUsing bool) (bool, error) {
 			if err := p.parseLocationSpec(); err != nil {
 				return false, err
 			}
+			if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
+				if replace {
+					return false, p.errorf("REPLACE TABLE ... WITH CREDENTIAL is not valid")
+				}
+				if err := p.parseCredentialClause(false); err != nil {
+					return false, err
+				}
+			}
 		case kwCOMMENT:
 			if hasComment {
 				return false, p.errorf("duplicate COMMENT clause in CREATE TABLE")
@@ -400,6 +490,22 @@ func (p *Parser) parseCreateTableClauses(hasUsing bool) (bool, error) {
 				return false, err
 			}
 		default:
+			if p.atWords("WITH", "ROW", "FILTER") {
+				if hasRowFilter {
+					return false, p.errorf("duplicate WITH ROW FILTER clause in CREATE TABLE")
+				}
+				hasRowFilter = true
+				if err := p.parseWithRowFilter(); err != nil {
+					return false, err
+				}
+				continue
+			}
+			if replace && p.atCopyClause() {
+				if err := p.parseCopyClause(); err != nil {
+					return false, err
+				}
+				continue
+			}
 			if hasOptionsPath && hasLocation {
 				return false, p.errorf("duplicated table paths: LOCATION and OPTIONS path cannot both be specified")
 			}
@@ -420,14 +526,14 @@ func (p *Parser) parseCreateTableLike() (Statement, error) {
 		return nil, err
 	}
 	p.matchIfErrorCapturingNotExists()
-	target, err := p.parseTableIdentifier()
+	target, err := p.parseMultipartIdentifier()
 	if err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwLIKE); err != nil {
 		return nil, err
 	}
-	if _, err := p.parseTableIdentifier(); err != nil {
+	if _, err := p.parseMultipartIdentifier(); err != nil {
 		return nil, err
 	}
 	var hasUsing, hasRowFormat, hasStoredAs, hasLocation, hasTblProps bool
@@ -458,7 +564,7 @@ func (p *Parser) parseCreateTableLike() (Statement, error) {
 				return nil, p.errorf("duplicate STORED AS clause in CREATE TABLE LIKE")
 			}
 			hasStoredAs = true
-			ff, err := p.parseCreateFileFormat(true)
+			ff, err := p.parseCreateFileFormat(false)
 			if err != nil {
 				return nil, err
 			}
@@ -537,12 +643,34 @@ func (p *Parser) parseCreateView() (Statement, error) {
 		return nil, p.errorf("temporary view name %q cannot be qualified", target)
 	}
 	if p.cur().Kind == tokLParen {
-		if err := p.parseIdentifierCommentList(); err != nil {
+		if p.peek(1).Kind == tokRParen {
+			p.advance()
+			p.advance()
+		} else if err := p.parseIdentifierCommentList(); err != nil {
 			return nil, err
 		}
 	}
-	var seenComment, seenBinding, seenCollation, seenTblProps bool
+	var seenComment, seenBinding, seenCollation, seenTblProps, seenMetrics, seenYAML, seenCopy bool
 	for {
+		// A metric view (sql-ref-syntax-ddl-create-view): WITH METRICS and
+		// LANGUAGE YAML, both or neither.
+		if !seenMetrics && p.matchWords("WITH", "METRICS") {
+			seenMetrics = true
+			continue
+		}
+		if !seenYAML && p.matchWords("LANGUAGE", "YAML") {
+			seenYAML = true
+			continue
+		}
+		// The workspace knows the other properties parseCopyClause reads and
+		// answers that a view does not take them yet.
+		if isReplace && !isTemp && !seenCopy && p.atCopyClause() && p.peek(1).Kind == tokAsterisk {
+			seenCopy = true
+			if err := p.parseCopyClause(); err != nil {
+				return nil, err
+			}
+			continue
+		}
 		switch p.cur().Kind {
 		case kwCOMMENT:
 			if seenComment {
@@ -574,9 +702,6 @@ func (p *Parser) parseCreateView() (Statement, error) {
 		case kwPARTITIONED:
 			return nil, p.errorf("CREATE VIEW ... PARTITIONED ON is not valid")
 		case kwTBLPROPERTIES:
-			if isTemp {
-				return nil, p.errorf("TBLPROPERTIES is not allowed on CREATE TEMPORARY VIEW")
-			}
 			if seenTblProps {
 				return nil, p.errorf("duplicate TBLPROPERTIES clause in CREATE VIEW")
 			}
@@ -590,15 +715,25 @@ func (p *Parser) parseCreateView() (Statement, error) {
 		}
 	}
 expectAs:
+	if isTemp && seenTblProps && !seenMetrics {
+		return nil, p.errorf("TBLPROPERTIES is not allowed on CREATE TEMPORARY VIEW")
+	}
 	if _, err := p.expect(kwAS); err != nil {
 		return nil, err
 	}
-	prevDisallow := p.disallowParamMarkers
-	p.disallowParamMarkers = true
+	if seenMetrics || seenYAML {
+		if !seenMetrics || !seenYAML || seenCopy {
+			return nil, p.errorf("a metric view needs both WITH METRICS and LANGUAGE YAML")
+		}
+		if err := p.parseDollarQuoted(); err != nil {
+			return nil, err
+		}
+		stmt := p.stmtFrom(start, StmtCreateView, "", target)
+		stmt.TargetLoc = targetLoc
+		return stmt, nil
+	}
 	p.resetQueryMeta()
-	err = p.parseQuery()
-	p.disallowParamMarkers = prevDisallow
-	if err != nil {
+	if err := p.parseQuery(); err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{
@@ -607,92 +742,6 @@ expectAs:
 		TargetLoc: targetLoc,
 		TableRefs: p.takeTableRefs(),
 		Loc:       Loc{Start: start, End: p.prevEnd()},
-	}, nil
-}
-
-// parseCreateMaterializedView parses Databricks SQL Unity Catalog
-// CREATE [OR REPLACE] MATERIALIZED VIEW [IF NOT EXISTS] target [(cols)]
-// [COMMENT ...] [TBLPROPERTIES ...] [CLUSTER BY ...] AS <query>.
-func (p *Parser) parseCreateMaterializedView() (Statement, error) {
-	start := p.cur().Start
-	if _, err := p.expect(kwCREATE); err != nil {
-		return nil, err
-	}
-	if p.match(kwOR) {
-		if _, err := p.expect(kwREPLACE); err != nil {
-			return nil, err
-		}
-	}
-	if !isWord(p.cur(), "MATERIALIZED") {
-		return nil, p.errorf("expected MATERIALIZED, got %q", p.cur().Text)
-	}
-	p.advance()
-	if _, err := p.expect(kwVIEW); err != nil {
-		return nil, err
-	}
-	p.matchIfNotExists()
-	target, _, targetLoc, _, err := p.parseIdentifierReferenceParts()
-	if err != nil {
-		return nil, err
-	}
-	if p.cur().Kind == tokLParen {
-		cp := p.save()
-		p.advance()
-		if err := p.parseColDefinitionList(); err == nil && p.match(tokRParen) {
-			// typed column definitions
-		} else {
-			p.restore(cp)
-			if err := p.parseIdentifierCommentList(); err != nil {
-				return nil, err
-			}
-		}
-	}
-	for {
-		switch p.cur().Kind {
-		case kwCOMMENT:
-			if err := p.parseCommentSpec(); err != nil {
-				return nil, err
-			}
-		case kwTBLPROPERTIES:
-			p.advance()
-			if err := p.parsePropertyList(); err != nil {
-				return nil, err
-			}
-		case kwPARTITIONED:
-			p.advance()
-			if _, err := p.expect(kwBY); err != nil {
-				return nil, err
-			}
-			if err := p.parseIdentifierList(); err != nil {
-				return nil, err
-			}
-		case kwCLUSTER:
-			p.advance()
-			if _, err := p.expect(kwBY); err != nil {
-				return nil, err
-			}
-			if err := p.parseIdentifierList(); err != nil {
-				return nil, err
-			}
-		default:
-			goto expectMVAs
-		}
-	}
-expectMVAs:
-	if _, err := p.expect(kwAS); err != nil {
-		return nil, err
-	}
-	p.resetQueryMeta()
-	if err := p.parseQuery(); err != nil {
-		return nil, err
-	}
-	return &ParsedStmt{
-		Kind:         StmtCreateView,
-		Target:       target,
-		TargetLoc:    targetLoc,
-		Materialized: true,
-		TableRefs:    p.takeTableRefs(),
-		Loc:          Loc{Start: start, End: p.prevEnd()},
 	}, nil
 }
 
@@ -770,64 +819,26 @@ func (p *Parser) parseCreateFunction() (Statement, error) {
 		return nil, p.errorf("temporary function name %q cannot be qualified", target)
 	}
 
-	// SQL UDF: (colDefinitionList?) (RETURNS (dataType | TABLE (colTypeList)))? routineCharacteristics RETURN (query | expression)
+	// A function with parameters is written in SQL, or in another language with
+	// a dollar-quoted body.
 	if p.match(tokLParen) {
-		// Spark v4.0.5 AstBuilder defers SQL UDF parameter/return dataType
-		// validation to catalog analysis rather than parsePlan, while rejecting
-		// GENERATED column expressions in function parameter definitions.
-		prevRelax := p.relaxFunctionDataTypes
-		prevNoGen := p.disallowGeneratedCols
-		p.relaxFunctionDataTypes = true
-		p.disallowGeneratedCols = true
 		if !p.match(tokRParen) {
-			if err := p.parseColDefinitionList(); err != nil {
-				p.relaxFunctionDataTypes = prevRelax
-				p.disallowGeneratedCols = prevNoGen
-				return nil, err
+			for {
+				if err := p.parseRoutineParameter(true); err != nil {
+					return nil, err
+				}
+				if !p.match(tokComma) {
+					break
+				}
 			}
 			if _, err := p.expect(tokRParen); err != nil {
-				p.relaxFunctionDataTypes = prevRelax
-				p.disallowGeneratedCols = prevNoGen
 				return nil, err
 			}
 		}
-		p.disallowGeneratedCols = prevNoGen
-		if p.cur().Kind == kwRETURNS && p.peek(1).Kind != kwNULL {
-			p.advance()
-			if p.cur().Kind == kwTABLE && p.peek(1).Kind == tokLParen {
-				p.advance()
-				p.advance()
-				if err := p.parseColTypeList(); err != nil {
-					p.relaxFunctionDataTypes = prevRelax
-					return nil, err
-				}
-				if _, err := p.expect(tokRParen); err != nil {
-					p.relaxFunctionDataTypes = prevRelax
-					return nil, err
-				}
-			} else {
-				if err := p.parseDataType(); err != nil {
-					p.relaxFunctionDataTypes = prevRelax
-					return nil, err
-				}
-			}
-		}
-		p.relaxFunctionDataTypes = prevRelax
-		if err := p.parseRoutineCharacteristics(); err != nil {
+		if err := p.firstComplete(p.parseSQLFunctionTail, p.parseExternalFunctionTail); err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(kwRETURN); err != nil {
-			return nil, err
-		}
-		cp := p.save()
-		if err := p.parseQuery(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtCreateFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-		}
-		p.restore(cp)
-		if err := p.parseExpression(); err != nil {
-			return nil, err
-		}
-		return &ParsedStmt{Kind: StmtCreateFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return p.stmtFrom(start, StmtCreateFunction, "", target), nil
 	}
 
 	// Class-based function: AS stringLit (USING resource (, resource)*)?
@@ -857,6 +868,34 @@ func (p *Parser) parseCreateFunction() (Statement, error) {
 	return &ParsedStmt{Kind: StmtCreateFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
+// parseSQLFunctionTail parses [RETURNS type | RETURNS TABLE [(columns)]], the
+// routine characteristics and the body of a SQL function
+// (sql-ref-syntax-ddl-create-sql-function).
+func (p *Parser) parseSQLFunctionTail() error {
+	if p.cur().Kind == kwRETURNS && p.peek(1).Kind != kwNULL {
+		p.advance()
+		if p.match(kwTABLE) {
+			if p.match(tokLParen) {
+				if err := p.parseColTypeList(); err != nil {
+					return err
+				}
+				if _, err := p.expect(tokRParen); err != nil {
+					return err
+				}
+			}
+		} else if err := p.parseDataType(); err != nil {
+			return err
+		}
+	}
+	if err := p.parseRoutineCharacteristics(); err != nil {
+		return err
+	}
+	if _, err := p.expect(kwRETURN); err != nil {
+		return err
+	}
+	return p.firstComplete(p.parseQuery, p.parseExpression)
+}
+
 func (p *Parser) parseCreateIndex() (Statement, error) {
 	start := p.cur().Start
 	if _, err := p.expect(kwCREATE); err != nil {
@@ -879,9 +918,11 @@ func (p *Parser) parseCreateIndex() (Statement, error) {
 	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
 		closeOff := p.matchingCloseOffset(1)
 		if closeOff > 0 && p.peek(closeOff+1).Kind != tokLParen && p.peek(closeOff+1).Kind != kwUSING {
-			if _, err := p.parseMultipartIdentifier(); err != nil {
+			// The workspace reads ON identifier (a) as a table and its column.
+			if _, err := p.parseIdentifierReference(); err != nil {
 				return nil, err
 			}
+			return p.stmtFrom(start, StmtCreateIndex, "", target), nil
 		} else if _, err := p.parseIdentifierReference(); err != nil {
 			return nil, err
 		}
@@ -921,16 +962,32 @@ func (p *Parser) parseCreateIndex() (Statement, error) {
 }
 
 func (p *Parser) parseAlterStatement() (Statement, error) {
+	start := p.cur().Start
+	if p.atWords("ALTER", "MATERIALIZED", "VIEW") || p.atWords("ALTER", "STREAMING", "TABLE") {
+		return p.parseAlterRefreshed()
+	}
+	parse := p.parseAlterNamespace
 	switch p.peek(1).Kind {
 	case kwNAMESPACE, kwDATABASE, kwSCHEMA:
-		return p.parseAlterNamespace()
 	case kwTABLE:
-		return p.parseAlterTable()
+		parse = p.parseAlterTable
 	case kwVIEW:
-		return p.parseAlterView()
+		parse = p.parseAlterView
 	default:
-		return nil, p.errorf("unexpected token %q after ALTER", p.peek(1).Text)
+		p.advance()
+		return p.parseAlterObject(start)
 	}
+	var stmt Statement
+	err := p.firstComplete(func() (err error) {
+		stmt, err = parse()
+		return err
+	}, func() (err error) {
+		// ALTER TABLE OWNER TO a: a table named table.
+		p.advance()
+		stmt, err = p.parseAlterObject(start)
+		return err
+	})
+	return stmt, err
 }
 
 func (p *Parser) parseAlterNamespace() (Statement, error) {
@@ -944,6 +1001,12 @@ func (p *Parser) parseAlterNamespace() (Statement, error) {
 	target, err := p.parseIdentifierReference()
 	if err != nil {
 		return nil, err
+	}
+	if ok, err := p.parseAlterContainerAction(); ok {
+		if err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtAlterNamespace, "", target), nil
 	}
 	if p.match(kwSET) {
 		if p.cur().Kind == kwLOCATION {
@@ -983,6 +1046,14 @@ func (p *Parser) parseAlterView() (Statement, error) {
 	target, _, targetLoc, _, err := p.parseIdentifierReferenceParts()
 	if err != nil {
 		return nil, err
+	}
+	if ok, err := p.parseAlterViewDatabricks(); ok {
+		if err != nil {
+			return nil, err
+		}
+		stmt := p.stmtFrom(start, StmtAlterView, "", target)
+		stmt.TargetLoc = targetLoc
+		return stmt, nil
 	}
 	switch p.cur().Kind {
 	case kwRENAME:
@@ -1089,6 +1160,13 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 	target, err := p.parseIdentifierReference()
 	if err != nil {
 		return nil, err
+	}
+
+	if ok, err := p.parseAlterTableDatabricks(); ok {
+		if err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtAlterTable, "", target), nil
 	}
 
 	// Optional leading partitionSpec (used by hiveChangeColumn, hiveReplaceColumns,
@@ -1357,6 +1435,8 @@ func (p *Parser) parseAlterColumnSpec() error {
 		return p.parseCommentSpec()
 	case kwFIRST, kwAFTER:
 		return p.parseColPosition()
+	case kwSYNC:
+		return p.expectWords("SYNC", "IDENTITY")
 	case kwSET:
 		p.advance()
 		if p.cur().Kind == kwDEFAULT {
@@ -1466,100 +1546,127 @@ func (p *Parser) parseHiveReplaceColumnsTail() error {
 	return err
 }
 
+// droppable is one form of DROP. Its keyword names the kind of object, and
+// options are what may follow the object's name.
+type droppable struct {
+	words    string
+	kind     StmtKind
+	name     nameParts
+	ifExists bool
+	options  []string
+}
+
+var droppables = []droppable{
+	{"NAMESPACE", StmtDropNamespace, anyName, true, []string{"RESTRICT", "CASCADE"}},
+	{"DATABASE", StmtDropNamespace, anyName, true, []string{"RESTRICT", "CASCADE"}},
+	{"SCHEMA", StmtDropNamespace, anyName, true, []string{"RESTRICT", "CASCADE"}},
+	{"TABLE", StmtDropTable, anyName, true, []string{"PURGE", "FORCE"}},
+	{"TEMPORARY TABLE", StmtDropTable, anyName, true, nil},
+	{"TEMP TABLE", StmtDropTable, anyName, true, nil},
+	{"VIEW", StmtDropView, anyName, true, nil},
+	{"MATERIALIZED VIEW", StmtDropView, anyName, true, nil},
+	{"FUNCTION", StmtDropFunction, anyName, true, nil},
+	{"TEMPORARY FUNCTION", StmtDropFunction, anyName, true, nil},
+	{"TEMP FUNCTION", StmtDropFunction, anyName, true, nil},
+	{"TEMPORARY VARIABLE", StmtDropVariable, anyName, true, nil},
+	{"TEMP VARIABLE", StmtDropVariable, anyName, true, nil},
+	{"TEMPORARY VAR", StmtDropVariable, anyName, true, nil},
+	{"TEMP VAR", StmtDropVariable, anyName, true, nil},
+	{"PROCEDURE", StmtDropProcedure, anyName, true, nil},
+	{"CATALOG", StmtDropObject, stringOrName, true, []string{"RESTRICT", "CASCADE"}},
+	{"CONNECTION", StmtDropObject, oneName, true, nil},
+	{"SERVER", StmtDropObject, oneName, true, nil},
+	{"CREDENTIAL", StmtDropObject, oneName, true, []string{"FORCE"}},
+	{"STORAGE CREDENTIAL", StmtDropObject, oneName, true, []string{"FORCE"}},
+	{"SERVICE CREDENTIAL", StmtDropObject, oneName, true, []string{"FORCE"}},
+	{"EXTERNAL LOCATION", StmtDropObject, oneName, true, []string{"FORCE"}},
+	{"GROUP", StmtDropObject, oneName, false, nil},
+	{"PROVIDER", StmtDropObject, oneName, true, nil},
+	{"RECIPIENT", StmtDropObject, oneName, true, nil},
+	{"SHARE", StmtDropObject, oneName, true, nil},
+	{"VOLUME", StmtDropObject, anyName, true, nil},
+}
+
+// parseDropStatement parses DROP (sql-ref-syntax-ddl-drop-table and its
+// siblings).
 func (p *Parser) parseDropStatement() (Statement, error) {
 	start := p.cur().Start
 	if _, err := p.expect(kwDROP); err != nil {
 		return nil, err
 	}
-	matchIfExists := func() {
-		if p.cur().Kind == kwIF && p.peek(1).Kind == kwEXISTS {
-			p.advance()
-			p.advance()
+	switch {
+	case p.atWords("POLICY"):
+		p.advance()
+		target, err := p.parseErrorCapturingIdentifier()
+		if err != nil {
+			return nil, err
 		}
+		if err := p.parsePolicyScopeToEnd(); err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtDropObject, "POLICY", target), nil
+	case p.atWords("BLOOMFILTER"):
+		return p.parseBloomFilterIndex(start, StmtDropIndex)
+	case p.cur().Kind == kwINDEX:
+		return p.parseDropIndex(start)
 	}
-	switch p.cur().Kind {
-	case kwNAMESPACE, kwDATABASE, kwSCHEMA:
-		p.advance()
-		matchIfExists()
-		target, err := p.parseIdentifierReference()
-		if err != nil {
-			return nil, err
+	for _, d := range droppables {
+		if !p.matchWords(strings.Fields(d.words)...) {
+			continue
 		}
-		p.match(kwRESTRICT, kwCASCADE)
-		return &ParsedStmt{Kind: StmtDropNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-
-	case kwTABLE:
-		p.advance()
-		matchIfExists()
-		target, err := p.parseIdentifierReference()
-		if err != nil {
-			return nil, err
-		}
-		p.match(kwPURGE)
-		return &ParsedStmt{Kind: StmtDropTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-
-	case kwVIEW:
-		p.advance()
-		matchIfExists()
-		target, err := p.parseIdentifierReference()
-		if err != nil {
-			return nil, err
-		}
-		return &ParsedStmt{Kind: StmtDropView, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-
-	case kwTEMPORARY:
-		p.advance()
-		if p.cur().Kind == kwMACRO {
-			return nil, p.errorf("DROP TEMPORARY MACRO is not valid")
-		}
-		if p.matchVariable() {
-			matchIfExists()
-			target, err := p.parseIdentifierReference()
-			if err != nil {
-				return nil, err
+		var target string
+		form := func(ifExists bool) func() error {
+			return func() (err error) {
+				if ifExists {
+					if err := p.expectWords("IF", "EXISTS"); err != nil {
+						return err
+					}
+				}
+				if target, err = p.parseNameOf(d.name); err != nil {
+					return err
+				}
+				if len(d.options) > 0 {
+					p.matchAnyWord(d.options...)
+				}
+				return nil
 			}
-			return &ParsedStmt{Kind: StmtDropVariable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
-		if _, err := p.expect(kwFUNCTION); err != nil {
+		forms := []func() error{form(false)}
+		if d.ifExists {
+			forms = []func() error{form(true), form(false)}
+		}
+		if err := p.firstComplete(forms...); err != nil {
 			return nil, err
 		}
-		matchIfExists()
-		target, err := p.parseIdentifierReference()
-		if err != nil {
-			return nil, err
+		objectType := ""
+		if d.kind == StmtDropObject {
+			objectType = d.words
 		}
-		return &ParsedStmt{Kind: StmtDropFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return p.stmtFrom(start, d.kind, objectType, target), nil
+	}
+	return nil, p.errorf("unexpected token %q after DROP", p.cur().Text)
+}
 
-	case kwFUNCTION:
-		p.advance()
-		matchIfExists()
-		target, err := p.parseIdentifierReference()
-		if err != nil {
-			return nil, err
-		}
-		return &ParsedStmt{Kind: StmtDropFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-
-	case kwINDEX:
-		p.advance()
-		matchIfExists()
-		target, err := p.parseIdentifier()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(kwON); err != nil {
-			return nil, err
-		}
+// parseDropIndex parses DROP INDEX [IF EXISTS] name [ON [TABLE] table]. The
+// workspace takes the statement without its ON.
+func (p *Parser) parseDropIndex(start int) (Statement, error) {
+	if _, err := p.expect(kwINDEX); err != nil {
+		return nil, err
+	}
+	p.matchIfExists()
+	target, err := p.parseIdentifier()
+	if err != nil {
+		return nil, err
+	}
+	if p.match(kwON) {
 		if p.cur().Kind == kwTABLE && p.peek(1).Kind != tokDot && p.peek(1).Kind != tokEOF && p.peek(1).Kind != tokSemicolon {
 			p.advance()
 		}
 		if _, err := p.parseIdentifierReference(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtDropIndex, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-
-	default:
-		return nil, p.errorf("unexpected token %q after DROP", p.cur().Text)
 	}
+	return p.stmtFrom(start, StmtDropIndex, "", target), nil
 }
 
 func (p *Parser) parseCreateVariable() (Statement, error) {
@@ -1574,12 +1681,13 @@ func (p *Parser) parseCreateVariable() (Statement, error) {
 	if p.cur().Kind == kwVARIABLE || p.cur().Kind == kwVAR {
 		// Match Spark ANTLR's greedy `variable?` consumption: VAR/VARIABLE acts
 		// as the variable name only when the next token forces it (e.g. `=`,
-		// `.`, `DEFAULT <literal/expr not starting with ident or '('>`, or a
+		// `.`, `DEFAULT <literal/expr that reads as no dataType>`, or a
 		// parameterized/complex dataType like `VARCHAR(10)` or `ARRAY<INT>`).
 		next := p.peek(1).Kind
 		after := p.peek(2).Kind
-		isVarAsName := next == tokEq || next == tokDot ||
-			(next == kwDEFAULT && !p.isStatementEndAt(2) && !after.isIdentifier() && after != tokLParen && after != tokEq && after != tokDot) ||
+		afterIsCall := after.isIdentifier() && p.peek(3).Kind == tokLParen && p.peek(4).Kind != tokInt
+		isVarAsName := next == tokEq || next == tokDot || next == tokComma ||
+			(next == kwDEFAULT && !p.isStatementEndAt(2) && (!after.isIdentifier() || afterIsCall) && after != tokLParen && after != tokEq && after != tokDot) ||
 			(next.isIdentifier() && (after == tokLParen || after == tokLT))
 		if !isVarAsName {
 			p.advance()
@@ -1597,27 +1705,26 @@ func (p *Parser) parseCreateVariableBody() (string, error) {
 	if err != nil {
 		return "", err
 	}
+	// One DECLARE may name several variables (sql-ref-syntax-ddl-declare-variable).
+	for p.match(tokComma) {
+		if _, err := p.parseIdentifierReference(); err != nil {
+			return "", err
+		}
+	}
 	// Spark requires either a dataType or a DEFAULT/= initializer (or both).
 	if p.isStatementEnd() {
 		return "", p.errorf("variable %q requires a data type or DEFAULT expression", target)
 	}
-	parseVarInit := func() error {
-		prevDisallow := p.disallowParamMarkers
-		p.disallowParamMarkers = true
-		err := p.parseExpression()
-		p.disallowParamMarkers = prevDisallow
-		return err
-	}
 	if p.cur().Kind == tokEq {
 		p.advance()
-		if err := parseVarInit(); err != nil {
+		if err := p.parseExpression(); err != nil {
 			return "", err
 		}
 		return target, nil
 	}
 	if p.cur().Kind == kwDEFAULT && !p.isStatementEndAt(1) {
 		p.advance()
-		if err := parseVarInit(); err != nil {
+		if err := p.parseExpression(); err != nil {
 			return "", err
 		}
 		return target, nil
@@ -1626,7 +1733,7 @@ func (p *Parser) parseCreateVariableBody() (string, error) {
 		return "", err
 	}
 	if p.match(kwDEFAULT, tokEq) {
-		if err := parseVarInit(); err != nil {
+		if err := p.parseExpression(); err != nil {
 			return "", err
 		}
 	}

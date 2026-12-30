@@ -93,7 +93,7 @@ func (p *Parser) parseOptionalNamedExprAliasDetail() (string, bool, error) {
 		// follows, while `SELECT 1 AS limit` and `SELECT 1 AS where FROM t`
 		// use the keyword as an explicit alias.
 		if p.isAsImplicitExprAlias() {
-			tok := p.advance()
+			tok := p.advanceName()
 			return tok.Text, true, nil
 		}
 		p.advance()
@@ -127,10 +127,7 @@ func (p *Parser) canBeImplicitExprAlias() bool {
 		return false
 	}
 	if k == tokIdent || k == tokBackquoted {
-		if k == tokIdent && isWord(p.cur(), "QUALIFY") && !p.isStatementEnd() && p.peek(1).Kind != tokRParen {
-			return false
-		}
-		return true
+		return !p.atQualifyClause(0)
 	}
 	// If the next token ends the current expression list / statement / paren / pipe,
 	// a non-reserved keyword can safely be an implicit alias (e.g. SELECT a FROM,
@@ -188,7 +185,7 @@ func (p *Parser) canBeImplicitExprAlias() bool {
 				return true
 			}
 		}
-		if next == tokIdent && isWord(p.peek(1), "QUALIFY") && p.peek(2).Kind != tokEOF && p.peek(2).Kind != tokSemicolon && p.peek(2).Kind != tokRParen {
+		if p.atQualifyClause(1) {
 			return true
 		}
 		return false
@@ -212,7 +209,7 @@ func (p *Parser) canBeImplicitExprAlias() bool {
 			kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS, kwLATERAL, kwFOR:
 			return true
 		case tokIdent:
-			if isWord(p.peek(1), "QUALIFY") && p.peek(2).Kind != tokEOF && p.peek(2).Kind != tokSemicolon && p.peek(2).Kind != tokRParen {
+			if p.atQualifyClause(1) {
 				return true
 			}
 		}
@@ -234,7 +231,7 @@ func (p *Parser) canBeImplicitExprAlias() bool {
 
 func isExprContinuationOp(k TokenKind) bool {
 	switch k {
-	case tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+	case tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -270,7 +267,7 @@ func (p *Parser) parseFunctionArgument() error {
 // require valueExpression operands in SqlBaseParser.g4.
 func (p *Parser) parseFunctionArgumentWithKind() (bool, error) {
 	if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow {
-		p.advance()
+		p.advanceName()
 		p.advance()
 		return false, p.parseExpression()
 	}
@@ -371,9 +368,11 @@ func (p *Parser) parseNotExpressionWithKind() (bool, error) {
 func (p *Parser) isNotIdentifierContinuation() bool {
 	next := p.peek(1).Kind
 	switch next {
+	case tokAsterisk:
+		return !p.isClauseStartAt(2) // NOT * negates the star
 	case tokEOF, tokSemicolon, tokComma, tokRParen, tokRBracket, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon,
-		tokAsterisk, tokSlash, tokPercent, kwDIV,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast,
+		tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
 		tokEq, tokNeq, tokNeqBang, tokNullSafeEq, tokLT, tokLTE, tokGT, tokGTE,
@@ -449,7 +448,7 @@ func isNotOperandFollow(k TokenKind) bool {
 	}
 	switch k {
 	case tokEOF, tokSemicolon, tokComma, tokRParen, tokRBracket, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -614,7 +613,7 @@ func (p *Parser) parseBitOrExpression() error {
 	if err := p.parseBitXorExpression(); err != nil {
 		return err
 	}
-	for p.cur().Kind == tokPipe && !p.isSingleBarPipeStart() {
+	for p.cur().Kind == tokPipe {
 		p.advance()
 		if err := p.parseBitXorExpression(); err != nil {
 			return err
@@ -725,34 +724,22 @@ func (p *Parser) parsePrimaryExpressionNeg(negated bool) error {
 				return err
 			}
 			isQualifiedIdent = false
-		case tokDoubleColon:
+		case tokDoubleColon, tokTryCast:
 			p.advance()
 			if err := p.parseDataType(); err != nil {
 				return err
 			}
 			isQualifiedIdent = false
 		case tokColon:
-			// Databricks SQL VARIANT colon path extraction (`expr:field`,
-			// `expr:`field``, `expr:[index]`, `expr:['key']`, `expr:[*]`).
-			p.advance()
-			switch p.cur().Kind {
-			case tokLBracket:
-				p.advance()
-				if !p.match(tokAsterisk) {
-					if err := p.parseValueExpression(); err != nil {
-						return err
-					}
-				}
-				if _, err := p.expect(tokRBracket); err != nil {
-					return err
-				}
-			default:
-				if !p.cur().Kind.isIdentifier() {
-					return p.errorf("expected VARIANT path field or '[' after ':', got %q", p.cur().Text)
-				}
-				p.advance()
+			if err := p.parseColonPath(); err != nil {
+				return err
 			}
 			isQualifiedIdent = false
+			// A subscript that is no part of the path may not be a name:
+			// v:a[b] is refused where v:a[b + 1] is not.
+			if p.cur().Kind == tokLBracket && p.peek(2).Kind == tokRBracket && (p.peek(1).Kind.isIdentifier() || p.peek(1).Kind == kwNULL || p.peek(1).Kind == kwTRUE || p.peek(1).Kind == kwFALSE) {
+				return p.errorf("the subscript of a path must be a literal, got %q", p.peek(1).Text)
+			}
 		case tokLBracket:
 			p.advance()
 			if err := p.parseValueExpression(); err != nil {
@@ -775,10 +762,52 @@ func (p *Parser) parsePrimaryExpressionNeg(negated bool) error {
 					}
 				}
 				isQualifiedIdent = false
-			} else {
-				if _, err := p.parseIdentifier(); err != nil {
-					return err
+			} else if _, err := p.parseIdentifier(); err != nil {
+				return err
+			}
+		default:
+			return nil
+		}
+	}
+}
+
+// parseColonPath parses the JSON path after `:` in expr:path
+// (sql-ref-json-path-expression): fields, and brackets that hold an integer,
+// a string or `*`, never another expression.
+func (p *Parser) parseColonPath() error {
+	if _, err := p.expect(tokColon); err != nil {
+		return err
+	}
+	for first := true; ; first = false {
+		switch {
+		case p.cur().Kind == tokLBracket:
+			cp := p.save()
+			p.advance()
+			literal := p.match(tokAsterisk, tokInt)
+			if !literal && p.isStringLit() {
+				p.advance()
+				if p.isStringLit() {
+					return p.errorf("a key of a JSON path is one string")
 				}
+				literal = true
+			}
+			if !literal || !p.match(tokRBracket) {
+				if first {
+					return p.errorf("expected an index or a key, got %q", p.cur().Text)
+				}
+				// An ordinary subscript of the value the path reads.
+				p.restore(cp)
+				return nil
+			}
+		case first:
+			if _, err := p.parseIdentifier(); err != nil {
+				return err
+			}
+		case p.cur().Kind == tokColon && p.peek(1).Kind == tokLBracket:
+			p.advance()
+		case p.match(tokDot, tokColon):
+			if _, err := p.parseIdentifier(); err != nil {
+				return err
 			}
 		default:
 			return nil
@@ -808,7 +837,7 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 		if p.inWindowFrameBound {
 			return false, p.errorf("lambda expressions are not allowed in window frame bounds")
 		}
-		p.advance()
+		p.advanceName()
 		p.advance()
 		return false, p.parseExpression()
 	}
@@ -878,6 +907,9 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 			return false, nil
 		}
 		p.restore(cp)
+		if p.matchLiteralIdentifierClause() {
+			return true, nil // IDENTIFIER('a').b
+		}
 	}
 
 	// Constants (NULL, ?, :ident, INTERVAL ..., literalType '...', number, TRUE/FALSE, stringLit+).
@@ -927,7 +959,7 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 		if p.disallowColumnRefs {
 			return false, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
 		}
-		p.advance()
+		p.advanceName()
 		return true, nil
 	}
 
@@ -962,7 +994,7 @@ func (p *Parser) isPositionInValueExpr() bool {
 		return false
 	}
 	switch p.peek(closeIdx + 1).Kind {
-	case tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+	case tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokPlus, tokMinus, tokConcatPipe,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1161,7 +1193,7 @@ func (p *Parser) parseSpecialKeywordCall(k TokenKind) error {
 			return p.parseFunctionCallSuffixes()
 		}
 		if p.cur().Kind.isIdentifier() && p.peek(1).Kind == kwFROM {
-			p.advance()
+			p.advanceName()
 			p.advance()
 			if err := p.parseValueExpression(); err != nil {
 				return err
@@ -1388,7 +1420,7 @@ func (p *Parser) parseParenthesizedPrimary() error {
 	// 1. Multi-parameter lambda: (ident, ident+) -> expression
 	p.advance() // '('
 	if p.cur().Kind.isIdentifier() {
-		p.advance()
+		p.advanceName()
 		if p.match(tokComma) {
 			ok := true
 			for {
@@ -1396,7 +1428,7 @@ func (p *Parser) parseParenthesizedPrimary() error {
 					ok = false
 					break
 				}
-				p.advance()
+				p.advanceName()
 				if !p.match(tokComma) {
 					break
 				}
@@ -1482,7 +1514,7 @@ func (p *Parser) isCaseColumnReference() bool {
 func isCaseColumnNext(next TokenKind) bool {
 	switch next {
 	case tokEOF, tokSemicolon, tokComma, tokRParen, tokRBracket,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1516,7 +1548,7 @@ func (p *Parser) isCaseClauseBoundaryAt(i int) bool {
 		}
 		switch p.peek(i + 1).Kind {
 		case kwWHEN, kwTHEN, kwELSE, kwEND,
-			tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+			tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1827,7 +1859,7 @@ func (p *Parser) canStartFunctionCall() bool {
 	for p.peek(i).Kind == tokDot && p.peek(i+1).Kind.isIdentifier() {
 		i += 2
 	}
-	return p.peek(i).Kind == tokLParen
+	return p.peek(i).Kind == tokLParen && (p.sourceParen == 0 || p.pos+i != p.sourceParen)
 }
 
 // startsTrimOptionForm reports whether a leading BOTH/LEADING/TRAILING token
@@ -1842,7 +1874,7 @@ func (p *Parser) startsTrimOptionForm() bool {
 	}
 	switch next {
 	case tokRParen, tokComma, tokEOF, tokSemicolon,
-		tokDot, tokLParen, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLParen, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1870,7 +1902,7 @@ func (p *Parser) startsTrimFromSeparator(hasOption bool) bool {
 	if next == kwFROM {
 		after := p.peek(2).Kind
 		switch after {
-		case tokRParen, tokDot, tokLParen, tokLBracket, tokDoubleColon, kwCOLLATE,
+		case tokRParen, tokDot, tokLParen, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU:
@@ -1882,7 +1914,7 @@ func (p *Parser) startsTrimFromSeparator(hasOption bool) bool {
 		switch next {
 		case tokRParen, tokEOF, tokSemicolon:
 			return false
-		case tokLParen, tokPlus, tokMinus, tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		case tokLParen, tokPlus, tokMinus, tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU:
@@ -1894,8 +1926,10 @@ func (p *Parser) startsTrimFromSeparator(hasOption bool) bool {
 		return p.startsWithQueryKeywordAt(2, true)
 	}
 	switch next {
+	case tokString, tokDoubleQuoted: // read as a literal of the type FROM
+		return false
 	case tokRParen, tokComma, tokEOF, tokSemicolon,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1912,7 +1946,7 @@ func (p *Parser) parseFunctionCall() error {
 	// Single-pass handling for IDENTIFIER(expr) vs IDENTIFIER(expr)(args) so
 	// deeply nested IDENTIFIER(IDENTIFIER(...)) never reparses its argument.
 	// Spark v4.0.5 rejects empty `IDENTIFIER()` with PARSE_SYNTAX_ERROR.
-	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
+	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && !p.atIdentifierClausePart() {
 		p.advance()
 		p.advance()
 		if p.cur().Kind == tokRParen {
@@ -1955,9 +1989,15 @@ func (p *Parser) parseFunctionCall() error {
 		return p.parseFunctionCallSuffixes()
 	}
 
+	start := p.pos
 	if _, err := p.parseQualifiedName(); err != nil {
 		return err
 	}
+	var parts []string
+	for i := start; i < p.pos; i += 2 {
+		parts = append(parts, unquoteIdentPart(p.toks[i].Text))
+	}
+	p.recordRoutineRef(NameFunction, parts, Loc{Start: p.toks[start].Start, End: p.prevEnd()})
 	if err := p.parseFunctionCallArgList(); err != nil {
 		return err
 	}
@@ -2007,7 +2047,7 @@ func (p *Parser) isFunctionSetQuantifierAt(offset int) bool {
 		afterStar := p.peek(offset + 2).Kind
 		return afterStar == tokRParen || afterStar == tokComma
 	case tokRParen, tokComma, tokEOF, tokSemicolon,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -2125,7 +2165,7 @@ func (p *Parser) isClauseAfterOverAlias() bool {
 	}
 	isBinaryOrPostfixOp := func(k TokenKind) bool {
 		switch k {
-		case tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		case tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -2189,7 +2229,7 @@ func (p *Parser) isStringLitAt(offset int) bool {
 
 func isSupportedLiteralType(tok Token) bool {
 	switch tok.Kind {
-	case kwDATE, kwTIMESTAMP, kwTIMESTAMP_LTZ, kwTIMESTAMP_NTZ, kwINTERVAL, kwBINARY_HEX:
+	case kwDATE, kwTIME, kwTIMESTAMP, kwTIMESTAMP_LTZ, kwTIMESTAMP_NTZ, kwINTERVAL, kwBINARY_HEX:
 		return true
 	}
 	return false
@@ -2214,36 +2254,13 @@ func (p *Parser) parseConstant() error {
 	return p.parseConstantWithNeg(false)
 }
 
-// parseLiteralConstant parses a constant that Spark v4.0.5's AstBuilder
-// takes as a Literal: a partition spec value (visitPartitionVal,
-// _LEGACY_ERROR_TEMP_3222 "Only literals are allowed in the partition spec")
-// or a partition transform argument (visitTransformArgument casts it to
-// Literal). A parameter marker, `?` or `:name`, is refused there.
-func (p *Parser) parseLiteralConstant(where string) error {
-	if p.cur().Kind == tokQuestion || p.cur().Kind == tokColon {
-		return p.errorf("only literals are allowed in a %s, not a parameter marker", where)
-	}
-	return p.parseConstant()
-}
-
 func (p *Parser) parseConstantWithNeg(negated bool) error {
 	switch p.cur().Kind {
 	case kwNULL, kwTRUE, kwFALSE:
 		p.advance()
 		return nil
-	case tokQuestion:
-		if p.disallowParamMarkers {
-			return p.errorf("parameter markers are not allowed in this statement")
-		}
-		p.advance()
-		return nil
-	case tokColon:
-		if p.disallowParamMarkers {
-			return p.errorf("parameter markers are not allowed in this statement")
-		}
-		p.advance()
-		_, err := p.parseIdentifier()
-		return err
+	case tokString, tokDoubleQuoted, tokQuestion, tokColon:
+		return p.parseStringLit()
 	case kwINTERVAL:
 		// Could be `INTERVAL 's'` (typeConstructor) or `INTERVAL 1 DAY` (interval literal).
 		cp := p.save()
@@ -2260,12 +2277,6 @@ func (p *Parser) parseConstantWithNeg(negated bool) error {
 			return nil
 		}
 		return p.errorf("invalid INTERVAL literal")
-	case tokString, tokDoubleQuoted:
-		p.advance()
-		for p.cur().Kind == tokString || p.cur().Kind == tokDoubleQuoted {
-			p.advance()
-		}
-		return nil
 	case tokMinus, tokInt, tokDecimal, tokExponent, tokBigInt, tokSmallInt, tokTinyInt,
 		tokFloat, tokDouble, tokBigDecimal:
 		return p.parseNumberWithNeg(negated)
@@ -2444,7 +2455,14 @@ func (p *Parser) parseIntervalValueToken() (sign int64, raw string, isStr bool, 
 		return sign, tok.Text, false, nil
 	case tokString, tokDoubleQuoted:
 		p.advance()
-		return sign, tok.Text, true, nil
+		if !p.isStringLit() {
+			return sign, tok.Text, true, nil
+		}
+		value := unquoteStringLit(tok.Text)
+		for p.isStringLit() {
+			value += unquoteStringLit(p.advance().Text)
+		}
+		return sign, "'" + value + "'", true, nil
 	default:
 		return 0, "", false, p.errorf("expected interval value")
 	}

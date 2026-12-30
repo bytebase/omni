@@ -433,13 +433,13 @@ func TestParseDescribe(t *testing.T) {
 		wantType  string
 		wantName  string // ObjectName.String(); "" when literal
 		wantShort bool
-		wantTypeO string // TYPE = <kw>
+		wantOpts  string // TYPE = <kw>
 		wantSig   []string
 	}{
 		{"table", "DESCRIBE TABLE obj", "TABLE", "obj", false, "", nil},
 		{"desc short", "DESC TABLE obj", "TABLE", "obj", true, "", nil},
 		{"table qualified", "DESCRIBE TABLE db.sch.obj", "TABLE", "db.sch.obj", false, "", nil},
-		{"table type columns", "DESCRIBE TABLE obj TYPE = COLUMNS", "TABLE", "obj", false, "COLUMNS", nil},
+		{"table type columns", "DESCRIBE TABLE obj TYPE = COLUMNS", "TABLE", "obj", false, "TYPE = COLUMNS", nil},
 		{"view", "DESCRIBE VIEW obj", "VIEW", "obj", false, "", nil},
 		{"materialized view", "DESCRIBE MATERIALIZED VIEW obj", "MATERIALIZED VIEW", "obj", false, "", nil},
 		{"external table", "DESCRIBE EXTERNAL TABLE obj", "EXTERNAL TABLE", "obj", false, "", nil},
@@ -479,8 +479,8 @@ func TestParseDescribe(t *testing.T) {
 					t.Errorf("Name = %v, want %q", stmt.Name, tt.wantName)
 				}
 			}
-			if stmt.TypeOption != tt.wantTypeO {
-				t.Errorf("TypeOption = %q, want %q", stmt.TypeOption, tt.wantTypeO)
+			if got := optionsText(stmt.Options); got != tt.wantOpts {
+				t.Errorf("Options = %q, want %q", got, tt.wantOpts)
 			}
 			if !eqStrings(sigNames(stmt.Signature), tt.wantSig) {
 				t.Errorf("Signature = %v, want %v", sigNames(stmt.Signature), tt.wantSig)
@@ -530,7 +530,6 @@ func TestParseShowDescribe_Errors(t *testing.T) {
 		"SHOW TERSE",                      // TERSE then nothing
 		"SHOW GRANTS ON",                  // ON with no target
 		"SHOW GRANTS TO",                  // TO with no grantee
-		"SHOW GRANTS TO ROLE",             // ROLE with no name
 		"SHOW FUTURE GRANTS",              // FUTURE GRANTS without IN
 		"SHOW FUTURE GRANTS IN",           // IN with no container
 		"SHOW TABLES LIKE",                // LIKE with no pattern

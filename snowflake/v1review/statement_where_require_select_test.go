@@ -32,6 +32,11 @@ func TestStatementWhereRequireSelect(t *testing.T) {
 			want: []statementFinding{missing(80, "SELECT a FROM c")},
 		},
 		{
+			name: "carriage return ends a line comment",
+			sql:  "WITH c AS (SELECT x FROM t WHERE y = 1) -- next\rSELECT a FROM c",
+			want: []statementFinding{missing(48, "SELECT a FROM c")},
+		},
+		{
 			name: "cte body before the body select",
 			sql:  "WITH c AS (SELECT x FROM t) SELECT a FROM c",
 			want: []statementFinding{missing(11, "SELECT x FROM t"), missing(28, "SELECT a FROM c")},

@@ -7,24 +7,22 @@ import (
 
 // checkpoint stores parser cursor state for LL(k) backtracking.
 type checkpoint struct {
-	pos               int
-	gtPending         int
-	gtStart           int
-	gtEnd             int
-	parenDepth        int
-	windowSpecSeen    bool
-	queryDepth        int
-	queryParenDepth   int
-	hasTransform      bool
-	hasEmptyPipe      bool
-	hasPipe           bool
-	inSelectList      bool
-	selectListFromPos int
-	limitLoc          Loc
-	limitAll          bool
-	offsetLoc         Loc
-	tableRefCount     int
-	cteScopeCount     int
+	pos            int
+	gtPending      int
+	gtStart        int
+	gtEnd          int
+	parenDepth     int
+	windowSpecSeen bool
+	queryDepth     int
+	hasTransform   bool
+	hasEmptyPipe   bool
+	hasPipe        bool
+	limitLoc       Loc
+	limitAll       bool
+	offsetLoc      Loc
+	tableRefCount  int
+	nameCount      int
+	cteScopeCount  int
 }
 
 // Parser is a hand-written recursive-descent parser for Databricks / Spark SQL.
@@ -48,75 +46,61 @@ type scriptScope struct {
 }
 
 type Parser struct {
-	src                    string
-	toks                   []Token
-	pos                    int
-	gtPending              int
-	gtStart                int
-	gtEnd                  int
-	depth                  int
-	parenDepth             int
-	openCaseRuns           []openCaseRun
-	caseScanCache          []caseScanEntry
-	caseScanConfirmedOpen  map[int]int
-	matchingClose          []int
-	lparenRunStart         int
-	lparenRunEnd           int
-	inCompound             bool
-	inFromStatement        bool
-	disallowParamMarkers   bool
-	sawCalendarInterval    bool
-	disallowColumnRefs     bool
-	inWindowFrameBound     bool
-	disallowGeneratedCols  bool
-	relaxFunctionDataTypes bool
-	windowSpecSeen         bool
-	scriptScopes           []scriptScope
-	queryDepth             int
-	queryParenDepth        int
-	hasTransform           bool
-	hasEmptyPipe           bool
-	hasPipe                bool
-	inSelectList           bool
-	selectListFromPos      int
-	probingSingleBarPipe   bool
-	allowQualifiedTVF      bool
-	limitLoc               Loc
-	limitAll               bool
-	offsetLoc              Loc
-	tableRefs              []TableRef
-	cteScopes              []map[string]struct{}
+	src                   string
+	toks                  []Token
+	pos                   int
+	gtPending             int
+	gtStart               int
+	gtEnd                 int
+	depth                 int
+	parenDepth            int
+	openCaseRuns          []openCaseRun
+	caseScanCache         []caseScanEntry
+	caseScanConfirmedOpen map[int]int
+	matchingClose         []int
+	lparenRunStart        int
+	lparenRunEnd          int
+	inCompound            bool
+	inFromStatement       bool
+	sawCalendarInterval   bool
+	disallowColumnRefs    bool
+	inWindowFrameBound    bool
+	inHandler             bool // inside the BEGIN ... END block of a handler
+	windowSpecSeen        bool
+	scriptScopes          []scriptScope
+	queryDepth            int
+	hasTransform          bool
+	hasEmptyPipe          bool
+	hasPipe               bool
+	replaceOn             bool // the INSERT read last is a REPLACE ON
+	sourceParen           int  // token that opens an INSERT's source, see findSourceParen
+	keysClause            int  // KEYS after an AUTO CDC source, see findKeysClause
+	flowInsert            flowInsert
+	limitLoc              Loc
+	limitAll              bool
+	offsetLoc             Loc
+	tableRefs             []TableRef
+	names                 []NameRef
+	cteScopes             []map[string]struct{}
 
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.
 	inMultiInsertFrom bool
+
+	probe *probe // set while ExpectedAt tries a word, nil in Parse
 }
 
-// Parse parses a Databricks / Spark SQL input string (one or more
-// semicolon-separated statements and/or compound BEGIN ... END script blocks)
-// under Apache Spark 4.0.5 strict grammar rules and returns a ParseResult with
-// byte offsets relative to sql.
+// Parse parses a script of Databricks SQL: statements separated by semicolons
+// and BEGIN ... END blocks. It accepts what a Databricks SQL warehouse's
+// parser accepts (see testdata/README.md), with byte offsets relative to sql.
 func Parse(sql string) (*ParseResult, error) {
-	return parseSQL(sql, false)
-}
-
-// ParseDatabricks parses a Databricks SQL input string, enabling Databricks SQL
-// extensions that Apache Spark 4.0.5 rejects (such as schema- or
-// catalog-qualified table-valued functions like `main.default.my_tvf(5)`).
-func ParseDatabricks(sql string) (*ParseResult, error) {
-	return parseSQL(sql, true)
-}
-
-func parseSQL(sql string, allowQualifiedTVF bool) (*ParseResult, error) {
 	toks, err := lex(sql)
 	if err != nil {
 		return nil, err
 	}
 	p := &Parser{
-		src:               sql,
-		toks:              toks,
-		selectListFromPos: -1,
-		allowQualifiedTVF: allowQualifiedTVF,
+		src:  sql,
+		toks: toks,
 	}
 	if p.cur().Kind == tokEOF {
 		return nil, p.errorf("empty SQL input")
@@ -141,29 +125,27 @@ func parseSQL(sql string, allowQualifiedTVF bool) (*ParseResult, error) {
 			}
 		}
 	}
-	return &ParseResult{Statements: stmts}, nil
+	return &ParseResult{Statements: stmts, Names: p.names}, nil
 }
 
 func (p *Parser) save() checkpoint {
 	return checkpoint{
-		pos:               p.pos,
-		gtPending:         p.gtPending,
-		gtStart:           p.gtStart,
-		gtEnd:             p.gtEnd,
-		parenDepth:        p.parenDepth,
-		windowSpecSeen:    p.windowSpecSeen,
-		queryDepth:        p.queryDepth,
-		queryParenDepth:   p.queryParenDepth,
-		hasTransform:      p.hasTransform,
-		hasEmptyPipe:      p.hasEmptyPipe,
-		hasPipe:           p.hasPipe,
-		inSelectList:      p.inSelectList,
-		selectListFromPos: p.selectListFromPos,
-		limitLoc:          p.limitLoc,
-		limitAll:          p.limitAll,
-		offsetLoc:         p.offsetLoc,
-		tableRefCount:     len(p.tableRefs),
-		cteScopeCount:     len(p.cteScopes),
+		pos:            p.pos,
+		gtPending:      p.gtPending,
+		gtStart:        p.gtStart,
+		gtEnd:          p.gtEnd,
+		parenDepth:     p.parenDepth,
+		windowSpecSeen: p.windowSpecSeen,
+		queryDepth:     p.queryDepth,
+		hasTransform:   p.hasTransform,
+		hasEmptyPipe:   p.hasEmptyPipe,
+		hasPipe:        p.hasPipe,
+		limitLoc:       p.limitLoc,
+		limitAll:       p.limitAll,
+		offsetLoc:      p.offsetLoc,
+		tableRefCount:  len(p.tableRefs),
+		nameCount:      len(p.names),
+		cteScopeCount:  len(p.cteScopes),
 	}
 }
 
@@ -175,18 +157,16 @@ func (p *Parser) restore(cp checkpoint) {
 	p.parenDepth = cp.parenDepth
 	p.windowSpecSeen = cp.windowSpecSeen
 	p.queryDepth = cp.queryDepth
-	p.queryParenDepth = cp.queryParenDepth
 	p.hasTransform = cp.hasTransform
 	p.hasEmptyPipe = cp.hasEmptyPipe
 	p.hasPipe = cp.hasPipe
-	p.inSelectList = cp.inSelectList
-	p.selectListFromPos = cp.selectListFromPos
 	p.limitLoc = cp.limitLoc
 	p.limitAll = cp.limitAll
 	p.offsetLoc = cp.offsetLoc
 	if cp.tableRefCount < len(p.tableRefs) {
 		p.tableRefs = p.tableRefs[:cp.tableRefCount]
 	}
+	p.names = p.names[:cp.nameCount]
 	if cp.cteScopeCount < len(p.cteScopes) {
 		p.cteScopes = p.cteScopes[:cp.cteScopeCount]
 	}
@@ -196,7 +176,6 @@ func (p *Parser) resetQueryMeta() {
 	p.hasTransform = false
 	p.hasEmptyPipe = false
 	p.hasPipe = false
-	p.inSelectList = false
 	p.limitLoc = Loc{}
 	p.limitAll = false
 	p.offsetLoc = Loc{}
@@ -234,7 +213,35 @@ func (p *Parser) recordTableRef(parts []string, loc Loc) {
 	if len(parts) == 1 && p.isCTEInScope(parts[0]) {
 		return
 	}
-	p.tableRefs = append(p.tableRefs, TableRef{Parts: parts, Loc: loc})
+	ref := TableRef{Parts: parts, Loc: loc}
+	p.tableRefs = append(p.tableRefs, ref)
+	p.names = append(p.names, NameRef{TableRef: ref})
+}
+
+// parseMergeSource parses and records the name of the table a MERGE reads, which
+// can be a CTE of its WITH.
+func (p *Parser) parseMergeSource() error {
+	_, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err == nil && len(parts) > 0 && (len(parts) > 1 || !p.isCTEInScope(parts[0])) {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
+	}
+	return err
+}
+
+// recordRoutineRef records the name of a routine called, where it is written out.
+func (p *Parser) recordRoutineRef(kind NameKind, parts []string, loc Loc) {
+	if len(parts) > 0 {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Kind: kind})
+	}
+}
+
+// parseNamedTable parses and records the name of a table a DML statement is on.
+func (p *Parser) parseNamedTable() (string, error) {
+	raw, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err == nil && len(parts) > 0 {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
+	}
+	return raw, err
 }
 
 func (p *Parser) cur() Token {
@@ -355,6 +362,18 @@ func (p *Parser) prevEnd() int {
 }
 
 func (p *Parser) advance() Token {
+	p.take(takenAsKeyword)
+	return p.consume()
+}
+
+// advanceName is advance where the current token is read as a name, whatever
+// keyword it spells.
+func (p *Parser) advanceName() Token {
+	p.take(takenAsName)
+	return p.consume()
+}
+
+func (p *Parser) consume() Token {
 	if p.gtPending > 0 {
 		p.gtPending--
 		return Token{Kind: tokGT, Text: ">", Start: p.gtStart, End: p.gtEnd}
@@ -428,7 +447,7 @@ func (p *Parser) errorf(format string, args ...any) error {
 // parseTopLevelStatement parses one top-level singleStatement or
 // singleCompoundStatement without consuming its trailing semicolon(s).
 func (p *Parser) parseTopLevelStatement() (Statement, error) {
-	if p.cur().Kind == kwBEGIN {
+	if p.cur().Kind == kwBEGIN && !p.atTransaction() {
 		return p.parseSingleCompoundStatement()
 	}
 	return p.parseStatementOrSetReset()
@@ -437,7 +456,7 @@ func (p *Parser) parseTopLevelStatement() (Statement, error) {
 // parseSingleCompoundStatement implements:
 //
 //	singleCompoundStatement
-//	    : BEGIN (NOT ATOMIC)? compoundBody? END SEMICOLON? EOF
+//	    : BEGIN (NOT? ATOMIC)? compoundBody? END SEMICOLON? EOF
 //	    ;
 func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 	if err := p.enterNesting(); err != nil {
@@ -448,10 +467,7 @@ func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 	if _, err := p.expect(kwBEGIN); err != nil {
 		return nil, err
 	}
-	if p.cur().Kind == kwNOT && p.peek(1).Kind == kwATOMIC {
-		p.advance()
-		p.advance()
-	}
+	p.matchAtomic()
 	prevCompound := p.inCompound
 	p.inCompound = true
 	p.scriptScopes = append(p.scriptScopes, scriptScope{conditions: make(map[string]struct{})})
@@ -474,7 +490,7 @@ func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 // parseBeginEndCompoundBlock implements:
 //
 //	beginEndCompoundBlock
-//	    : beginLabel? BEGIN (NOT ATOMIC)? compoundBody? END endLabel?
+//	    : beginLabel? BEGIN (NOT? ATOMIC)? compoundBody? END endLabel?
 //	    ;
 func (p *Parser) parseBeginEndCompoundBlock() error {
 	if err := p.enterNesting(); err != nil {
@@ -488,10 +504,7 @@ func (p *Parser) parseBeginEndCompoundBlock() error {
 	if _, err := p.expect(kwBEGIN); err != nil {
 		return err
 	}
-	if p.cur().Kind == kwNOT && p.peek(1).Kind == kwATOMIC {
-		p.advance()
-		p.advance()
-	}
+	p.matchAtomic()
 	prevCompound := p.inCompound
 	p.inCompound = true
 	p.scriptScopes = append(p.scriptScopes, scriptScope{
@@ -610,14 +623,12 @@ func (p *Parser) tryParseBeginLabel() bool {
 //
 //	compoundBody : (compoundStatements+=compoundStatement SEMICOLON)+ ;
 //
-// When allowDecls is true (direct body of BEGIN ... END), DECLARE variable/condition
-// statements must precede DECLARE HANDLER statements, which must precede executable
-// statements, matching Spark v4.0.5 AstBuilder.visitCompoundBody. When allowDecls is
-// false (body of IF/CASE/WHILE/REPEAT/LOOP/FOR), DECLARE statements are rejected.
+// When allowDecls is true (direct body of BEGIN ... END), the declarations come
+// first, in the order of the phase constants. When it is false (body of
+// IF/CASE/WHILE/REPEAT/LOOP/FOR), DECLARE statements are rejected.
 func (p *Parser) parseCompoundBody(allowDecls bool) error {
 	count := 0
-	// phase: 0 = variable/condition declarations, 1 = handler declarations, 2 = statements
-	phase := 0
+	phase := phaseVariables
 	for {
 		if p.isCompoundBodyEnd() {
 			break
@@ -654,7 +665,7 @@ func (p *Parser) isCompoundBodyEnd() bool {
 
 func (p *Parser) parseCompoundStatement(allowDecls bool, phase int) (int, error) {
 	if err := p.enterNesting(); err != nil {
-		return 2, err
+		return phaseStatements, err
 	}
 	defer p.leaveNesting()
 
@@ -665,95 +676,107 @@ func (p *Parser) parseCompoundStatement(allowDecls bool, phase int) (int, error)
 		p.restore(cpLabel)
 		switch k {
 		case kwBEGIN:
-			return 2, p.parseBeginEndCompoundBlock()
+			return phaseStatements, p.parseBeginEndCompoundBlock()
 		case kwWHILE:
-			return 2, p.parseWhileStatement()
+			return phaseStatements, p.parseWhileStatement()
 		case kwREPEAT:
-			return 2, p.parseRepeatStatement()
+			return phaseStatements, p.parseRepeatStatement()
 		case kwLOOP:
-			return 2, p.parseLoopStatement()
+			return phaseStatements, p.parseLoopStatement()
 		case kwFOR:
-			return 2, p.parseForStatement()
+			return phaseStatements, p.parseForStatement()
 		}
 	}
 
 	switch p.cur().Kind {
 	case kwBEGIN:
-		return 2, p.parseBeginEndCompoundBlock()
+		return phaseStatements, p.parseBeginEndCompoundBlock()
 	case kwIF:
-		return 2, p.parseIfElseStatement()
+		return phaseStatements, p.parseIfElseStatement()
 	case kwCASE:
-		return 2, p.parseCaseStatement()
+		return phaseStatements, p.parseCaseStatement()
 	case kwWHILE:
-		return 2, p.parseWhileStatement()
+		return phaseStatements, p.parseWhileStatement()
 	case kwREPEAT:
-		return 2, p.parseRepeatStatement()
+		return phaseStatements, p.parseRepeatStatement()
 	case kwLEAVE:
 		p.advance()
 		name, err := p.parseMultipartIdentifier()
 		if err != nil {
-			return 2, err
+			return phaseStatements, err
 		}
 		if isQualifiedIdent(name) {
-			return 2, p.errorf("qualified label %q is not allowed in LEAVE", name)
+			return phaseStatements, p.errorf("qualified label %q is not allowed in LEAVE", name)
 		}
 		if found, _ := p.findActiveLabel(normalizeIdentName(name)); !found {
-			return 2, p.errorf("label %q does not belong to any surrounding block", name)
+			return phaseStatements, p.errorf("label %q does not belong to any surrounding block", name)
 		}
-		return 2, nil
+		return phaseStatements, nil
 	case kwITERATE:
 		p.advance()
 		name, err := p.parseMultipartIdentifier()
 		if err != nil {
-			return 2, err
+			return phaseStatements, err
 		}
 		if isQualifiedIdent(name) {
-			return 2, p.errorf("qualified label %q is not allowed in ITERATE", name)
+			return phaseStatements, p.errorf("qualified label %q is not allowed in ITERATE", name)
 		}
 		found, isLoop := p.findActiveLabel(normalizeIdentName(name))
 		if !found {
-			return 2, p.errorf("label %q does not belong to any surrounding block", name)
+			return phaseStatements, p.errorf("label %q does not belong to any surrounding block", name)
 		}
 		if !isLoop {
-			return 2, p.errorf("ITERATE cannot reference compound block label %q", name)
+			return phaseStatements, p.errorf("ITERATE cannot reference compound block label %q", name)
 		}
-		return 2, nil
+		return phaseStatements, nil
 	case kwLOOP:
-		return 2, p.parseLoopStatement()
+		return phaseStatements, p.parseLoopStatement()
 	case kwFOR:
-		return 2, p.parseForStatement()
+		return phaseStatements, p.parseForStatement()
 	case kwDECLARE:
 		if !allowDecls {
-			return 0, p.errorf("DECLARE is only allowed at the beginning of a BEGIN ... END compound block")
+			return phaseVariables, p.errorf("DECLARE is only allowed at the beginning of a BEGIN ... END compound block")
 		}
 		// Distinguish DECLARE CONDITION, DECLARE HANDLER, and DECLARE variable.
 		if p.isDeclareHandlerAhead() {
-			if phase > 1 {
-				return 1, p.errorf("DECLARE HANDLER must appear before executable statements")
+			if phase > phaseHandlers {
+				return phase, p.errorf("DECLARE HANDLER must appear before executable statements")
 			}
-			return 1, p.parseDeclareHandlerStatement()
+			return phaseHandlers, p.parseDeclareHandlerStatement()
+		}
+		if p.isDeclareCursorAhead() {
+			if phase > phaseCursors {
+				return phase, p.errorf("DECLARE CURSOR must appear before handlers and executable statements")
+			}
+			return phaseCursors, p.parseDeclareCursor()
 		}
 		if p.isDeclareConditionAhead() {
-			if phase > 0 {
-				return 0, p.errorf("DECLARE CONDITION must appear at the beginning of a compound block")
+			if phase > phaseVariables {
+				return phaseVariables, p.errorf("DECLARE CONDITION must appear at the beginning of a compound block")
 			}
-			return 0, p.parseDeclareConditionStatement()
+			return phaseVariables, p.parseDeclareConditionStatement()
 		}
-		if phase > 0 {
-			return 0, p.errorf("DECLARE variable must appear at the beginning of a compound block")
+		if phase > phaseVariables {
+			return phaseVariables, p.errorf("DECLARE variable must appear at the beginning of a compound block")
 		}
 		_, err := p.parseCreateVariable()
-		return 0, err
+		return phaseVariables, err
 	case kwSET:
 		cp := p.save()
 		if err := p.parseSetStatementInsideSqlScript(); err == nil && p.cur().Kind == tokSemicolon {
-			return 2, nil
+			return phaseStatements, nil
 		}
 		p.restore(cp)
 	}
+	if ok, err := p.parseScriptOnlyStatement(); ok {
+		return phaseStatements, err
+	}
+	if p.atTransaction() {
+		return phaseStatements, p.errorf("%s is not allowed in a script", p.cur().Text)
+	}
 
 	_, err := p.parseStatement()
-	return 2, err
+	return phaseStatements, err
 }
 
 func (p *Parser) isDeclareHandlerAhead() bool {
@@ -841,11 +864,8 @@ func (p *Parser) parseDeclareHandlerStatement() error {
 	if _, err := p.expect(kwDECLARE); err != nil {
 		return err
 	}
-	if p.match(kwCONTINUE) {
-		return p.errorf("CONTINUE exception handler is not supported; use EXIT handler")
-	}
-	if _, err := p.expect(kwEXIT); err != nil {
-		return err
+	if !p.match(kwCONTINUE, kwEXIT) {
+		return p.errorf("expected CONTINUE or EXIT, got %q", p.cur().Text)
 	}
 	if _, err := p.expect(kwHANDLER); err != nil {
 		return err
@@ -930,7 +950,11 @@ func (p *Parser) parseDeclareHandlerStatement() error {
 	// Handler action: beginEndCompoundBlock | statement | setStatementInsideSqlScript
 	cp := p.save()
 	if p.cur().Kind == kwBEGIN || p.hasBeginLabelAhead() {
-		if err := p.parseBeginEndCompoundBlock(); err == nil && p.cur().Kind == tokSemicolon {
+		prev := p.inHandler
+		p.inHandler = true
+		err := p.parseBeginEndCompoundBlock()
+		p.inHandler = prev
+		if err == nil && p.cur().Kind == tokSemicolon {
 			return nil
 		}
 		p.restore(cp)
@@ -1140,6 +1164,9 @@ func (p *Parser) parseForStatement() error {
 
 func (p *Parser) parseStatementOrSetReset() (Statement, error) {
 	if p.cur().Kind == kwSET {
+		if p.atWords("SET", "TAG", "ON") {
+			return p.parseSetTag()
+		}
 		if p.peek(1).Kind == kwCATALOG && !p.isStatementEndAt(2) {
 			return p.parseSetCatalog()
 		}
@@ -1227,7 +1254,13 @@ func (p *Parser) parseStatement() (Statement, error) {
 		return p.parseAnalyze()
 
 	case kwDECLARE:
+		if p.isDeclareCursorAhead() {
+			return p.parseCursorStatement()
+		}
 		return p.parseCreateVariable()
+
+	case kwFETCH:
+		return p.parseCursorStatement()
 
 	case kwEXPLAIN:
 		return p.parseExplain()
@@ -1245,6 +1278,9 @@ func (p *Parser) parseStatement() (Statement, error) {
 		return p.parseRefresh()
 
 	case kwCACHE:
+		if p.peek(1).Kind == kwSELECT {
+			return p.parseCacheSelect()
+		}
 		return p.parseCacheTable()
 
 	case kwUNCACHE:
@@ -1262,8 +1298,25 @@ func (p *Parser) parseStatement() (Statement, error) {
 	case kwMSCK, kwREPAIR:
 		return p.parseRepairTable()
 
-	case kwADD, kwLIST:
+	case kwLIST:
+		if p.peek(1).Kind == tokString || p.peek(1).Kind == tokDoubleQuoted || p.atParameterMarker(1) {
+			return p.parseFileCommand()
+		}
 		return p.parseManageResource()
+
+	case kwADD:
+		return p.parseManageResource()
+
+	case kwUNSET:
+		return p.parseSetTag()
+
+	case kwSYNC:
+		return p.parseSync()
+
+	case kwBEGIN, kwCOMMIT, kwROLLBACK:
+		if p.atTransaction() {
+			return p.parseTransaction(), nil
+		}
 
 	case kwCALL:
 		return p.parseCall()
@@ -1272,19 +1325,37 @@ func (p *Parser) parseStatement() (Statement, error) {
 		return p.parseGrantRevoke()
 
 	case tokIdent:
-		// Databricks SQL / Delta Lake statements beyond Spark 4.0.5:
-		// COPY INTO, OPTIMIZE, VACUUM, RESTORE, and DENY.
-		switch {
-		case isWord(p.cur(), "COPY") && p.peek(1).Kind == kwINTO:
+		// The statements whose first word Spark's lexer has no token for.
+		switch strings.ToUpper(p.cur().Text) {
+		case "APPLY":
+			return p.parseApplyChanges()
+		case "CONVERT":
+			return p.parseConvert()
+		case "COPY":
 			return p.parseCopyInto()
-		case isWord(p.cur(), "OPTIMIZE") && !p.isStatementEndAt(1):
-			return p.parseOptimize()
-		case isWord(p.cur(), "VACUUM") && !p.isStatementEndAt(1):
-			return p.parseVacuum()
-		case isWord(p.cur(), "RESTORE") && !p.isStatementEndAt(1):
-			return p.parseRestoreTable()
-		case isWord(p.cur(), "DENY") && !p.isStatementEndAt(1):
+		case "DENY":
 			return p.parseGrantRevoke()
+		case "FSCK":
+			return p.parseFsck()
+		case "GENERATE":
+			return p.parseGenerate()
+		case "CLOSE", "OPEN":
+			return p.parseCursorStatement()
+		case "GET", "PUT", "REMOVE":
+			if p.atWords("GET", "DIAGNOSTICS") {
+				return p.parseCursorStatement()
+			}
+			return p.parseFileCommand()
+		case "OPTIMIZE":
+			return p.parseOptimize()
+		case "REORG":
+			return p.parseReorg()
+		case "RESTORE":
+			return p.parseRestoreTable()
+		case "UNDROP":
+			return p.parseUndrop()
+		case "VACUUM":
+			return p.parseVacuum()
 		}
 	}
 

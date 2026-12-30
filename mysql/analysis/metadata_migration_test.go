@@ -237,6 +237,7 @@ func TestStripDatabaseQualifier(t *testing.T) {
 		{"BEGIN\n-- don't `bbcatalog`.`a`\n# it's `bbcatalog`.`b`\n/* it's `bbcatalog`.`c` */ SELECT 1 FROM `bbcatalog`.`t`; END", "BEGIN\n-- don't `bbcatalog`.`a`\n# it's `bbcatalog`.`b`\n/* it's `bbcatalog`.`c` */ SELECT 1 FROM `t`; END"},
 		{"SELECT 1 /*!50000 FROM `bbcatalog`.`t` */", "SELECT 1 /*!50000 FROM `t` */"},
 		{"SELECT 1--`bbcatalog`.`t`", "SELECT 1--`t`"},
+		{"BEGIN\n--\x01don't `bbcatalog`.`a`\n--\x7f it's\nSELECT 1 FROM `bbcatalog`.`t`; END", "BEGIN\n--\x01don't `bbcatalog`.`a`\n--\x7f it's\nSELECT 1 FROM `t`; END"},
 		{"SELECT `bbcatalog`.x, `bbcatalog`.`t", "SELECT `bbcatalog`.x, `t"},
 	} {
 		if got := stripDatabaseQualifier(tc.in, "bbcatalog"); got != tc.want {

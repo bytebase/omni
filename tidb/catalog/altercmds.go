@@ -531,6 +531,9 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if _, exists := tbl.colByName[colKey]; exists {
 		return errDupColumn(colDef.Name)
 	}
+	if err := checkNameLength(colDef.Name); err != nil {
+		return err
+	}
 	// TiDB adds no STORED generated column, and the duplicate-column check
 	// comes first (both read on v8.5.5).
 	if colDef.Generated != nil && colDef.Generated.Stored {
@@ -942,6 +945,10 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 
 	switch con.Type {
 	case nodes.ConstrPrimaryKey:
+		// The name is not kept, and TiDB still checks it.
+		if checkNameLength(con.Name) != nil {
+			return errTooLongIdent("PRIMARY")
+		}
 		for _, ic := range con.IndexColumns {
 			if ic != nil && ic.Functional {
 				return &Error{Code: 3756, SQLState: "HY000", Message: "The primary key cannot be an expression index"}
@@ -1021,6 +1028,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		} else if idxName != "" && indexNameExists(tbl, idxName) {
 			return errDupKeyName(idxName)
 		}
+		if err := checkIndexNameLength(con.Name, con.IndexColumns); err != nil {
+			return err
+		}
 		idxCols := buildIndexColumns(con)
 		if err := validateIndexColumnsExist(tbl, idxCols); err != nil {
 			return err
@@ -1079,6 +1089,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if len(con.RefColumns) == 0 {
 			return errFKKeyRefMismatch(conName)
 		}
+		if err := checkForeignKeyNameLengths(conName, con); err != nil {
+			return err
+		}
 		// A partitioned table takes no foreign key, which v8.5.5 judges after
 		// the key's own definition (1239 first): ADD CONSTRAINT fk_archive
 		// FOREIGN KEY ... on a RANGE table is 1506.
@@ -1134,6 +1147,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		if conName == "" {
 			conName = fmt.Sprintf("%s_chk_%d", tbl.Name, nextCheckNumber(tbl))
 		}
+		if err := checkConstraintNameLength(conName); err != nil {
+			return err
+		}
 		if err := validateCheckConstraint(tbl, conName, con.Expr, errCheckUnknownColumn); err != nil {
 			return err
 		}
@@ -1154,6 +1170,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 			idxName = allocIndexName(tbl, cols[0])
 		} else if idxName != "" && indexNameExists(tbl, idxName) {
 			return errDupKeyName(idxName)
+		}
+		if err := checkIndexNameLength(con.Name, con.IndexColumns); err != nil {
+			return err
 		}
 		idxCols := buildIndexColumns(con)
 		if err := validateIndexColumnsExist(tbl, idxCols); err != nil {
@@ -1209,6 +1228,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd) error
 		// which is where a vector index carries its algorithm.
 		if con.Name != "" && indexNameExists(tbl, con.Name) {
 			return errDupKeyName(con.Name)
+		}
+		if err := checkNameLength(con.Name); err != nil {
+			return err
 		}
 		vecIdx := &Index{
 			Name:      vectorIndexName(tbl, con, cols),
@@ -1463,6 +1485,9 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 
 	if (newDB != oldDB || newKey != oldKey) && (newDB.Tables[newKey] != nil || newDB.Views[newKey] != nil || newDB.Sequences[newKey] != nil) {
 		return errDupTable(newName)
+	}
+	if err := checkNameLength(newName); err != nil {
+		return err
 	}
 
 	oldName := tbl.Name
@@ -1945,6 +1970,9 @@ func (c *Catalog) alterAddPartition(tbl *Table, cmd *nodes.AlterTableCmd) error 
 		return nil
 	}
 
+	if err := checkPartitionNameLengths(tbl.Partitioning.Type, cmd.PartitionDefs); err != nil {
+		return err
+	}
 	// Validate all new partition definitions before mutating the table.
 	seenNew := make(map[string]bool, len(cmd.PartitionDefs))
 	var toAdd []*PartitionDefInfo
@@ -2195,6 +2223,9 @@ func (c *Catalog) alterReorganizePartition(tbl *Table, cmd *nodes.AlterTableCmd)
 		}
 	}
 	if err := refuseHistoryPartitions(tbl, cmd.PartitionDefs, false); err != nil {
+		return err
+	}
+	if err := checkPartitionNameLengths(tbl.Partitioning.Type, cmd.PartitionDefs); err != nil {
 		return err
 	}
 	for _, pd := range cmd.PartitionDefs {

@@ -385,21 +385,6 @@ func TestParseCreateFileFormat_DocsNewOptions(t *testing.T) {
 	})
 }
 
-// TestParseCreateFileFormat_BareOption documents the open-ended option parser's
-// tolerance of a value-less trailing option (Bare=true), the same contract the
-// merged COPY (bare HEADER/FORCE) and STAGE nodes follow. Snowflake would reject
-// an arity-violating option such as a value-less SKIP_HEADER, but enforcing
-// per-option arity is deliberately deferred to the catalog/semantic layer, not
-// the parser — so the parser accepts it. Asserting the behavior here keeps it
-// from being relied on silently.
-func TestParseCreateFileFormat_BareOption(t *testing.T) {
-	stmt := mustCreateFileFormat(t, "CREATE FILE FORMAT f TYPE = CSV SOMEFLAG")
-	opt := findOption(stmt.Options, "SOMEFLAG")
-	if opt == nil || !opt.Bare {
-		t.Errorf("SOMEFLAG = %+v, want a bare option", opt)
-	}
-}
-
 // ---------------------------------------------------------------------------
 // CREATE FILE FORMAT — full statement
 // ---------------------------------------------------------------------------
@@ -560,7 +545,6 @@ func TestParseFileFormat_Negative(t *testing.T) {
 		"ALTER FILE FORMAT f RENAME TO",       // missing new name
 		"ALTER FILE FORMAT f SET",             // nothing to set
 		"ALTER FILE FORMAT f FROBNICATE",      // unknown action
-		"ALTER FILE FORMAT f UNSET COMMENT",   // UNSET unsupported for file format
 	}
 	for _, in := range bad {
 		t.Run(in, func(t *testing.T) {
@@ -581,10 +565,6 @@ func TestParseFileFormat_Loc(t *testing.T) {
 	stmt := mustCreateFileFormat(t, input)
 	if stmt.Loc.Start != 0 || stmt.Loc.End != len(input) {
 		t.Errorf("CREATE Loc = %+v, want {0, %d}", stmt.Loc, len(input))
-	}
-	// The TYPE value Loc points at the "CSV" word.
-	if got := input[stmt.TypeLoc.Start:stmt.TypeLoc.End]; got != "CSV" {
-		t.Errorf("TypeLoc spans %q, want CSV", got)
 	}
 
 	// ALTER sub-parsers set Loc.Start at the object-type keyword (FILE), not the

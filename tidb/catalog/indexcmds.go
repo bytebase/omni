@@ -174,6 +174,14 @@ func (c *Catalog) createIndex(stmt *nodes.CreateIndexStmt) error {
 		}
 		return errDupKeyName(stmt.IndexName)
 	}
+	parts := stmt.Columns
+	if stmt.Vector {
+		// Its part is a column, however it is written.
+		parts = nil
+	}
+	if err := checkIndexNameLength(stmt.IndexName, parts); err != nil {
+		return err
+	}
 
 	// Build index columns from AST columns.
 	idxCols := make([]*IndexColumn, 0, len(stmt.Columns))

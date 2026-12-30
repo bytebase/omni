@@ -49,6 +49,13 @@ func (c *Catalog) createView(stmt *nodes.CreateViewStmt, source string, checkBod
 		}
 	}
 
+	// A synced view may have columns of longer names than CREATE VIEW takes.
+	if checkBody {
+		if err := checkNameLengths(append([]string{stmt.Name.Name}, stmt.Columns...)); err != nil {
+			return err
+		}
+	}
+
 	// MySQL always sets a definer. Default to `root`@`%` when not specified.
 	definer := stmt.Definer
 	if definer == "" {

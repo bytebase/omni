@@ -32,18 +32,66 @@ func TestGrantRoleOptions(t *testing.T) {
 	}
 
 	for _, sql := range []string{
-		// WITH GRANT OPTION follows a grant to a role only.
 		"GRANT ROLE analyst TO USER alice WITH GRANT OPTION",
 		"GRANT DATABASE ROLE dr1 TO USER alice WITH GRANT OPTION",
+		"GRANT ROLE analyst TO ROLE r FOR INTERVAL '1 DAY'",
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+		}
+	}
+	for _, sql := range []string{
 		// The interval and the timestamp are quoted strings.
 		"GRANT ROLE analyst TO USER alice FOR INTERVAL 1",
 		"GRANT ROLE analyst TO USER alice UNTIL CURRENT_TIMESTAMP",
-		// Expiry is for an account role granted to a user.
-		"GRANT ROLE analyst TO ROLE r FOR INTERVAL '1 DAY'",
+		// Only an account role expires.
 		"GRANT DATABASE ROLE dr1 TO USER alice FOR INTERVAL '1 DAY'",
 		// RESET EXPIRATION follows FOR INTERVAL or UNTIL.
 		"GRANT ROLE analyst TO USER alice RESET EXPIRATION",
 		"GRANT ROLE analyst TO USER alice FOR INTERVAL '1 DAY' UNTIL '2027-01-01'",
+		// A role's grantee names its kind, one the role goes to.
+		"GRANT ROLE analyst TO r",
+		"GRANT ROLE analyst TO SHARE s",
+		"GRANT ROLE analyst TO DATABASE ROLE dr1",
+		"GRANT APPLICATION ROLE a.r TO SHARE s",
+	} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("Parse(%q) accepted", sql)
+		}
+	}
+}
+
+// TestGrantRoles covers a list of roles and a class instance's role.
+func TestGrantRoles(t *testing.T) {
+	g, errs := testParseGrantStmt(t, "GRANT DATABASE ROLE db.r1, db.r2 TO ROLE r")
+	if len(errs) > 0 || len(g.Roles) != 2 || g.Roles[1].Name.Normalize() != "DB.R2" || g.Roles[1].Loc != (ast.Loc{Start: 27, End: 32}) {
+		t.Fatalf("list: errs=%v stmt=%+v", errs, g)
+	}
+	g, errs = testParseGrantStmt(t, "GRANT SNOWFLAKE.CORE.BUDGET ROLE db.s.b!ADMIN TO ROLE r")
+	if len(errs) > 0 || g.RoleKind != ast.GrantedClassRole || g.RoleClass.Normalize() != "SNOWFLAKE.CORE.BUDGET" ||
+		g.Roles[0].Name.Normalize() != "DB.S.B" || g.Roles[0].Member.Normalize() != "ADMIN" {
+		t.Fatalf("class role: errs=%v stmt=%+v", errs, g)
+	}
+	r, errs := testParseRevokeStmt(t, "REVOKE SNOWFLAKE.CORE.BUDGET ROLE b!ADMIN FROM DATABASE ROLE dr")
+	if len(errs) > 0 || r.RoleKind != ast.GrantedClassRole || r.Roles[0].Member.Normalize() != "ADMIN" {
+		t.Fatalf("revoke: errs=%v stmt=%+v", errs, r)
+	}
+}
+
+// TestGrantOnNameAlone covers privileges on a table whose type is left out.
+func TestGrantOnNameAlone(t *testing.T) {
+	g, errs := testParseGrantStmt(t, "GRANT SELECT ON db.s.t TO ROLE r")
+	if len(errs) > 0 || g.On.Kind != ast.GrantTargetObject || g.On.ObjectType != "" || g.On.Name.Normalize() != "DB.S.T" {
+		t.Fatalf("errs=%v on=%+v", errs, g.On)
+	}
+	for _, sql := range []string{
+		"GRANT SELECT ON TABLE TO ROLE r",
+		"GRANT USAGE ON f(INT) TO ROLE r",
+		"GRANT SELECT ON TABLE t TO SNOWFLAKE.CORE.BUDGET ROLE b!ADMIN",
+		"GRANT INHERITED SELECT ON TABLE t TO ROLE r",
+		"GRANT ALL CALLER ON TABLE t TO ROLE r",
+		"GRANT ALL CALLER PRIVILEGES ON TABLE t TO ROLE r WITH GRANT OPTION",
+		"SHOW GRANTS ON SCHEMA",
 	} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted", sql)
@@ -78,6 +126,14 @@ func TestRevokeRoleOptions(t *testing.T) {
 		"REVOKE ROLE analyst FROM USER alice CASCADE",
 		"REVOKE GRANT OPTION FOR DATABASE ROLE dr1 FROM APPLICATION app",
 		"REVOKE DATABASE ROLE dr1 FROM APPLICATION app RESTRICT",
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+		}
+	}
+	for _, sql := range []string{
+		"REVOKE ROLE analyst FROM r",
+		"REVOKE SERVICE ROLE svc!r FROM ROLE r CASCADE",
 		"REVOKE GRANT OPTION FOR SERVICE ROLE svc!r FROM ROLE r",
 	} {
 		if _, err := Parse(sql); err == nil {
@@ -97,20 +153,23 @@ func TestGrantServiceRole(t *testing.T) {
 		t.Fatalf("errs=%v", errs)
 	}
 	if g.Kind != ast.GrantRole || g.RoleKind != ast.GrantedServiceRole ||
-		g.Role.Normalize() != "DB.S.ECHO_SERVICE" || g.ServiceRole.Normalize() != "ECHOENDPOINT_ROLE" ||
+		g.Roles[0].Name.Normalize() != "DB.S.ECHO_SERVICE" || g.Roles[0].Member.Normalize() != "ECHOENDPOINT_ROLE" ||
 		g.Grantee.Kind != ast.GranteeRole || g.Loc.End != len(sql) {
 		t.Fatalf("stmt=%+v", g)
 	}
 	for _, ok := range []string{
 		"GRANT SERVICE ROLE svc!r TO APPLICATION ROLE app_role",
 		"GRANT SERVICE ROLE svc!r TO DATABASE ROLE db.dr",
+		"GRANT SERVICE ROLE svc!r TO USER u",
+		"GRANT SERVICE ROLE svc!r TO APPLICATION app",
+		"REVOKE SERVICE ROLE svc!r FROM SHARE s",
 	} {
 		if _, err := Parse(ok); err != nil {
 			t.Errorf("Parse(%q): %v", ok, err)
 		}
 	}
 	r, errs := testParseRevokeStmt(t, "REVOKE SERVICE ROLE echo_service!echoendpoint_role FROM DATABASE ROLE db.dr")
-	if len(errs) > 0 || r.RoleKind != ast.GrantedServiceRole || r.ServiceRole.Normalize() != "ECHOENDPOINT_ROLE" ||
+	if len(errs) > 0 || r.RoleKind != ast.GrantedServiceRole || r.Roles[0].Member.Normalize() != "ECHOENDPOINT_ROLE" ||
 		r.Grantee.Kind != ast.GranteeDatabaseRole {
 		t.Fatalf("revoke: errs=%v stmt=%+v", errs, r)
 	}
@@ -120,11 +179,7 @@ func TestGrantServiceRole(t *testing.T) {
 		"GRANT SERVICE ROLE svc TO ROLE r",
 		"REVOKE SERVICE ROLE svc FROM ROLE r",
 		"GRANT SERVICE ROLE svc! TO ROLE r",
-		// The grantee is a ROLE, APPLICATION ROLE or DATABASE ROLE.
 		"GRANT SERVICE ROLE svc!r TO r2",
-		"GRANT SERVICE ROLE svc!r TO USER u",
-		"GRANT SERVICE ROLE svc!r TO APPLICATION app",
-		"REVOKE SERVICE ROLE svc!r FROM SHARE s",
 		"GRANT SERVICE ROLE svc!r TO ROLE r WITH GRANT OPTION",
 	} {
 		if _, err := Parse(sql); err == nil {

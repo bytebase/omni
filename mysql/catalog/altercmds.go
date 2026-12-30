@@ -1291,6 +1291,9 @@ func (c *Catalog) addSingleColumn(tbl *Table, colDef *nodes.ColumnDef, first boo
 	if _, exists := tbl.colByName[colKey]; exists {
 		return errDupColumn(colDef.Name)
 	}
+	if err := checkColumnName(colDef.Name); err != nil {
+		return err
+	}
 	if err := validateGeneratedColumnSelfReference(colDef); err != nil {
 		return err
 	}
@@ -1582,6 +1585,9 @@ func (c *Catalog) alterReplaceColumn(tbl *Table, oldName string, cmd *nodes.Alte
 		if _, dup := tbl.colByName[newKey]; dup {
 			return errDupColumn(colDef.Name)
 		}
+		if err := checkColumnName(colDef.Name); err != nil {
+			return err
+		}
 		if keepsOldPartitioning && partitionUsesColumn(tbl, oldName) {
 			return errDependentByPartitionFunc(oldName)
 		}
@@ -1702,6 +1708,10 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 	case nodes.ConstrPrimaryKey:
 		if constraintHasFunctionalKeyPart(con) {
 			return errFunctionalIndexPrimaryKey()
+		}
+		// The name is not kept, and MySQL still checks it (prepare_key).
+		if err := checkNameLength(con.Name); err != nil {
+			return err
 		}
 		// An invisible primary key is refused before the one the table has:
 		// ADD PRIMARY KEY (id) INVISIBLE on a keyed table is 3522, not 1068
@@ -1844,6 +1854,9 @@ func (c *Catalog) alterAddConstraint(tbl *Table, cmd *nodes.AlterTableCmd, leave
 		conName := con.Name
 		if conName == "" {
 			conName = fmt.Sprintf("%s_ibfk_%d", tbl.Name, nextFKGeneratedNumber(tbl, tbl.Name))
+			if err := checkNameLength(conName); err != nil {
+				return err
+			}
 		}
 		if foreignKeyConstraintNameExists(tbl.Database, nil, conName) || containsFold(tbl.foreignKeysBefore, conName) {
 			return errFKDupName(conName)
@@ -2145,6 +2158,9 @@ func (c *Catalog) alterRenameColumn(tbl *Table, cmd *nodes.AlterTableCmd, keepsO
 		if _, dup := tbl.colByName[newKey]; dup {
 			return errDupColumn(cmd.NewName)
 		}
+		if err := checkColumnName(cmd.NewName); err != nil {
+			return err
+		}
 	}
 	if keepsOldPartitioning && partitionUsesColumn(tbl, cmd.Name) {
 		return errDependentByPartitionFunc(cmd.Name)
@@ -2249,6 +2265,10 @@ func (c *Catalog) alterRenameTable(db *Database, tbl *Table, cmd *nodes.AlterTab
 
 	if (newDB != oldDB || newKey != oldKey) && (newDB.tables(tbl.Temporary)[newKey] != nil || !tbl.Temporary && newDB.Views[newKey] != nil) {
 		return errDupTable(newName)
+	}
+
+	if err := tbl.checkRename(newName); err != nil {
+		return err
 	}
 
 	oldDBName := oldDB.Name
@@ -3056,6 +3076,9 @@ func (c *Catalog) alterAddPartition(tbl *Table, cmd *nodes.AlterTableCmd, target
 			existingNames[key] = true
 		}
 	}
+	if err := checkPartitionNames(cmd.PartitionDefs, defaultSubpartitions(tbl.Partitioning)); err != nil {
+		return err
+	}
 	for _, pd := range cmd.PartitionDefs {
 		pdi := &PartitionDefInfo{
 			Name: pd.Name,
@@ -3302,6 +3325,9 @@ func (c *Catalog) alterReorganizePartition(tbl *Table, cmd *nodes.AlterTableCmd,
 			}
 			existingNames[key] = true
 		}
+	}
+	if err := checkPartitionNames(cmd.PartitionDefs, defaultSubpartitions(tbl.Partitioning)); err != nil {
+		return err
 	}
 
 	// Build new partitions.

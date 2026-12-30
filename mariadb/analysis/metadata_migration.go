@@ -11,6 +11,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/mariadb/catalog"
+	"github.com/bytebase/omni/mariadb/parser"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -326,14 +327,14 @@ func stripDatabaseQualifier(sql, database string) string {
 }
 
 // scanComment reports whether a comment that is not executable starts at
-// i and, if so, the offset just past it. "#" and "-- " (a double dash followed
-// by whitespace or the end) run to the end of the line, "/*" to its "*/".
+// i and, if so, the offset just past it. "#" and "--" run to the end of the
+// line, "/*" to its "*/".
 func scanComment(sql string, i int) (int, bool) {
 	switch sql[i] {
 	case '#':
 		return lineEnd(sql, i), true
 	case '-':
-		if i+1 < len(sql) && sql[i+1] == '-' && (i+2 >= len(sql) || isSpaceByte(sql[i+2])) {
+		if parser.IsDashComment(sql, i) {
 			return lineEnd(sql, i), true
 		}
 	case '/':

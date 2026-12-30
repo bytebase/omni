@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"strings"
 	"unicode"
 	"unicode/utf8"
 )
@@ -43,11 +44,28 @@ func lex(src string) ([]Token, error) {
 		if l.err != nil {
 			return nil, l.err
 		}
+		if n := len(toks); n > 0 && toks[n-1].Kind == tokPipe && startsPipeStage(tok) {
+			toks[n-1].Kind = tokOperatorPipe
+		}
 		toks = append(toks, tok)
 		if tok.Kind == tokEOF {
 			return toks, nil
 		}
 	}
+}
+
+// startsPipeStage reports whether | before a keyword is the pipe operator, as
+// |> is (sql-ref-syntax-qry-pipeline). The workspace settles this before it
+// parses: SELECT a | left(b, 1) is refused, and SELECT a | (limit) is an OR.
+func startsPipeStage(tok Token) bool {
+	switch tok.Kind {
+	case kwSELECT, kwEXTEND, kwSET, kwDROP, kwAS, kwWHERE, kwAGGREGATE, kwLIMIT, kwOFFSET,
+		kwORDER, kwSORT, kwCLUSTER, kwDISTRIBUTE, kwWINDOW, kwTABLESAMPLE, kwPIVOT, kwUNPIVOT,
+		kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS, kwJOIN, kwNATURAL, kwINNER, kwCROSS,
+		kwLEFT, kwRIGHT, kwFULL, kwSEMI, kwANTI, kwLATERAL:
+		return true
+	}
+	return tok.Kind == tokIdent && strings.EqualFold(tok.Text, "BIN")
 }
 
 // NextToken returns the next token from the input, or TokEOF at end of input
@@ -313,6 +331,11 @@ func (l *Lexer) NextToken() Token {
 			l.pos = i + 1
 			return Token{Kind: tokHat, Text: "^", Start: start, End: i + 1}
 		case '?':
+			if strings.HasPrefix(src[i:], "?::") {
+				// expr?::type (functions/questiondoublecolonsign).
+				l.pos = i + 3
+				return Token{Kind: tokTryCast, Text: "?::", Start: start, End: i + 3}
+			}
 			l.pos = i + 1
 			return Token{Kind: tokQuestion, Text: "?", Start: start, End: i + 1}
 		case ':':
@@ -393,6 +416,13 @@ func (l *Lexer) NextToken() Token {
 			}
 			l.pos = i + 1
 			return Token{Kind: tokGT, Text: ">", Start: start, End: i + 1}
+		case '$':
+			if end := dollarQuotedEnd(src, i); end > 0 {
+				l.pos = end
+				return Token{Kind: tokDollarQuoted, Text: src[start:end], Start: start, End: end}
+			}
+			l.pos = i + 1
+			return Token{Kind: tokInvalid, Text: "$", Start: start, End: i + 1}
 		default:
 			// Match Spark's UNRECOGNIZED lexer token so raw wildcard tails
 			// (such as SET spark.test = abc@def or ${var}) can consume arbitrary
@@ -405,6 +435,25 @@ func (l *Lexer) NextToken() Token {
 
 	l.pos = n
 	return Token{Kind: tokEOF, Start: n, End: n}
+}
+
+// dollarQuotedEnd returns the end of the body quoted by $$ or $tag$ at start,
+// or 0 when there is none. The workspace takes letters only in a tag: $a1$ and
+// $a_b$ are syntax errors.
+func dollarQuotedEnd(src string, start int) int {
+	i := start + 1
+	for i < len(src) && src[i]|0x20 >= 'a' && src[i]|0x20 <= 'z' {
+		i++
+	}
+	if i >= len(src) || src[i] != '$' {
+		return 0
+	}
+	tag := src[start : i+1]
+	end := strings.Index(src[i+1:], tag)
+	if end < 0 {
+		return 0
+	}
+	return i + 1 + end + len(tag)
 }
 
 func scanNumberOrIdent(src string, start int) Token {

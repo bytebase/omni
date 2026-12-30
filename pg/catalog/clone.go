@@ -199,6 +199,7 @@ func (c *Catalog) Clone() *Catalog {
 		clone.constraints[oid] = &cc
 	}
 	clone.consByRel = cloneOrderedIndex(c.consByRel, clone.constraints, func(con *Constraint) uint32 { return con.OID })
+	clone.consByName = cloneOrderedIndex(c.consByName, clone.constraints, func(con *Constraint) uint32 { return con.OID })
 
 	// --- Indexes: deep copy + fix Schema pointer + rebuild indexesByRel ---
 	clone.indexes = make(map[uint32]*Index, len(c.indexes))

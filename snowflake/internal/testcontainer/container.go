@@ -1,6 +1,7 @@
-// Package testcontainer is how snowflake's driver tests reach an account:
-// through a tape (enginetest/tape) that replays a pinned account's answers, or,
-// in a recording (OMNI_RECORD=1), through the account SNOWFLAKE_DSN names.
+// Package testcontainer is how snowflake's tests reach an account: through a
+// tape (enginetest/tape) that replays a pinned account's answers, or, in a
+// recording (OMNI_RECORD=1), through the account SNOWFLAKE_DSN names. Judge asks
+// the account about the parser's compat.tsv, which holds its answers itself.
 //
 // Snowflake is a service with no image omni can start, so nothing is started
 // and a replay reaches no account. A recording reads SNOWFLAKE_DSN and refuses
@@ -60,25 +61,39 @@ func Open(t testing.TB) *sql.DB {
 }
 
 // live connects to the account SNOWFLAKE_DSN names and proves it is the one the
-// pin row records. It fails rather than skips when the variable is unset: a
-// recording without an account must not produce an empty tape.
+// pin row records.
 func live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	t.Helper()
-	dsn := strings.TrimSpace(os.Getenv("SNOWFLAKE_DSN"))
-	if dsn == "" {
-		t.Fatalf("testcontainer: recording needs SNOWFLAKE_DSN, and OMNI_RECORD=1 was set")
-	}
-	config, err := gosnowflake.ParseDSN(dsn)
-	if err != nil {
-		// The DSN holds the credential, and the client's error may quote it.
-		t.Fatalf("testcontainer: SNOWFLAKE_DSN does not parse")
-	}
+	config := account(t)
 	if config.Database != Database {
 		t.Fatalf("testcontainer: SNOWFLAKE_DSN names the database %q, but the tapes are of %q", config.Database, Database)
 	}
 	connector := gosnowflake.NewConnector(gosnowflake.SnowflakeDriver{}, *config)
 	db := sql.OpenDB(connector)
 	defer func() { _ = db.Close() }()
+	checkRelease(t, db, pin)
+	return connector
+}
+
+// account reads SNOWFLAKE_DSN. It fails rather than skips when the variable is
+// unset: a recording without an account must not record nothing and pass.
+func account(t testing.TB) *gosnowflake.Config {
+	t.Helper()
+	dsn := strings.TrimSpace(os.Getenv("SNOWFLAKE_DSN"))
+	if dsn == "" {
+		t.Fatalf("testcontainer: recording needs SNOWFLAKE_DSN, and OMNI_RECORD was set")
+	}
+	config, err := gosnowflake.ParseDSN(dsn)
+	if err != nil {
+		// The DSN holds the credential, and the client's error may quote it.
+		t.Fatalf("testcontainer: SNOWFLAKE_DSN does not parse")
+	}
+	return config
+}
+
+// checkRelease fails t unless the account runs the release pin names.
+func checkRelease(t testing.TB, db *sql.DB, pin enginetest.Pin) {
+	t.Helper()
 	var version string
 	if err := db.QueryRow("SELECT CURRENT_VERSION()").Scan(&version); err != nil {
 		t.Fatalf("testcontainer: SELECT CURRENT_VERSION(): %v", err)
@@ -90,7 +105,6 @@ func live(t testing.TB, pin enginetest.Pin) driver.Connector {
 	if got := "sha256:" + hex.EncodeToString(sum[:]); got != pin.Digest {
 		t.Fatalf("testcontainer: SELECT CURRENT_VERSION() hashes to %s, but pins.tsv pins %s", got, pin.Digest)
 	}
-	return connector
 }
 
 // Codec renders gosnowflake's *gosnowflake.SnowflakeError as its number, its

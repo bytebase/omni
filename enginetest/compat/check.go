@@ -15,6 +15,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/bytebase/omni/enginetest"
@@ -78,6 +79,10 @@ type Suite struct {
 	// Grammar judges it (see recognizer), and since that needs no server,
 	// every run asks it again and fails a row whose cell it no longer gives.
 	Judge func(t testing.TB, pin enginetest.Pin) func(sql string) (string, error)
+	// Parallel is how many statements Judge's function is asked about at once.
+	// 0 asks one at a time. A judge behind a network, whose every answer is a
+	// round trip, sets it; its function must then be safe for concurrent use.
+	Parallel int
 	// Vendor lists the vendor's files a grammar judge reads, as published:
 	// the SHA-256 of their bytes, in this order, is the pin's digest, so a
 	// grammar edited by hand, or bumped without its pin, fails. An engine
@@ -493,6 +498,65 @@ func sample(added, removed []Row) string {
 	return b.String()
 }
 
+// server returns s.Judge's function. With Parallel set, it has already asked
+// about the rows todo picks, and answers for them from what it was told.
+func (s Suite) server(t testing.TB, pin enginetest.Pin, rows []Row, todo func(Row) bool) func(sql string) (string, error) {
+	t.Helper()
+	server := s.Judge(t, pin)
+	if s.Parallel <= 1 {
+		return server
+	}
+	type answer struct {
+		verdict string
+		err     error
+	}
+	var (
+		mu         sync.Mutex
+		answers    = map[string]answer{}
+		unanswered int
+		group      sync.WaitGroup
+		statements = make(chan string)
+	)
+	for range s.Parallel {
+		group.Go(func() {
+			for sql := range statements {
+				v, err := server(sql)
+				mu.Lock()
+				answers[sql] = answer{v, err}
+				if err != nil {
+					unanswered++
+				}
+				if len(answers)%1000 == 0 {
+					fmt.Fprintf(os.Stderr, "compat: %s: asked about %d statements\n", s.Path, len(answers))
+				}
+				mu.Unlock()
+			}
+		})
+	}
+	sent := map[string]bool{}
+	for _, r := range rows {
+		mu.Lock()
+		stop := unanswered >= maxUnanswered
+		mu.Unlock()
+		if stop {
+			break
+		}
+		if todo(r) && !sent[r.Statement] {
+			sent[r.Statement] = true
+			statements <- r.Statement
+		}
+	}
+	close(statements)
+	group.Wait()
+	return func(sql string) (string, error) {
+		a, ok := answers[sql]
+		if !ok {
+			return "", errors.New("not asked: the judge had stopped answering")
+		}
+		return a.verdict, a.err
+	}
+}
+
 // judge asks the judge about every unjudged row and fills in omni's cell
 // where that is unjudged too. It returns how many rows it filled. A row the
 // judge gave no verdict for stays unjudged, so a partial recording is safe
@@ -521,7 +585,7 @@ func judge(t testing.TB, s Suite, pin enginetest.Pin, rows []Row, recognize reco
 			if s.Judge == nil {
 				return filled, fmt.Errorf("%s has %d unjudged rows and the suite has no judge", s.Path, todo)
 			}
-			server := s.Judge(t, pin)
+			server := s.server(t, pin, rows[i:], func(r Row) bool { return r.Expected == Unjudged })
 			ask = func(r Row) (string, string, error) {
 				v, err := server(r.Statement)
 				return v, s.Source, err
@@ -567,7 +631,7 @@ func verifyJudge(t testing.TB, s Suite, pin enginetest.Pin, rows []Row) ([]strin
 	if s.Judge == nil {
 		return nil, fmt.Errorf("%s has %d rows to verify and the suite has no judge", s.Path, todo)
 	}
-	server := s.Judge(t, pin)
+	server := s.server(t, pin, rows, func(r Row) bool { return r.Expected != Unjudged })
 	var mismatched, unanswered []string
 	checked := 0
 	for _, r := range rows {

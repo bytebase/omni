@@ -184,6 +184,15 @@ const (
 	TypeGeography             // GEOGRAPHY
 	TypeGeometry              // GEOMETRY
 	TypeVector                // VECTOR — has ElementType + VectorDim
+	TypeDecfloat              // DECFLOAT — may have (precision)
+	TypeUUID                  // UUID
+	TypeInterval              // INTERVAL <qualifier> — has Interval
+	TypeMap                   // MAP — has KeyType + ElementType
+	TypePeriod                // PERIOD — has ElementType
+	TypeFile                  // FILE
+	TypeIPAddress             // IPADDRESS
+	TypeUserDefined           // a type made by CREATE TYPE — has UserType
+	TypeTable                 // the TABLE ( ... ) argument of a function's signature — has Columns
 )
 
 // String returns the human-readable name of the TypeKind.
@@ -233,6 +242,24 @@ func (k TypeKind) String() string {
 		return "Geometry"
 	case TypeVector:
 		return "Vector"
+	case TypeDecfloat:
+		return "Decfloat"
+	case TypeUUID:
+		return "UUID"
+	case TypeInterval:
+		return "Interval"
+	case TypeMap:
+		return "Map"
+	case TypePeriod:
+		return "Period"
+	case TypeFile:
+		return "File"
+	case TypeIPAddress:
+		return "IPAddress"
+	case TypeUserDefined:
+		return "UserDefined"
+	case TypeTable:
+		return "Table"
 	default:
 		return "Unknown"
 	}
@@ -249,19 +276,53 @@ func (k TypeKind) String() string {
 //	DOUBLE PRECISION     → Kind=TypeFloat, Name="DOUBLE PRECISION", Params=nil
 //	ARRAY(VARCHAR)       → Kind=TypeArray, Name="ARRAY", ElementType=&TypeName{...}
 //	VECTOR(INT, 256)     → Kind=TypeVector, Name="VECTOR", ElementType=&TypeName{...}, VectorDim=256
+//	MAP(VARCHAR, INT)    → Kind=TypeMap, Name="MAP", KeyType=&TypeName{...}, ElementType=&TypeName{...}
+//	OBJECT(a INT)        → Kind=TypeObject, Name="OBJECT", Fields=[a INT]
+//	INTERVAL DAY(3)      → Kind=TypeInterval, Name="INTERVAL", Interval=&IntervalQualifier{...}
+//	S."a b"              → Kind=TypeUserDefined, Name=`S."a b"`, UserType=&ObjectName{...}
 //
-// TypeName is a Node. The walker descends into ElementType when non-nil.
+// TypeName is a Node. The walker descends into KeyType, ElementType, Fields
+// and UserType.
 type TypeName struct {
-	Kind        TypeKind  // classified type category
-	Name        string    // source text of the type name for round-tripping
-	Params      []int     // numeric type parameters; nil if absent
-	ElementType *TypeName // element type for ARRAY and VECTOR; nil otherwise
-	VectorDim   int       // dimension for VECTOR(type, dim); -1 if not VECTOR
+	Kind           TypeKind           // classified type category
+	Name           string             // source text of the type name for round-tripping
+	Params         []int              // numeric type parameters; nil if absent
+	KeyType        *TypeName          // key type for MAP; nil otherwise
+	ElementType    *TypeName          // element type for ARRAY, VECTOR and PERIOD, value type for MAP; nil otherwise
+	ElementNotNull bool               // NOT NULL after the element type of ARRAY or the value type of MAP
+	Fields         []*ObjectTypeField // keys of a structured OBJECT; empty but not nil for OBJECT(), nil for a bare OBJECT
+	VectorDim      int                // dimension for VECTOR(type, dim); -1 if not VECTOR
+	Columns        []*TypeName        // column types of the TABLE ( ... ) argument of a function's signature; nil otherwise
+	Interval       *IntervalQualifier // qualifier for INTERVAL; nil otherwise
+	UserType       *ObjectName        // name of a user-defined type; nil otherwise
 	Loc
 }
 
-// Compile-time assertion that *TypeName satisfies Node.
-var _ Node = (*TypeName)(nil)
+// ObjectTypeField is one <key> <value_type> [ NOT NULL ] of a structured
+// OBJECT type.
+type ObjectTypeField struct {
+	Name    Ident
+	Type    *TypeName
+	NotNull bool
+	Loc
+}
+
+// IntervalQualifier is what follows INTERVAL in an interval type, or the string
+// of an interval literal, where a unit may be plural (DAYS is held as DAY):
+// <unit> [ (<precision>) ] [ TO <unit> [ (<fractional_seconds_precision>) ] ].
+// SECOND(5, 6) has Precision 5 and FractionalPrecision 6.
+type IntervalQualifier struct {
+	From                string // YEAR, MONTH, DAY, HOUR, MINUTE or SECOND
+	To                  string // the unit after TO; empty if absent
+	Precision           int    // precision of From; -1 if absent
+	FractionalPrecision int    // fractional seconds precision; -1 if absent
+}
+
+// Compile-time assertions that the type nodes satisfy Node.
+var (
+	_ Node = (*TypeName)(nil)
+	_ Node = (*ObjectTypeField)(nil)
+)
 
 // ---------------------------------------------------------------------------
 // Expression enums
@@ -430,8 +491,14 @@ type ColumnRef struct {
 }
 
 // StarExpr represents * or qualifier.* in SELECT lists and COUNT(*).
+//
+// Ilike and Exclude filter a star that is a function's argument or fills an
+// object, as in HASH(* EXCLUDE a) and {t.* ILIKE 'a%'}. A SELECT list keeps its
+// star's filters on the SelectTarget.
 type StarExpr struct {
 	Qualifier *ObjectName // optional table qualifier; nil for bare *
+	Ilike     *Literal    // ILIKE '<pattern>'; nil if absent
+	Exclude   []Ident     // EXCLUDE columns; nil if absent
 	Loc
 }
 
@@ -454,13 +521,11 @@ type DollarRef struct {
 	Loc
 }
 
-// BindVariable is a Snowflake Scripting variable read in a SQL statement as
-// :<name>, as a template value of EXECUTE IMMEDIATE FROM ... USING
-// ( <key> => :<arg> ) is
-// (https://docs.snowflake.com/en/sql-reference/sql/execute-immediate-from).
-// It is read only where such a value is documented, not as an expression in
-// general. Placeholder marks a client's positional ? placeholder instead
-// (EXECUTE DBT PROJECT's ENV_VARS = ( '<key>' = ? )), whose Name is empty.
+// BindVariable is a value given when the statement runs: a Snowflake Scripting
+// variable read as :<name>, or a client's bind, :<n> or a ?, which Placeholder
+// marks. A ? has no Name.
+//
+// https://docs.snowflake.com/en/sql-reference/bind-variables
 type BindVariable struct {
 	Name        Ident // the variable, after the colon
 	Placeholder bool  // a ? placeholder
@@ -488,12 +553,33 @@ type ParenExpr struct {
 	Loc
 }
 
+// RowExpr is a list of values in parentheses, as in (a, b) IN ((1, 2)) and
+// GROUP BY (a, b). It is empty for the () of GROUPING SETS.
+type RowExpr struct {
+	Items []Node
+	Loc
+}
+
+// QuantifiedExpr is the right side of a comparison with the rows of a subquery:
+// a > ALL (SELECT ...), or a = ANY (SELECT ...), which SOME spells too.
+//
+// https://docs.snowflake.com/en/sql-reference/operators-subquery
+type QuantifiedExpr struct {
+	All   bool          // ALL; false for ANY and SOME
+	Query *SubqueryExpr // the subquery
+	Loc
+}
+
 // CastExpr represents CAST(expr AS type), TRY_CAST(expr AS type), or expr::type.
 type CastExpr struct {
 	Expr       Node
 	TypeName   *TypeName
 	TryCast    bool // true for TRY_CAST
 	ColonColon bool // true for expr::type syntax
+	// RenameFields and AddFields are the options of a cast between structured
+	// OBJECTs: CAST(a AS OBJECT(b INT) RENAME FIELDS).
+	RenameFields bool
+	AddFields    bool
 	Loc
 }
 
@@ -519,15 +605,30 @@ type WhenClause struct {
 // Star is true for COUNT(*). Distinct is true for COUNT(DISTINCT x).
 // OrderBy is used by aggregates with WITHIN GROUP (ORDER BY ...).
 // Over is non-nil for window functions (SUM(x) OVER (...)).
+//
+// EXTRACT(YEAR FROM x) and POSITION('a' IN x) hold the two operands as Args,
+// the part of EXTRACT as a string literal.
 type FuncCallExpr struct {
-	Name     ObjectName   // function name (may be qualified: schema.func)
-	Args     []Node       // argument expressions
-	Star     bool         // COUNT(*)
-	Distinct bool         // DISTINCT keyword in aggregate
-	OrderBy  []*OrderItem // for WITHIN GROUP (ORDER BY ...)
-	Over     *WindowSpec  // non-nil for window functions
+	Name     ObjectName    // function name (may be qualified: schema.func), or the object of Method
+	Method   Ident         // the method of <object>!<method>(...); empty if absent
+	Args     []Node        // argument expressions
+	Star     bool          // COUNT(*)
+	Distinct bool          // DISTINCT keyword in aggregate
+	OrderBy  []*OrderItem  // for WITHIN GROUP (ORDER BY ...)
+	FromLast bool          // NTH_VALUE(...) FROM LAST
+	Nulls    NullTreatment // IGNORE NULLS or RESPECT NULLS
+	Over     *WindowSpec   // non-nil for window functions
 	Loc
 }
+
+// NullTreatment says what a window function does with NULLs.
+type NullTreatment int
+
+const (
+	NullsDefault NullTreatment = iota // not written
+	NullsIgnore                       // IGNORE NULLS
+	NullsRespect                      // RESPECT NULLS
+)
 
 // IffExpr represents Snowflake's IFF(condition, then_expr, else_expr).
 type IffExpr struct {
@@ -537,14 +638,28 @@ type IffExpr struct {
 	Loc
 }
 
-// IntervalExpr represents an interval literal: INTERVAL <value>, where <value>
-// is normally a string literal describing the span (e.g. INTERVAL '1 day',
-// INTERVAL '2 hours, 30 minutes'). Mirroring the legacy grammar's typed-string
-// form ((TIMESTAMP | DATE | TIME | INTERVAL) expr), the value is kept as a
-// general expression node rather than decomposed into quantity/unit pairs, so
-// every documented spelling is accepted without enumerating the date-time parts.
+// IntervalExpr represents an interval: the constant INTERVAL '1 day, 2 hours',
+// whose string names its units and is not decomposed, or the literal of an
+// interval type, INTERVAL '1-08' YEAR(3) TO MONTH, whose units are Qualifier.
 type IntervalExpr struct {
-	Value Node // the interval value expression (typically a string literal)
+	Value     Node               // the string literal
+	Qualifier *IntervalQualifier // nil for a constant
+	Loc
+}
+
+// TypedLiteral represents a string constant written after its type:
+// DATE '2020-01-01' or PERIOD(DATE) '[2024-01-01, 2024-12-31)'.
+type TypedLiteral struct {
+	Type  *TypeName
+	Value *Literal
+	Loc
+}
+
+// WindowExpr represents <expr> OVER ( ... ) where <expr> is no function call,
+// whose window is FuncCallExpr's Over. A semantic view's metric takes one.
+type WindowExpr struct {
+	Expr Node
+	Over *WindowSpec
 	Loc
 }
 
@@ -601,7 +716,8 @@ type LikeExpr struct {
 	Op        LikeOp // LIKE, ILIKE, RLIKE, REGEXP
 	Not       bool
 	Any       bool   // true for LIKE ANY (...)
-	AnyValues []Node // values for LIKE ANY; nil unless Any is true
+	All       bool   // true for LIKE ALL (...)
+	AnyValues []Node // the patterns of LIKE ANY or ALL, or their one *SubqueryExpr; nil for the other forms
 	Loc
 }
 
@@ -623,9 +739,11 @@ type ArrayLiteralExpr struct {
 	Loc
 }
 
-// JsonLiteralExpr represents a JSON object literal: {key: value, ...}.
+// JsonLiteralExpr represents a JSON object literal: {key: value, ...}, or
+// {*}, which makes an object of the columns.
 type JsonLiteralExpr struct {
 	Pairs []KeyValuePair
+	Star  *StarExpr // {*}; nil for the other form
 	Loc
 }
 
@@ -637,8 +755,11 @@ type KeyValuePair struct {
 }
 
 // LambdaExpr represents a lambda expression: param -> body or (p1, p2) -> body.
+// Types holds the type of each parameter, nil for one without, or is nil when
+// none has one.
 type LambdaExpr struct {
 	Params []Ident
+	Types  []*TypeName
 	Body   Node
 	Loc
 }
@@ -659,6 +780,7 @@ type ExistsExpr struct {
 // Not a top-level Node — embedded in FuncCallExpr.
 type WindowSpec struct {
 	PartitionBy []Node
+	Excluding   bool // PARTITION BY EXCLUDING, in a semantic view
 	OrderBy     []*OrderItem
 	Frame       *WindowFrame // nil if no frame clause
 	Loc         Loc
@@ -701,10 +823,12 @@ var (
 	_ Node = (*UnaryExpr)(nil)
 	_ Node = (*ParenExpr)(nil)
 	_ Node = (*CastExpr)(nil)
+	_ Node = (*TypedLiteral)(nil)
 	_ Node = (*CaseExpr)(nil)
 	_ Node = (*FuncCallExpr)(nil)
 	_ Node = (*IffExpr)(nil)
 	_ Node = (*CollateExpr)(nil)
+	_ Node = (*WindowExpr)(nil)
 	_ Node = (*IsExpr)(nil)
 	_ Node = (*BetweenExpr)(nil)
 	_ Node = (*InExpr)(nil)
@@ -728,6 +852,7 @@ type SelectStmt struct {
 	All      bool            // SELECT ALL
 	Top      Node            // TOP n expression; nil if absent
 	Targets  []*SelectTarget // SELECT list items
+	Into     []Ident         // the variables of INTO :a, :b in Snowflake Scripting; nil if absent
 	From     []Node          // FROM: mixed *TableRef and *JoinExpr; nil if absent
 	Where    Node            // WHERE condition; nil if absent
 	GroupBy  *GroupByClause  // GROUP BY; nil if absent
@@ -791,8 +916,10 @@ type StarReplace struct {
 //   - Table: Name is set, others nil
 //   - Subquery: Subquery is set, Name is nil
 //   - Table function: FuncCall is set, Name is nil
-//   - Chained PIVOT/UNPIVOT: Nested is set, carrying the previous
-//     pivoted source (see Nested below)
+//   - Staged files: Stage is set, Name is nil
+//   - Semantic view: SemanticView is set, Name is nil
+//   - PIVOT, UNPIVOT or MATCH_RECOGNIZE of an aliased or pivoted source:
+//     Nested is set, carrying that source (see Nested below)
 //   - Any of the above can have Lateral = true
 type TableRef struct {
 	Name     *ObjectName   // table name; nil for subquery/func sources
@@ -801,26 +928,66 @@ type TableRef struct {
 	Subquery Node          // (SELECT ...) or (VALUES ...) in FROM; nil for table refs
 	FuncCall *FuncCallExpr // TABLE(func(...)); nil for table refs
 	DollarN  *DollarRef    // $N result-set table ref (RESULT_SCAN of a prior result); nil otherwise
-	// Nested is the source relation of a chained PIVOT/UNPIVOT: in
-	// `src PIVOT(...) PIVOT(...)` each clause after the first applies to the
-	// result of the previous one, so the parser re-roots the TableRef with
-	// the prior pivoted ref here. When Nested is set, Name/Subquery/FuncCall/
-	// DollarN are nil and exactly one of Pivot/Unpivot is set.
+	// Stage is the stage or the storage location whose files FROM reads, and
+	// StageOptions its ( FILE_FORMAT => ..., PATTERN => ... ).
+	Stage        *StageLocation
+	StageOptions []*CallArg
+	SemanticView *SemanticViewSource // SEMANTIC_VIEW(...); nil otherwise
+	// Nested is what a MATCH_RECOGNIZE, PIVOT or UNPIVOT applies to when that
+	// is more than a source without an alias: in `src s PIVOT(...) PIVOT(...)`
+	// each clause applies to all that stands before it, so the parser re-roots
+	// the TableRef with the prior ref here. When Nested is set, the source
+	// fields and Alias are empty, exactly one of the three clauses is set, and
+	// it holds the alias of its result, whose columns Columns names.
 	Nested  *TableRef
 	Lateral bool // LATERAL prefix
 	// Table-attached clauses (Snowflake). Any combination may appear; the
-	// documented source order is AT/BEFORE → CHANGES → MATCH_RECOGNIZE →
-	// PIVOT/UNPIVOT → alias → SAMPLE.
+	// documented source order is AT/BEFORE → CHANGES → alias →
+	// MATCH_RECOGNIZE or PIVOT/UNPIVOT → SAMPLE.
 	TimeTravel     *TimeTravelClause     // AT(...) / BEFORE(...); nil if absent
 	Changes        *ChangesClause        // CHANGES(...) AT|BEFORE(...); nil if absent
 	MatchRecognize *MatchRecognizeClause // MATCH_RECOGNIZE(...); nil if absent
 	Pivot          *PivotClause          // PIVOT(...); nil if absent
 	Unpivot        *UnpivotClause        // UNPIVOT(...); nil if absent
+	Resample       *ResampleClause       // RESAMPLE(...); nil if absent
 	Sample         *SampleClause         // SAMPLE/TABLESAMPLE(...); nil if absent
 	Loc
 }
 
 var _ Node = (*TableRef)(nil)
+
+// SemanticViewSource is a query of a semantic view in FROM:
+//
+//	SEMANTIC_VIEW( <name> { METRICS | DIMENSIONS | FACTS } <item> [ , ... ] ... [ WHERE <predicate> ] )
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/semantic_view
+type SemanticViewSource struct {
+	Name    *ObjectName
+	Clauses []*SemanticViewClause
+	Where   Node // nil if absent
+	Loc
+}
+
+// SemanticViewClause is one list of what a SEMANTIC_VIEW(...) returns.
+type SemanticViewClause struct {
+	Kind  string          // METRICS, DIMENSIONS or FACTS
+	Items []*SelectTarget // each an expression with an optional alias, or a star
+	Loc
+}
+
+// ResampleClause fills the gaps of a time series:
+//
+//	RESAMPLE( USING <column> INCREMENT BY <constant> [ PARTITION BY <expr> [ , ... ] ]
+//	          [ METADATA_COLUMNS <function>() [ [ AS ] <alias> ] [ , ... ] ] )
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/resample
+type ResampleClause struct {
+	Using       *ColumnRef
+	Increment   Node // a number or an *IntervalExpr
+	PartitionBy []Node
+	Metadata    []*SelectTarget // calls of IS_GENERATED or BUCKET_START
+	Loc
+}
 
 // JoinExpr represents a JOIN between two FROM sources.
 type JoinExpr struct {
@@ -892,6 +1059,10 @@ type ResultScanStmt struct {
 var _ Node = (*ResultScanStmt)(nil)
 
 // GroupByClause represents a GROUP BY clause with optional variant.
+//
+// Kind tells a clause that is one CUBE, ROLLUP or GROUPING SETS. Where such a
+// term stands in a longer list, the clause is GroupByNormal and the term is a
+// *GroupingExpr in Items.
 type GroupByClause struct {
 	Kind  GroupByKind
 	Items []Node // group-by expressions
@@ -908,6 +1079,13 @@ const (
 	GroupByGroupingSets                    // GROUP BY GROUPING SETS ((a), (b))
 	GroupByAll                             // GROUP BY ALL
 )
+
+// GroupingExpr is a CUBE, ROLLUP or GROUPING SETS beside other GROUP BY terms.
+type GroupingExpr struct {
+	Kind  GroupByKind
+	Items []Node
+	Loc
+}
 
 // FetchClause represents FETCH FIRST/NEXT n ROWS ONLY.
 type FetchClause struct {
@@ -950,6 +1128,36 @@ type SetOperationStmt struct {
 }
 
 var _ Node = (*SetOperationStmt)(nil)
+
+// QueryExpr is a query with clauses that stand outside its own SELECT: a WITH
+// before a parenthesis, an ORDER BY or a limit after one, or FOR UPDATE.
+//
+//	[ WITH ... ] ( <query> ) [ ORDER BY ... ] [ LIMIT ... ] [ FOR UPDATE ... ]
+//
+// A WITH, an ORDER BY or a limit that no parenthesis keeps from a SELECT is on
+// that SelectStmt, but for the leading WITH of a query sorted or limited after
+// one, which With holds because OrderBy sees it.
+type QueryExpr struct {
+	With      []*CTE // reaches the whole of Query; nil if absent
+	Query     Node   // *SelectStmt, *SetOperationStmt or *QueryExpr
+	OrderBy   []*OrderItem
+	Limit     Node
+	Offset    Node
+	Fetch     *FetchClause
+	ForUpdate *ForUpdateClause
+	Loc
+}
+
+var _ Node = (*QueryExpr)(nil)
+
+// ForUpdateClause is FOR UPDATE [ NOWAIT | WAIT <seconds> ].
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/for-update
+type ForUpdateClause struct {
+	Nowait bool
+	Wait   Node // nil if absent
+	Loc    Loc
+}
 
 // ---------------------------------------------------------------------------
 // Table-attached query clauses (T5.3)
@@ -1317,7 +1525,7 @@ type TagAssignment struct {
 type CloneSource struct {
 	Source   *ObjectName
 	AtBefore string // "AT" or "BEFORE"; empty if no time travel
-	Kind     string // "TIMESTAMP"/"OFFSET"/"STATEMENT"
+	Kind     string // "TIMESTAMP"/"OFFSET"/"STATEMENT"/"STREAM"/"VERSION"
 	Value    Node   // the time-travel value expression (e.g. a string literal or TO_TIMESTAMP_TZ(...))
 }
 
@@ -1371,7 +1579,6 @@ type CreateTableStmt struct {
 	Iceberg           bool          // CREATE [TRANSIENT] ICEBERG TABLE
 	PartitionBy       []Node        // PARTITION BY ( col | transform(...) , ... ); ColumnRef or FuncCallExpr items; nil if absent
 	CopyTags          bool          // COPY TAGS
-	Purge             bool          // PURGE
 	AggregationPolicy *ObjectName   // [WITH] AGGREGATION POLICY name; nil if absent
 	Contacts          []*CopyOption // WITH CONTACT ( purpose = contact [, ...] ); nil if absent
 	Loc
@@ -1429,6 +1636,7 @@ type TableIndex struct {
 	Name    Ident   // index name
 	Columns []Ident // indexed column names (one or more)
 	Include []Ident // INCLUDE ( <col> [, <col>...] ); nil if absent
+	Comment *string // COMMENT '<string>'; nil if absent
 	Loc
 }
 
@@ -1472,12 +1680,13 @@ const (
 // It is NOT a Node. Op is "ADD", "REMOVE", "SET" or "UNSET":
 //   - ADD ( 'ns' [, ...] ) TO <Target>       → Namespaces, Target
 //   - REMOVE ( 'ns' [, ...] ) FROM <Target>  → Namespaces, Target
-//   - UNSET <Target>                         → Target
-//   - SET <key> = <value> [ ... ]            → Options
+//   - UNSET <property> [, ...]               → UnsetProps
+//   - SET <property> = <value> [ ... ]       → Options
 type LinkedCatalogUpdate struct {
 	Op         string        // "ADD" / "REMOVE" / "SET" / "UNSET"
 	Namespaces []string      // ADD / REMOVE namespace list
-	Target     string        // ALLOWED_NAMESPACES / BLOCKED_NAMESPACES (ADD / REMOVE / UNSET)
+	Target     string        // ALLOWED_NAMESPACES / BLOCKED_NAMESPACES (ADD / REMOVE)
+	UnsetProps []string      // UNSET property names
 	Options    []*CopyOption // SET key = value run (SYNC_INTERVAL_SECONDS, ALLOWED_WRITE_OPERATIONS, ...)
 }
 
@@ -1495,23 +1704,6 @@ const (
 	AlterSchemaDisableManagedAccess                          // DISABLE MANAGED ACCESS
 )
 
-// DBSchemaProps holds the optional settable properties shared by DATABASE and
-// SCHEMA DDL statements.  It is NOT a Node — embedded by value or pointer in
-// the statement nodes that need it.
-//
-// The four long-standing properties keep typed fields; every other property
-// (EXTERNAL_VOLUME, CATALOG, LOG_LEVEL, OBJECT_VISIBILITY, LINKED_CATALOG, ...)
-// is an open-ended `KEY = value` pair in Options, since the documented set
-// keeps growing.
-type DBSchemaProps struct {
-	DataRetention *int64        // DATA_RETENTION_TIME_IN_DAYS = n; nil if absent
-	MaxDataExt    *int64        // MAX_DATA_EXTENSION_TIME_IN_DAYS = n; nil if absent
-	DefaultDDLCol *string       // DEFAULT_DDL_COLLATION = 'str'; nil if absent
-	Comment       *string       // COMMENT = 'str'; nil if absent
-	Options       []*CopyOption // other KEY = value properties, in source order
-	Contacts      []*CopyOption // CONTACT <purpose> = <contact> pairs (Name = purpose, Words = contact)
-}
-
 // ---------------------------------------------------------------------------
 // DATABASE DDL statement nodes
 // ---------------------------------------------------------------------------
@@ -1523,15 +1715,15 @@ type CreateDatabaseStmt struct {
 	Transient                   bool
 	IfNotExists                 bool
 	Name                        *ObjectName
-	Clone                       *CloneSource // CLONE source [AT|BEFORE (...)]; nil if absent
-	IgnoreInsufficientRetention bool         // CLONE ... IGNORE TABLES WITH INSUFFICIENT DATA RETENTION
-	IgnoreHybridTables          bool         // CLONE ... IGNORE HYBRID TABLES
-	FromShare                   *ObjectName  // FROM SHARE <provider>.<share>; nil if absent
-	FromListing                 *string      // FROM LISTING '<listing>'; nil if absent
-	FromBackupSet               *ObjectName  // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
-	BackupID                    string       // the IDENTIFIER '<id>' of FROM BACKUP SET
-	ReplicaOf                   *ObjectName  // AS REPLICA OF <account>.<db>; nil if absent
-	Props                       DBSchemaProps
+	Clone                       *CloneSource     // CLONE source [AT|BEFORE (...)]; nil if absent
+	IgnoreInsufficientRetention bool             // CLONE ... IGNORE TABLES WITH INSUFFICIENT DATA RETENTION
+	IgnoreHybridTables          bool             // CLONE ... IGNORE HYBRID TABLES
+	FromShare                   *ObjectName      // FROM SHARE <provider>.<share>; nil if absent
+	FromListing                 *string          // FROM LISTING { '<listing>' | <listing> }; nil if absent
+	FromBackupSet               *ObjectName      // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
+	BackupID                    string           // the IDENTIFIER '<id>' of FROM BACKUP SET
+	ReplicaOf                   *ObjectName      // AS REPLICA OF <account>.<db>; nil if absent
+	Options                     []*CopyOption    // properties; WITH CONTACT ( ... ) is one named CONTACT
 	Tags                        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
@@ -1541,36 +1733,43 @@ var _ Node = (*CreateDatabaseStmt)(nil)
 // AlterDatabaseStmt represents ALTER DATABASE ... (all action variants).
 type AlterDatabaseStmt struct {
 	IfExists   bool
-	Name       *ObjectName
+	Name       *ObjectName // nil in SET and UNSET of the current one
 	Action     AlterDatabaseAction
 	NewName    *ObjectName      // RENAME TO / SWAP WITH target
-	SetProps   *DBSchemaProps   // SET properties; non-nil for AlterDBSet
-	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>)
+	Options    []*CopyOption    // SET properties; SET CONTACT is one named CONTACT
+	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>, "DCM PROJECT")
 	Tags       []*TagAssignment // SET TAG assignments
 	UnsetTags  []*ObjectName    // UNSET TAG names
 	// FeaturePolicy is the SET FEATURE POLICY <name> target; Force marks FORCE.
 	FeaturePolicy *ObjectName
 	Force         bool
+	Accounts      []*ObjectName        // { ENABLE | DISABLE } { REPLICATION | FAILOVER } TO ACCOUNTS list
+	IgnoreEdition bool                 // IGNORE EDITION CHECK
 	LinkedCatalog *LinkedCatalogUpdate // UPDATE LINKED_CATALOG body; non-nil for AlterDBUpdateLinkedCatalog
 	Loc
 }
 
 var _ Node = (*AlterDatabaseStmt)(nil)
 
-// DropDatabaseStmt represents DROP DATABASE [IF EXISTS] name [CASCADE|RESTRICT].
+// DropDatabaseStmt represents DROP DATABASE [IF EXISTS] name
+// [CASCADE|RESTRICT|FORCE|PURGE|NOPURGE].
 type DropDatabaseStmt struct {
 	IfExists bool
 	Name     *ObjectName
 	Cascade  bool
 	Restrict bool
+	Force    bool
+	Purge    bool
+	NoPurge  bool
 	Loc
 }
 
 var _ Node = (*DropDatabaseStmt)(nil)
 
-// UndropDatabaseStmt represents UNDROP DATABASE name.
+// UndropDatabaseStmt represents UNDROP DATABASE name [RENAME TO new_name].
 type UndropDatabaseStmt struct {
-	Name *ObjectName
+	Name    *ObjectName
+	NewName *ObjectName // RENAME TO <new_name>; nil if absent
 	Loc
 }
 
@@ -1584,6 +1783,8 @@ var _ Node = (*UndropDatabaseStmt)(nil)
 type CreateSchemaStmt struct {
 	OrReplace                   bool
 	OrAlter                     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	Temporary                   bool
+	Volatile                    bool
 	Transient                   bool
 	IfNotExists                 bool
 	Name                        *ObjectName
@@ -1594,7 +1795,7 @@ type CreateSchemaStmt struct {
 	FromBackupSet               *ObjectName      // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
 	BackupID                    string           // the IDENTIFIER '<id>' of FROM BACKUP SET
 	ManagedAccess               bool             // WITH MANAGED ACCESS
-	Props                       DBSchemaProps    // optional properties
+	Options                     []*CopyOption    // properties; WITH CONTACT ( ... ) is one named CONTACT
 	Tags                        []*TagAssignment // WITH TAG (...); nil if absent
 	Loc
 }
@@ -1604,11 +1805,11 @@ var _ Node = (*CreateSchemaStmt)(nil)
 // AlterSchemaStmt represents ALTER SCHEMA ... (all action variants).
 type AlterSchemaStmt struct {
 	IfExists   bool
-	Name       *ObjectName
+	Name       *ObjectName // nil in SET and UNSET of the current one
 	Action     AlterSchemaAction
 	NewName    *ObjectName      // RENAME TO / SWAP WITH target
-	SetProps   *DBSchemaProps   // SET properties; non-nil for AlterSchemaSet
-	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>)
+	Options    []*CopyOption    // SET properties; SET CONTACT is one named CONTACT
+	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>, "DCM PROJECT")
 	Tags       []*TagAssignment // SET TAG assignments
 	UnsetTags  []*ObjectName    // UNSET TAG names
 	Loc
@@ -1616,20 +1817,25 @@ type AlterSchemaStmt struct {
 
 var _ Node = (*AlterSchemaStmt)(nil)
 
-// DropSchemaStmt represents DROP SCHEMA [IF EXISTS] name [CASCADE|RESTRICT].
+// DropSchemaStmt represents DROP SCHEMA [IF EXISTS] name
+// [CASCADE|RESTRICT|FORCE|PURGE|NOPURGE].
 type DropSchemaStmt struct {
 	IfExists bool
 	Name     *ObjectName
 	Cascade  bool
 	Restrict bool
+	Force    bool
+	Purge    bool
+	NoPurge  bool
 	Loc
 }
 
 var _ Node = (*DropSchemaStmt)(nil)
 
-// UndropSchemaStmt represents UNDROP SCHEMA name.
+// UndropSchemaStmt represents UNDROP SCHEMA name [RENAME TO new_name].
 type UndropSchemaStmt struct {
-	Name *ObjectName
+	Name    *ObjectName
+	NewName *ObjectName // RENAME TO <new_name>; nil if absent
 	Loc
 }
 
@@ -1762,16 +1968,9 @@ type DropStmt struct {
 	// empty form `f()` sets HasArgs with an empty ArgTypes.
 	HasArgs  bool
 	ArgTypes []*TypeName
-	// TableArgs is a data metric function's signature,
-	// ( TABLE ( <argtype> [ , ... ] ) [ , TABLE ( ... ) ] ); HasArgs is then
-	// false.
-	TableArgs []*RoutineTableArgType
-	Cascade   bool // CASCADE option (mutually exclusive with Restrict)
-	Restrict  bool // RESTRICT option (mutually exclusive with Cascade)
-	Iceberg   bool // DROP ICEBERG TABLE (Kind is DropTable)
-	Purge     bool // PURGE (DROP [ICEBERG] TABLE only; mutually exclusive with NoPurge)
-	NoPurge   bool // NOPURGE (DROP [ICEBERG] TABLE only; mutually exclusive with Purge)
-	Force     bool // FORCE (DROP SERVICE only)
+	Iceberg  bool // DROP ICEBERG TABLE (Kind is DropTable)
+	// At most one of these is set.
+	Cascade, Restrict, Force, Purge, NoPurge bool
 	// GracePeriodInDays is DROP ACCOUNT's GRACE_PERIOD_IN_DAYS = <integer>;
 	// nil for every other DROP.
 	GracePeriodInDays *Literal
@@ -1821,7 +2020,7 @@ type UndropStmt struct {
 	Object  string // the object's keywords when Kind is UndropObject: "VARIABLE"
 	Iceberg bool   // UNDROP ICEBERG TABLE (Kind is UndropTable)
 	Name    *ObjectName
-	NewName *ObjectName // RENAME TO <new_name> (UNDROP SNAPSHOT); nil if absent
+	NewName *ObjectName // RENAME TO <new_name>; nil if absent
 	Loc
 }
 
@@ -2048,8 +2247,9 @@ type ViewColumn struct {
 	MaskingUsing  []Ident     // USING (col, ...); nil if absent
 	// ProjectionPolicy is [ WITH ] PROJECTION POLICY p; nil if absent.
 	ProjectionPolicy *ObjectName
-	Tags             []*TagAssignment // WITH TAG (...); nil if absent
-	Comment          *string          // COMMENT 'text'; nil if absent
+	Tags             []*TagAssignment  // WITH TAG (...); nil if absent
+	Comment          *string           // COMMENT 'text'; nil if absent
+	InlineConstraint *InlineConstraint // PRIMARY KEY, UNIQUE or REFERENCES; nil if absent
 	Loc              Loc
 }
 
@@ -2072,10 +2272,11 @@ type CreateViewStmt struct {
 	Recursive   bool
 	IfNotExists bool
 	Name        *ObjectName
-	Columns     []*ViewColumn // optional column list from ( col [COMMENT 'x'], ... )
-	ViewCols    []*ViewColumn // view_col* — column masking/tag bindings (outside parens)
+	Columns     []*ViewColumn      // optional column list from ( col [COMMENT 'x'], ... )
+	Constraints []*TableConstraint // out-of-line constraints after the columns; nil if absent
 	CopyGrants  bool
 	Comment     *string          // COMMENT = 'str'; nil if absent
+	Options     []*CopyOption    // the other properties, CHANGE_TRACKING = TRUE and the like
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
 	RowPolicy   *RowAccessPolicy // WITH ROW ACCESS POLICY ...; nil if absent
 	Query       Node             // the AS query body
@@ -2091,15 +2292,15 @@ var _ Node = (*CreateViewStmt)(nil)
 // CreateMaterializedViewStmt represents CREATE [OR REPLACE] [SECURE] MATERIALIZED VIEW ...
 type CreateMaterializedViewStmt struct {
 	OrReplace   bool
-	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	Secure      bool
 	Interactive bool // CREATE INTERACTIVE MATERIALIZED VIEW (INTERACTIVE modifier)
 	IfNotExists bool
 	Name        *ObjectName
-	Columns     []*ViewColumn // optional column list
-	ViewCols    []*ViewColumn // view_col* — column masking/tag bindings
+	Columns     []*ViewColumn      // optional column list
+	Constraints []*TableConstraint // out-of-line constraints after the columns; nil if absent
 	CopyGrants  bool
 	Comment     *string          // COMMENT = 'str'; nil if absent
+	Options     []*CopyOption    // the other properties
 	ClusterBy   []Node           // CLUSTER BY (exprs); nil if absent
 	Linear      bool             // CLUSTER BY LINEAR modifier
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
@@ -2111,148 +2312,24 @@ type CreateMaterializedViewStmt struct {
 var _ Node = (*CreateMaterializedViewStmt)(nil)
 
 // ---------------------------------------------------------------------------
-// ALTER VIEW — action enum and statement
+// ALTER VIEW and ALTER MATERIALIZED VIEW
 // ---------------------------------------------------------------------------
 
-// AlterViewAction discriminates the action variants of ALTER VIEW.
-type AlterViewAction int
-
-const (
-	AlterViewRename                      AlterViewAction = iota // RENAME TO
-	AlterViewSetComment                                         // SET COMMENT = '...'
-	AlterViewUnsetComment                                       // UNSET COMMENT
-	AlterViewSetSecure                                          // SET SECURE
-	AlterViewUnsetSecure                                        // UNSET SECURE
-	AlterViewSetTag                                             // SET TAG (...)
-	AlterViewUnsetTag                                           // UNSET TAG (...)
-	AlterViewAddRowAccessPolicy                                 // ADD ROW ACCESS POLICY
-	AlterViewDropRowAccessPolicy                                // DROP ROW ACCESS POLICY
-	AlterViewDropAllRowAccessPolicies                           // DROP ALL ROW ACCESS POLICIES
-	AlterViewColumnSetMaskingPolicy                             // ALTER COLUMN col SET MASKING POLICY
-	AlterViewColumnUnsetMaskingPolicy                           // ALTER COLUMN col UNSET MASKING POLICY
-	AlterViewColumnSetTag                                       // ALTER COLUMN col SET TAG (...)
-	AlterViewColumnUnsetTag                                     // ALTER COLUMN col UNSET TAG (...)
-	AlterViewSetAggregationPolicy                               // SET AGGREGATION POLICY name [ ENTITY KEY (...) ] [ FORCE ]
-	AlterViewUnsetAggregationPolicy                             // UNSET AGGREGATION POLICY
-	AlterViewSetJoinPolicy                                      // SET JOIN POLICY name [ ALLOWED/ENFORCED JOIN KEYS (...) ]
-	AlterViewUnsetJoinPolicy                                    // UNSET JOIN POLICY
-	AlterViewSetChangeTracking                                  // SET CHANGE_TRACKING = { TRUE | FALSE }
-	AlterViewSetContact                                         // SET CONTACT purpose = contact [, ...]
-	AlterViewUnsetContact                                       // UNSET CONTACT purpose
-	AlterViewDataMetric                                         // data metric function action (see DataMetric)
-	AlterViewColumnSetProjectionPolicy                          // ALTER COLUMN col SET PROJECTION POLICY p [FORCE]
-	AlterViewColumnUnsetProjectionPolicy                        // ALTER COLUMN col UNSET PROJECTION POLICY
-	AlterViewAddColumn                                          // ADD [COLUMN] [IF NOT EXISTS] col type [policies] [TAG (...)]
-)
-
-// AlterViewStmt represents ALTER VIEW ... (all action variants).
+// AlterViewStmt represents ALTER VIEW [ IF EXISTS ] <name> <action>.
 type AlterViewStmt struct {
-	IfExists      bool
-	Name          *ObjectName
-	Action        AlterViewAction
-	NewName       *ObjectName      // RENAME TO
-	Comment       *string          // SET COMMENT = '...'
-	Secure        bool             // true = SET SECURE; false = UNSET SECURE (check Action)
-	Tags          []*TagAssignment // SET TAG (...)
-	UnsetTags     []*ObjectName    // UNSET TAG (...)
-	PolicyName    *ObjectName      // ADD/DROP ROW ACCESS POLICY name; also SET {AGGREGATION|JOIN} POLICY name
-	PolicyCols    []Ident          // ON (col, ...) for ADD ROW ACCESS POLICY
-	PolicyKeyCols []Ident          // ENTITY KEY (...) / ALLOWED|ENFORCED JOIN KEYS (...) for SET {AGGREGATION|JOIN} POLICY
-	PolicyKeyKind string           // "ALLOWED" or "ENFORCED" for SET JOIN POLICY ... JOIN KEYS; "" if no keys clause
-	PolicyForce   bool             // FORCE for SET {AGGREGATION|JOIN} POLICY
-	Column        Ident            // ALTER COLUMN col name; ADD COLUMN col name
-	MaskingPolicy *ObjectName      // SET MASKING POLICY p
-	MaskingUsing  []Ident          // USING (col, ...)
-	// ColumnActions is the full comma-separated MODIFY/ALTER column action
-	// list — ALTER VIEW v MODIFY COLUMN a SET MASKING POLICY p, COLUMN b
-	// UNSET MASKING POLICY. It is populated (len >= 1) for every column
-	// action statement; the FIRST element is mirrored into the legacy
-	// single-action fields above (Action / Column / MaskingPolicy /
-	// MaskingUsing / Tags / UnsetTags) for backward compatibility.
-	ColumnActions []*AlterViewColumnAction
-	// AddPolicyName / AddPolicyCols carry the `, ADD ROW ACCESS POLICY p ON
-	// (cols)` tail of the documented drop-and-add combination form:
-	// ALTER VIEW v DROP ROW ACCESS POLICY p1, ADD ROW ACCESS POLICY p2 ON (c).
-	// They are set only when Action == AlterViewDropRowAccessPolicy.
-	AddPolicyName *ObjectName
-	AddPolicyCols []Ident
-	// ChangeTracking is the SET CHANGE_TRACKING value.
-	ChangeTracking bool
-	// Contact is the verbatim `purpose = contact [, ...]` of SET CONTACT, or
-	// the purpose of UNSET CONTACT.
-	Contact    string
-	DataMetric *DataMetricAction // AlterViewDataMetric
-	// ADD COLUMN: Column, ColumnType, IfNotExists, MaskingPolicy /
-	// MaskingUsing, ProjectionPolicy and Tags.
-	IfNotExists      bool
-	ColumnType       *TypeName
-	ProjectionPolicy *ObjectName
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
-}
-
-// AlterViewColumnAction is one element of an ALTER VIEW column action list:
-//
-//	{ALTER|MODIFY} [COLUMN] <col> SET MASKING POLICY <p> [USING (...)] [FORCE]
-//	                        | UNSET MASKING POLICY
-//	                        | SET PROJECTION POLICY <p> [FORCE]
-//	                        | UNSET PROJECTION POLICY
-//	                        | SET TAG <t> = '<v>' [, ...]
-//	                        | UNSET TAG <t> [, ...]
-//
-// Action is one of the AlterViewColumn* values. ALTER DYNAMIC TABLE's column
-// actions have the same grammar and use this type too.
-type AlterViewColumnAction struct {
-	Column           Ident
-	Action           AlterViewAction
-	MaskingPolicy    *ObjectName      // SET MASKING POLICY p
-	MaskingUsing     []Ident          // USING (col, ...)
-	ProjectionPolicy *ObjectName      // SET PROJECTION POLICY p
-	Force            bool             // FORCE after SET MASKING / PROJECTION POLICY
-	Tags             []*TagAssignment // SET TAG (...)
-	UnsetTags        []*ObjectName    // UNSET TAG (...)
-	Loc              Loc
 }
 
 var _ Node = (*AlterViewStmt)(nil)
 
-// ---------------------------------------------------------------------------
-// ALTER MATERIALIZED VIEW — action enum and statement
-// ---------------------------------------------------------------------------
-
-// AlterMaterializedViewAction discriminates the action variants of ALTER MATERIALIZED VIEW.
-type AlterMaterializedViewAction int
-
-const (
-	AlterMVRename            AlterMaterializedViewAction = iota // RENAME TO
-	AlterMVClusterBy                                            // CLUSTER BY (exprs)
-	AlterMVDropClusteringKey                                    // DROP CLUSTERING KEY
-	AlterMVSuspend                                              // SUSPEND
-	AlterMVResume                                               // RESUME
-	AlterMVSuspendRecluster                                     // SUSPEND RECLUSTER
-	AlterMVResumeRecluster                                      // RESUME RECLUSTER
-	AlterMVSetSecure                                            // SET SECURE
-	AlterMVUnsetSecure                                          // UNSET SECURE
-	AlterMVSetComment                                           // SET COMMENT = '...'
-	AlterMVUnsetComment                                         // UNSET COMMENT
-	AlterMVSetContact                                           // SET CONTACT purpose = contact [, ...] [COMMENT = '...']
-	AlterMVUnsetContact                                         // UNSET CONTACT purpose
-	AlterMVDataMetric                                           // SET / UNSET DATA_METRIC_SCHEDULE (see DataMetric)
-)
-
-// AlterMaterializedViewStmt represents ALTER MATERIALIZED VIEW ... (all action variants).
-// Note: the legacy grammar does NOT support IF EXISTS for ALTER MATERIALIZED VIEW.
+// AlterMaterializedViewStmt represents ALTER MATERIALIZED VIEW [ IF EXISTS ] <name> <action>.
 type AlterMaterializedViewStmt struct {
-	Name      *ObjectName
-	Action    AlterMaterializedViewAction
-	NewName   *ObjectName // RENAME TO
-	ClusterBy []Node      // CLUSTER BY (exprs)
-	Linear    bool        // CLUSTER BY LINEAR modifier
-	Comment   *string     // SET COMMENT = '...'
-	Secure    bool        // true = SET SECURE; false = UNSET SECURE (check Action)
-	// Contact is the verbatim `purpose = contact [, ...]` of SET [SECURE]
-	// CONTACT, or the purpose of UNSET CONTACT.
-	Contact    string
-	DataMetric *DataMetricAction // AlterMVDataMetric
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
 }
 
@@ -2262,7 +2339,8 @@ var _ Node = (*AlterMaterializedViewStmt)(nil)
 // ALTER TABLE DDL — enums, helpers, and statement node
 // ---------------------------------------------------------------------------
 
-// AlterTableActionKind discriminates the action variants of ALTER TABLE.
+// AlterTableActionKind is what an ALTER of a table or a view does. A kind of
+// table or view takes some of them only.
 type AlterTableActionKind int
 
 const (
@@ -2271,49 +2349,64 @@ const (
 	AlterTableAddColumn                                              // ADD [COLUMN] [IF NOT EXISTS] col_def [, ...]
 	AlterTableDropColumn                                             // DROP [COLUMN] [IF EXISTS] col [, ...]
 	AlterTableRenameColumn                                           // RENAME COLUMN old TO new
-	AlterTableAlterColumn                                            // ALTER/MODIFY COLUMN col ...
-	AlterTableAddConstraint                                          // ADD [CONSTRAINT name] PK/UK/FK
+	AlterTableAlterColumn                                            // ALTER/MODIFY [COLUMN] col ...
+	AlterTableAddIndex                                               // ADD INDEX i (cols)
+	AlterTableAddConstraint                                          // ADD [CONSTRAINT name] PK/UK/FK/CHECK
 	AlterTableDropConstraint                                         // DROP CONSTRAINT name | DROP PRIMARY KEY | DROP UNIQUE
 	AlterTableRenameConstraint                                       // RENAME CONSTRAINT old TO new
+	AlterTableAlterConstraint                                        // ALTER/MODIFY {CONSTRAINT n | PRIMARY KEY | UNIQUE (cols) | FOREIGN KEY (cols)} props
 	AlterTableClusterBy                                              // CLUSTER BY [LINEAR] (exprs)
 	AlterTableDropClusterKey                                         // DROP CLUSTERING KEY
-	AlterTableRecluster                                              // RECLUSTER [MAX_SIZE = n] [WHERE expr]
+	AlterTableRecluster                                              // RECLUSTER [properties] [WHERE expr]
 	AlterTableSuspendRecluster                                       // SUSPEND RECLUSTER
 	AlterTableResumeRecluster                                        // RESUME RECLUSTER
-	AlterTableSet                                                    // SET properties
-	AlterTableUnset                                                  // UNSET properties
-	AlterTableSetTag                                                 // SET TAG (...)
-	AlterTableUnsetTag                                               // UNSET TAG (...)
+	AlterTableSuspend                                                // SUSPEND
+	AlterTableResume                                                 // RESUME
+	AlterTableSet                                                    // SET properties | SET CONTACT ...
+	AlterTableUnset                                                  // UNSET properties | UNSET CONTACT ... | UNSET DCM PROJECT
+	AlterTableSetSecure                                              // SET SECURE
+	AlterTableUnsetSecure                                            // UNSET SECURE
+	AlterTableSetTag                                                 // SET TAG ...
+	AlterTableUnsetTag                                               // UNSET TAG ...
 	AlterTableAddRowAccessPolicy                                     // ADD ROW ACCESS POLICY name ON (cols)
 	AlterTableDropRowAccessPolicy                                    // DROP ROW ACCESS POLICY name
 	AlterTableDropAllRowAccessPolicies                               // DROP ALL ROW ACCESS POLICIES
-	AlterTableAddSearchOpt                                           // ADD SEARCH OPTIMIZATION [ON ...]
-	AlterTableDropSearchOpt                                          // DROP SEARCH OPTIMIZATION [ON ...]
-	AlterTableSetMaskingPolicy                                       // ALTER/MODIFY COLUMN col SET MASKING POLICY
-	AlterTableUnsetMaskingPolicy                                     // ALTER/MODIFY COLUMN col UNSET MASKING POLICY
-	AlterTableSetColumnTag                                           // ALTER/MODIFY col SET TAG (...)
-	AlterTableUnsetColumnTag                                         // ALTER/MODIFY col UNSET TAG (...)
-	AlterTableAlterConstraint                                        // ALTER/MODIFY {CONSTRAINT n | PRIMARY KEY | UNIQUE | FOREIGN KEY} (cols) props
 	AlterTableSetAggregationPolicy                                   // SET AGGREGATION POLICY p [ENTITY KEY (cols)] [FORCE]
 	AlterTableUnsetAggregationPolicy                                 // UNSET AGGREGATION POLICY
-	AlterTableSetJoinPolicy                                          // SET JOIN POLICY p [FORCE]
+	AlterTableSetJoinPolicy                                          // SET JOIN POLICY p [FORCE] [ALLOWED JOIN KEYS (cols)]
 	AlterTableUnsetJoinPolicy                                        // UNSET JOIN POLICY
-	AlterTableSetProjectionPolicy                                    // ALTER/MODIFY [COLUMN] col SET PROJECTION POLICY p [FORCE]
-	AlterTableUnsetProjectionPolicy                                  // ALTER/MODIFY [COLUMN] col UNSET PROJECTION POLICY
 	AlterTableAddStorageLifecyclePolicy                              // ADD STORAGE LIFECYCLE POLICY p ON (cols)
 	AlterTableDropStorageLifecyclePolicy                             // DROP STORAGE LIFECYCLE POLICY
-	AlterTableDataMetric                                             // data metric function action (see DataMetric)
-	AlterTableRefresh                                                // ICEBERG: REFRESH ['<path>']
-	AlterTableConvertToManaged                                       // ICEBERG: CONVERT TO MANAGED [options]
-	AlterTableOptimize                                               // ICEBERG: OPTIMIZE (REMOVE_POSITION_DELETES)
-	AlterTableAddPartitionBy                                         // ICEBERG: ADD PARTITION BY (expr)
-	AlterTableDropPartitionBy                                        // ICEBERG: DROP PARTITION BY (expr)
-	AlterTableReplacePartitionBy                                     // ICEBERG: REPLACE PARTITION BY (expr) WITH (expr)
-	AlterTableCreateVersionTag                                       // ICEBERG: CREATE [OR REPLACE] VERSION_TAG [IF NOT EXISTS] n [AS OF ...]
-	AlterTableAlterVersionTag                                        // ICEBERG: ALTER VERSION_TAG n AS OF ...
-	AlterTableReplaceVersionTag                                      // ICEBERG: REPLACE VERSION_TAG n AS OF ... [RETAIN ...]
-	AlterTableDropVersionTag                                         // ICEBERG: DROP VERSION_TAG [IF EXISTS] n
-	AlterTableUpgradeIcebergVersion                                  // ICEBERG: UPGRADE TO ICEBERG VERSION n
+	AlterTableSetMaskingPolicy                                       // ALTER/MODIFY [COLUMN] col SET MASKING POLICY p [USING (cols)] [FORCE]
+	AlterTableUnsetMaskingPolicy                                     // ALTER/MODIFY COLUMN col UNSET MASKING POLICY
+	AlterTableSetProjectionPolicy                                    // ALTER/MODIFY [COLUMN] col SET PROJECTION POLICY p [FORCE]
+	AlterTableUnsetProjectionPolicy                                  // ALTER/MODIFY [COLUMN] col UNSET PROJECTION POLICY
+	AlterTableSetColumnTag                                           // ALTER/MODIFY [COLUMN] col SET TAG ...
+	AlterTableUnsetColumnTag                                         // ALTER/MODIFY COLUMN col UNSET TAG ...
+	AlterTableAddSearchOpt                                           // ADD SEARCH OPTIMIZATION [ON ...]
+	AlterTableDropSearchOpt                                          // DROP SEARCH OPTIMIZATION [ON ...]
+	AlterTableSuspendSearchOpt                                       // SUSPEND SEARCH OPTIMIZATION
+	AlterTableResumeSearchOpt                                        // RESUME SEARCH OPTIMIZATION
+	AlterTableDataMetric                                             // ADD | DROP | MODIFY DATA METRIC FUNCTION (see DataMetric)
+	AlterTableRefresh                                                // REFRESH ['<path>' | COPY SESSION]
+	AlterTableAddFiles                                               // ADD FILES ('<path>', ...)
+	AlterTableRemoveFiles                                            // REMOVE FILES ('<path>', ...)
+	AlterTableAddPartition                                           // ADD PARTITION (col = value, ...) LOCATION '<path>'
+	AlterTableDropPartition                                          // DROP PARTITION LOCATION '<path>'
+	AlterTableSetExecuteAsUser                                       // SET EXECUTE AS USER u [USE SECONDARY ROLES ...]
+	AlterTableUnsetExecuteAsUser                                     // UNSET EXECUTE AS USER
+	AlterTableSetImmutableWhere                                      // SET {IMMUTABLE | FROZEN} WHERE (expr)
+	AlterTableUnsetImmutableWhere                                    // UNSET {IMMUTABLE | FROZEN} WHERE
+	AlterTableConvertToManaged                                       // CONVERT TO MANAGED [properties]
+	AlterTableOptimize                                               // OPTIMIZE (op, ...)
+	AlterTableAddPartitionBy                                         // ADD PARTITION BY (expr)
+	AlterTableDropPartitionBy                                        // DROP PARTITION BY (expr)
+	AlterTableReplacePartitionBy                                     // REPLACE PARTITION BY (expr) WITH (expr)
+	AlterTableCreateVersionTag                                       // CREATE [OR REPLACE] VERSION_TAG [IF NOT EXISTS] n [AS OF ... [RETAIN ...]]
+	AlterTableAlterVersionTag                                        // ALTER VERSION_TAG n AS OF ... [RETAIN ...]
+	AlterTableReplaceVersionTag                                      // REPLACE VERSION_TAG n AS OF ... [RETAIN ...]
+	AlterTableDropVersionTag                                         // DROP VERSION_TAG [IF EXISTS] n
+	AlterTableUpgradeIcebergVersion                                  // UPGRADE TO ICEBERG VERSION n
 )
 
 // ColumnAlterKind discriminates the sub-action inside ALTER/MODIFY COLUMN.
@@ -2327,8 +2420,8 @@ const (
 	ColumnAlterDropNotNull                             // DROP NOT NULL
 	ColumnAlterSetComment                              // COMMENT 'text'
 	ColumnAlterUnsetComment                            // UNSET COMMENT
-	ColumnAlterSetWriteDefault                         // ICEBERG: SET WRITE DEFAULT expr
-	ColumnAlterDropWriteDefault                        // ICEBERG: DROP WRITE DEFAULT
+	ColumnAlterSetWriteDefault                         // SET WRITE DEFAULT expr
+	ColumnAlterDropWriteDefault                        // DROP WRITE DEFAULT
 )
 
 // ColumnAlter holds the specification for a single ALTER/MODIFY COLUMN
@@ -2341,134 +2434,99 @@ type ColumnAlter struct {
 	DataType    *TypeName // for ColumnAlterSetDataType
 	DefaultExpr Node      // for ColumnAlterSetDefault / ColumnAlterSetWriteDefault
 	Comment     *string   // for ColumnAlterSetComment
-	// RenameFields is the ICEBERG SET DATA TYPE ... RENAME FIELDS suffix.
+	// RenameFields is the RENAME FIELDS after a data type.
 	RenameFields bool
+	Collate      string // COLLATE '<collation>' after a data type
 }
 
-// TableProp is a single SET property key=value pair used in ALTER TABLE SET.
-// It is NOT a Node.
-type TableProp struct {
-	Name  string // uppercased property name
-	Value string // raw value text
-}
-
-// AlterTableAction represents one action in an ALTER TABLE statement.
-// Only the fields relevant to the Kind are populated.
+// AlterTableAction is one action of an ALTER of a table or a view. Only the
+// fields its Kind needs are set.
 //
-// AlterTableAction is NOT a Node. It is owned by AlterTableStmt.
+// AlterTableAction is NOT a Node. It is owned by its statement.
 type AlterTableAction struct {
 	Kind AlterTableActionKind
 
-	// --- Rename / SwapWith ---
-	NewName *ObjectName // RENAME TO target / SWAP WITH target
+	NewName *ObjectName // RENAME TO / SWAP WITH
 
-	// --- AddColumn ---
-	Columns     []*ColumnDef // column definitions for ADD COLUMN
-	IfNotExists bool         // ADD COLUMN IF NOT EXISTS guard
+	Columns         []*ColumnDef   // ADD COLUMN
+	IfNotExists     bool           // ADD COLUMN IF NOT EXISTS, on any of the columns
+	DropColumnNames []Ident        // DROP COLUMN
+	IfExists        bool           // DROP COLUMN IF EXISTS, on any of the columns
+	OldName         Ident          // RENAME COLUMN old
+	NewColName      Ident          // RENAME COLUMN ... TO new
+	ColumnAlters    []*ColumnAlter // AlterColumn, one per column
+	Index           *TableIndex    // ADD INDEX
 
-	// --- DropColumn ---
-	DropColumnNames []Ident // column names for DROP COLUMN
-	IfExists        bool    // DROP COLUMN IF EXISTS guard
+	Constraint        *TableConstraint // ADD constraint
+	ConstraintName    Ident            // DROP / ALTER CONSTRAINT name, RENAME CONSTRAINT old
+	NewConstraintName Ident            // RENAME CONSTRAINT ... TO new
+	IsPrimaryKey      bool             // DROP / ALTER PRIMARY KEY
+	DropUnique        bool             // DROP UNIQUE
+	DropForeignKey    bool             // DROP FOREIGN KEY
+	Cascade           bool             // DROP ... CASCADE
+	Restrict          bool             // DROP ... RESTRICT
+	// ConstraintTarget is the "PRIMARY KEY", "UNIQUE" or "FOREIGN KEY" that ALTER
+	// or MODIFY names with no name, ConstraintCols its columns, and
+	// ConstraintProps the text of what changes.
+	ConstraintTarget string
+	ConstraintCols   []Ident
+	ConstraintProps  string
 
-	// --- RenameColumn ---
-	OldName    Ident // RENAME COLUMN old
-	NewColName Ident // RENAME COLUMN ... TO new
-
-	// --- AlterColumn ---
-	ColumnAlters []*ColumnAlter // one per ALTER/MODIFY COLUMN spec
-
-	// --- AddConstraint ---
-	Constraint *TableConstraint // reuse T2.2 TableConstraint
-
-	// --- DropConstraint / RenameConstraint ---
-	ConstraintName    Ident // DROP CONSTRAINT name / RENAME CONSTRAINT old
-	NewConstraintName Ident // RENAME CONSTRAINT ... TO new
-	IsPrimaryKey      bool  // DROP PRIMARY KEY (unnamed)
-	DropUnique        bool  // DROP UNIQUE
-	DropForeignKey    bool  // DROP FOREIGN KEY
-	Cascade           bool
-	Restrict          bool
-
-	// --- ClusterBy ---
 	ClusterBy []Node // CLUSTER BY expressions
 	Linear    bool   // CLUSTER BY LINEAR
 
-	// --- Recluster ---
-	ReclusterMaxSize *int64 // MAX_SIZE = n; nil if absent
-	ReclusterWhere   Node   // WHERE expr; nil if absent
+	// Options holds the properties of SET, RECLUSTER and CONVERT TO MANAGED. SET
+	// CONTACT is an option named CONTACT.
+	Options    []*CopyOption
+	UnsetProps []string         // UNSET: names, "CONTACT <purpose>" or "DCM PROJECT"
+	Tags       []*TagAssignment // SET TAG
+	UnsetTags  []*ObjectName    // UNSET TAG
 
-	// --- Set / Unset properties ---
-	Props      []*TableProp // SET property list
-	UnsetProps []string     // UNSET property names
+	// Column is the column whose policy or tags change, one action a column.
+	Column       Ident
+	PolicyName   *ObjectName
+	PolicyCols   []Ident // ON ( cols ), and a masking policy's USING ( cols )
+	PolicyKeys   []Ident // ENTITY KEY ( cols ) / ALLOWED JOIN KEYS ( cols )
+	PolicyForce  bool    // FORCE
+	SearchOptOn  []Node  // SEARCH OPTIMIZATION ON ...; nil without ON
+	DataMetric   *DataMetricAction
+	ExecuteAs    *ExecuteAsUser // SET EXECUTE AS USER
+	Where        Node           // RECLUSTER WHERE, SET { IMMUTABLE | FROZEN } WHERE
+	RefreshPath  *string        // REFRESH '<path>'
+	CopySession  bool           // REFRESH COPY SESSION
+	Files        []*Literal     // ADD / REMOVE FILES
+	Partitions   []*CopyOption  // ADD PARTITION ( col = value, ... )
+	Location     *StageLocation // ADD / DROP PARTITION LOCATION
+	OptimizeOps  []Ident        // OPTIMIZE ( op, ... )
+	Partition    Node           // PARTITION BY ( expr )
+	NewPartition Node           // REPLACE PARTITION BY (...) WITH ( expr )
 
-	// --- SetTag / UnsetTag ---
-	Tags      []*TagAssignment // SET TAG assignments
-	UnsetTags []*ObjectName    // UNSET TAG names
-
-	// --- Row access policy ---
-	PolicyName *ObjectName // ADD/DROP ROW ACCESS POLICY name
-	PolicyCols []Ident     // ADD ROW ACCESS POLICY ... ON (cols)
-
-	// --- Search optimization ---
-	SearchOptOn []string // ON targets (raw text); nil = no ON clause
-
-	// --- Masking policy (column-level) ---
-	MaskColumn    Ident       // column for SET/UNSET MASKING POLICY
-	MaskingPolicy *ObjectName // SET MASKING POLICY target
-
-	// --- Column tag (ALTER/MODIFY col SET/UNSET TAG) ---
-	TagColumn Ident // column for SetColumnTag / UnsetColumnTag
-
-	// Continuation marks a column action that continues the previous ALTER /
-	// MODIFY column list without repeating the verb: the second action of
-	// ALTER a SET TAG t = 'v', b UNSET TAG u.
-	Continuation bool
-
-	// --- AlterConstraint ---
-	// ConstraintTarget is "PRIMARY KEY", "UNIQUE" or "FOREIGN KEY"; it is empty
-	// when ConstraintName names the constraint.
-	ConstraintTarget string
-	ConstraintCols   []Ident  // (cols) after the target
-	ConstraintProps  []string // [NOT] ENFORCED, VALIDATE|NOVALIDATE, RELY|NORELY, uppercased
-
-	// --- Aggregation / join policy (PolicyName holds the name) ---
-	PolicyKeyCols []Ident // SET AGGREGATION POLICY ... ENTITY KEY (cols)
-	PolicyForce   bool    // trailing FORCE
-
-	// --- Projection policy (column-level) ---
-	ProjectionColumn Ident       // column for SET/UNSET PROJECTION POLICY
-	ProjectionPolicy *ObjectName // SET PROJECTION POLICY target
-
-	// --- Data metric functions ---
-	DataMetric *DataMetricAction
-
-	// --- ICEBERG ---
-	RefreshPath    *string       // REFRESH '<path>'
-	Options        []*CopyOption // CONVERT TO MANAGED options
-	OptimizeOps    []string      // OPTIMIZE (op, ...), uppercased
-	Partition      Node          // PARTITION BY ( expr ): a ColumnRef or a transform FuncCallExpr
-	NewPartition   Node          // REPLACE PARTITION BY (...) WITH ( new )
-	VersionTag     *ObjectName   // VERSION_TAG name
-	OrReplace      bool          // CREATE OR REPLACE VERSION_TAG
-	AsOfKind       string        // "VERSION" or "TIMESTAMP"; empty without AS OF
-	AsOfValue      string        // raw AS OF value
-	RetainCount    *int64        // RETAIN n
-	RetainUnit     string        // DAYS | HOURS | MINUTES
-	IcebergVersion string        // UPGRADE TO ICEBERG VERSION n
+	VersionTag     Ident  // VERSION_TAG name
+	OrReplace      bool   // CREATE OR REPLACE VERSION_TAG
+	AsOfKind       string // "VERSION" or "TIMESTAMP"; empty without AS OF
+	AsOf           Node   // AS OF value
+	RetainCount    *int64 // RETAIN n
+	RetainUnit     string // DAYS | HOURS | MINUTES
+	IcebergVersion string // UPGRADE TO ICEBERG VERSION n
 
 	Loc Loc
 }
 
-// DataMetricActionKind discriminates the data metric function actions that
-// ALTER TABLE, ALTER VIEW, ALTER DYNAMIC TABLE and ALTER MATERIALIZED VIEW share.
+// ExecuteAsUser is EXECUTE AS USER <user> [ USE SECONDARY ROLES { ALL | NONE |
+// <role> [ , ... ] } ]. It is NOT a Node.
+type ExecuteAsUser struct {
+	User         Ident
+	RolesKeyword string  // "ALL" or "NONE"
+	Roles        []Ident // the roles otherwise
+}
+
+// DataMetricActionKind is what an action does to data metric functions.
 type DataMetricActionKind int
 
 const (
-	DataMetricSetSchedule   DataMetricActionKind = iota // SET DATA_METRIC_SCHEDULE = '...'
-	DataMetricUnsetSchedule                             // UNSET DATA_METRIC_SCHEDULE
-	DataMetricAdd                                       // ADD DATA METRIC FUNCTION ...
-	DataMetricDrop                                      // DROP DATA METRIC FUNCTION ...
-	DataMetricModify                                    // MODIFY DATA METRIC FUNCTION ...
+	DataMetricAdd    DataMetricActionKind = iota // ADD DATA METRIC FUNCTION ...
+	DataMetricDrop                               // DROP DATA METRIC FUNCTION ...
+	DataMetricModify                             // MODIFY DATA METRIC FUNCTION ...
 )
 
 // DataMetricModifyKind is what a MODIFY DATA METRIC FUNCTION clause changes.
@@ -2488,19 +2546,17 @@ const (
 // DataMetricAction is a data metric function action. It is NOT a Node.
 type DataMetricAction struct {
 	Kind      DataMetricActionKind
-	Schedule  string                      // SET DATA_METRIC_SCHEDULE value (string contents)
 	Functions []*DataMetricFunctionClause // ADD / DROP / MODIFY clauses
 	Loc       Loc
 }
 
-// DataMetricFunctionClause is one `<metric> [ ON ( <args> ) ] ...` entry of an
+// DataMetricFunctionClause is one `<metric> ON ( <args> ) ...` entry of an
 // ADD, DROP or MODIFY DATA METRIC FUNCTION action. It is NOT a Node.
 type DataMetricFunctionClause struct {
 	Name         *ObjectName
-	HasOn        bool    // an ON ( ... ) argument list was written
 	Columns      []Ident // ON ( col, ... )
 	RefTable     *ObjectName
-	RefColumns   []Ident // ON ( ..., TABLE t ( col, ... ) )
+	RefColumns   []Ident // ON ( ..., TABLE ( t ( col, ... ) ) )
 	WithinGroup  []Ident // WITHIN GROUP ( col, ... )
 	GroupLimit   *int64  // GROUP LIMIT n
 	Filter       Node    // FILTER ( expr ); nil for FILTER ( )
@@ -2520,12 +2576,17 @@ type DataMetricExpectation struct {
 	Loc  Loc
 }
 
-// AlterTableStmt represents ALTER TABLE [IF EXISTS] name action [, action ...].
+// AlterTableStmt represents ALTER [ ICEBERG | EVENT | INTERACTIVE ] TABLE
+// [ IF EXISTS ] <name> <action>. There is more than one action only where one
+// ALTER changes the policies or tags of several columns, or drops one row access
+// policy and adds another.
 type AlterTableStmt struct {
-	Iceberg  bool // ALTER ICEBERG TABLE
-	IfExists bool
-	Name     *ObjectName
-	Actions  []*AlterTableAction
+	Iceberg     bool
+	Event       bool
+	Interactive bool
+	IfExists    bool
+	Name        *ObjectName
+	Actions     []*AlterTableAction
 	Loc
 }
 
@@ -2572,6 +2633,8 @@ const (
 	GrantedApplicationRole
 	// GrantedServiceRole is GRANT SERVICE ROLE <service>!<role> ...
 	GrantedServiceRole
+	// GrantedClassRole is GRANT <class> ROLE <instance>!<role> ...
+	GrantedClassRole
 )
 
 // String returns a human-readable name for the kind.
@@ -2585,6 +2648,8 @@ func (k GrantedRoleKind) String() string {
 		return "ApplicationRole"
 	case GrantedServiceRole:
 		return "ServiceRole"
+	case GrantedClassRole:
+		return "ClassRole"
 	default:
 		return "Unknown"
 	}
@@ -2650,6 +2715,7 @@ const (
 	GranteeApplication                        // TO APPLICATION <name>
 	GranteeApplicationRole                    // TO APPLICATION ROLE <name>
 	GranteeClassRole                          // TO <class> ROLE <instance>!<role> (class instance role)
+	GranteeDatabase                           // TO DATABASE <name>, which no page writes
 )
 
 // String returns the SQL keyword(s) for the grantee kind.
@@ -2669,6 +2735,8 @@ func (k GranteeKind) String() string {
 		return "APPLICATION ROLE"
 	case GranteeClassRole:
 		return "ROLE"
+	case GranteeDatabase:
+		return "DATABASE"
 	default:
 		return "UNKNOWN"
 	}
@@ -2731,7 +2799,7 @@ const (
 	GrantContainerNone     GrantContainerKind = iota // not an ALL/FUTURE form
 	GrantContainerDatabase                           // IN DATABASE <db>
 	GrantContainerSchema                             // IN SCHEMA <schema>
-	// The containers below are written only by INHERITED CALLER grants.
+	// The containers below are written only by INHERITED grants.
 	GrantContainerAccount            // IN ACCOUNT (no ContainerName)
 	GrantContainerApplication        // IN APPLICATION <app>
 	GrantContainerApplicationPackage // IN APPLICATION PACKAGE <pkg>
@@ -2741,7 +2809,8 @@ const (
 //
 // Field population by Kind:
 //   - GrantTargetAccount:  no other fields set.
-//   - GrantTargetObject:   ObjectType + Name (+ optional Signature).
+//   - GrantTargetObject:   ObjectType ("" where the statement writes none, which
+//     means a table) + Name (+ optional Signature).
 //   - GrantTargetAllIn / GrantTargetFutureIn: ObjectTypePlural + Container + ContainerName.
 //
 // ObjectType / ObjectTypePlural are uppercased free-form names (possibly
@@ -2761,7 +2830,7 @@ type GrantTarget struct {
 
 	// GrantTargetAllIn / GrantTargetFutureIn:
 	ObjectTypePlural string             // e.g. "TABLES", "VIEWS", "SCHEMAS"
-	Container        GrantContainerKind // DATABASE, SCHEMA, or (INHERITED CALLER) ACCOUNT / APPLICATION / APPLICATION PACKAGE
+	Container        GrantContainerKind // DATABASE, SCHEMA, or (INHERITED) ACCOUNT / APPLICATION / APPLICATION PACKAGE
 	ContainerName    *ObjectName        // the container's name; nil for IN ACCOUNT
 
 	Loc
@@ -2791,13 +2860,21 @@ func (a CurrentGrantsAction) String() string {
 	}
 }
 
+// GrantedRole is one role a GRANT or REVOKE names.
+type GrantedRole struct {
+	Name   *ObjectName // the role; the service or the class instance before `!`
+	Member Ident       // the role after `!` of a service or class role; zero otherwise
+
+	Loc
+}
+
 // GrantStmt represents a GRANT statement in any of its three shapes
 // (privileges, role, ownership). See GrantKind.
 //
 //	GRANT { <privileges> | ALL [PRIVILEGES] } ON <target> TO <grantee> [WITH GRANT OPTION]
-//	GRANT [DATABASE | APPLICATION] ROLE <name> TO <grantee> [WITH GRANT OPTION]
-//	GRANT ROLE <name> TO USER <user> [{FOR INTERVAL '<interval>' | UNTIL '<timestamp>'} [RESET EXPIRATION]]
-//	GRANT SERVICE ROLE <service>!<role> TO <grantee>
+//	GRANT [DATABASE | APPLICATION] ROLE <name> [, ...] TO <grantee> [WITH GRANT OPTION]
+//	GRANT ROLE <name> [, ...] TO <grantee> [{FOR INTERVAL '<interval>' | UNTIL '<timestamp>'} [RESET EXPIRATION]]
+//	GRANT { SERVICE | <class> } ROLE <name>!<role> [, ...] TO <grantee>
 //	GRANT OWNERSHIP ON <target> TO <grantee> [{REVOKE|COPY} CURRENT GRANTS]
 type GrantStmt struct {
 	Kind GrantKind
@@ -2805,14 +2882,14 @@ type GrantStmt struct {
 	// --- GrantPrivileges ---
 	Privileges    []*Privilege // explicit privilege list; nil when AllPrivileges is true
 	AllPrivileges bool         // ALL [PRIVILEGES]
-	GrantOption   bool         // WITH GRANT OPTION (also on an application role granted to an account role)
+	GrantOption   bool         // WITH GRANT OPTION (also on a role)
 
 	// --- GrantRole ---
-	Role            *ObjectName     // the role being granted (GrantRole); the service for a service role
-	RoleKind        GrantedRoleKind // account / database / application / service role
-	ServiceRole     Ident           // the role after `!` in SERVICE ROLE <service>!<role>; zero otherwise
-	ExpireInterval  string          // FOR INTERVAL '<n> <unit>' on a role granted to a user; "" when absent
-	ExpireUntil     string          // UNTIL '<timestamp>' on a role granted to a user; "" when absent
+	Roles           []*GrantedRole  // the roles being granted
+	RoleKind        GrantedRoleKind // account / database / application / service / class role
+	RoleClass       *ObjectName     // the class of a class role; nil otherwise
+	ExpireInterval  string          // FOR INTERVAL '<n> <unit>' on an account role; "" when absent
+	ExpireUntil     string          // UNTIL '<timestamp>' on an account role; "" when absent
 	ResetExpiration bool            // RESET EXPIRATION after FOR INTERVAL / UNTIL
 
 	// --- GrantOwnership ---
@@ -2831,12 +2908,8 @@ type GrantStmt struct {
 // (privileges, role). See RevokeKind.
 //
 //	REVOKE [GRANT OPTION FOR] { <privileges> | ALL [PRIVILEGES] } ON <target> FROM <grantee> [CASCADE|RESTRICT]
-//	REVOKE [DATABASE | APPLICATION] ROLE <name> FROM <grantee>
-//	REVOKE [GRANT OPTION FOR] [DATABASE | APPLICATION] ROLE <name> FROM ROLE <name> [CASCADE|RESTRICT]
-//	REVOKE SERVICE ROLE <service>!<role> FROM <grantee>
-//
-// GrantOptionFor, Cascade and Restrict are also set on the RevokeRole of a
-// role from an account role (or, for a database role, from a database role).
+//	REVOKE [GRANT OPTION FOR] [DATABASE | APPLICATION] ROLE <name> [, ...] FROM <grantee> [CASCADE|RESTRICT]
+//	REVOKE { SERVICE | <class> } ROLE <name>!<role> [, ...] FROM <grantee>
 type RevokeStmt struct {
 	Kind RevokeKind
 
@@ -2849,9 +2922,9 @@ type RevokeStmt struct {
 	Restrict       bool         // trailing RESTRICT
 
 	// --- RevokeRole ---
-	Role        *ObjectName     // the role being revoked (RevokeRole); the service for a service role
-	RoleKind    GrantedRoleKind // account / database / application / service role
-	ServiceRole Ident           // the role after `!` in SERVICE ROLE <service>!<role>; zero otherwise
+	Roles     []*GrantedRole  // the roles being revoked
+	RoleKind  GrantedRoleKind // account / database / application / service / class role
+	RoleClass *ObjectName     // the class of a class role; nil otherwise
 
 	// --- all kinds ---
 	Grantee *Grantee // the FROM subject
@@ -2865,6 +2938,7 @@ var (
 	_ Node = (*RevokeStmt)(nil)
 	_ Node = (*Grantee)(nil)
 	_ Node = (*GrantTarget)(nil)
+	_ Node = (*GrantedRole)(nil)
 )
 
 // ---------------------------------------------------------------------------
@@ -2967,9 +3041,9 @@ type ShowStmt struct {
 	HasLimit   bool
 	LimitFrom  string       // LIMIT n FROM '<s>' raw text; "" if absent
 	Privileges []*Privilege // WITH PRIVILEGES <list>; nil if absent
-	// TrueFilters are SHOW AVAILABLE LISTINGS' IS_<x> = TRUE filters
-	// (IS_IMPORTED, IS_ORGANIZATION, IS_SHARED_WITH_ME), in order.
-	TrueFilters []string
+	// Options are the filters SHOW [ AVAILABLE ] LISTINGS takes
+	// (IS_IMPORTED = TRUE, IS_ORGANIZATION = TRUE, ...), in order.
+	Options []*CopyOption
 	// Qualifier is the clause one class's page writes after the scope, its
 	// keywords uppercased ("FOR METRIC", "FOR PACKAGE", "FOR RELEASE
 	// CHANNEL", "FOR VERSION", "VERSION", "RUN", "WITH PRIMARY"), and
@@ -2982,6 +3056,7 @@ type ShowStmt struct {
 	// SHOW GRANTS specifics.
 	IsGrants bool         // SHOW GRANTS ...
 	Future   bool         // SHOW FUTURE GRANTS ...
+	Caller   bool         // SHOW CALLER GRANTS ...
 	GrantsOn *GrantTarget // ON <target> (SHOW GRANTS ON ... / SHOW FUTURE GRANTS IN ...)
 	GrantsTo *Grantee     // TO/OF <grantee> (SHOW GRANTS TO/OF ...)
 	// IncludeHierarchy is SHOW GRANTS TO ... INCLUDE HIERARCHY, which the
@@ -3005,21 +3080,16 @@ type ShowStmt struct {
 // may be a qualified identifier (Name) or a literal (NameLiteral, for
 // DESCRIBE RESULT '<id>' / DESCRIBE TRANSACTION <num>). On is set for the
 // SEARCH OPTIMIZATION ON <name> form. Signature holds an optional
-// FUNCTION/PROCEDURE argument-type list. TypeOption holds the trailing
-// TYPE = <kw> value (e.g. "COLUMNS", "STAGE") uppercased, "" if absent.
+// FUNCTION/PROCEDURE argument-type list.
 //
 // DescribeStmt is a Node; the walker descends into Name (an *ObjectName).
 type DescribeStmt struct {
-	Short       bool        // true if spelled DESC, false if DESCRIBE
-	ObjectType  string      // open-ended uppercased type run
-	Name        *ObjectName // the object's qualified name; nil if NameLiteral set
-	NameLiteral *Literal    // literal name (DESCRIBE RESULT '<id>' / TRANSACTION <num>); nil otherwise
-	Signature   []*TypeName // FUNCTION/PROCEDURE arg-type list; nil if no ( ... )
-	// TableArgs is a data metric function's signature,
-	// ( TABLE ( <argtype> [ , ... ] ) [ , TABLE ( ... ) ] ); Signature is then nil.
-	TableArgs  []*RoutineTableArgType
-	TypeOption string // trailing TYPE = <kw>, uppercased; "" if absent
-	Revision   string // DESC LISTING's REVISION = { DRAFT | PUBLISHED }, uppercased; "" if absent
+	Short       bool          // true if spelled DESC, false if DESCRIBE
+	ObjectType  string        // open-ended uppercased type run
+	Name        *ObjectName   // the object's qualified name; nil if NameLiteral set
+	NameLiteral *Literal      // literal name (DESCRIBE RESULT '<id>' / TRANSACTION <num>); nil otherwise
+	Signature   []*TypeName   // FUNCTION/PROCEDURE arg-type list; nil if no ( ... )
+	Options     []*CopyOption // trailing properties: a table's or stage's TYPE = <kw>, a listing's REVISION = <kw>
 	Loc
 }
 
@@ -3195,8 +3265,8 @@ var (
 //   - Stage      — an internal/external stage reference beginning with '@':
 //     @[ns.]name[/path], @[ns.]%table[/path], @~[/path].
 //   - External   — a cloud-storage URI single-quoted string:
-//     's3://...', 'gcs://...', 'azure://...' (any 'scheme://...').
-//   - LocalFile  — a file:// URI (PUT source / GET target) or a bare local path.
+//     's3://...', 'gcs://...', 'azure://...', and any other string.
+//   - LocalFile  — a file:// URI or a string (PUT source / GET target).
 //
 // Exactly one of the kind-specific fields is meaningful per Kind. Raw holds the
 // verbatim source text of the location in every case (e.g. "@mystage/a.csv",
@@ -3212,11 +3282,12 @@ type StageLocation struct {
 type StageLocationKind int
 
 const (
-	// StageRef is an '@'-prefixed internal or external stage reference.
+	// StageRef is an '@'-prefixed internal or external stage reference, written
+	// bare, as a string or in IDENTIFIER( ... ).
 	StageRef StageLocationKind = iota
 	// StageExternal is a cloud-storage URI ('s3://...' / 'gcs://...' / 'azure://...').
 	StageExternal
-	// StageLocalFile is a file:// URI or a bare local filesystem path.
+	// StageLocalFile is a client's file:// URI or path.
 	StageLocalFile
 )
 
@@ -3246,46 +3317,32 @@ type CopyOption struct {
 	Loc
 }
 
-// CopyIntoTableStmt represents COPY INTO <table> (a data load):
+// CopyIntoTableStmt represents
 //
-//	COPY INTO [ns.]table [ (cols) ]
-//	  FROM { stage | location | ( SELECT ...$col... FROM stage ) }
-//	  [ FILES = (...) ] [ PATTERN = '...' ] [ FILE_FORMAT = (...) ]
-//	  [ copyOptions ] [ VALIDATION_MODE = ... ]
+//	COPY INTO <table> [ ( <col> [ , ... ] ) ]
+//	  [ FROM { <location> | ( <query> ) | TABLE( ... ) } ] [ <properties> ]
 //
-// When the source is a transformation query, Transform holds the SELECT and
-// From is nil; otherwise From holds the stage/location source. Options holds
-// every option that followed the source (FILES / PATTERN / FILE_FORMAT /
-// copyOptions / VALIDATION_MODE), each as a CopyOption, preserving source order.
+// At most one of From, FromQuery and FromTable is set.
 type CopyIntoTableStmt struct {
 	Target    *ObjectName
-	Columns   []Ident        // optional ( col, ... ) before FROM; nil if absent
-	From      *StageLocation // stage/location source; nil when Transform is set
-	Transform *SelectStmt    // FROM ( SELECT ... ) transformation; nil for the plain form
-	Options   []*CopyOption  // FILES / PATTERN / FILE_FORMAT / copyOptions / VALIDATION_MODE
+	Columns   []Ident
+	From      *StageLocation
+	FromQuery Node
+	FromTable *TableRef
+	Options   []*CopyOption
 	Loc
 }
 
-// CopyIntoLocationStmt represents COPY INTO <location> (a data unload):
+// CopyIntoLocationStmt represents
 //
-//	COPY INTO { stage | location }
-//	  FROM { [ns.]table | ( query ) }
-//	  [ PARTITION BY <expr> ] [ FILE_FORMAT = (...) ] [ copyOptions ]
-//	  [ VALIDATION_MODE = RETURN_ROWS ] [ HEADER ]
-//
-// Either FromTable or FromQuery is set (the unload source). Partition holds the
-// PARTITION BY expression (nil if absent). Options holds FILE_FORMAT /
-// copyOptions / VALIDATION_MODE / HEADER, preserving source order.
+//	COPY INTO <location> FROM { <table> | ( <query> ) }
+//	  [ PARTITION BY <expr> ] [ <properties> ]
 type CopyIntoLocationStmt struct {
-	Into *StageLocation
-	// IntoOptions are an external location's parameters, written between the
-	// location and FROM: STORAGE_INTEGRATION = <name> or CREDENTIALS = ( ... ),
-	// then ENCRYPTION = ( ... ).
-	IntoOptions []*CopyOption
-	FromTable   *ObjectName   // FROM <table>; nil when FromQuery is set
-	FromQuery   Node          // FROM ( query ); nil when FromTable is set
-	Partition   Node          // PARTITION BY <expr>; nil if absent
-	Options     []*CopyOption // FILE_FORMAT / copyOptions / VALIDATION_MODE / HEADER
+	Into      *StageLocation
+	FromTable *ObjectName // nil when FromQuery is set
+	FromQuery Node        // nil when FromTable is set
+	Partition Node        // nil if absent
+	Options   []*CopyOption
 	Loc
 }
 
@@ -3333,25 +3390,25 @@ type GetStmt struct {
 
 // ListStmt represents LIST / LS (enumerate the files in a stage):
 //
-//	{ LIST | LS } <stage> [ PATTERN = '<regex>' ]
+//	{ LIST | LS } <stage> [ <properties> ]
 //
 // Short is true when the LS alias was used.
 type ListStmt struct {
 	Short   bool
 	Stage   *StageLocation
-	Pattern *Literal // PATTERN = '<regex>'; nil if absent
+	Options []*CopyOption
 	Loc
 }
 
 // RemoveStmt represents REMOVE / RM (delete files from a stage):
 //
-//	{ REMOVE | RM } <stage> [ PATTERN = '<regex>' ]
+//	{ REMOVE | RM } <stage> [ <properties> ]
 //
 // Short is true when the RM alias was used.
 type RemoveStmt struct {
 	Short   bool
 	Stage   *StageLocation
-	Pattern *Literal // PATTERN = '<regex>'; nil if absent
+	Options []*CopyOption
 	Loc
 }
 
@@ -3409,6 +3466,7 @@ type CreateStageStmt struct {
 	Temporary   bool
 	IfNotExists bool
 	Name        *ObjectName
+	Clone       *ObjectName      // CLONE source; nil unless the CLONE form
 	Options     []*CopyOption    // URL / STORAGE_INTEGRATION / CREDENTIALS / ENCRYPTION / DIRECTORY / FILE_FORMAT / COPY_OPTIONS / COMMENT / ...
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
@@ -3439,11 +3497,10 @@ type AlterStageStmt struct {
 	Name       *ObjectName
 	Action     AlterStageAction
 	NewName    *ObjectName      // RENAME TO target; non-nil for AlterStageRename
-	Options    []*CopyOption    // SET <options>; for AlterStageSet
+	Options    []*CopyOption    // SET <options>, or REFRESH's SUBPATH
 	Tags       []*TagAssignment // SET TAG (...) assignments; for AlterStageSetTag
 	UnsetTags  []*ObjectName    // UNSET TAG (...) names; for AlterStageUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterStageUnset
-	Subpath    *string          // REFRESH SUBPATH = '...'; nil when absent
 	Loc
 }
 
@@ -3492,8 +3549,8 @@ type CreateFileFormatStmt struct {
 	Temporary   bool
 	IfNotExists bool
 	Name        *ObjectName
+	Clone       *ObjectName   // CLONE <source>; nil if absent
 	Type        string        // uppercased TYPE word (CSV/JSON/AVRO/ORC/PARQUET/XML); "" if omitted
-	TypeLoc     Loc           // Loc of the TYPE value word; zero when Type is ""
 	Options     []*CopyOption // formatTypeOptions + COMMENT, preserving source order
 	Loc
 }
@@ -3504,6 +3561,7 @@ type AlterFileFormatAction int
 const (
 	AlterFileFormatRename AlterFileFormatAction = iota // RENAME TO <new_name>
 	AlterFileFormatSet                                 // SET <formatTypeOptions> [COMMENT=...]
+	AlterFileFormatUnset                               // UNSET <property> [ , ... ]
 )
 
 // AlterFileFormatStmt represents
@@ -3515,11 +3573,12 @@ const (
 // the formatTypeOptions and COMMENT follow SET directly. ALTER FILE FORMAT
 // supports no UNSET, no SET TAG, and no RENAME-plus-SET combination.
 type AlterFileFormatStmt struct {
-	IfExists bool
-	Name     *ObjectName
-	Action   AlterFileFormatAction
-	NewName  *ObjectName   // RENAME TO target; non-nil for AlterFileFormatRename
-	Options  []*CopyOption // SET <formatTypeOptions> [COMMENT=...]; for AlterFileFormatSet
+	IfExists   bool
+	Name       *ObjectName
+	Action     AlterFileFormatAction
+	NewName    *ObjectName   // RENAME TO target; non-nil for AlterFileFormatRename
+	Options    []*CopyOption // SET <formatTypeOptions> [COMMENT=...]; for AlterFileFormatSet
+	UnsetProps []string      // UNSET names; for AlterFileFormatUnset
 	Loc
 }
 
@@ -3634,24 +3693,18 @@ type ConnectionReplica struct {
 //	CREATE [ OR REPLACE ] CATALOG INTEGRATION [ IF NOT EXISTS ] <name> <options...>
 //	CREATE [ OR REPLACE ] EXTERNAL ACCESS INTEGRATION <name> <options...>
 //
-// All configuration parameters are captured in Options, preserving source
-// order: open-ended for most kinds, and held to their pages' names and value
-// shapes for CATALOG, EXTERNAL ACCESS and NOTIFICATION INTEGRATION. The structural anchors are modeled separately: With records the
-// RESOURCE MONITOR WITH keyword; Triggers holds its TRIGGERS clause; Tags holds a
-// GIT REPOSITORY [WITH] TAG clause; Replica holds a CONNECTION AS REPLICA OF
-// clause. Per the docs OR REPLACE and IF NOT EXISTS are mutually exclusive for
-// every kind, and CONNECTION supports neither OR REPLACE nor SECURE — the parser
-// accepts the open-ended combination and the semantic layer enforces the
-// exclusions (matching the rest of this engine's parse-permissively philosophy).
+// The parameters are in Options. Triggers holds a RESOURCE MONITOR's TRIGGERS,
+// Tags the [WITH] TAG clause of a SECRET or a GIT REPOSITORY, and Replica a
+// CONNECTION's AS REPLICA OF.
 type CreateIntegrationStmt struct {
 	Kind        IntegrationObjectKind
 	OrReplace   bool
 	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	Temporary   bool // TEMPORARY or VOLATILE
 	IfNotExists bool
 	Name        *ObjectName
-	With        bool                      // RESOURCE MONITOR's mandatory WITH keyword was present
-	Options     []*CopyOption             // open-ended KEY = value parameters, source order
-	Tags        []*TagAssignment          // GIT REPOSITORY [WITH] TAG (...); nil if absent
+	Options     []*CopyOption             // properties
+	Tags        []*TagAssignment          // [WITH] TAG (...); nil if absent
 	Triggers    []*ResourceMonitorTrigger // RESOURCE MONITOR TRIGGERS ...; nil if absent
 	Replica     *ConnectionReplica        // CONNECTION AS REPLICA OF a.b.c; nil if absent
 	Loc
@@ -3676,31 +3729,13 @@ const (
 	AlterIntegrationEnableFailover                                // CONNECTION ENABLE FAILOVER TO ACCOUNTS ...
 	AlterIntegrationDisableFailover                               // CONNECTION DISABLE FAILOVER [ TO ACCOUNTS ... ]
 	AlterIntegrationPrimary                                       // CONNECTION PRIMARY
-	AlterIntegrationRefresh                                       // SECURITY INTEGRATION REFRESH [ <what> ... ]
+	AlterIntegrationRefresh                                       // SECURITY INTEGRATION REFRESH <what>
+	AlterIntegrationRename                                        // RENAME TO <new_name>
 )
 
-// AlterIntegrationStmt represents the ALTER form of every T4.7 object. The set of
-// legal actions depends on Kind (validated by the semantic layer, not here):
-//
-//	ALTER [STORAGE] INTEGRATION [ IF EXISTS ] <name> SET <options>
-//	ALTER {API|NOTIFICATION|SECURITY} INTEGRATION [ IF EXISTS ] <name> SET <options>
-//	ALTER ... INTEGRATION [ IF EXISTS ] <name> UNSET <property> [ , ... ]
-//	ALTER ... INTEGRATION <name> { SET | UNSET } TAG ...
-//	ALTER RESOURCE MONITOR [ IF EXISTS ] <name> SET <options> [ NOTIFY_USERS = (...) ] [ TRIGGERS <trigger>... ]
-//	ALTER SECRET [ IF EXISTS ] <name> { SET <options> | UNSET COMMENT }
-//	ALTER CONNECTION [ IF EXISTS ] <name> { SET <options> | UNSET COMMENT }
-//	ALTER CONNECTION <name> { ENABLE FAILOVER TO ACCOUNTS a.b [,...] | DISABLE FAILOVER [ TO ACCOUNTS a.b [,...] ] | PRIMARY }
-//	ALTER EXTERNAL VOLUME [ IF EXISTS ] <name> ADD STORAGE_LOCATION = (...)
-//	ALTER EXTERNAL VOLUME [ IF EXISTS ] <name> REMOVE STORAGE_LOCATION '<name>'
-//	ALTER EXTERNAL VOLUME [ IF EXISTS ] <name> UPDATE STORAGE_LOCATION = '<name>' CREDENTIALS = (...)
-//	ALTER EXTERNAL VOLUME [ IF EXISTS ] <name> SET { ALLOW_WRITES | COMMENT } = ...
-//	ALTER GIT REPOSITORY <name> { SET <options> | UNSET <property> [ , ... ] | FETCH }
-//	ALTER [ SECURITY ] INTEGRATION [ IF EXISTS ] <name> REFRESH [ <what> ... ]
-//	ALTER CATALOG INTEGRATION [ IF EXISTS ] <name> SET <options>
-//	ALTER EXTERNAL ACCESS INTEGRATION [ IF EXISTS ] <name> { SET <options> [ TAG <tag> = '<value>' [ , ... ] ] | UNSET <property> [ , ... ] }
-//
-// An ALTER EXTERNAL ACCESS INTEGRATION SET that ends in TAG assignments keeps
-// Action AlterIntegrationSet and holds the assignments in Tags.
+// AlterIntegrationStmt represents ALTER <kind> [ IF EXISTS ] [ <name> ] <action>.
+// The parser takes for each kind the actions the server takes for it. Name is nil
+// in SET and UNSET of the current object.
 type AlterIntegrationStmt struct {
 	Kind       IntegrationObjectKind
 	IfExists   bool
@@ -3711,9 +3746,10 @@ type AlterIntegrationStmt struct {
 	UnsetTags  []*ObjectName             // UNSET TAG names; for AlterIntegrationUnsetTag
 	UnsetProps []string                  // UNSET <property> names; for AlterIntegrationUnset
 	Triggers   []*ResourceMonitorTrigger // RESOURCE MONITOR SET ... TRIGGERS ...; nil if absent
-	Location   string                    // EXTERNAL VOLUME REMOVE/UPDATE STORAGE_LOCATION '<name>'; "" otherwise
+	Location   string                    // REMOVE STORAGE_LOCATION '<name>'; "" otherwise
 	Accounts   []*ObjectName             // CONNECTION {ENABLE|DISABLE} FAILOVER TO ACCOUNTS <a.b> [,...]; nil if absent
-	Refresh    []string                  // REFRESH's uppercased words (OAUTH_CLIENT_SECRET, METADATA_URL, ...); for AlterIntegrationRefresh
+	Refresh    string                    // what to REFRESH: OAUTH_CLIENT_SECRET, METADATA_URL, ...; for AlterIntegrationRefresh
+	NewName    *ObjectName               // RENAME TO target; for AlterIntegrationRename
 	Loc
 }
 
@@ -3727,108 +3763,27 @@ var (
 
 // ---------------------------------------------------------------------------
 // Replication & sharing DDL — CREATE / ALTER FAILOVER GROUP / REPLICATION GROUP
-// / ACCOUNT / SHARE (T4.8)
+// / ACCOUNT / SHARE
 // ---------------------------------------------------------------------------
-//
-// These account-level objects drive Snowflake's replication and data-sharing
-// features. They share a distinctive option shape with the rest of this engine's
-// account-level DDL — large, version-growing `KEY = <value>` vocabularies — but
-// with one structural twist the COPY/STAGE option machinery does not cover: the
-// replication/sharing list parameters (OBJECT_TYPES, ALLOWED_DATABASES,
-// ALLOWED_SHARES, ALLOWED_INTEGRATION_TYPES, ALLOWED_ACCOUNTS, ...) are
-// UNPARENTHESIZED comma lists whose elements are multi-word object-type names
-// (e.g. `ACCOUNT PARAMETERS`, `RESOURCE MONITORS`, `NETWORK POLICIES`) or dotted
-// account names (`org.account`). Both the official docs (truth1) and the legacy
-// ANTLR grammar (truth2) agree on the no-parentheses form — the COPY-style
-// `KEY = ( a, b )` reader is therefore NOT reused for them. They are captured as
-// GroupOption (a `KEY = <value-list | literal>` pair). Scalar options
-// (REPLICATION_SCHEDULE = '...', OPTIMIZED_REFRESH = TRUE, ERROR_INTEGRATION =
-// <name>, ...) reuse the same GroupOption type. Only the structural anchors are
-// modeled as dedicated fields: the object discriminator (FAILOVER vs REPLICATION
-// GROUP, MANAGED ACCOUNT), the [WITH] TAG clause, the AS REPLICA OF secondary
-// form, and (on ALTER) the action keyword plus its operands (ADD/REMOVE/MOVE
-// name lists, the ALLOWED_* list target, the MOVE-TO group, RENAME's new name,
-// the account-policy forms, etc.). Per this engine's parse-permissively
-// philosophy the parser accepts the open-ended combination and the
-// catalog/semantic layer validates legality (mutually-exclusive OR REPLACE / IF
-// NOT EXISTS, which options are real for the chosen object, and so on).
-
-// GroupOption is a single `KEY = <value>` parameter of a replication/sharing
-// statement. The value is one of:
-//   - Values: an unparenthesized comma list of items, each a verbatim,
-//     uppercased multi-word token run (OBJECT_TYPES = DATABASES, ROLES;
-//     ALLOWED_DATABASES = db1, db2; ALLOWED_ACCOUNTS = org.acct1, org.acct2) or
-//     a single bareword/identifier value (OPTIMIZED_REFRESH = TRUE,
-//     ERROR_INTEGRATION = my_int, EDITION = STANDARD, ADMIN_NAME = admin).
-//   - Lit: a string or numeric literal (REPLICATION_SCHEDULE = '10 MINUTE',
-//     ADMIN_PASSWORD = 'secret', EMAIL = 'a@b.com').
-//
-// Exactly one of Values / Lit is set. Name is the uppercased option name.
-type GroupOption struct {
-	Name   string   // uppercased option name (e.g. "OBJECT_TYPES", "REPLICATION_SCHEDULE")
-	Values []string // unparenthesized comma-list of verbatim uppercased items; nil when Lit is set
-	Lit    *Literal // a string/number literal value; nil when Values is set
-	// Pairs is a parenthesized ( <name> = <name> [ , ... ] ) value (ALTER
-	// ACCOUNT's LOGIN_IDP_REDIRECT), each pair's value in its Values.
-	Pairs []*GroupOption
-	// List is a parenthesized ( '<s>' [ , ... ] ) value (ALTER ACCOUNT's
-	// DOMAIN_NAMES).
-	List []*Literal
-	Loc
-}
-
-// ReplicationGroupKind discriminates a FAILOVER GROUP from a REPLICATION GROUP.
-// The two objects share a near-identical CREATE/ALTER grammar (the docs differ
-// only in a handful of options), so they share AST node types and are told apart
-// by this flag.
-type ReplicationGroupKind int
-
-const (
-	ReplicationGroup ReplicationGroupKind = iota // REPLICATION GROUP
-	FailoverGroup                                // FAILOVER GROUP
-)
-
-// String returns the SQL keyword(s) for the kind (uppercased).
-func (k ReplicationGroupKind) String() string {
-	if k == FailoverGroup {
-		return "FAILOVER GROUP"
-	}
-	return "REPLICATION GROUP"
-}
 
 // CreateReplicationGroupStmt represents the CREATE form of a FAILOVER GROUP or
 // REPLICATION GROUP (Failover discriminates):
 //
 //	CREATE [ OR REPLACE ] { FAILOVER | REPLICATION } GROUP [ IF NOT EXISTS ] <name>
-//	  OBJECT_TYPES = <object_type> [ , ... ]
-//	  [ ALLOWED_DATABASES = <db_name> [ , ... ] ]
-//	  [ ALLOWED_EXTERNAL_VOLUMES = <ev_name> [ , ... ] ]
-//	  [ ALLOWED_SHARES = <share_name> [ , ... ] ]
-//	  [ ALLOWED_INTEGRATION_TYPES = <integration_type_name> [ , ... ] ]
-//	  ALLOWED_ACCOUNTS = <org>.<account> [ , ... ]
-//	  [ IGNORE EDITION CHECK ]
-//	  [ REPLICATION_SCHEDULE = '...' ] [ OPTIMIZED_REFRESH = { TRUE | FALSE } ]
-//	  [ [ WITH ] TAG ( <tag> = '<value>' [ , ... ] ) ]
-//	  [ ERROR_INTEGRATION = <integration_name> ]
+//	  { AS REPLICA OF <group> [ <properties> ] | <clause> ... }
 //
-//	-- secondary form:
-//	CREATE [ OR REPLACE ] { FAILOVER | REPLICATION } GROUP [ IF NOT EXISTS ] <name>
-//	  AS REPLICA OF <org>.<source_account>.<name>
-//
-// All configuration parameters are captured open-ended in Options, source order.
-// IgnoreEditionCheck records the bare `IGNORE EDITION CHECK` flag, Tags the
-// [WITH] TAG clause, and Replica the AS REPLICA OF secondary-form source (a
-// dotted ObjectName); when Replica is set the primary-form fields are empty.
+// Options holds the clauses in source order. One that takes a list, such as
+// OBJECT_TYPES = DATABASES, ACCOUNT PARAMETERS, holds a bare entry for each item
+// in its Group.
 type CreateReplicationGroupStmt struct {
 	Failover           bool
 	OrReplace          bool
-	OrAlter            bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists        bool
 	Name               *ObjectName
-	Options            []*GroupOption   // open-ended KEY = value parameters, source order
-	IgnoreEditionCheck bool             // bare IGNORE EDITION CHECK flag
-	Tags               []*TagAssignment // [WITH] TAG (...); nil if absent
-	Replica            *ObjectName      // AS REPLICA OF <org>.<account>.<name>; nil for primary form
+	Options            []*CopyOption
+	IgnoreEditionCheck bool             // IGNORE EDITION CHECK
+	Tags               []*TagAssignment // [ WITH ] TAG ( ... ); nil if absent
+	Replica            *ObjectName      // AS REPLICA OF <group>; nil for a primary group
 	Loc
 }
 
@@ -3845,7 +3800,7 @@ const (
 	AlterGroupAdd                              // ADD <name-list> TO ALLOWED_{DATABASES|SHARES|ACCOUNTS} [ IGNORE EDITION CHECK ]
 	AlterGroupRemove                           // REMOVE <name-list> FROM ALLOWED_{DATABASES|SHARES|ACCOUNTS}
 	AlterGroupMove                             // MOVE { DATABASES | SHARES } <name-list> TO { FAILOVER | REPLICATION } GROUP <name>
-	AlterGroupRefresh                          // REFRESH
+	AlterGroupRefresh                          // REFRESH [ FORCE ]
 	AlterGroupPrimary                          // PRIMARY (FAILOVER GROUP only)
 	AlterGroupSuspend                          // SUSPEND [ IMMEDIATE ]
 	AlterGroupResume                           // RESUME
@@ -3861,15 +3816,15 @@ const (
 //	ALTER { FAILOVER | REPLICATION } GROUP <name> { SET | UNSET } TAG ...
 //	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> ADD <name-list> TO ALLOWED_{DATABASES|EXTERNAL_VOLUMES|SHARES|ACCOUNTS} [ IGNORE EDITION CHECK ]
 //	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> MOVE { DATABASES | EXTERNAL VOLUMES | SHARES } <name-list> TO { FAILOVER | REPLICATION } GROUP <name>
-//	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> REMOVE <name-list> FROM ALLOWED_{DATABASES|EXTERNAL_VOLUMES|SHARES|ACCOUNTS}
-//	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> { REFRESH | PRIMARY | SUSPEND [ IMMEDIATE ] | RESUME }
+//	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> REMOVE <name-list> FROM ALLOWED_{DATABASES|EXTERNAL_VOLUMES|SHARES|ACCOUNTS} [ IGNORE EDITION CHECK ]
+//	ALTER { FAILOVER | REPLICATION } GROUP [ IF EXISTS ] <name> { REFRESH [ FORCE ] | PRIMARY | SUSPEND [ IMMEDIATE ] | RESUME }
 type AlterReplicationGroupStmt struct {
 	Failover           bool
 	IfExists           bool
 	Name               *ObjectName
 	Action             AlterGroupAction
 	NewName            *ObjectName      // RENAME TO; for AlterGroupRename
-	Options            []*GroupOption   // SET <options>; for AlterGroupSet
+	Options            []*CopyOption    // SET <options>, a list as in CreateReplicationGroupStmt; for AlterGroupSet
 	Tags               []*TagAssignment // SET TAG assignments; for AlterGroupSetTag
 	UnsetTags          []*ObjectName    // UNSET TAG names; for AlterGroupUnsetTag
 	UnsetProps         []string         // UNSET <property> names; for AlterGroupUnset
@@ -3877,31 +3832,21 @@ type AlterReplicationGroupStmt struct {
 	ListTarget         string           // ALLOWED_DATABASES / ALLOWED_EXTERNAL_VOLUMES / ALLOWED_SHARES / ALLOWED_ACCOUNTS (ADD/REMOVE) — uppercased
 	MoveKind           string           // MOVE DATABASES | EXTERNAL VOLUMES | SHARES — uppercased; for AlterGroupMove
 	MoveTo             *ObjectName      // MOVE ... TO { FAILOVER | REPLICATION } GROUP <name>; for AlterGroupMove
-	IgnoreEditionCheck bool             // ADD ... TO ALLOWED_ACCOUNTS IGNORE EDITION CHECK
+	IgnoreEditionCheck bool             // ADD ... TO, or REMOVE ... FROM, ALLOWED_ACCOUNTS IGNORE EDITION CHECK
 	Immediate          bool             // SUSPEND IMMEDIATE
+	Force              bool             // REFRESH FORCE
 	Loc
 }
 
 // CreateAccountStmt represents
 //
-//	CREATE ACCOUNT <name> ADMIN_NAME = '...' { ADMIN_PASSWORD = '...' | ADMIN_RSA_PUBLIC_KEY = '...' }
-//	  [ ADMIN_USER_TYPE = ... ] [ FIRST_NAME = '...' ] [ LAST_NAME = '...' ]
-//	  EMAIL = '...' [ MUST_CHANGE_PASSWORD = { TRUE | FALSE } ]
-//	  EDITION = { STANDARD | ENTERPRISE | BUSINESS_CRITICAL }
-//	  [ REGION_GROUP = <id> ] [ REGION = <id> ] [ COMMENT = '...' ] [ POLARIS = { TRUE | FALSE } ]
-//
-//	CREATE [ OR REPLACE ] MANAGED ACCOUNT <name>
-//	  ADMIN_NAME = <username>, ADMIN_PASSWORD = <password>, TYPE = READER [ , COMMENT = '...' ]
-//
-// Managed discriminates the MANAGED ACCOUNT form. Every parameter is captured
-// open-ended in Options (source order); CREATE ACCOUNT separates them with
-// whitespace, CREATE MANAGED ACCOUNT with commas (the parser tolerates both).
+//	CREATE [ OR REPLACE ] [ MANAGED ] ACCOUNT [ IF NOT EXISTS ] <name> [ WITH ] <properties>
 type CreateAccountStmt struct {
-	Managed   bool
-	OrReplace bool // only MANAGED ACCOUNT accepts OR REPLACE per the docs
-	OrAlter   bool // CREATE OR ALTER (mutually exclusive with OrReplace)
-	Name      *ObjectName
-	Options   []*GroupOption // ADMIN_NAME / ADMIN_PASSWORD / EMAIL / EDITION / TYPE / COMMENT / ...
+	Managed     bool
+	OrReplace   bool
+	IfNotExists bool
+	Name        *ObjectName
+	Options     []*CopyOption
 	Loc
 }
 
@@ -3919,7 +3864,6 @@ const (
 	AlterAccountDropURL                                               // <name> DROP OLD [ ORGANIZATION ] URL
 	AlterAccountAddOrganizationUserGroup                              // ADD ORGANIZATION USER GROUP <group_name>
 	AlterAccountRemoveOrganizationUserGroup                           // REMOVE ORGANIZATION USER GROUP <group_name>
-	AlterAccountSetContact                                            // SET CONTACT <purpose> = <contact_name> [ , ... ]
 )
 
 // AlterAccountStmt represents ALTER ACCOUNT. The current-account forms omit the
@@ -3939,35 +3883,32 @@ const (
 //	ALTER ACCOUNT { ADD | REMOVE } ORGANIZATION USER GROUP <group_name>
 //	ALTER ACCOUNT SET CONTACT <purpose> = <contact_name> [ , ... ]
 type AlterAccountStmt struct {
-	Name         *ObjectName // nil for the current-account forms; set for the cross-account forms
+	IfExists     bool
+	Name         *ObjectName // nil for the current account
 	Action       AlterAccountAction
-	Options      []*GroupOption   // SET <param> = value list; for AlterAccountSet
-	Tags         []*TagAssignment // SET TAG assignments; for AlterAccountSetTag
-	UnsetTags    []*ObjectName    // UNSET TAG names; for AlterAccountUnsetTag
-	UnsetProps   []string         // UNSET <property> names; for AlterAccountUnset
-	PolicyKind   string           // "{ AUTHENTICATION | SESSION | PACKAGES | PASSWORD | FEATURE | DATA MOVEMENT } POLICY"; for Set/UnsetPolicy — uppercased
-	PolicyName   *ObjectName      // the policy name; for AlterAccountSetPolicy
-	PolicyScope  string           // the trailing FOR ALL ... clause, verbatim uppercased; "" if absent
-	Force        bool             // trailing FORCE; for AlterAccountSetPolicy
-	NewName      *ObjectName      // RENAME TO; for AlterAccountRename
-	SaveOldURL   *bool            // RENAME ... SAVE_OLD_URL = { TRUE | FALSE }; nil if absent
-	Organization bool             // DROP OLD ORGANIZATION URL (vs DROP OLD URL); for AlterAccountDropURL
-	UserGroup    *ObjectName      // the organization user group; for Add/RemoveOrganizationUserGroup
-	Contacts     []*GroupOption   // SET CONTACT pairs, Name the purpose and Values the contact; for AlterAccountSetContact
+	Options      []*CopyOption    // SET <properties>, contacts in an option named CONTACT; RENAME TO <name> <properties>
+	Tags         []*TagAssignment // for AlterAccountSetTag
+	UnsetTags    []*ObjectName    // for AlterAccountUnsetTag
+	UnsetProps   []string         // UNSET names, a contact as "CONTACT <purpose>"; for AlterAccountUnset
+	PolicyKind   string           // "SESSION POLICY", ...; for AlterAccountSetPolicy and AlterAccountUnsetPolicy
+	PolicyName   *ObjectName      // for AlterAccountSetPolicy
+	PolicyScope  string           // the FOR ALL ... clause, uppercased; "" if absent
+	Force        bool             // FORCE; for AlterAccountSetPolicy
+	NewName      *ObjectName      // for AlterAccountRename
+	Organization bool             // DROP OLD ORGANIZATION URL; for AlterAccountDropURL
+	UserGroup    *ObjectName      // for AlterAccountAddOrganizationUserGroup and AlterAccountRemoveOrganizationUserGroup
 	Loc
 }
 
 // CreateShareStmt represents
 //
-//	CREATE [ OR REPLACE ] SHARE [ IF NOT EXISTS ] <name> [ COMMENT = '<string_literal>' ]
-//
-// COMMENT (the only documented parameter) is captured open-ended in Options.
+//	CREATE [ OR REPLACE | OR ALTER ] SHARE [ IF NOT EXISTS ] <name> [ WITH ] <properties>
 type CreateShareStmt struct {
 	OrReplace   bool
-	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	OrAlter     bool
 	IfNotExists bool
 	Name        *ObjectName
-	Options     []*GroupOption // COMMENT = '...'; nil if absent
+	Options     []*CopyOption
 	Loc
 }
 
@@ -3980,7 +3921,8 @@ const (
 	AlterShareSet                              // SET [ ACCOUNTS = <a> [ , ... ] ] [ COMMENT = '...' ]
 	AlterShareSetTag                           // SET TAG <tag> = '<value>' [ , ... ]
 	AlterShareUnsetTag                         // UNSET TAG <tag> [ , ... ]
-	AlterShareUnset                            // UNSET COMMENT
+	AlterShareUnset                            // UNSET <property> [ , ... ]
+	AlterShareRefresh                          // REFRESH
 )
 
 // AlterShareStmt represents
@@ -3989,27 +3931,22 @@ const (
 //	ALTER SHARE [ IF EXISTS ] <name> SET [ ACCOUNTS = <a> [ , ... ] ] [ COMMENT = '...' ]
 //	ALTER SHARE [ IF EXISTS ] <name> SET TAG <tag> = '<value>' [ , ... ]
 //	ALTER SHARE <name> UNSET TAG <tag> [ , ... ]
-//	ALTER SHARE [ IF EXISTS ] <name> UNSET COMMENT
-//
-// Accounts holds the consumer-account list (ADD/REMOVE/SET ACCOUNTS = ...);
-// ShareRestrictions records the optional SHARE_RESTRICTIONS flag; Options holds
-// the SET COMMENT param; UnsetProps holds the UNSET property names.
+//	ALTER SHARE [ IF EXISTS ] <name> UNSET <property> [ , ... ]
+//	ALTER SHARE [ IF EXISTS ] <name> REFRESH
 type AlterShareStmt struct {
-	IfExists          bool
-	Name              *ObjectName
-	Action            AlterShareAction
-	Accounts          []*ObjectName    // ACCOUNTS = <a> [ , ... ]; for Add/Remove/Set
-	ShareRestrictions *bool            // SHARE_RESTRICTIONS = { TRUE | FALSE }; nil if absent
-	Options           []*GroupOption   // SET COMMENT = '...'; nil if absent
-	Tags              []*TagAssignment // SET TAG assignments; for AlterShareSetTag
-	UnsetTags         []*ObjectName    // UNSET TAG names; for AlterShareUnsetTag
-	UnsetProps        []string         // UNSET <property> names (e.g. COMMENT); for AlterShareUnset
+	IfExists   bool
+	Name       *ObjectName
+	Action     AlterShareAction
+	Accounts   []*ObjectName    // ACCOUNTS = <a> [ , ... ]; for AlterShareAdd, AlterShareRemove and AlterShareSet
+	Options    []*CopyOption    // the other properties of ADD and SET
+	Tags       []*TagAssignment // for AlterShareSetTag
+	UnsetTags  []*ObjectName    // for AlterShareUnsetTag
+	UnsetProps []string         // for AlterShareUnset
 	Loc
 }
 
 // Compile-time assertions for replication & sharing DDL nodes.
 var (
-	_ Node = (*GroupOption)(nil)
 	_ Node = (*CreateReplicationGroupStmt)(nil)
 	_ Node = (*AlterReplicationGroupStmt)(nil)
 	_ Node = (*CreateAccountStmt)(nil)
@@ -4032,14 +3969,8 @@ var (
 //     re-staling, every clause after ALLOWED_VALUES is captured open-ended as a
 //     CopyOption; only ALLOWED_VALUES — the one structural anchor the docs pin
 //     to first position — is lifted into a dedicated field.
-//   - SEMANTIC VIEW: a logical model over tables. Its TABLES / RELATIONSHIPS /
-//     FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES sections are each a
-//     comma-separated definition list inside a parenthesized group whose inner
-//     grammar is large and version-growing; rather than model each inner
-//     definition, each section's body is captured as a balanced raw group
-//     (SemanticViewSection). The trailing scalar clauses (COMMENT,
-//     AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION) are open-ended options, and
-//     the [WITH] TAG / COPY GRANTS clauses are the remaining structural anchors.
+//   - SEMANTIC VIEW: a logical model over tables. The parser reads the lists of
+//     its sections and keeps their text (SemanticViewSection).
 //   - DATASET: a newer ML object whose CREATE is, per both the docs and the
 //     legacy grammar, just a name (no options).
 //
@@ -4049,22 +3980,17 @@ var (
 
 // CreateTagStmt represents
 //
-//	CREATE [ OR REPLACE ] TAG [ IF NOT EXISTS ] <name>
-//	  [ ALLOWED_VALUES '<v1>' [ , '<v2>' ... ] ]
-//	  [ PROPAGATE = { ON_DEPENDENCY_AND_DATA_MOVEMENT | ON_DEPENDENCY | ON_DATA_MOVEMENT }
-//	    [ ON_CONFLICT = { '<string>' | ALLOWED_VALUES_SEQUENCE } ] ]
-//	  [ COMMENT = '<string_literal>' ]
+//	CREATE [ OR REPLACE | OR ALTER ] TAG [ IF NOT EXISTS ] <name>
+//	  [ ALLOWED_VALUES <value> [ , ... ] ] [ <properties> ]
 //
-// AllowedValues holds the ALLOWED_VALUES string list (nil when the clause is
-// absent). Options captures the trailing PROPAGATE / ON_CONFLICT / COMMENT
-// clauses open-ended, in source order.
+// Options holds ALLOWED_VALUES first, its values in List, or in Group when one of
+// them is no literal.
 type CreateTagStmt struct {
-	OrReplace     bool
-	OrAlter       bool // CREATE OR ALTER (mutually exclusive with OrReplace)
-	IfNotExists   bool
-	Name          *ObjectName
-	AllowedValues []string      // ALLOWED_VALUES 'v1', 'v2', ...; nil if absent
-	Options       []*CopyOption // PROPAGATE / ON_CONFLICT / COMMENT; source order
+	OrReplace   bool
+	OrAlter     bool
+	IfNotExists bool
+	Name        *ObjectName
+	Options     []*CopyOption
 	Loc
 }
 
@@ -4072,76 +3998,58 @@ type CreateTagStmt struct {
 type AlterTagAction int
 
 const (
-	AlterTagRename             AlterTagAction = iota // RENAME TO <new_name>
-	AlterTagAddAllowedValues                         // ADD ALLOWED_VALUES '<v>' [ , ... ]
-	AlterTagDropAllowedValues                        // DROP ALLOWED_VALUES '<v>' [ , ... ]
-	AlterTagSet                                      // SET [ ALLOWED_VALUES ... ] [ PROPAGATE ... ] [ COMMENT ... ]
-	AlterTagUnset                                    // UNSET { ALLOWED_VALUES | PROPAGATE | ON_CONFLICT | COMMENT | DCM PROJECT }
-	AlterTagSetMaskingPolicy                         // SET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ] [ FORCE ]
-	AlterTagUnsetMaskingPolicy                       // UNSET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ]
+	AlterTagRename            AlterTagAction = iota // RENAME TO <new_name>
+	AlterTagAddAllowedValues                        // ADD ALLOWED_VALUES <value> [ , ... ]
+	AlterTagDropAllowedValues                       // DROP ALLOWED_VALUES <value> [ , ... ]
+	AlterTagSet                                     // SET { ALLOWED_VALUES <value> [ , ... ] | <properties> }
+	AlterTagUnset                                   // UNSET { <property> [ , ... ] | DCM PROJECT }
+	AlterTagSetPolicy                               // SET <kind> POLICY <policy> [ FORCE ]
+	AlterTagUnsetPolicy                             // UNSET <kind> POLICY <policy>
 )
 
 // AlterTagStmt represents ALTER TAG [ IF EXISTS ] <name> <action>.
-//
-//	RENAME TO <new_name>
-//	{ ADD | DROP } ALLOWED_VALUES '<v>' [ , ... ]
-//	SET [ ALLOWED_VALUES '<v>' [ , ... ] ] [ PROPAGATE = ... [ ON_CONFLICT = ... ] ] [ COMMENT = '...' ]
-//	UNSET { ALLOWED_VALUES | PROPAGATE | ON_CONFLICT | COMMENT | DCM PROJECT }
-//	SET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ] [ FORCE ]
-//	UNSET MASKING POLICY <p> [ , MASKING POLICY <p2> ... ]
 type AlterTagStmt struct {
-	IfExists        bool
-	Name            *ObjectName
-	Action          AlterTagAction
-	NewName         *ObjectName   // RENAME TO target; for AlterTagRename
-	AllowedValues   []string      // ADD/DROP/SET ALLOWED_VALUES list
-	Options         []*CopyOption // SET <options> (ALLOWED_VALUES lives in AllowedValues; PROPAGATE / ON_CONFLICT / COMMENT here)
-	UnsetProps      []string      // UNSET <property> names (ALLOWED_VALUES / PROPAGATE / ON_CONFLICT / COMMENT / DCM PROJECT)
-	MaskingPolicies []*ObjectName // SET/UNSET MASKING POLICY names
-	Force           bool          // SET MASKING POLICY ... FORCE
+	IfExists   bool
+	Name       *ObjectName
+	Action     AlterTagAction
+	NewName    *ObjectName   // for AlterTagRename
+	Options    []*CopyOption // ALLOWED_VALUES, as in CreateTagStmt, or the properties of SET
+	UnsetProps []string      // for AlterTagUnset
+	PolicyKind string        // MASKING, ROW ACCESS, AGGREGATION, PROJECTION, JOIN or DATA MOVEMENT
+	Policies   []*ObjectName // more than one only for MASKING
+	PolicyArgs []*PolicyArg  // ROW ACCESS POLICY <policy> ON ( <arg> [ <type> ] [ , ... ] )
+	Force      bool          // for AlterTagSetPolicy
 	Loc
 }
 
-// SemanticViewSection is one section of a CREATE SEMANTIC VIEW body — a keyword
-// (TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES)
-// followed by a parenthesized, comma-separated definition list. The inner
-// grammar of each section is large and version-growing, so the body is captured
-// as the verbatim source text between the section's outer parentheses (the
-// parentheses themselves are not included in Body) rather than fully modeled.
+// SemanticViewSection is one parenthesized list of CREATE SEMANTIC VIEW. The
+// parser checks the list and keeps its text.
 type SemanticViewSection struct {
-	Keyword string // uppercased section keyword: TABLES, RELATIONSHIPS, FACTS, DIMENSIONS, METRICS, AI_VERIFIED_QUERIES
-	Body    string // verbatim source text inside the section's ( ... ); excludes the parens
-	Loc            // spans the keyword through the closing ')'
+	Keyword string // TABLES, RELATIONSHIPS, VARIABLES, FACTS, DIMENSIONS, METRICS or AI_VERIFIED_QUERIES
+	Body    string // the source text inside the parentheses
+	Loc
 }
 
 // CreateSemanticViewStmt represents
 //
-//	CREATE [ OR REPLACE ] SEMANTIC VIEW [ IF NOT EXISTS ] <name>
-//	  TABLES ( ... )
-//	  [ RELATIONSHIPS ( ... ) ]
-//	  [ FACTS ( ... ) ]
-//	  [ DIMENSIONS ( ... ) ]
-//	  [ METRICS ( ... ) ]
+//	CREATE [ OR REPLACE | OR ALTER ] SEMANTIC VIEW [ IF NOT EXISTS ] <name>
+//	  [ TABLES ( ... ) ] [ RELATIONSHIPS ( ... ) ] [ VARIABLES ( ... ) ]
+//	  [ FACTS ( ... ) ] [ DIMENSIONS ( ... ) ] [ METRICS ( ... ) ]
 //	  [ COMMENT = '<string>' ]
 //	  [ AI_SQL_GENERATION '<instructions>' ]
 //	  [ AI_QUESTION_CATEGORIZATION '<instructions>' ]
 //	  [ AI_VERIFIED_QUERIES ( ... ) ]
+//	  [ [ WITH ] EXTENSION ( <properties> ) ]
 //	  [ [ WITH ] TAG ( <tag> = '<value>' [ , ... ] ) ]
 //	  [ COPY GRANTS ]
-//
-// Sections holds the parenthesized definition-list sections (TABLES first, per
-// the docs, then the optional RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
-// AI_VERIFIED_QUERIES), each as a balanced raw group. Options captures the
-// scalar trailing clauses (COMMENT, AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION)
-// open-ended. Tags holds a [WITH] TAG clause; CopyGrants records COPY GRANTS.
 type CreateSemanticViewStmt struct {
 	OrReplace   bool
-	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	OrAlter     bool // mutually exclusive with OrReplace
 	IfNotExists bool
 	Name        *ObjectName
-	Sections    []*SemanticViewSection // TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES, source order
-	Options     []*CopyOption          // COMMENT / AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION; source order
-	Tags        []*TagAssignment       // [WITH] TAG (...); nil if absent
+	Sections    []*SemanticViewSection // in source order
+	Options     []*CopyOption          // COMMENT, AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION and EXTENSION
+	Tags        []*TagAssignment
 	CopyGrants  bool
 	Loc
 }
@@ -4152,11 +4060,13 @@ type AlterSemanticViewAction int
 
 const (
 	AlterSemanticViewRename                 AlterSemanticViewAction = iota // RENAME TO <new_name>
-	AlterSemanticViewSet                                                   // SET COMMENT = '...'
-	AlterSemanticViewUnset                                                 // UNSET COMMENT
+	AlterSemanticViewSet                                                   // SET <properties>
+	AlterSemanticViewUnset                                                 // UNSET <property> [ , ... ]
 	AlterSemanticViewSetTag                                                // SET TAG <tag> = '<value>' [ , ... ]
 	AlterSemanticViewUnsetTag                                              // UNSET TAG <tag> [ , ... ]
-	AlterSemanticViewAddMaterialization                                    // ADD MATERIALIZATION <name> WAREHOUSE = <wh> ... AS DIMENSIONS ... METRICS ...
+	AlterSemanticViewAddMaterialization                                    // ADD MATERIALIZATION <name> <properties> ... AS DIMENSIONS ... METRICS ...
+	AlterSemanticViewSetMaterialization                                    // ALTER MATERIALIZATION <name> SET <properties>
+	AlterSemanticViewUnsetMaterialization                                  // ALTER MATERIALIZATION <name> UNSET <property> [ , ... ]
 	AlterSemanticViewDropMaterialization                                   // DROP MATERIALIZATION <name>
 	AlterSemanticViewSuspendMaterialization                                // SUSPEND MATERIALIZATION <name>
 	AlterSemanticViewResumeMaterialization                                 // RESUME MATERIALIZATION <name>
@@ -4167,31 +4077,30 @@ const (
 // <action>.
 //
 //	RENAME TO <new_name>
-//	SET COMMENT = '<string_literal>'
-//	UNSET COMMENT
+//	SET <properties>
+//	UNSET <property> [ , ... ]
 //	SET TAG <tag> = '<value>' [ , ... ]
 //	UNSET TAG <tag> [ , ... ]
-//	ADD MATERIALIZATION <name> WAREHOUSE = <wh> [ REFRESH_MODE = <mode> ] [ IMMUTABLE WHERE ( <cond> ) ]
-//	  AS DIMENSIONS <dim> [ , ... ] METRICS <metric> [ , ... ] [ WHERE ( <cond> ) ]
+//	ADD MATERIALIZATION <name> <properties> [ IMMUTABLE WHERE ( <cond> ) ]
+//	  AS DIMENSIONS <expr> [ , ... ] METRICS <expr> [ , ... ] [ WHERE ( <cond> ) ]
+//	ALTER MATERIALIZATION <name> { SET <properties> | UNSET <property> [ , ... ] }
 //	{ DROP | SUSPEND | RESUME | REFRESH } MATERIALIZATION <name>
 type AlterSemanticViewStmt struct {
 	IfExists   bool
 	Name       *ObjectName
 	Action     AlterSemanticViewAction
-	NewName    *ObjectName      // RENAME TO target; for AlterSemanticViewRename
-	Options    []*CopyOption    // SET COMMENT; for AlterSemanticViewSet
-	Tags       []*TagAssignment // SET TAG assignments; for AlterSemanticViewSetTag
-	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterSemanticViewUnsetTag
-	UnsetProps []string         // UNSET <property> names (COMMENT); for AlterSemanticViewUnset
+	NewName    *ObjectName      // RENAME TO's target
+	Options    []*CopyOption    // the properties of SET or of a materialization
+	Tags       []*TagAssignment // SET TAG's
+	UnsetTags  []*ObjectName    // UNSET TAG's
+	UnsetProps []string         // UNSET's
 
 	// The materialization actions:
-	Materialization *ObjectName   // the materialization's name
-	Warehouse       *ObjectName   // ADD's WAREHOUSE = <warehouse_name>
-	RefreshMode     string        // ADD's REFRESH_MODE (AUTO / FULL / INCREMENTAL), uppercased; "" if absent
-	ImmutableWhere  Node          // ADD's IMMUTABLE WHERE ( <condition> ); nil if absent
-	Dimensions      []*ObjectName // ADD's AS DIMENSIONS list
-	Metrics         []*ObjectName // ADD's METRICS list
-	Where           Node          // ADD's trailing WHERE ( <condition> ); nil if absent
+	Materialization *ObjectName // the materialization's name
+	ImmutableWhere  Node        // ADD's IMMUTABLE WHERE ( <condition> ); nil if absent
+	Dimensions      []Node      // ADD's DIMENSIONS
+	Metrics         []Node      // ADD's METRICS
+	Where           Node        // ADD's trailing WHERE ( <condition> ); nil if absent
 
 	Loc
 }
@@ -4265,13 +4174,8 @@ var (
 // Embedded bodies are handled by REUSING the existing statement parsers rather
 // than reinventing them: PIPE's body is parsed by parseCopyStmt, ALERT's
 // condition by parseQueryExpr, and TASK's body / ALERT's action by the top-level
-// parseStmt. Because a TASK body may be a Snowflake Scripting block
-// (BEGIN…END / DECLARE…BEGIN…END) or any statement parseStmt does not yet
-// support (e.g. CALL), those bodies additionally retain the verbatim source text
-// (BodyRaw / ActionRaw) and tolerate a nil parsed node — the statement is never
-// rejected on account of an unsupported body. (F3's Split already keeps a
-// `... AS BEGIN … END;` body as one segment, so the body text runs to the
-// segment end.)
+// parser, a Snowflake Scripting block included. BodyRaw / ActionRaw keep the
+// body's source text beside the parsed node.
 
 // PipeOption / StreamOption / TaskOption / AlertOption are all CopyOption — the
 // shared open-ended `KEY = <value>` option type. The aliases below exist only to
@@ -4299,8 +4203,9 @@ type CreatePipeStmt struct {
 	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists bool
 	Name        *ObjectName
-	Options     []*CopyOption // AUTO_INGEST / ERROR_INTEGRATION / AWS_SNS_TOPIC / INTEGRATION / COMMENT / ...
-	Copy        Node          // the AS <copy_into_table> body (parseCopyStmt result)
+	Options     []*CopyOption    // AUTO_INGEST / ERROR_INTEGRATION / AWS_SNS_TOPIC / INTEGRATION / COMMENT / ...
+	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
+	Copy        Node             // the AS <copy_into_table> body (parseCopyStmt result)
 	Loc
 }
 
@@ -4436,12 +4341,9 @@ type AlterStreamStmt struct {
 // Options holds every config parameter that precedes AFTER/WHEN/AS, open-ended,
 // preserving source order. After holds the AFTER predecessor list (object names;
 // the corpus uses bare identifiers while the docs spell them as strings — object
-// names cover both). When holds the optional WHEN predicate expression. Body /
-// BodyRaw hold the AS body: Body is the parsed statement (a SELECT / INSERT /
-// etc.) when parseStmt supports it, and nil for a Snowflake Scripting block
-// (BEGIN…END / DECLARE…BEGIN…END) or any other unsupported body; BodyRaw always
-// holds the verbatim body source text so consumers retain it regardless. Tags
-// holds the [WITH] TAG assignments.
+// names cover both). When holds the optional WHEN predicate expression. Body is
+// the parsed AS body, a statement or a Snowflake Scripting block, and BodyRaw its
+// source text. Tags holds the [WITH] TAG assignments.
 //
 // Contacts holds WITH CONTACT's <purpose> = <contact> entries.
 //
@@ -4457,8 +4359,8 @@ type CreateTaskStmt struct {
 	Options     []*CopyOption    // WAREHOUSE / SCHEDULE / CONFIG / session params / ...
 	After       []*ObjectName    // AFTER <predecessor> [, ...]; nil if absent
 	When        Node             // WHEN <boolean_expr>; nil if absent
-	Body        Node             // AS <sql> parsed statement; nil for an unsupported/scripting body
-	BodyRaw     string           // verbatim AS body source text (always set)
+	Body        Node             // AS <sql> parsed statement; nil only for the CLONE form
+	BodyRaw     string           // verbatim AS body source text; empty for the CLONE form
 	Clone       *ObjectName      // CLONE <source_task>; non-nil only for the CLONE form
 	Loc
 }
@@ -4505,7 +4407,7 @@ type AlterTaskStmt struct {
 	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterTaskUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterTaskUnset
 	When       Node             // MODIFY WHEN <expr>; for AlterTaskModifyWhen
-	Body       Node             // MODIFY AS <sql> parsed statement; nil for an unsupported/scripting body
+	Body       Node             // MODIFY AS <sql> parsed statement; set for AlterTaskModifyAs
 	BodyRaw    string           // verbatim MODIFY AS body source text; set for AlterTaskModifyAs
 	Loc
 }
@@ -4527,9 +4429,8 @@ type AlterTaskStmt struct {
 // (WAREHOUSE is optional for serverless alerts and SCHEDULE's value vocabulary
 // grows), matching the open-ended philosophy. Condition holds the query inside
 // IF(EXISTS(<condition>)) (a SELECT / SHOW / CALL; parsed via parseQueryExpr for
-// the SELECT case). Action / ActionRaw hold the THEN body: Action is the parsed
-// statement when parseStmt supports it, nil otherwise; ActionRaw always holds the
-// verbatim action source text.
+// the SELECT case). Action is the parsed THEN body, a statement or a Snowflake
+// Scripting block, and ActionRaw its source text.
 //
 // CREATE ALERT also has a CLONE form (CREATE [OR REPLACE] ALERT <name> CLONE
 // <source_alert>), recorded via Clone, and a template form (CREATE ... ALERT
@@ -4546,7 +4447,7 @@ type CreateAlertStmt struct {
 	Options      []*CopyOption    // WAREHOUSE / SCHEDULE / COMMENT / CONFIG / RUNBOOK / ...
 	Condition    Node             // IF(EXISTS(<condition>)) query; nil only if unparsed
 	ConditionRaw string           // verbatim condition source text (set unless Clone or Template)
-	Action       Node             // THEN <action> parsed statement; nil for an unsupported body
+	Action       Node             // THEN <action> parsed statement (set unless Clone or Template)
 	ActionRaw    string           // verbatim THEN action source text (set unless Clone or Template)
 	Loc
 }
@@ -4586,7 +4487,7 @@ type AlterAlertStmt struct {
 	UnsetProps   []string         // UNSET <property> names; for AlterAlertUnset
 	Condition    Node             // MODIFY CONDITION EXISTS (<query>); for AlterAlertModifyCondition
 	ConditionRaw string           // verbatim condition source text; set for AlterAlertModifyCondition
-	ActionBody   Node             // MODIFY ACTION <action> parsed statement; nil for an unsupported body
+	ActionBody   Node             // MODIFY ACTION <action> parsed statement; set for AlterAlertModifyAction
 	ActionRaw    string           // verbatim MODIFY ACTION source text; set for AlterAlertModifyAction
 	Loc
 }
@@ -4683,16 +4584,17 @@ func (k PolicyKind) String() string {
 // policy's signature: AS ( <arg_name> <arg_type> [ , ... ] ).
 type PolicyArg struct {
 	Name     Ident
-	DataType *TypeName
+	DataType *TypeName // nil when the type is left out
 	Loc
 }
 
 // CreateRoleStmt represents
 //
 //	CREATE [ OR REPLACE ] [ DATABASE ] ROLE [ IF NOT EXISTS ] <name>
-//	  [ COMMENT = '<string_literal>' ]
+//	  [ <property> = <value> ... ]
 //	  [ [ WITH ] TAG ( <tag_name> = '<tag_value>' [ , ... ] ) ]
 //	CREATE [ OR REPLACE ] DATABASE ROLE [ IF NOT EXISTS ] <name> CLONE <source_role>
+//	  [ <property> = <value> ... ]
 //
 // Database is true for the CREATE DATABASE ROLE form (its <name> may be
 // db-qualified, db_name.role_name). Account roles take an unqualified name.
@@ -4703,7 +4605,7 @@ type CreateRoleStmt struct {
 	IfNotExists bool
 	Name        *ObjectName
 	Clone       *ObjectName      // CLONE <source_role> (DATABASE ROLE only); nil if absent
-	Comment     *string          // COMMENT = '...'; nil if absent
+	Options     []*CopyOption    // properties
 	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
@@ -4774,12 +4676,13 @@ type CreatePolicyStmt struct {
 	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists bool
 	Name        *ObjectName
-	Args        []*PolicyArg  // MASKING / ROW ACCESS signature; nil for option-bag policies
-	Returns     *TypeName     // RETURNS <type>; nil for option-bag policies
-	Body        Node          // `-> <expr>` body; nil for option-bag policies
-	Options     []*CopyOption // option bag + trailing COMMENT / EXEMPT_OTHER_POLICIES
-	Language    string        // LANGUAGE <language>, uppercased (PACKAGES); "" if absent
-	Definition  *string       // AS '<definition>' (FEATURE / INGRESS); nil if absent
+	Args        []*PolicyArg     // the body's signature; nil if empty
+	Returns     *TypeName        // RETURNS <type>; nil for option-bag policies
+	Body        Node             // `-> <expr>` body; nil for option-bag policies
+	Options     []*CopyOption    // option bag + trailing COMMENT / EXEMPT_OTHER_POLICIES
+	Language    string           // LANGUAGE <language>, uppercased (PACKAGES); "" if absent
+	Definition  *string          // AS '<definition>' (FEATURE / INGRESS); nil if absent
+	Tags        []*TagAssignment // [ WITH ] TAG ( ... ); nil if absent
 	Loc
 }
 
@@ -4787,31 +4690,32 @@ type CreatePolicyStmt struct {
 type AlterRoleAction int
 
 const (
-	AlterRoleRename     AlterRoleAction = iota // RENAME TO <new_name>
-	AlterRoleSetComment                        // SET COMMENT = '...'
-	AlterRoleUnset                             // UNSET COMMENT
-	AlterRoleSetTag                            // SET TAG <tag> = '<value>' [ , ... ]
-	AlterRoleUnsetTag                          // UNSET TAG <tag> [ , ... ]
+	AlterRoleRename   AlterRoleAction = iota // RENAME TO <new_name>
+	AlterRoleSet                             // SET <property> = <value> [ ... ]
+	AlterRoleUnset                           // UNSET <property> [ , ... ]
+	AlterRoleSetTag                          // SET TAG <tag> = '<value>' [ , ... ]
+	AlterRoleUnsetTag                        // UNSET TAG <tag> [ , ... ]
 )
 
 // AlterRoleStmt represents ALTER [ DATABASE ] ROLE [ IF EXISTS ] <name> <action>.
 //
 //	RENAME TO <new_name>
-//	SET COMMENT = '<string>'
-//	UNSET COMMENT
+//	SET <property> = <value> [ ... ]
+//	UNSET <property> [ , ... ]
 //	SET TAG <tag> = '<value>' [ , ... ]
 //	UNSET TAG <tag> [ , ... ]
 //
 // Database is true for ALTER DATABASE ROLE.
 type AlterRoleStmt struct {
-	Database  bool
-	IfExists  bool
-	Name      *ObjectName
-	Action    AlterRoleAction
-	NewName   *ObjectName      // RENAME TO target; for AlterRoleRename
-	Comment   *string          // SET COMMENT = '...'; for AlterRoleSetComment
-	Tags      []*TagAssignment // SET TAG (...) assignments; for AlterRoleSetTag
-	UnsetTags []*ObjectName    // UNSET TAG names; for AlterRoleUnsetTag
+	Database   bool
+	IfExists   bool
+	Name       *ObjectName // nil in SET and UNSET of the current role
+	Action     AlterRoleAction
+	NewName    *ObjectName      // RENAME TO target; for AlterRoleRename
+	Options    []*CopyOption    // SET properties; for AlterRoleSet
+	UnsetProps []string         // UNSET property names, "DCM PROJECT"; for AlterRoleUnset
+	Tags       []*TagAssignment // SET TAG (...) assignments; for AlterRoleSetTag
+	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterRoleUnsetTag
 	Loc
 }
 
@@ -4865,7 +4769,7 @@ const (
 //	SET { AUTHENTICATION | PASSWORD | SESSION | INGRESS } POLICY <policy> [ FORCE ]
 //	UNSET { AUTHENTICATION | PASSWORD | SESSION | INGRESS } POLICY
 //	ENROLL MFA
-//	ADD MFA METHOD OTP [ COUNT = <n> ]
+//	ADD MFA METHOD <method> [ <options> ]
 //	{ ADD | ROTATE } <credential> <cred_name> [ <options> ]
 //	REMOVE <credential> <cred_name>
 //	MODIFY <credential> <cred_name> { RENAME TO <new_name> | SET <options> | UNSET <property> [ , ... ] }
@@ -4978,43 +4882,21 @@ var (
 // whether single-quoted ('...') or dollar-quoted ($$...$$). The catalog /
 // semantic layer, not the parser, validates that a property is real and legal.
 
-// RoutineArg is one argument of a function / procedure signature:
+// RoutineArg is one argument of a function or procedure, or one column of its
+// RETURNS TABLE ( ... ):
 //
-//	<arg_name> <data_type> [ DEFAULT <expr> ]
+//	[ <name> ] [ <mode> ] <type> [ DEFAULT <expr> ]
+//	<name> TABLE ( <name> <type> [ , ... ] )
 //
-// It is a helper struct (not a Node); the walker does not descend into it,
-// mirroring TagAssignment / CloneSource / ForeignKeyRef.
+// It is a helper struct (not a Node); the walker does not descend into it.
 type RoutineArg struct {
-	Name Ident
-	// Mode is the argument's mode as written, uppercased: IN, INPUT, OUT or
-	// OUTPUT, which a Snowflake Scripting procedure's argument may give; ""
-	// when absent.
-	Mode    string
+	Name    Ident  // empty where only the type is given
+	Mode    string // IN, INPUT, OUT, OUTPUT, or ""
 	Type    *TypeName
-	Default Node // DEFAULT <expr>; nil if absent
-	// Table holds the columns of a data metric function's
-	// <arg> TABLE ( <col> <type> [ , ... ] ) argument, whose Type is nil.
-	Table []*RoutineTableColumn
+	Default Node // nil if absent
+	// Table holds the columns of a TABLE argument, whose Type is nil.
+	Table []*RoutineArg
 	Loc   Loc
-}
-
-// RoutineTableArgType is one TABLE ( <arg_type> [ , ... ] ) argument of a
-// data metric function's ALTER FUNCTION signature. It is a helper struct
-// (not a Node).
-type RoutineTableArgType struct {
-	Types []*TypeName
-	Loc   Loc
-}
-
-// RoutineTableColumn is one column of a RETURNS TABLE ( ... ) result spec:
-//
-//	<column_name> <data_type>
-//
-// It is a helper struct (not a Node).
-type RoutineTableColumn struct {
-	Name Ident
-	Type *TypeName
-	Loc  Loc
 }
 
 // RoutineKind discriminates the object a routine statement targets.
@@ -5025,6 +4907,7 @@ const (
 	RoutineExternalFunction                      // EXTERNAL FUNCTION
 	RoutineProcedure                             // PROCEDURE
 	RoutineDataMetricFunction                    // DATA METRIC FUNCTION
+	RoutineAIFunction                            // AI FUNCTION
 )
 
 // ExecuteAs discriminates the EXECUTE AS clause of a procedure.
@@ -5037,76 +4920,38 @@ const (
 	ExecuteAsRestrictedCaller                  // EXECUTE AS RESTRICTED CALLER
 )
 
-// CreateRoutineStmt represents CREATE [OR REPLACE] [SECURE] [TEMP|TEMPORARY]
-// FUNCTION / EXTERNAL FUNCTION / PROCEDURE.
+// CreateRoutineStmt represents CREATE of a function of any kind or of a
+// procedure:
 //
-//	CREATE [ OR REPLACE ] [ SECURE ] [ TEMP | TEMPORARY ]
-//	  FUNCTION [ IF NOT EXISTS ] <name> ( [ <arg> [, ...] ] )
-//	  RETURNS { <data_type> | TABLE ( <col> <type> [, ...] ) } [ [ NOT ] NULL ]
-//	  [ <property clauses> ]                     -- open-ended KEY = value / bare words
-//	  AS { '<body>' | $$<body>$$ }
-//
-//	CREATE [ OR REPLACE ] [ SECURE ] EXTERNAL FUNCTION <name> ( [ <arg> [, ...] ] )
-//	  RETURNS <data_type> [ [ NOT ] NULL ]
-//	  [ <property clauses> ] API_INTEGRATION = <id> [ <property clauses> ]
-//	  AS '<url>'
-//
-//	CREATE [ OR REPLACE ] [ SECURE ] PROCEDURE <name> ( [ <arg> [, ...] ] )
-//	  RETURNS <data_type> [ [ NOT ] NULL ]
-//	  [ <property clauses> ] [ EXECUTE AS { CALLER | OWNER } ] [ <property clauses> ]
-//	  AS { '<body>' | $$<body>$$ }
-//
-// ReturnTable is non-nil for the RETURNS TABLE ( ... ) form, in which case
-// ReturnType is nil; otherwise ReturnType holds the scalar return type. Options
-// holds every property clause (LANGUAGE / RUNTIME_VERSION / HANDLER / PACKAGES /
-// IMPORTS / API_INTEGRATION / the volatility & null-handling modifiers / ...),
-// open-ended, preserving source order. Body holds the verbatim body text WITH
-// its delimiters ('...' or $$...$$); BodyDollar reports whether the
-// dollar-quoted form was used. Body is "" only for the no-body external/SQL UDF
-// forms the docs permit (e.g. a function defined entirely by its handler).
+//	CREATE [ OR { REPLACE | ALTER } ] [ TEMP ] [ SECURE ] <kind> [ IF NOT EXISTS ] <name>
+//	  ( [ <arg> [ , ... ] ] ) [ COPY GRANTS ]
+//	  [ RETURNS { <type> | TABLE ( ... ) } [ [ NOT ] NULL ] ]
+//	  [ LANGUAGE <language> ] [ <modifiers> ] [ <properties> ]
+//	  [ EXECUTE AS { OWNER | CALLER | RESTRICTED CALLER } ]
+//	  [ AS <body> | FROM EXPERIMENT <experiment> RUN <run> ]
 type CreateRoutineStmt struct {
 	Kind          RoutineKind
 	OrReplace     bool
-	OrAlter       bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	OrAlter       bool
 	Secure        bool
-	Temporary     bool
-	Aggregate     bool // CREATE ... AGGREGATE FUNCTION (LANGUAGE PYTHON)
+	Temporary     bool // TEMP, TEMPORARY or VOLATILE
+	Aggregate     bool // AGGREGATE FUNCTION
 	IfNotExists   bool
 	Name          *ObjectName
-	Args          []*RoutineArg         // ( <arg> [, ...] ); nil for an empty arg list
-	CopyGrants    bool                  // COPY GRANTS between the arguments and RETURNS
-	ReturnType    *TypeName             // scalar RETURNS type; nil for the TABLE form
-	ReturnTable   []*RoutineTableColumn // RETURNS TABLE ( ... ) columns; non-nil for the TABLE form
-	ReturnNotNull bool                  // RETURNS ... NOT NULL
-	ReturnNull    bool                  // RETURNS ... NULL (explicit nullable)
-	Options       []*CopyOption         // property clauses (LANGUAGE / HANDLER / volatility / ...)
-	ExecuteAs     ExecuteAs             // procedure EXECUTE AS {CALLER|OWNER}; ExecuteAsUnset otherwise
-	Body          string                // verbatim body incl. delimiters ('...' or $$...$$); "" if no body
-	BodyDollar    bool                  // true when the $$...$$ form was used
-	Loc
-}
-
-// CreateAiFunctionStmt represents
-//
-//	CREATE [ OR REPLACE ] AI FUNCTION [ IF NOT EXISTS ] <name> (
-//	    [ <arg_name> <arg_data_type> [ , ... ] ] )
-//	  RETURNS <result_data_type>
-//	  { [ COMMENT = '<string_literal>' ] AS <body>
-//	  | FROM EXPERIMENT <experiment_name> RUN <run_name> }
-//
-// Exactly one of Body and Experiment is set. Body holds the body verbatim with
-// its delimiters, as CreateRoutineStmt's does.
-type CreateAiFunctionStmt struct {
-	OrReplace   bool
-	IfNotExists bool
-	Name        *ObjectName
-	Args        []*RoutineArg // nil for an empty argument list
-	ReturnType  *TypeName
-	Options     []*CopyOption // COMMENT
-	Body        string        // AS <body>, incl. delimiters ('...' or $$...$$)
-	BodyDollar  bool          // true when the $$...$$ form was used
-	Experiment  *ObjectName   // FROM EXPERIMENT <experiment_name>
-	Run         Ident         // ... RUN <run_name>
+	Args          []*RoutineArg // nil for an empty list
+	CopyGrants    bool
+	ReturnType    *TypeName     // nil for the TABLE form and without RETURNS
+	ReturnTable   []*RoutineArg // RETURNS TABLE ( ... ); not nil for that form
+	ReturnNotNull bool          // RETURNS ... NOT NULL
+	ReturnNull    bool          // RETURNS ... NULL
+	// Options holds an option named LANGUAGE, a bare one for each modifier
+	// (STRICT, CALLED ON NULL INPUT, IMMUTABLE, ...), then the properties.
+	Options    []*CopyOption
+	ExecuteAs  ExecuteAs
+	Body       string      // AS <body> as written, with its quotes; "" without one
+	BodyDollar bool        // whether the body is quoted by $$
+	Experiment *ObjectName // FROM EXPERIMENT <experiment>
+	Run        Ident       // ... RUN <run>
 	Loc
 }
 
@@ -5133,18 +4978,11 @@ const (
 //	EXECUTE AS { CALLER | OWNER }               -- procedure only
 //	SET TAG <tag> = '<value>' [ , ... ]
 //	UNSET TAG <tag> [ , ... ]
-//
-// The ALTER signature carries argument TYPES only (no names), captured in
-// ArgTypes, or for a data metric function in TableArgs. Procedure is true for
-// ALTER PROCEDURE, false for ALTER FUNCTION.
 type AlterRoutineStmt struct {
-	Procedure bool // true for ALTER PROCEDURE, false for ALTER FUNCTION
-	IfExists  bool
-	Name      *ObjectName
-	ArgTypes  []*TypeName // ( <argtype> [, ...] ) signature; nil for an empty list
-	// TableArgs is a data metric function's signature,
-	// ( TABLE ( <argtype> [ , ... ] ) [ , TABLE ( ... ) ] ); ArgTypes is then nil.
-	TableArgs  []*RoutineTableArgType
+	Procedure  bool // true for ALTER PROCEDURE, false for ALTER FUNCTION
+	IfExists   bool
+	Name       *ObjectName
+	ArgTypes   []*TypeName // the signature
 	Action     AlterRoutineAction
 	NewName    *ObjectName      // RENAME TO target; non-nil for AlterRoutineRename
 	Options    []*CopyOption    // SET <options>; for AlterRoutineSet
@@ -5158,7 +4996,6 @@ type AlterRoutineStmt struct {
 // Compile-time assertions for routine DDL nodes.
 var (
 	_ Node = (*CreateRoutineStmt)(nil)
-	_ Node = (*CreateAiFunctionStmt)(nil)
 	_ Node = (*AlterRoutineStmt)(nil)
 )
 
@@ -5231,112 +5068,24 @@ type CreateDynamicTableStmt struct {
 	// MONTH / DAY / HOUR); nil if absent.
 	PartitionBy []Node
 	CopyGrants  bool // COPY GRANTS or COPY = ( ... GRANTS ... )
-	// StartAtKind is START AT's selector, "STREAM" / "TIMESTAMP" /
-	// "STATEMENT" / "OFFSET", and StartAt its value; empty / nil if absent.
-	StartAtKind string
-	StartAt     Node
-	// ExecuteAsUser is EXECUTE AS USER <user>; zero if absent.
-	ExecuteAsUser Ident
-	// USE SECONDARY ROLES { ALL | NONE | <role> [ , ... ] } after EXECUTE AS
-	// USER: SecondaryRolesKeyword is "ALL" or "NONE", or SecondaryRoles the
-	// roles; both empty if absent.
-	SecondaryRolesKeyword string
-	SecondaryRoles        []Ident
-	FromBackup            *BackupSource // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
+	// StartAt is START { AT | BEFORE } ( <kind> => <value> ), whose Source is nil,
+	// and Backfill is BACKFILL FROM <source> [ { AT | BEFORE } ( ... ) ].
+	StartAt     *CloneSource
+	Backfill    *CloneSource
+	ExecuteAs   *ExecuteAsUser
+	FromBackup  *BackupSource // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
+	Constraints []*TableConstraint
+	Indexes     []*TableIndex
+	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
-
-// AlterDynamicTableAction discriminates the action variants of ALTER DYNAMIC TABLE.
-type AlterDynamicTableAction int
-
-const (
-	AlterDynamicTableSuspend                    AlterDynamicTableAction = iota // SUSPEND
-	AlterDynamicTableResume                                                    // RESUME
-	AlterDynamicTableRefresh                                                   // REFRESH [ COPY SESSION ]
-	AlterDynamicTableRename                                                    // RENAME TO <new_name>
-	AlterDynamicTableSwap                                                      // SWAP WITH <other_name>
-	AlterDynamicTableSet                                                       // SET <settable params>
-	AlterDynamicTableUnset                                                     // UNSET <property> [, ...]
-	AlterDynamicTableSetTag                                                    // SET TAG <tag> = '<value>' [, ...]
-	AlterDynamicTableUnsetTag                                                  // UNSET TAG <tag> [, ...]
-	AlterDynamicTableClusterBy                                                 // CLUSTER BY ( exprs )
-	AlterDynamicTableDropClusteringKey                                         // DROP CLUSTERING KEY
-	AlterDynamicTableSuspendRecluster                                          // SUSPEND RECLUSTER
-	AlterDynamicTableResumeRecluster                                           // RESUME RECLUSTER
-	AlterDynamicTableAddRowAccessPolicy                                        // ADD ROW ACCESS POLICY p ON (cols)
-	AlterDynamicTableDropRowAccessPolicy                                       // DROP ROW ACCESS POLICY p [, ADD ROW ACCESS POLICY p2 ON (cols)]
-	AlterDynamicTableDropAllRowAccessPolicies                                  // DROP ALL ROW ACCESS POLICIES
-	AlterDynamicTableSetAggregationPolicy                                      // SET AGGREGATION POLICY p [ENTITY KEY (cols)] [FORCE]
-	AlterDynamicTableUnsetAggregationPolicy                                    // UNSET AGGREGATION POLICY
-	AlterDynamicTableColumn                                                    // { ALTER | MODIFY } column policy / tag actions
-	AlterDynamicTableAddSearchOpt                                              // ADD SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableDropSearchOpt                                             // DROP SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableSuspendSearchOpt                                          // SUSPEND SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableResumeSearchOpt                                           // RESUME SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableAddStorageLifecyclePolicy                                 // ADD STORAGE LIFECYCLE POLICY p ON (cols)
-	AlterDynamicTableDropStorageLifecyclePolicy                                // DROP STORAGE LIFECYCLE POLICY
-)
 
 // AlterDynamicTableStmt represents ALTER DYNAMIC TABLE [ IF EXISTS ] <name> <action>.
-//
-//	{ SUSPEND | RESUME }
-//	REFRESH [ COPY SESSION ]
-//	RENAME TO <new_name>
-//	SWAP WITH <target_dynamic_table_name>
-//	SET <settable params>                      -- open-ended KEY = value
-//	UNSET <property> [ , ... ]
-//	SET TAG <tag> = '<value>' [ , ... ]
-//	UNSET TAG <tag> [ , ... ]
-//	CLUSTER BY ( <expr> [ , ... ] )
-//	DROP CLUSTERING KEY
-//
-// RefreshCopySession records the optional COPY SESSION on the REFRESH action.
 type AlterDynamicTableStmt struct {
-	IfExists           bool
-	Name               *ObjectName
-	Action             AlterDynamicTableAction
-	NewName            *ObjectName      // RENAME TO / SWAP WITH target
-	Options            []*CopyOption    // SET <settable params>; for AlterDynamicTableSet
-	Tags               []*TagAssignment // SET TAG assignments; for AlterDynamicTableSetTag
-	UnsetTags          []*ObjectName    // UNSET TAG names; for AlterDynamicTableUnsetTag
-	UnsetProps         []string         // UNSET <property> names; for AlterDynamicTableUnset
-	ClusterBy          []Node           // CLUSTER BY exprs; for AlterDynamicTableClusterBy
-	Linear             bool             // CLUSTER BY LINEAR modifier
-	RefreshCopySession bool             // REFRESH COPY SESSION; for AlterDynamicTableRefresh
-	// MoreNames are the further tables of ALTER DYNAMIC TABLE a, b REFRESH.
-	MoreNames []*ObjectName
-	// Row access / aggregation / storage lifecycle policies.
-	PolicyName    *ObjectName
-	PolicyCols    []Ident     // ON (cols)
-	AddPolicyName *ObjectName // DROP ROW ACCESS POLICY p, ADD ROW ACCESS POLICY p2 ON (cols)
-	AddPolicyCols []Ident
-	PolicyKeyCols []Ident // ENTITY KEY (cols)
-	PolicyForce   bool
-	// ColumnActions is the comma-separated { ALTER | MODIFY } column action
-	// list; for AlterDynamicTableColumn.
-	ColumnActions []*AlterViewColumnAction
-	SearchOptOn   []string // SEARCH OPTIMIZATION ON targets (verbatim); nil without ON
-	// SET properties that are not KEY = value pairs.
-	Contact        string   // CONTACT ( purpose = contact [, ...] ), verbatim
-	FrozenWhere    Node     // FROZEN WHERE ( expr )
-	ExecuteAsUser  *Ident   // EXECUTE AS USER u
-	SecondaryRoles []string // USE SECONDARY ROLES { ALL | NONE | r [, ...] }
-	Loc
-}
-
-// ExternalColumnDef represents one column of a CREATE EXTERNAL TABLE column list:
-//
-//	<col_name> <col_type> AS ( <expr> | <id> ) [ inlineConstraint ]
-//
-// Unlike an ordinary ColumnDef, an external-table column's value is always derived
-// from an AS expression over the staged file (the data type is required, and the
-// AS clause is mandatory). Expr holds the AS expression (parenthesized or not).
-type ExternalColumnDef struct {
-	Name       Ident
-	DataType   *TypeName         // required (per the docs / legacy grammar)
-	Expr       Node              // AS ( <expr> ) | AS <id>; the partition/derivation expression
-	NotNull    bool              // inline NOT NULL
-	Constraint *InlineConstraint // inline PRIMARY KEY / UNIQUE / FOREIGN KEY; nil if absent
+	IfExists  bool
+	Name      *ObjectName
+	MoreNames []*ObjectName // the further tables of ALTER DYNAMIC TABLE a, b REFRESH
+	Actions   []*AlterTableAction
 	Loc
 }
 
@@ -5369,61 +5118,23 @@ type CreateExternalTableStmt struct {
 	OrAlter       bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists   bool
 	Name          *ObjectName
-	Columns       []*ExternalColumnDef // explicit column list; nil for USING TEMPLATE
-	UsingTemplate Node                 // USING TEMPLATE ( <query> ); nil for the column-list form
-	PartitionBy   []Node               // PARTITION BY ( exprs ); nil if absent
-	Location      *StageLocation       // LOCATION = @stage; non-nil for a well-formed statement
-	Options       []*CopyOption        // REFRESH_ON_CREATE / AUTO_REFRESH / PATTERN / FILE_FORMAT / ...
-	CopyGrants    bool                 // COPY GRANTS
-	Tags          []*TagAssignment     // [WITH] TAG (...); nil if absent
+	Columns       []*ColumnDef // nil for USING TEMPLATE; a column's VirtualExpr is its AS ( <expr> )
+	Constraints   []*TableConstraint
+	Indexes       []*TableIndex
+	UsingTemplate Node             // USING TEMPLATE ( <query> ); nil for the column-list form
+	PartitionBy   []Node           // PARTITION BY ( exprs ); nil if absent
+	Location      *StageLocation   // LOCATION = @stage; nil if absent
+	Options       []*CopyOption    // REFRESH_ON_CREATE / AUTO_REFRESH / PATTERN / FILE_FORMAT / ...
+	CopyGrants    bool             // COPY GRANTS
+	Tags          []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
 
-// ExternalTablePartition is one `<col> = '<value>'` pair in an ALTER EXTERNAL
-// TABLE ADD PARTITION (...) clause.
-type ExternalTablePartition struct {
-	Column Ident
-	Value  string // the '<string>' partition value
-}
-
-// AlterExternalTableAction discriminates the action variants of ALTER EXTERNAL TABLE.
-type AlterExternalTableAction int
-
-const (
-	AlterExternalTableRefresh       AlterExternalTableAction = iota // REFRESH [ '<path>' ]
-	AlterExternalTableAddFiles                                      // ADD FILES ( '<f>' [, ...] )
-	AlterExternalTableRemoveFiles                                   // REMOVE FILES ( '<f>' [, ...] )
-	AlterExternalTableSet                                           // SET [ AUTO_REFRESH = ... ] [ TAG ... ]
-	AlterExternalTableUnsetTag                                      // UNSET TAG <tag> [, ...]
-	AlterExternalTableAddPartition                                  // ADD PARTITION ( col=val,... ) LOCATION '<path>'
-	AlterExternalTableDropPartition                                 // DROP PARTITION LOCATION '<path>'
-)
-
 // AlterExternalTableStmt represents ALTER EXTERNAL TABLE [ IF EXISTS ] <name> <action>.
-//
-//	REFRESH [ '<relative-path>' ]
-//	ADD FILES ( '<path>/<file>' [ , ... ] )
-//	REMOVE FILES ( '<path>/<file>' [ , ... ] )
-//	SET [ AUTO_REFRESH = { TRUE | FALSE } ] [ TAG <tag> = '<value>' [ , ... ] ]
-//	UNSET TAG <tag> [ , ... ]
-//	ADD PARTITION ( <col> = '<val>' [ , ... ] ) LOCATION '<path>'
-//	DROP PARTITION LOCATION '<path>'
-//
-// RefreshPath holds the optional REFRESH path; Files holds the ADD/REMOVE FILES
-// list; Options/Tags hold the SET params/tags; Partitions + Location hold the
-// ADD PARTITION pairs and path; DropLocation holds the DROP PARTITION path.
 type AlterExternalTableStmt struct {
-	IfExists     bool
-	Name         *ObjectName
-	Action       AlterExternalTableAction
-	RefreshPath  *string                   // REFRESH '<path>'; nil if bare REFRESH
-	Files        []*Literal                // ADD/REMOVE FILES list
-	Options      []*CopyOption             // SET [ AUTO_REFRESH = ... ]; for AlterExternalTableSet
-	Tags         []*TagAssignment          // SET ... TAG / for AlterExternalTableSet
-	UnsetTags    []*ObjectName             // UNSET TAG names; for AlterExternalTableUnsetTag
-	Partitions   []*ExternalTablePartition // ADD PARTITION pairs; for AlterExternalTableAddPartition
-	Location     *string                   // ADD PARTITION ... LOCATION '<path>'
-	DropLocation *string                   // DROP PARTITION LOCATION '<path>'
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
 }
 
@@ -5456,27 +5167,26 @@ type CreateEventTableStmt struct {
 	Loc
 }
 
+// SequenceClauses are the clauses of a CREATE or ALTER SEQUENCE. A clause written
+// twice keeps its last value, and Options holds every other property.
+type SequenceClauses struct {
+	Start     *int64 // START [ WITH ] [ = ] <n>
+	Increment *int64 // INCREMENT [ BY ] [ = ] <n>
+	Order     *bool  // true for ORDER, false for NOORDER
+	Options   []*CopyOption
+}
+
 // CreateSequenceStmt represents
 //
-//	CREATE [ OR REPLACE ] SEQUENCE [ IF NOT EXISTS ] <name>
-//	  [ WITH ]
-//	  [ START [ WITH ] [ = ] <initial_value> ]
-//	  [ INCREMENT [ BY ] [ = ] <sequence_interval> ]
-//	  [ { ORDER | NOORDER } ]
-//	  [ COMMENT = '<string_literal>' ]
-//
-// Start / Increment hold the optional START / INCREMENT integer values (each may
-// be negative; nil when the clause is omitted). Order is true for ORDER, false
-// for NOORDER, nil when unspecified. Comment holds the COMMENT clause text.
+//	CREATE [ OR REPLACE | OR ALTER ] SEQUENCE [ IF NOT EXISTS ] <name>
+//	  { [ WITH ] <clauses> | CLONE <source> }
 type CreateSequenceStmt struct {
 	OrReplace   bool
-	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	OrAlter     bool
 	IfNotExists bool
 	Name        *ObjectName
-	Start       *int64  // START [WITH] [=] <n>; nil if absent
-	Increment   *int64  // INCREMENT [BY] [=] <n>; nil if absent
-	Order       *bool   // true=ORDER, false=NOORDER, nil=unspecified
-	Comment     *string // COMMENT = '<text>'; nil if absent
+	Clone       *ObjectName // CLONE <source>; nil if absent
+	SequenceClauses
 	Loc
 }
 
@@ -5484,30 +5194,19 @@ type CreateSequenceStmt struct {
 type AlterSequenceAction int
 
 const (
-	AlterSequenceRename       AlterSequenceAction = iota // RENAME TO <new_name>
-	AlterSequenceSetIncrement                            // [ SET ] INCREMENT [ BY ] [ = ] <n>
-	AlterSequenceSet                                     // SET [ { ORDER | NOORDER } ] [ COMMENT = '...' ]
-	AlterSequenceUnsetComment                            // UNSET COMMENT
+	AlterSequenceRename AlterSequenceAction = iota // RENAME TO <new_name>
+	AlterSequenceSet                               // [ SET ] <clauses>
+	AlterSequenceUnset                             // UNSET <property> [ , ... ]
 )
 
 // AlterSequenceStmt represents ALTER SEQUENCE [ IF EXISTS ] <name> <action>.
-//
-//	RENAME TO <new_name>
-//	[ SET ] INCREMENT [ BY ] [ = ] <sequence_interval>
-//	SET [ { ORDER | NOORDER } ] [ COMMENT = '<string_literal>' ]
-//	UNSET COMMENT
-//
-// NewName holds the RENAME target. Increment holds the new interval (may be
-// negative) for the SET INCREMENT action. Order / Comment hold the SET
-// ORDER|NOORDER / COMMENT values.
 type AlterSequenceStmt struct {
-	IfExists  bool
-	Name      *ObjectName
-	Action    AlterSequenceAction
-	NewName   *ObjectName // RENAME TO target
-	Increment *int64      // SET INCREMENT value; for AlterSequenceSetIncrement
-	Order     *bool       // SET ORDER|NOORDER; for AlterSequenceSet
-	Comment   *string     // SET COMMENT value; for AlterSequenceSet
+	IfExists bool
+	Name     *ObjectName
+	Action   AlterSequenceAction
+	NewName  *ObjectName // for AlterSequenceRename
+	SequenceClauses
+	UnsetProps []string // for AlterSequenceUnset
 	Loc
 }
 
@@ -5515,7 +5214,6 @@ type AlterSequenceStmt struct {
 var (
 	_ Node = (*CreateDynamicTableStmt)(nil)
 	_ Node = (*AlterDynamicTableStmt)(nil)
-	_ Node = (*ExternalColumnDef)(nil)
 	_ Node = (*CreateExternalTableStmt)(nil)
 	_ Node = (*AlterExternalTableStmt)(nil)
 	_ Node = (*CreateEventTableStmt)(nil)
@@ -5579,7 +5277,7 @@ const (
 	AlterWarehouseSetTag                                   // SET TAG <tag> = '<value>' [ , ... ]
 	AlterWarehouseUnsetTag                                 // UNSET TAG <tag> [ , ... ]
 	AlterWarehouseAddTables                                // ADD TABLES ( <id> [ , ... ] )
-	AlterWarehouseRemoveTables                             // { REMOVE | DROP } TABLES ( <id> [ , ... ] )
+	AlterWarehouseRemoveTables                             // DROP TABLES ( <id> [ , ... ] )
 	AlterWarehouseEnable                                   // ENABLE (an adaptive warehouse)
 	AlterWarehouseDisable                                  // DISABLE (an adaptive warehouse)
 )
@@ -5645,6 +5343,7 @@ var (
 // MODE, COMMENT, ...). Options preserves source order.
 type CreateNetworkRuleStmt struct {
 	OrReplace   bool
+	OrAlter     bool
 	IfNotExists bool
 	Name        *ObjectName
 	Options     []*CopyOption // open-ended network-rule properties (TYPE / VALUE_LIST / MODE / COMMENT / ...)
@@ -5656,13 +5355,15 @@ type CreateNetworkRuleStmt struct {
 type AlterNetworkRuleAction int
 
 const (
-	AlterNetworkRuleSet   AlterNetworkRuleAction = iota // SET <prop> [ <prop> ... ]
-	AlterNetworkRuleUnset                               // UNSET <key> [ , ... ]
+	AlterNetworkRuleSet    AlterNetworkRuleAction = iota // SET <prop> [ <prop> ... ]
+	AlterNetworkRuleUnset                                // UNSET <key> [ , ... ]
+	AlterNetworkRuleRename                               // RENAME TO <new_name>
 )
 
 // AlterNetworkRuleStmt represents
 //
-//	ALTER NETWORK RULE [ IF EXISTS ] <name> { SET <prop>... | UNSET <key>,... }
+//	ALTER NETWORK RULE [ IF EXISTS ] <name>
+//	  { SET <prop>... | UNSET <key>,... | RENAME TO <new_name> }
 //
 // SET carries an open-ended `KEY = value` property run (VALUE_LIST, COMMENT,
 // ...) in Options; UNSET carries the uppercased key names (VALUE_LIST,
@@ -5673,6 +5374,7 @@ type AlterNetworkRuleStmt struct {
 	Action    AlterNetworkRuleAction
 	Options   []*CopyOption // SET <props>; for AlterNetworkRuleSet
 	UnsetKeys []string      // UNSET <key> [ , ... ]; for AlterNetworkRuleUnset
+	NewName   *ObjectName   // RENAME TO <new_name>; for AlterNetworkRuleRename
 	Loc
 }
 
@@ -5734,8 +5436,14 @@ type CallArg struct {
 // Args carries the (possibly empty) argument list. Every element is a *CallArg
 // (a positional argument has a zero Name; a named argument records its name).
 type CallStmt struct {
-	Name *ObjectName
-	Args []Node // each element is a *CallArg
+	Name   *ObjectName // the procedure, or the object of Method
+	Method Ident       // the method of CALL <object>!<method>(...); empty if absent
+	Args   []*CallArg
+	// Procedures and With are what WITH ... CALL defines for the one call: the
+	// procedures (https://docs.snowflake.com/en/sql-reference/sql/call-with)
+	// and the common table expressions.
+	Procedures []*CreateRoutineStmt
+	With       []*CTE
 	// Into is the Snowflake Scripting variable of INTO :<variable>; empty if
 	// absent.
 	Into Ident
@@ -5765,6 +5473,8 @@ const (
 	ExecImmSessionVar
 	// ExecImmFrom runs a SQL file on a stage: EXECUTE IMMEDIATE FROM <file>.
 	ExecImmFrom
+	// ExecImmExpr runs the text an expression gives: 'a' || b, :x or ?.
+	ExecImmExpr
 )
 
 // String returns a human-readable name for the source kind.
@@ -5814,6 +5524,7 @@ type ExecuteImmediateStmt struct {
 	Source ExecImmSource
 	Body   string  // verbatim body for ExecImmString / ExecImmDollar (incl. delimiters); "" otherwise
 	Var    Ident   // variable name for ExecImmVariable / ExecImmSessionVar; zero Ident otherwise
+	Expr   Node    // the expression of ExecImmExpr; nil otherwise
 	Using  []Ident // optional USING ( <bind_variable> , ... ) list
 	// ExecImmFrom only:
 	File   string     // the file, verbatim: an @stage path or a quoted relative path
@@ -5950,23 +5661,30 @@ const (
 	ScriptDeclResultset
 	// ScriptDeclException is `<name> EXCEPTION [ ( <number>, '<message>' ) ]`.
 	ScriptDeclException
+	// ScriptDeclProcedure is `<name> PROCEDURE ( ... ) RETURNS ... AS <body>`,
+	// in DECLARE only.
+	ScriptDeclProcedure
 )
 
 // ScriptDeclaration is one entry in a DECLARE section. The active fields depend
 // on Kind:
 //
 //	ScriptDeclVar       — Name, optional Type, optional Default (the := / DEFAULT value)
-//	ScriptDeclCursor    — Name, Query (the SELECT after CURSOR FOR)
-//	ScriptDeclResultset — Name, optional Query (the ( <query> ) after := / DEFAULT), Async
+//	ScriptDeclCursor    — Name, and Query (the query or CALL after CURSOR FOR) or Source
+//	ScriptDeclResultset — Name, optional Query (the ( <statement> ) after := / DEFAULT), Async
 //	ScriptDeclException — Name, optional ExcArgs (the ( number, 'message' ) expr list)
+//	ScriptDeclProcedure — Name, Procedure
 type ScriptDeclaration struct {
 	Kind    ScriptDeclKind
 	Name    Ident
-	Type    *TypeName // ScriptDeclVar only; nil when the type is inferred from the value
+	Type    *TypeName // ScriptDeclVar only; nil when left out
 	Default Node      // ScriptDeclVar value (DEFAULT / := expr); nil if none
-	Query   Node      // ScriptDeclCursor query; ScriptDeclResultset query; nil otherwise
+	Query   Node      // the statement a ScriptDeclCursor or ScriptDeclResultset reads; nil if none
+	Source  Ident     // ScriptDeclCursor: the RESULTSET of CURSOR FOR <resultset>
 	Async   bool      // ScriptDeclResultset: the ASYNC modifier was present
 	ExcArgs []Node    // ScriptDeclException ( number, 'message' ) args; nil if none
+
+	Procedure *CreateRoutineStmt // ScriptDeclProcedure only
 	Loc
 }
 
@@ -5988,41 +5706,44 @@ type ScriptBlockStmt struct {
 
 // ScriptExceptionHandler is one WHEN clause in an EXCEPTION section:
 //
-//	WHEN <exc_name> [ OR <exc_name> ... ] THEN <stmts>
-//	WHEN OTHER THEN <stmts>
-//
-// Other is true for the `WHEN OTHER` catch-all (in which case Names is nil).
+//	WHEN { <exc_name> | OTHER } [ OR ... ] [ { EXIT | CONTINUE } ] THEN <stmts>
 type ScriptExceptionHandler struct {
-	Names []Ident // exception names (OR-separated); nil when Other is true
-	Other bool    // WHEN OTHER catch-all
-	Body  []Node  // statements after THEN
+	Names    []Ident // exception names, without OTHER; nil if none
+	Other    bool    // OTHER is among the names
+	Continue bool    // CONTINUE: the block goes on after the statement that failed; EXIT is the default
+	Body     []Node  // statements after THEN
 	Loc
 }
 
-// ScriptAssignStmt represents a scripting assignment `<var> := <expr>`. The
-// target may be a qualified name (e.g. a RESULTSET) but is captured as a plain
-// Ident path component; only single-identifier targets occur in practice.
+// ScriptAssignStmt represents a scripting assignment:
+//
+//	<var> := <expr>
+//	<resultset> := [ ASYNC ] ( <statement> )
+//
+// Value is an expression, a query in parentheses included, or the statement
+// inside the parentheses when no expression reads as it does.
 type ScriptAssignStmt struct {
 	Target Ident
 	Value  Node
+	Async  bool // ASYNC before a statement
 	Loc
 }
 
 // ScriptLetStmt represents a LET declaration-statement inside a block:
 //
-//	LET <var> [ <type> ] { DEFAULT | := } <expr>
-//	LET <cursor> CURSOR FOR <query>
-//	LET <resultset> RESULTSET { DEFAULT | := } [ ASYNC ] ( <query> )
+//	LET <declaration>
 //
-// Kind reuses ScriptDeclKind (LET cannot declare an EXCEPTION; only Var /
-// Cursor / Resultset are valid). The active fields mirror ScriptDeclaration.
+// It declares what a DECLARE section does, except a procedure, and its fields
+// are those of ScriptDeclaration.
 type ScriptLetStmt struct {
 	Kind    ScriptDeclKind
 	Name    Ident
-	Type    *TypeName // Var only; nil when inferred
-	Default Node      // Var value; nil if none (a LET var always has a value, but kept Node-typed)
-	Query   Node      // Cursor / Resultset query
-	Async   bool      // Resultset ASYNC
+	Type    *TypeName
+	Default Node
+	Query   Node
+	Source  Ident
+	Async   bool
+	ExcArgs []Node
 	Loc
 }
 
@@ -6077,21 +5798,22 @@ type ScriptForKind int
 const (
 	// ScriptForCounter is `FOR <var> IN [ REVERSE ] <start> TO <end> { DO | LOOP } ... END { FOR | LOOP }`.
 	ScriptForCounter ScriptForKind = iota
-	// ScriptForCursor is `FOR <row> IN { <cursor> | <resultset> } DO ... END FOR`.
+	// ScriptForCursor is `FOR <row> IN <source> { DO | LOOP } ... END { FOR | LOOP }`.
 	ScriptForCursor
 )
 
 // ScriptForStmt represents a FOR loop in either form.
 //
 // Counter form fields: Var, Reverse, Start, End.
-// Cursor form fields:  Var, Source (the cursor / resultset name).
+// Cursor form fields:  Var, Source (a cursor, a RESULTSET or a query in
+// parentheses, read as an expression).
 type ScriptForStmt struct {
 	Kind    ScriptForKind
 	Var     Ident
-	Reverse bool  // counter form: the REVERSE modifier
-	Start   Node  // counter form: lower bound
-	End     Node  // counter form: upper bound
-	Source  Ident // cursor form: the cursor / resultset name
+	Reverse bool // counter form: the REVERSE modifier
+	Start   Node // counter form: lower bound
+	End     Node // counter form: upper bound
+	Source  Node // cursor form: what the loop reads
 	Body    []Node
 	Label   Ident // optional label after END; zero Ident when absent
 	Loc
@@ -6135,7 +5857,7 @@ type ScriptContinueStmt struct {
 }
 
 // ScriptReturnStmt represents `RETURN [ <expr> ]`. Value is nil for a bare
-// RETURN.
+// RETURN, and a call of TABLE for RETURN TABLE( <resultset> ).
 type ScriptReturnStmt struct {
 	Value Node
 	Loc
@@ -6168,6 +5890,31 @@ type ScriptRaiseStmt struct {
 	Loc
 }
 
+// ScriptNullStmt represents `NULL`, which does nothing.
+type ScriptNullStmt struct {
+	Loc
+}
+
+// ScriptAsyncStmt represents `ASYNC ( <statement> )`, which runs the statement
+// as a child job and does not wait for it.
+type ScriptAsyncStmt struct {
+	Stmt Node
+	Loc
+}
+
+// ScriptAwaitStmt represents `AWAIT { ALL | <resultset> }`.
+type ScriptAwaitStmt struct {
+	All  bool
+	Name Ident // the RESULTSET whose job to wait for; zero Ident for ALL
+	Loc
+}
+
+// ScriptCancelStmt represents `CANCEL <resultset>`.
+type ScriptCancelStmt struct {
+	Name Ident
+	Loc
+}
+
 // Compile-time assertions for Snowflake Scripting nodes (T7.1).
 var (
 	_ Node = (*ScriptDeclaration)(nil)
@@ -6190,6 +5937,10 @@ var (
 	_ Node = (*ScriptFetchStmt)(nil)
 	_ Node = (*ScriptCloseStmt)(nil)
 	_ Node = (*ScriptRaiseStmt)(nil)
+	_ Node = (*ScriptNullStmt)(nil)
+	_ Node = (*ScriptAsyncStmt)(nil)
+	_ Node = (*ScriptAwaitStmt)(nil)
+	_ Node = (*ScriptCancelStmt)(nil)
 )
 
 // ---------------------------------------------------------------------------

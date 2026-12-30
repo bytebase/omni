@@ -1,6 +1,10 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // ---------------------------------------------------------------------------
 // MODEL and MODEL MONITOR (Snowflake ML), read as an ast.ObjectStmt
@@ -12,75 +16,21 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"MODEL"},
-		create:    parseCreateModel,
-		alter:     parseAlterModel,
-		orReplace: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/drop-model writes no
-		// IF EXISTS.
-		drop:           true,
-		dropNoIfExists: true,
-		// ALTER ... SET's properties; a version's SET (VERSION <v> SET ALIAS,
-		// MODIFY VERSION <v> SET ...) takes its own, which parseAlterModel
-		// holds it to.
-		props: objectProps{
-			"COMMENT":         propString,
-			"DEFAULT_VERSION": propString,
-			"ALIAS":           propName,
-			"METADATA":        propString,
-		},
-		unset: []string{"ALIAS"},
+		words:  []string{"MODEL"},
+		create: parseCreateModel,
+		alter:  parseAlterModel,
+		mods:   modOrReplace,
+		// https://docs.snowflake.com/en/sql-reference/sql/drop-model
+		drop: true,
 	})
 	registerObject(&objectForm{
-		words:     []string{"MODEL", "MONITOR"},
-		create:    parseCreateModelMonitor,
-		alter:     parseAlterModelMonitor,
-		orReplace: true,
-		// The pages write the monitor's name as a single <monitor_name>.
-		nameParts: 1,
+		words:  []string{"MODEL", "MONITOR"},
+		create: parseCreateModelMonitor,
+		alter:  parseAlterModelMonitor,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-model-monitor
 		drop: true,
-		// ALTER ... SET's properties; CREATE's WITH run is held to
-		// modelMonitorCreateProps.
-		props: objectProps{
-			"REFRESH_INTERVAL": propString,
-			"WAREHOUSE":        propName,
-			"COMMENT":          propString,
-			"BASELINE":         propString,
-		},
-		unset: []string{"COMMENT", "BASELINE"},
 	})
-}
-
-// The properties each SET of ALTER MODEL takes: the model's own, ALIAS after
-// VERSION <v>, COMMENT and METADATA after MODIFY VERSION <v>.
-var (
-	modelSetProps           = objectProps{"COMMENT": propString, "DEFAULT_VERSION": propString}
-	modelVersionAliasProps  = objectProps{"ALIAS": propName}
-	modelVersionModifyProps = objectProps{"COMMENT": propString, "METADATA": propString}
-)
-
-// modelMonitorCreateProps are the properties of CREATE MODEL MONITOR's WITH.
-var modelMonitorCreateProps = objectProps{
-	"MODEL":                    propQName,
-	"VERSION":                  propString,
-	"GATEWAY":                  propQName,
-	"FUNCTION":                 propString,
-	"SOURCE":                   propName,
-	"WAREHOUSE":                propName,
-	"REFRESH_INTERVAL":         propString,
-	"AGGREGATION_WINDOW":       propString,
-	"TIMESTAMP_COLUMN":         propName,
-	"BASELINE":                 propName,
-	"GROUND_TRUTH":             propQName,
-	"ID_COLUMNS":               propStrings,
-	"PREDICTION_CLASS_COLUMNS": propStrings,
-	"PREDICTION_SCORE_COLUMNS": propStrings,
-	"ACTUAL_CLASS_COLUMNS":     propStrings,
-	"ACTUAL_SCORE_COLUMNS":     propStrings,
-	"SEGMENT_COLUMNS":          propStrings,
-	"CUSTOM_METRIC_COLUMNS":    propStrings,
-	"COMMENT":                  propString,
 }
 
 // parseCreateModel reads what follows the name of
@@ -102,17 +52,19 @@ func parseCreateModel(p *Parser, s *ast.ObjectStmt) error {
 
 // parseModelFromModel reads FROM MODEL <model_name> [ VERSION <version_name> ]
 // into a FROM MODEL clause and, when given, a VERSION clause, or
-// FROM @<stage>[/<path>] into a FROM clause (parseAiStageFrom).
+// FROM { '<source>' | @<stage>[/<path>] } into a FROM clause.
 func (p *Parser) parseModelFromModel(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if _, err := p.expect(kwFROM); err != nil {
 		return err
 	}
-	if p.curIs('@') {
-		return p.parseAiStageFrom(s, start)
-	}
-	if err := p.expectWords("MODEL"); err != nil {
-		return err
+	if !p.acceptWords("MODEL") {
+		src, err := p.parseObjectSourceValue()
+		if err != nil {
+			return err
+		}
+		p.addObjectKeywordsClause(s, "FROM", start).Options = []*ast.CopyOption{src}
+		return nil
 	}
 	name, err := p.parseObjectName()
 	if err != nil {
@@ -163,14 +115,8 @@ func parseAlterModel(p *Parser, s *ast.ObjectStmt) error {
 		start = p.cur.Loc.Start
 		switch {
 		case p.acceptWords("SET"):
-			if !p.curIsWord("ALIAS") || !p.startsObjectProperty() {
-				return p.syntaxErrorAtCur()
-			}
-			alias, err := p.parseObjectProperty()
+			alias, err := p.parseNamedProperty("ALIAS", propName)
 			if err != nil {
-				return err
-			}
-			if err := aiCheckOptions([]*ast.CopyOption{alias}, modelVersionAliasProps); err != nil {
 				return err
 			}
 			p.addObjectKeywordsClause(s, "SET", start).Options = []*ast.CopyOption{alias}
@@ -186,6 +132,8 @@ func parseAlterModel(p *Parser, s *ast.ObjectStmt) error {
 		return p.parseModelFromModel(s)
 	case p.acceptWords("DROP", "VERSION"):
 		return p.parseAiNameClause(s, "DROP VERSION", start)
+	case p.acceptWords("COMMIT", "VERSION"): // no page writes it
+		return p.parseAiNameClause(s, "COMMIT VERSION", start)
 	case p.acceptWords("MODIFY", "VERSION"):
 		// MODIFY VERSION <v> SET <property> [ ... ]: a MODIFY VERSION clause,
 		// then a SET one.
@@ -196,37 +144,14 @@ func parseAlterModel(p *Parser, s *ast.ObjectStmt) error {
 		if _, err := p.expect(kwSET); err != nil {
 			return err
 		}
-		var opts []*ast.CopyOption
-		for p.startsObjectProperty() {
-			opt, err := p.parseObjectProperty()
-			if err != nil {
-				return err
-			}
-			opts = append(opts, opt)
-		}
-		if len(opts) == 0 {
-			return p.syntaxErrorAtCur()
-		}
-		if err := aiCheckOptions(opts, modelVersionModifyProps); err != nil {
-			return err
-		}
-		p.addObjectKeywordsClause(s, "SET", start).Options = opts
-		return nil
-	default:
-		allow := actSet | actTags
-		if !s.IfExists {
-			allow |= actRename
-		}
-		ok, err := p.parseObjectAlterCommon(s, allow)
+		c, err := p.parseObjectProperties(s, "SET", true)
 		if err != nil {
 			return err
 		}
-		if ok {
-			if c := s.Clauses[len(s.Clauses)-1]; c.Keywords == "SET" {
-				return aiCheckOptions(c.Options, modelSetProps)
-			}
-			return nil
-		}
+		c.Loc.Start = start
+		return nil
+	default:
+		return p.parseAlterObjectActions(s, actSet|actUnset|actTags|actRename)
 	}
 	return p.syntaxErrorAtCur()
 }
@@ -261,29 +186,15 @@ func parseAlterModel(p *Parser, s *ast.ObjectStmt) error {
 // https://docs.snowflake.com/en/sql-reference/sql/create-model-monitor
 func parseCreateModelMonitor(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
-	if _, err := p.expect(kwWITH); err != nil {
-		return err
-	}
-	props, err := p.parseObjectProperties(s, "WITH", true)
+	with := p.acceptWords("WITH")
+	props, err := p.parseObjectProperties(s, "", with)
 	if err != nil {
 		return err
 	}
-	props.Loc.Start = start
-	if len(props.Tags) > 0 {
-		return &ParseError{Position: props.Loc.Start, End: props.Loc.End, Message: "syntax error: TAG is not documented here"}
+	if with {
+		props.Keywords, props.Loc.Start = "WITH", start
 	}
-	if err := aiCheckOptions(props.Options, modelMonitorCreateProps); err != nil {
-		return err
-	}
-	if err := p.requireObjectProperties(props, "MODEL", "FUNCTION", "WAREHOUSE", "REFRESH_INTERVAL", "AGGREGATION_WINDOW"); err != nil {
-		return err
-	}
-	for _, o := range props.Options {
-		if o.Name == "GATEWAY" {
-			return nil
-		}
-	}
-	return p.requireObjectProperties(props, "VERSION", "SOURCE", "TIMESTAMP_COLUMN")
+	return nil
 }
 
 // parseAlterModelMonitor reads what follows the name of
@@ -308,23 +219,16 @@ func parseAlterModelMonitor(p *Parser, s *ast.ObjectStmt) error {
 	case p.acceptWords("RESUME"):
 		p.addObjectKeywordsClause(s, "RESUME", start)
 		return nil
-	case p.atWords("ADD", "SEGMENT_COLUMN") || p.atWords("DROP", "SEGMENT_COLUMN"):
-		verb := p.advance()
-		if !p.startsObjectProperty() {
+	case p.atWords("ADD") || p.atWords("DROP"):
+		verb := strings.ToUpper(p.advance().Str)
+		if !p.startsProperty() {
 			return p.syntaxErrorAtCur()
 		}
-		col, err := p.parseObjectProperty()
+		col, err := p.parseProperty()
 		if err != nil {
 			return err
 		}
-		if col.Lit == nil || col.Lit.Kind != ast.LitString {
-			return &ParseError{Position: col.Loc.Start, End: col.Loc.End, Message: "syntax error: a segment column is a string"}
-		}
-		keywords := "ADD"
-		if verb.Type == kwDROP {
-			keywords = "DROP"
-		}
-		p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{col}
+		p.addObjectKeywordsClause(s, verb, start).Options = []*ast.CopyOption{col}
 		return nil
 	}
 	if ok, err := p.parseObjectAlterCommon(s, actSet|actUnset); ok || err != nil {

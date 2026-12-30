@@ -336,7 +336,7 @@ func tableRefAbove(path []ast.Node) (*ast.TableRef, bool) {
 // isQuery reports whether stmt is a query rather than DDL or DML.
 func isQuery(stmt ast.Node) bool {
 	switch stmt.(type) {
-	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.ResultScanStmt:
+	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr, *ast.ResultScanStmt:
 		return true
 	}
 	return false

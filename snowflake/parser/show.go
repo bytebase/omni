@@ -39,6 +39,10 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 	stmt := &ast.ShowStmt{Loc: ast.Loc{Start: start.Start}}
 
 	// SHOW GRANTS ... and SHOW FUTURE GRANTS ... are handled specially.
+	if p.atWords("CALLER", "GRANTS") {
+		p.advance() // consume CALLER
+		stmt.Caller = true
+	}
 	if p.curIs(kwGRANTS) {
 		p.advance() // consume GRANTS
 		if err := p.parseShowGrantsOpts(stmt); err != nil {
@@ -162,9 +166,11 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 		return nil, err
 	}
 
-	// SHOW AVAILABLE LISTINGS' IS_<x> = TRUE filters (listing.go).
-	if stmt.ObjectClass == "AVAILABLE LISTINGS" {
-		if err := p.parseShowAvailableListingsFilters(stmt); err != nil {
+	// Listings take filters, IS_IMPORTED = TRUE and so on
+	// (https://docs.snowflake.com/en/sql-reference/sql/show-available-listings);
+	// the server reads any property there.
+	if stmt.ObjectClass == "LISTINGS" || stmt.ObjectClass == "AVAILABLE LISTINGS" {
+		if stmt.Options, err = p.parseProperties(); err != nil {
 			return nil, err
 		}
 	}
@@ -443,54 +449,23 @@ func (p *Parser) startsScopeName() bool {
 	return p.isObjectTypeWord(p.cur.Type)
 }
 
-// parseShowPrivilegeList parses the WITH PRIVILEGES <priv> [, ...] list, reusing
-// the GRANT privilege grammar (each privilege is an open-ended uppercased word
-// run). The list ends at the pipe or EOF.
+// parseShowPrivilegeList parses the WITH PRIVILEGES <priv> [, ...] list.
 func (p *Parser) parseShowPrivilegeList() ([]*ast.Privilege, error) {
 	var privs []*ast.Privilege
 	for {
-		priv, err := p.parseShowPrivilege()
+		start := p.cur.Loc.Start
+		name, err := p.parsePrivilege(func() bool {
+			return p.curIs(',') || p.curIs(tokFlow) || p.curIs(tokEOF) || p.curIs(';')
+		})
 		if err != nil {
 			return nil, err
 		}
-		privs = append(privs, priv)
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+		privs = append(privs, &ast.Privilege{Name: name, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}})
+		if !p.curIs(',') {
+			return privs, nil
 		}
-		break
+		p.advance() // consume ','
 	}
-	return privs, nil
-}
-
-// parseShowPrivilege parses one privilege word run in a WITH PRIVILEGES list. It
-// mirrors parsePrivilege but terminates on a comma or the result pipe rather
-// than on ON.
-func (p *Parser) parseShowPrivilege() (*ast.Privilege, error) {
-	if !p.isPrivilegeWord(p.cur.Type) {
-		return nil, p.syntaxErrorAtCur()
-	}
-	startLoc := p.cur.Loc
-	var b strings.Builder
-	first := p.advance()
-	b.WriteString(strings.ToUpper(first.Str))
-	endLoc := first.Loc
-	for {
-		if p.curIs(',') || p.curIs(tokFlow) || p.curIs(tokEOF) {
-			break
-		}
-		if !p.isPrivilegeWord(p.cur.Type) {
-			break
-		}
-		part := p.advance()
-		b.WriteByte(' ')
-		b.WriteString(strings.ToUpper(part.Str))
-		endLoc = part.Loc
-	}
-	return &ast.Privilege{
-		Name: b.String(),
-		Loc:  ast.Loc{Start: startLoc.Start, End: endLoc.End},
-	}, nil
 }
 
 // parseShowPipe parses an optional trailing result pipe: ->> <query>. The piped
@@ -512,49 +487,52 @@ func (p *Parser) parseShowPipe(stmt *ast.ShowStmt) error {
 // SHOW GRANTS
 // ---------------------------------------------------------------------------
 
-// parseShowGrantsOpts parses the optional tail of SHOW GRANTS:
+// parseShowGrantsOpts parses the optional tail of SHOW [ CALLER ] GRANTS:
 //
 //	ON ACCOUNT
-//	ON <object_type> <name>
-//	TO { ROLE | USER | SHARE | DATABASE ROLE | APPLICATION [ROLE] | <class> ROLE } <name>
-//	OF { ROLE | SHARE } <name>
+//	ON [ <object_type> ] <name>
+//	TO <grantee>
+//	OF { ROLE | DATABASE ROLE | APPLICATION ROLE | SHARE | <class> ROLE } <name>
+//
+// https://docs.snowflake.com/en/sql-reference/sql/show-grants
+// https://docs.snowflake.com/en/sql-reference/sql/show-caller-grants
 //
 // On entry GRANTS has already been consumed. stmt.IsGrants is set here.
 func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 	stmt.IsGrants = true
 
+	var err error
 	switch {
 	case p.curIs(kwON):
 		p.advance() // consume ON
-		target, err := p.parseGrantTarget()
-		if err != nil {
-			return err
-		}
-		stmt.GrantsOn = target
-		return nil
+		stmt.GrantsOn, err = p.parseShowGrantsTarget()
+		return err
 	case p.curIs(kwTO):
 		p.advance() // consume TO
 		// The page's INCLUDE HIERARCHY forms name ROLE, DATABASE ROLE or
 		// USER, so a bare role name takes no clause.
 		explicit := p.curIs(kwROLE) || p.curIs(kwDATABASE) || p.curIs(kwUSER)
-		grantee, err := p.parseGrantee()
-		if err != nil {
+		if stmt.GrantsTo, err = p.parseGrantee(); err != nil {
 			return err
 		}
-		stmt.GrantsTo = grantee
 		if explicit {
 			p.parseShowGrantsIncludeHierarchy(stmt)
 		}
 		return p.parseShowGrantsToShareIn(stmt)
 	case p.curIs(kwOF):
 		p.advance() // consume OF
-		grantee, err := p.parseGrantee()
-		if err != nil {
+		if stmt.GrantsTo, err = p.parseGrantee(); err != nil {
 			return err
 		}
-		stmt.GrantsTo = grantee
+		switch g := stmt.GrantsTo; g.Kind {
+		case ast.GranteeUser, ast.GranteeApplication, ast.GranteeDatabase:
+			return &ParseError{
+				Position: g.Loc.Start, End: g.Loc.End,
+				Message: "syntax error: " + g.Kind.String() + " is granted to no one",
+			}
+		}
 		return nil
-	case p.curIs(kwIN):
+	case p.curIs(kwIN) && !stmt.Caller:
 		// IN DCM PROJECT <name> (project.go).
 		p.advance() // consume IN
 		words := p.startsShowProjectScope("GRANTS")
@@ -565,6 +543,27 @@ func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 	}
 	// Bare SHOW GRANTS — no options.
 	return nil
+}
+
+// parseShowGrantsTarget reads what follows SHOW GRANTS ON: ACCOUNT, or an object.
+// No class's name is a type here, and a name alone is a table's.
+func (p *Parser) parseShowGrantsTarget() (*ast.GrantTarget, error) {
+	start := p.cur.Loc
+	if p.curIs(kwACCOUNT) && !p.nameFollows("ACCOUNT") {
+		p.advance() // consume ACCOUNT
+		return &ast.GrantTarget{Kind: ast.GrantTargetAccount, Loc: start}, nil
+	}
+	objectType, name, err := p.parseTypedName(false, objectTypes, shownObjectTypes)
+	if err != nil {
+		return nil, err
+	}
+	if objectType == "" && !name.Name.Quoted && name.Schema.IsEmpty() {
+		switch name.Normalize() {
+		case "SCHEMA", "DATABASE", "VIEW":
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	return p.finishTargetObject(objectType, name, start)
 }
 
 // parseShowFutureGrants parses the tail of SHOW FUTURE GRANTS:
@@ -606,15 +605,15 @@ func (p *Parser) parseShowFutureGrants(stmt *ast.ShowStmt) error {
 
 	case p.curIs(kwTO):
 		p.advance() // consume TO
-		explicit := p.curIs(kwROLE) || p.curIs(kwDATABASE)
+		if !p.nameFollows("ROLE") && !p.nameFollows("DATABASE", "ROLE") {
+			return p.syntaxErrorAtCur()
+		}
 		grantee, err := p.parseGrantee()
 		if err != nil {
 			return err
 		}
 		stmt.GrantsTo = grantee
-		if explicit {
-			p.parseShowGrantsIncludeHierarchy(stmt)
-		}
+		p.parseShowGrantsIncludeHierarchy(stmt)
 		return nil
 
 	default:
@@ -668,7 +667,7 @@ func (p *Parser) parseShowLimit(stmt *ast.ShowStmt) error {
 
 // parseDescribeStmt parses a DESCRIBE or DESC statement:
 //
-//	{ DESCRIBE | DESC } <object_type> <name> [ ( <signature> ) ] [ TYPE = <kw> ]
+//	{ DESCRIBE | DESC } <object_type> <name> [ ( <signature> ) ] [ <property> ... ]
 //	{ DESCRIBE | DESC } SEARCH OPTIMIZATION ON <name>
 //	{ DESCRIBE | DESC } RESULT { '<query_id>' | LAST_QUERY_ID() }
 //
@@ -680,26 +679,12 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 
 	stmt := &ast.DescribeStmt{Short: short, Loc: ast.Loc{Start: start.Start}}
 
-	// Object type — an open-ended run of name "units" (dotted identifier paths).
-	// Mirroring grant_revoke's parseGrantTargetObject: read units left-to-right,
-	// shifting each prior unit into the type, so the LAST unit is the object name
-	// and every preceding unit forms the (multi-word) type. The run stops at a
-	// terminator: '(' (a signature), TYPE, ON (SEARCH OPTIMIZATION ON ...), a
-	// literal (RESULT '<id>' / TRANSACTION <n>), or EOF.
 	if !p.isObjectTypeWord(p.cur.Type) {
 		return nil, p.syntaxErrorAtCur()
 	}
-	var typeWords []string
-	unit, err := p.parseObjectName()
+	objectType, unit, err := p.parseLooseTypedName(p.startsDescribeNameUnit)
 	if err != nil {
 		return nil, err
-	}
-	for p.startsDescribeNameUnit() {
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		unit, err = p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	// Decide whether the final `unit` is the object name or the tail of the type.
@@ -707,8 +692,7 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	case p.curIs(kwON):
 		// SEARCH OPTIMIZATION ON <name>: the whole unit run is the type; the name
 		// is introduced by ON.
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		stmt.ObjectType = strings.Join(typeWords, " ")
+		stmt.ObjectType = strings.TrimSpace(objectType + " " + strings.ToUpper(unit.String()))
 		p.advance() // consume ON
 		name, err := p.parseObjectName()
 		if err != nil {
@@ -721,8 +705,7 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	case p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat):
 		// RESULT '<id>' / TRANSACTION <n>: the whole unit run is the type; the
 		// name is a literal.
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		stmt.ObjectType = strings.Join(typeWords, " ")
+		stmt.ObjectType = strings.TrimSpace(objectType + " " + strings.ToUpper(unit.String()))
 		lit, err := p.parseDescribeNameLiteral()
 		if err != nil {
 			return nil, err
@@ -733,52 +716,31 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	}
 
 	// Standard form: the final unit is the object name.
-	if len(typeWords) == 0 {
+	if objectType == "" {
 		return nil, &ParseError{
 			Position: start.Start, End: start.End,
 			Message: "expected object type before object name in DESCRIBE",
 		}
 	}
-	stmt.ObjectType = strings.Join(typeWords, " ")
+	stmt.ObjectType = objectType
 	stmt.Name = unit
 
-	// A data metric function's signature, ( TABLE ( ... ) [ , TABLE ( ... ) ] )
-	// (data_metric_function.go); the page writes DESC FUNCTION [ IF EXISTS ].
-	if (stmt.ObjectType == "FUNCTION" || stmt.ObjectType == "FUNCTION IF EXISTS") && p.startsDataMetricTableArgs() {
-		args, err := p.parseDataMetricTableArgs()
-		if err != nil {
-			return nil, err
-		}
-		stmt.TableArgs = args
-	}
-
-	// Optional FUNCTION/PROCEDURE argument-type signature.
-	if stmt.TableArgs == nil && p.curIs('(') {
-		sig, err := p.parseGrantSignature()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Signature = sig
-	}
-
-	// DESC LISTING <name> REVISION = { DRAFT | PUBLISHED } (listing.go).
-	if stmt.ObjectType == "LISTING" && p.startsListingRevision() {
-		if err := p.parseDescribeListingRevision(stmt); err != nil {
-			return nil, err
-		}
-	}
-
-	// Optional TYPE = <kw>.
-	if p.curIs(kwTYPE) {
-		p.advance() // consume TYPE
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		if !p.isObjectTypeWord(p.cur.Type) {
+	// A function's or procedure's signature, or the () of RESULT LAST_QUERY_ID().
+	if p.curIs('(') {
+		switch objectType {
+		case "FUNCTION", "PROCEDURE", "RESULT":
+		default:
 			return nil, p.syntaxErrorAtCur()
 		}
-		opt := p.advance()
-		stmt.TypeOption = strings.ToUpper(opt.Str)
+		if stmt.Signature, err = p.parseSignature(); err != nil {
+			return nil, err
+		}
+	}
+
+	// The pages write a table's and a stage's TYPE = <kw> and a listing's
+	// REVISION = <kw>; the server reads any property on any object.
+	if stmt.Options, err = p.parseProperties(); err != nil {
+		return nil, err
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
@@ -787,14 +749,11 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 
 // startsDescribeNameUnit reports whether the current token can begin another
 // space-separated name unit inside the DESCRIBE type/name run — i.e. it is a
-// name word and not a terminator. Terminators: '(' (signature), TYPE, ON
+// name word and not a terminator. Terminators: '(' (signature), a property, ON
 // (SEARCH OPTIMIZATION ON), a literal (RESULT/TRANSACTION), and EOF.
 func (p *Parser) startsDescribeNameUnit() bool {
 	switch {
-	case p.curIs('('), p.curIs(kwTYPE), p.curIs(kwON), p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokEOF), p.curIs(';'):
-		return false
-	}
-	if p.startsListingRevision() {
+	case p.curIs('('), p.startsProperty(), p.curIs(kwTYPE), p.curIs(kwON), p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokEOF), p.curIs(';'):
 		return false
 	}
 	return p.isObjectTypeWord(p.cur.Type)
