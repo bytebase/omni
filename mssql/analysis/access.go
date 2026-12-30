@@ -3,9 +3,11 @@ package analysis
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
 )
@@ -92,9 +94,49 @@ func (q *querySpanExtractor) getAccess(root ast.Node, tables analysis.ColumnSet)
 		HasConditions: hasConditions(root),
 	}
 	if !allSystems {
-		access.Tables, access.TablesBehindViews, access.Unexpanded = q.resolveAccessTables(tables)
+		var hidden bool
+		access.Tables, access.TablesBehindViews, access.Unexpanded, hidden = q.resolveAccessTables(tables)
+		access.ReadsKnown = !hidden && len(access.Unexpanded) == 0 && returnsRows(root) && q.untracedError(root) == nil && !readsElsewhere(root)
 	}
 	return access, nil
+}
+
+// readsElsewhere reports whether node reads what no table it names holds: it
+// calls a function that is not built in, or reads another server or a file. A
+// call of such a function names its schema, but for a table function, which
+// userTableFunctions returns, and so does the method of a CLR type's value.
+func readsElsewhere(node ast.Node) bool {
+	found := false
+	ast.Inspect(node, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.FuncCallExpr:
+			found = found || n.Name == nil || n.Name.Schema != "" || n.Name.Database != ""
+		case *ast.MethodCallExpr, *ast.AdHocTableRef, *ast.PredictTableRef:
+			found = true
+		case *ast.TableRef:
+			found = found || n.Server != ""
+		default:
+		}
+		return !found
+	})
+	inspectTableFunctions(node, func(fn *ast.FuncCallExpr, _ bool) {
+		found = found || fn.Name != nil && fn.Name.Schema == "" && !readsArguments[strings.ToUpper(fn.Name.Object)]
+	})
+	return found
+}
+
+// computesElsewhere reports whether a column of table is computed by what
+// readsElsewhere reports.
+func computesElsewhere(table *metadata.TableMetadata) bool {
+	return slices.ContainsFunc(table.GetColumns(), func(column *metadata.ColumnMetadata) bool {
+		// A computed column's type is its definition: AS (expression).
+		expression, computed := strings.CutPrefix(column.GetType(), "AS ")
+		if !computed {
+			return false
+		}
+		list, err := parser.Parse("SELECT " + strings.TrimSuffix(expression, " PERSISTED"))
+		return err != nil || len(list.Items) != 1 || readsElsewhere(list.Items[0])
+	})
 }
 
 // linkedServerRead returns a *linkedServerError when root reads a relation of
@@ -138,6 +180,17 @@ var builtinTableFunctions = map[string]bool{
 	"REGEXP_SPLIT_TO_TABLE": true,
 	"STRING_SPLIT":          true,
 	"VECTOR_SEARCH":         true,
+}
+
+// readsArguments are the built-in table functions whose rows are made of their
+// arguments alone.
+var readsArguments = map[string]bool{
+	"GENERATE_SERIES":       true,
+	"OPENJSON":              true,
+	"OPENXML":               true,
+	"REGEXP_MATCHES":        true,
+	"REGEXP_SPLIT_TO_TABLE": true,
+	"STRING_SPLIT":          true,
 }
 
 // userTableFunctions returns the user-defined table functions root reads rows

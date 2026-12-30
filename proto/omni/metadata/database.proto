@@ -1637,7 +1637,9 @@ message ViewMetadata {
   // The comment is the comment of a view.
   string comment = 3;
 
-  // The list of dependency columns of a view.
+  // The list of dependency columns of a view. For SQL Server, the tables that a
+  // view whose definition the server withholds reads, through any view in
+  // between; empty when it reads anything but tables of its database.
   repeated DependencyColumn dependency_columns = 4;
 
   // The ordered list of columns in the view.
@@ -1674,9 +1676,9 @@ message DependencyColumn {
   // The table is the table of a reference column.
   string table = 2;
 
-  // The column is the name of a reference column. Empty for Hive and
-  // Databricks, which state the tables and views a view reaches and not their
-  // columns.
+  // The column is the name of a reference column. Empty for Hive, Databricks
+  // and SQL Server, which state the tables and views a view reaches and not
+  // their columns.
   string column = 3;
 }
 
