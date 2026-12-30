@@ -127,6 +127,8 @@ func TestJoins_AsServer(t *testing.T) {
 		"a JOIN b CROSS JOIN c ON 1":                                "(a (b c) 1)",
 		"a LEFT JOIN b NATURAL INNER DIRECTED JOIN c ON 1":          "(a (b c) 1)",
 		"a ASOF JOIN b JOIN c ON 1 MATCH_CONDITION (d >= e)":        "(a (b c 1))",
+		"a ASOF JOIN b JOIN c MATCH_CONDITION (d >= e)":             "(a (b c))",
+		"a ASOF JOIN b JOIN c JOIN d ON 1 MATCH_CONDITION (e >= f)": "(a ((b c) d 1))",
 		"a CROSS DIRECTED JOIN b ASOF JOIN c MATCH_CONDITION (d<e)": "((a b) c)",
 	} {
 		root := requireStmt[*ast.SelectStmt](t, "SELECT 1 FROM "+from).From[0]
@@ -158,6 +160,8 @@ func TestJoins_AsServer(t *testing.T) {
 		"SELECT 1 FROM a NATURAL DIRECTED JOIN b",
 		"SELECT 1 FROM a ASOF JOIN b",
 		"SELECT 1 FROM a ASOF JOIN b ON 1",
+		"SELECT 1 FROM a JOIN b ASOF JOIN c JOIN d ON 1 ON 2",
+		"SELECT 1 FROM a JOIN b JOIN c JOIN d ON 1 MATCH_CONDITION (e >= f)",
 		"SELECT 1 FROM b, LATERAL c",
 		"SELECT 1 FROM b, LATERAL TABLE(f(1))",
 		"SELECT 1 FROM b, LATERAL LATERAL f(1)",
