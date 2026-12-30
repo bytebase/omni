@@ -685,6 +685,7 @@ func TestIntervalLiteral(t *testing.T) {
 		{"INTERVAL '1-08' YEAR(3) TO MONTH", &ast.IntervalQualifier{From: "YEAR", To: "MONTH", Precision: 3, FractionalPrecision: -1}},
 		{"INTERVAL '-5' MONTH(2)", &ast.IntervalQualifier{From: "MONTH", Precision: 2, FractionalPrecision: -1}},
 		{"INTERVAL '3' DAY", &ast.IntervalQualifier{From: "DAY", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL '1 day' DAY(2)", &ast.IntervalQualifier{From: "DAY", Precision: 2, FractionalPrecision: -1}},
 		{"INTERVAL '3' DAYS", &ast.IntervalQualifier{From: "DAY", Precision: -1, FractionalPrecision: -1}},
 		{"INTERVAL '02 23:08:23.275' DAY(2) TO SECOND(3)", &ast.IntervalQualifier{From: "DAY", To: "SECOND", Precision: 2, FractionalPrecision: 3}},
 		{"INTERVAL '4.3' SECOND(5, 6)", &ast.IntervalQualifier{From: "SECOND", Precision: 5, FractionalPrecision: 6}},
@@ -708,7 +709,7 @@ func TestIntervalLiteral(t *testing.T) {
 		})
 	}
 	for _, input := range []string{
-		"INTERVAL '1' MONTH TO YEAR", "INTERVAL '1' DAY TO", "INTERVAL '1' DAY(1, 2)", "INTERVAL '1' DAY()", "INTERVAL '1 day' DAY(2)",
+		"INTERVAL '1' MONTH TO YEAR", "INTERVAL '1' DAY TO", "INTERVAL '1' DAY(1, 2)", "INTERVAL '1' DAY()",
 	} {
 		if node, errs := ParseExpr(input); len(errs) == 0 {
 			t.Errorf("ParseExpr(%q) = %T, want an error", input, node)
@@ -722,8 +723,9 @@ func TestIntervalLiteralAlias(t *testing.T) {
 		"SELECT INTERVAL '1' DAY D":        "D",
 		"SELECT INTERVAL '1' DAY AS DAY":   "DAY",
 		"SELECT INTERVAL '1 day' D":        "D",
-		"SELECT INTERVAL '1 day' DAY":      "DAY",
-		"SELECT INTERVAL '2 HOURS' HOURS":  "HOURS",
+		"SELECT INTERVAL '1 day' DAY":      "",
+		"SELECT INTERVAL '1 day' DAY AS D": "D",
+		"SELECT INTERVAL '1 week' WEEK":    "WEEK",
 		"SELECT INTERVAL '1 day' AS HOURS": "HOURS",
 	} {
 		file, err := Parse(sql)

@@ -3,7 +3,6 @@ package parser
 import (
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/bytebase/omni/snowflake/ast"
 )
@@ -548,9 +547,9 @@ func (p *Parser) atKeywordFunction() bool {
 //	INTERVAL '<integer> [ <date_time_part> ] [ , ... ]'
 //	INTERVAL '[ <sign> ] <string>' <qualifier>
 //
-// Only the constant's string names units, and it takes no qualifier: the DAY of
-// INTERVAL '1 day' DAY is an alias, that of INTERVAL '1' DAY the qualifier. The
-// string is kept as written.
+// A unit after the string is the qualifier, never an alias, even where the
+// string names units too: a Snowflake account parses INTERVAL '1 day' DAY AS a.
+// The string is kept as written.
 //
 // https://docs.snowflake.com/en/sql-reference/data-types-datetime
 func (p *Parser) parseIntervalExpr() (ast.Node, error) {
@@ -560,7 +559,7 @@ func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 		return nil, err
 	}
 	iv := &ast.IntervalExpr{Value: &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc}}
-	if !strings.ContainsFunc(tok.Str, unicode.IsLetter) && p.startsIntervalQualifier() {
+	if p.startsIntervalQualifier() {
 		if iv.Qualifier, err = p.parseIntervalQualifier(true); err != nil {
 			return nil, err
 		}
