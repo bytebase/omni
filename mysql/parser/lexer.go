@@ -2118,7 +2118,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		ch := l.input[l.pos]
 
 		// Whitespace
-		if ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' {
+		if IsSpace(ch) {
 			l.pos++
 			continue
 		}

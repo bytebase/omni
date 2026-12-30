@@ -239,7 +239,7 @@ func oneLine(text string) string {
 			}
 		case c == '\'' || c == '"' || c == '`':
 			quote = c
-		case c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\f':
+		case isSpace(c):
 			space = true
 			continue
 		}
