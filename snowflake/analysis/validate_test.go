@@ -108,6 +108,12 @@ func TestValidateQuery(t *testing.T) {
 			valid:       true,
 			gotAllQuery: false,
 		},
+		{
+			// Comments do not nest: the first */ ends this one, and the DELETE runs.
+			statement:   `/* /* */ DELETE FROM t; -- */ SELECT 1`,
+			valid:       false,
+			gotAllQuery: false,
+		},
 	}
 
 	for _, test := range tests {

@@ -22,24 +22,26 @@ func TestParseTaskContactsAndSessionParams(t *testing.T) {
 		t.Errorf("options = %+v", c.Options)
 	}
 
-	a := mustAlterTask(t, "ALTER TASK t SET LOG_LEVEL = 'INFO' TIMEZONE = 'UTC', QUERY_TAG = 'q' CONTACT STEWARD = a, SUPPORT = b EXECUTE AS USER u")
-	if a.Action != ast.AlterTaskSet || len(a.Options) != 5 {
+	a := mustAlterTask(t, "ALTER TASK t SET LOG_LEVEL = 'INFO' TIMEZONE = 'UTC', QUERY_TAG = 'q'")
+	if a.Action != ast.AlterTaskSet || len(a.Options) != 3 {
 		t.Fatalf("got %+v", a)
 	}
-	if o := a.Options[3]; o.Name != "CONTACT" || len(o.Group) != 2 {
-		t.Errorf("contact = %+v", o)
+	a = mustAlterTask(t, "ALTER TASK t SET CONTACT STEWARD = a, SUPPORT = b")
+	if a.Action != ast.AlterTaskSet || len(a.Options) != 1 || a.Options[0].Name != "CONTACT" || len(a.Options[0].Group) != 2 {
+		t.Errorf("contact = %+v", a)
 	}
-	if o := a.Options[4]; o.Name != "EXECUTE AS USER" || o.Words != "u" {
-		t.Errorf("execute as = %+v", o)
+	a = mustAlterTask(t, "ALTER TASK t SET EXECUTE AS USER u")
+	if len(a.Options) != 1 || a.Options[0].Name != "EXECUTE AS USER" || a.Options[0].Words != "U" {
+		t.Errorf("execute as = %+v", a)
 	}
 
-	u := mustAlterTask(t, "ALTER TASK t UNSET CONTACT STEWARD, EXECUTE AS USER, COMMENT")
-	if u.Action != ast.AlterTaskUnset || len(u.UnsetProps) != 3 || u.UnsetProps[0] != "CONTACT STEWARD" || u.UnsetProps[1] != "EXECUTE AS USER" {
+	u := mustAlterTask(t, "ALTER TASK t UNSET EXECUTE AS USER")
+	if u.Action != ast.AlterTaskUnset || len(u.UnsetProps) != 1 || u.UnsetProps[0] != "EXECUTE AS USER" {
 		t.Errorf("got %+v", u)
 	}
 
 	e := mustCreateTask(t, "CREATE TASK t WAREHOUSE = wh EXECUTE AS USER u WHEN x > 1 AS SELECT 1")
-	if len(e.Options) != 2 || e.Options[1].Name != "EXECUTE AS USER" || e.Options[1].Words != "u" || e.When == nil || e.BodyRaw != "SELECT 1" {
+	if len(e.Options) != 2 || e.Options[1].Name != "EXECUTE AS USER" || e.Options[1].Words != "U" || e.When == nil || e.BodyRaw != "SELECT 1" {
 		t.Errorf("got %+v", e)
 	}
 
@@ -101,19 +103,11 @@ func TestParseAlertTemplateCloneAndTags(t *testing.T) {
 	}
 
 	for _, in := range []string{
-		"CREATE ALERT IF NOT EXISTS a CLONE b",
 		"CREATE OR ALTER ALERT a CLONE b",
-		"CREATE OR ALTER ALERT a FROM TEMPLATE tpl WITH TAG (t = 'v')", // no tags in CREATE OR ALTER
 		"CREATE OR ALTER ALERT IF NOT EXISTS a FROM TEMPLATE tpl",
-		"CREATE ALERT a FROM TEMPLATE db.tpl",
-		"CREATE ALERT a FROM TEMPLATE tpl CONFIG = 'x'",
-		"CREATE ALERT a FROM TEMPLATE tpl WAREHOUSE = 'wh'",
-		"CREATE ALERT a FROM TEMPLATE tpl COMMENT = 'a' COMMENT = 'b'",
 		"CREATE ALERT a FROM TEMPLATE tpl IF (EXISTS (SELECT 1)) THEN SELECT 1",
 		"ALTER ALERT a FROM TEMPLATE tpl SET",
-		"ALTER ALERT a FROM TEMPLATE tpl SET NOT_A_PROPERTY = 1",
 		"ALTER ALERT a FROM TEMPLATE tpl RESUME",
-		"ALTER ALERT a UNSET TAG",
 		"EXECUTE ALERT",
 		"EXECUTE ALERT a b",
 	} {

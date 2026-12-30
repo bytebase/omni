@@ -7,434 +7,8 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// CREATE statement dispatch
+// CREATE TABLE
 // ---------------------------------------------------------------------------
-
-// parseCreateStmt parses CREATE ... and dispatches to the appropriate
-// sub-parser based on the object type keyword (TABLE, etc.).
-func (p *Parser) parseCreateStmt() (ast.Node, error) {
-	createTok := p.advance() // consume CREATE
-	start := createTok.Loc
-
-	// OR { REPLACE | ALTER }. These are mutually exclusive prefixes: REPLACE
-	// drops and recreates the object, ALTER (a preview form documented at
-	// CREATE OR ALTER) modifies it in place. Only one OR-modifier is consumed
-	// here, so a second one (CREATE OR ALTER OR REPLACE ...) is left for the
-	// object-type dispatch to reject.
-	orReplace := false
-	orAlter := false
-	if p.curIs(kwOR) {
-		switch {
-		case p.nextIs(kwREPLACE):
-			p.advance() // consume OR
-			p.advance() // consume REPLACE
-			orReplace = true
-		case p.nextIs(kwALTER):
-			p.advance() // consume OR
-			p.advance() // consume ALTER
-			orAlter = true
-		}
-	}
-
-	// An object read by its documented shape (object.go) is dispatched by the
-	// registry before the switches below.
-	if f := p.matchObjectForm(formCreates); f != nil {
-		return p.parseObjectStmt("CREATE", f, start, orReplace, orAlter)
-	}
-	// CATALOG / EXTERNAL ACCESS INTEGRATION (integration.go).
-	if p.startsCatalogOrAccessIntegration() {
-		return p.parseCreateIntegrationStmt(start, orReplace, orAlter)
-	}
-	// Policies and data metric functions read by their docs pages (policy.go,
-	// data_metric_function.go).
-	if d := p.startsDocPolicy(); d != nil {
-		return p.parseCreateDocPolicy(start, orReplace, orAlter, d)
-	}
-	if p.startsCreateDataMetricFunction() {
-		return p.parseCreateDataMetricFunction(start, orReplace, orAlter)
-	}
-
-	// Optional SECURE modifier. SECURE applies to VIEW / MATERIALIZED VIEW
-	// (T2.4) and to FUNCTION / EXTERNAL FUNCTION / PROCEDURE (T4.5). It is
-	// checked before the temporary modifiers since it precedes the object type.
-	secure := false
-	if p.curIs(kwSECURE) {
-		p.advance()
-		secure = true
-	}
-
-	// Optional RECURSIVE modifier (VIEW-only).
-	recursive := false
-	if p.curIs(kwRECURSIVE) {
-		p.advance()
-		recursive = true
-	}
-
-	// Optional INTERACTIVE modifier (MATERIALIZED VIEW-only). INTERACTIVE is not a
-	// reserved keyword (it lexes as a plain identifier), so it is detected the
-	// non-reserved way via curIsWord and only when immediately followed by
-	// MATERIALIZED — otherwise a bare "INTERACTIVE" identifier object is left for
-	// the dispatch switch to reject. INTERACTIVE pairs only with MATERIALIZED VIEW.
-	interactive := false
-	if p.curIsWord("INTERACTIVE") && p.nextIs(kwMATERIALIZED) {
-		p.advance() // consume INTERACTIVE
-		interactive = true
-	}
-
-	// If SECURE / RECURSIVE / INTERACTIVE were consumed, dispatch early on the
-	// object type. RECURSIVE pairs only with VIEW; INTERACTIVE only with
-	// MATERIALIZED VIEW; SECURE additionally precedes registered objects that
-	// document it (AGENT), AGGREGATE FUNCTION, and FUNCTION / EXTERNAL
-	// FUNCTION / PROCEDURE.
-	if secure || recursive || interactive {
-		if !recursive && !interactive {
-			if f := p.matchObjectForm(formSecure); f != nil {
-				return p.parseCreateObjectStmt(f, start, orReplace, orAlter, false, true)
-			}
-			if p.curWord("AGGREGATE") && p.nextIs(kwFUNCTION) {
-				p.advance() // consume AGGREGATE
-				return p.parseCreateAggregateFunctionStmt(start, orReplace, orAlter, true, false)
-			}
-		}
-		switch {
-		case p.curIs(kwVIEW):
-			return p.parseCreateViewStmt(start, orReplace, orAlter, secure, recursive)
-		case p.curIs(kwMATERIALIZED):
-			p.advance() // consume MATERIALIZED
-			return p.parseCreateMaterializedViewStmt(start, orReplace, orAlter, secure, interactive)
-		case p.curIs(kwFUNCTION):
-			if recursive {
-				return p.unsupported("CREATE")
-			}
-			// CREATE [OR REPLACE] SECURE FUNCTION ... (T4.5).
-			return p.parseCreateFunctionStmt(start, orReplace, orAlter, true, false)
-		case p.curIs(kwPROCEDURE):
-			if recursive {
-				return p.unsupported("CREATE")
-			}
-			// CREATE [OR REPLACE] SECURE PROCEDURE ... (T4.5).
-			return p.parseCreateProcedureStmt(start, orReplace, orAlter, true, false)
-		case p.curIs(kwEXTERNAL):
-			if recursive {
-				return p.unsupported("CREATE")
-			}
-			// CREATE [OR REPLACE] SECURE EXTERNAL FUNCTION ... (T4.5).
-			p.advance() // consume EXTERNAL
-			if !p.curIs(kwFUNCTION) {
-				// EXTERNAL TABLE (and any other EXTERNAL object) is owned by another node.
-				return p.unsupported("CREATE")
-			}
-			return p.parseCreateExternalFunctionStmt(start, orReplace, orAlter, true)
-		default:
-			return p.unsupported("CREATE")
-		}
-	}
-
-	// CREATE [ OR REPLACE ] AGGREGATE FUNCTION ... (LANGUAGE PYTHON).
-	if p.curWord("AGGREGATE") && p.nextIs(kwFUNCTION) {
-		p.advance() // consume AGGREGATE
-		return p.parseCreateAggregateFunctionStmt(start, orReplace, orAlter, false, false)
-	}
-
-	// Optional [LOCAL|GLOBAL] TRANSIENT|TEMPORARY|TEMP|VOLATILE
-	transient := false
-	temporary := false
-	volatile := false
-	localOrGlobal := false
-
-	// Consume optional LOCAL/GLOBAL prefix (they don't change semantics here)
-	if p.curIs(kwLOCAL) || p.curIs(kwGLOBAL) {
-		p.advance()
-		localOrGlobal = true
-	}
-
-	switch {
-	case p.curIs(kwTRANSIENT):
-		p.advance()
-		transient = true
-	case p.curIs(kwTEMPORARY), p.curIs(kwTEMP):
-		p.advance()
-		temporary = true
-		// TEMP[ORARY] READ ONLY TABLE ... CLONE
-		// (https://docs.snowflake.com/en/sql-reference/sql/create-table).
-		if p.curIs(kwREAD) && p.nextIs(kwONLY) {
-			p.advance() // consume READ
-			p.advance() // consume ONLY
-			if !p.curIs(kwTABLE) {
-				return nil, p.syntaxErrorAtCur()
-			}
-			return p.parseCreateTableBody(&ast.CreateTableStmt{
-				OrReplace: orReplace,
-				OrAlter:   orAlter,
-				Temporary: true,
-				ReadOnly:  true,
-				Loc:       ast.Loc{Start: start.Start},
-			})
-		}
-		if !localOrGlobal {
-			if f := p.matchObjectForm(formTemp); f != nil {
-				return p.parseCreateObjectStmt(f, start, orReplace, orAlter, true, false)
-			}
-			if p.curIs(kwSECURE) {
-				p.advance() // consume SECURE
-				if f := p.matchObjectForm(formTempSecure); f != nil {
-					return p.parseCreateObjectStmt(f, start, orReplace, orAlter, true, true)
-				}
-				if p.curWord("AGGREGATE") && p.nextIs(kwFUNCTION) {
-					p.advance() // consume AGGREGATE
-					return p.parseCreateAggregateFunctionStmt(start, orReplace, orAlter, true, true)
-				}
-				if p.curIs(kwFUNCTION) {
-					return p.parseCreateFunctionStmt(start, orReplace, orAlter, true, true)
-				}
-				return p.unsupported("CREATE")
-			}
-			if p.curWord("AGGREGATE") && p.nextIs(kwFUNCTION) {
-				p.advance() // consume AGGREGATE
-				return p.parseCreateAggregateFunctionStmt(start, orReplace, orAlter, false, true)
-			}
-		}
-	case p.curIs(kwVOLATILE):
-		p.advance()
-		volatile = true
-	}
-
-	// CREATE [ OR REPLACE ] INTERACTIVE WAREHOUSE (warehouse.go).
-	if !transient && !temporary && !volatile && !orAlter &&
-		p.curNameWord("INTERACTIVE") && p.nextIs(kwWAREHOUSE) {
-		return p.parseCreateInteractiveWarehouseStmt(start, orReplace)
-	}
-
-	// CREATE [ OR REPLACE ] INTERACTIVE TABLE
-	// (https://docs.snowflake.com/en/sql-reference/sql/create-interactive-table).
-	// INTERACTIVE is not a keyword token; it takes no temporary modifier.
-	if !transient && !temporary && !volatile && !orAlter &&
-		p.curIsWord("INTERACTIVE") && p.nextIs(kwTABLE) {
-		p.advance() // consume INTERACTIVE
-		return p.parseCreateTableBody(&ast.CreateTableStmt{
-			OrReplace:   orReplace,
-			Interactive: true,
-			Loc:         ast.Loc{Start: start.Start},
-		})
-	}
-
-	// Optional HYBRID modifier (Unistore). HYBRID is not a reserved keyword (it
-	// lexes as a plain identifier), so it is detected the non-reserved way via
-	// curIsWord and only when immediately followed by TABLE — otherwise a bare
-	// "HYBRID" identifier object (e.g. CREATE HYBRID VIEW, were that a thing) is
-	// left for the dispatch switch to reject. CREATE HYBRID TABLE is the only
-	// documented form, so HYBRID pairs only with TABLE.
-	hybrid := false
-	if p.curIsWord("HYBRID") && p.nextIs(kwTABLE) {
-		p.advance() // consume HYBRID
-		hybrid = true
-	}
-
-	// Optional VERSIONED modifier: CREATE OR ALTER VERSIONED SCHEMA is the only
-	// documented form (https://docs.snowflake.com/en/sql-reference/sql/create-versioned-schema).
-	// VERSIONED is not a reserved keyword; it is taken only before SCHEMA.
-	if p.curNameWord("VERSIONED") && p.nextIs(kwSCHEMA) {
-		if !orAlter || transient || temporary || volatile {
-			return nil, p.syntaxErrorAtCur()
-		}
-		p.advance() // consume VERSIONED
-		return p.parseCreateSchemaStmt(start, orReplace, orAlter, transient, true)
-	}
-
-	// CREATE [OR REPLACE] [TRANSIENT] ICEBERG TABLE (iceberg_table.go). ICEBERG is
-	// not a reserved keyword, so it is matched by text and only before TABLE.
-	if p.curIsWord("ICEBERG") && p.nextIs(kwTABLE) && !orAlter && !temporary && !volatile {
-		return p.parseCreateIcebergTableStmt(start, orReplace, transient)
-	}
-
-	switch {
-	case p.curIs(kwTABLE):
-		return p.parseCreateTableStmt(start, orReplace, orAlter, transient, temporary, volatile, hybrid)
-	case p.curIs(kwDATABASE):
-		// CREATE [OR REPLACE] DATABASE ROLE ... (T4.6) vs CREATE DATABASE ... (T2.1).
-		// DATABASE ROLE is disambiguated by the ROLE keyword following DATABASE.
-		if p.nextIs(kwROLE) {
-			p.advance() // consume DATABASE
-			return p.parseCreateRoleStmt(start, orReplace, orAlter, true)
-		}
-		return p.parseCreateDatabaseStmt(start, orReplace, orAlter, transient)
-	case p.curIs(kwSCHEMA):
-		return p.parseCreateSchemaStmt(start, orReplace, orAlter, transient, false)
-	case p.curIs(kwVIEW):
-		return p.parseCreateViewStmt(start, orReplace, orAlter, false, false)
-	case p.curIs(kwMATERIALIZED):
-		p.advance() // consume MATERIALIZED
-		return p.parseCreateMaterializedViewStmt(start, orReplace, orAlter, false, false)
-	case p.curIs(kwSTAGE):
-		// CREATE [OR REPLACE] [TEMP|TEMPORARY] STAGE ... (T4.1).
-		return p.parseCreateStageStmt(start, orReplace, orAlter, temporary)
-	case p.curIs(kwFILE_FORMAT), p.curIs(kwFILE):
-		// CREATE [OR REPLACE] [TEMP|TEMPORARY|VOLATILE] FILE FORMAT ... (T4.2).
-		// FILE FORMAT lexes as one FILE_FORMAT token or two FILE+FORMAT tokens;
-		// both dispatch here. Per the docs VOLATILE is a synonym of TEMPORARY for
-		// a file format, so either modifier sets the statement's Temporary flag.
-		return p.parseCreateFileFormatStmt(start, orReplace, orAlter, temporary || volatile)
-	case p.curIs(kwPIPE):
-		// CREATE [OR REPLACE] PIPE ... (T4.3).
-		return p.parseCreatePipeStmt(start, orReplace, orAlter)
-	case p.curIs(kwSTREAM):
-		// CREATE [OR REPLACE] STREAM ... (T4.3).
-		return p.parseCreateStreamStmt(start, orReplace, orAlter)
-	case p.curIs(kwTASK):
-		// CREATE [OR REPLACE] TASK ... (T4.3), or TASK GRAPH (task_graph.go).
-		task := func() (ast.Node, error) { return p.parseCreateTaskStmt(start, orReplace, orAlter) }
-		if p.startsTaskGraph() {
-			return p.parseTaskOrGraph(func() (ast.Node, error) {
-				return p.parseObjectStmt("CREATE", taskGraphForm, start, orReplace, orAlter)
-			}, task)
-		}
-		return task()
-	case p.curIs(kwALERT):
-		// CREATE [OR REPLACE] ALERT ... (T4.3).
-		return p.parseCreateAlertStmt(start, orReplace, orAlter)
-	case p.curIs(kwFUNCTION):
-		// CREATE [OR REPLACE] [TEMP|TEMPORARY] FUNCTION ... (T4.5).
-		return p.parseCreateFunctionStmt(start, orReplace, orAlter, false, temporary)
-	case p.curIs(kwPROCEDURE):
-		// CREATE [OR REPLACE] PROCEDURE ... (T4.5).
-		return p.parseCreateProcedureStmt(start, orReplace, orAlter, false, transient || temporary || volatile)
-	case p.curIs(kwDYNAMIC):
-		// CREATE [OR REPLACE] [TRANSIENT] DYNAMIC [ICEBERG] TABLE ... (T4.4).
-		return p.parseCreateDynamicTableStmt(start, orReplace, orAlter, transient)
-	case p.curIs(kwEVENT):
-		// CREATE [OR REPLACE] EVENT TABLE ... (T4.4).
-		return p.parseCreateEventTableStmt(start, orReplace, orAlter)
-	case p.curIs(kwSEQUENCE):
-		// CREATE [OR REPLACE] SEQUENCE ... (T4.4).
-		return p.parseCreateSequenceStmt(start, orReplace, orAlter)
-	case p.curIs(kwWAREHOUSE):
-		// CREATE [ OR REPLACE | OR ALTER ] WAREHOUSE ... (gap-warehouse).
-		return p.parseCreateWarehouseStmt(start, orReplace, orAlter)
-	case p.curIs(kwEXTERNAL):
-		// CREATE [OR REPLACE] EXTERNAL { FUNCTION (T4.5) | TABLE (T4.4) | VOLUME (T4.7) }.
-		// The object is disambiguated by what follows EXTERNAL. EXTERNAL TABLE keeps
-		// cur on the EXTERNAL keyword (its sub-parser consumes both EXTERNAL and
-		// TABLE), matching the DYNAMIC/EVENT two-keyword handling. VOLUME is not a
-		// reserved keyword, so EXTERNAL VOLUME lexes as kwEXTERNAL followed by a
-		// "VOLUME" identifier; that branch is taken here.
-		if p.nextIs(kwTABLE) {
-			return p.parseCreateExternalTableStmt(start, orReplace, orAlter)
-		}
-		p.advance() // consume EXTERNAL
-		if p.curIsWord("VOLUME") {
-			p.advance() // consume VOLUME (a plain identifier; not a reserved keyword)
-			return p.parseCreateExternalVolumeStmt(start, orReplace, orAlter)
-		}
-		if !p.curIs(kwFUNCTION) {
-			return p.unsupported("CREATE")
-		}
-		return p.parseCreateExternalFunctionStmt(start, orReplace, orAlter, false)
-	case p.curIs(kwSTORAGE), p.curIs(kwAPI), p.curIs(kwNOTIFICATION), p.curIs(kwSECURITY), p.curIs(kwRESOURCE), p.curIs(kwSECRET), p.curIs(kwCONNECTION), p.curIs(kwGIT):
-		// CREATE [OR REPLACE] account-level integration objects (T4.7):
-		// { STORAGE | API | NOTIFICATION | SECURITY } INTEGRATION, RESOURCE MONITOR,
-		// SECRET, CONNECTION, GIT REPOSITORY. parseCreateIntegrationStmt consumes the
-		// object-type keyword(s).
-		return p.parseCreateIntegrationStmt(start, orReplace, orAlter)
-	case p.curIs(kwTAG):
-		// CREATE [OR REPLACE] TAG ... (T4.9).
-		return p.parseCreateTagStmt(start, orReplace, orAlter)
-	case p.curIs(kwSEMANTIC):
-		// CREATE [OR REPLACE] SEMANTIC VIEW ... (T4.9). The sub-parser consumes
-		// SEMANTIC + VIEW.
-		return p.parseCreateSemanticViewStmt(start, orReplace, orAlter)
-	case p.curIs(kwDATASET):
-		// CREATE [OR REPLACE] DATASET ... (T4.9).
-		return p.parseCreateDatasetStmt(start, orReplace, orAlter)
-	case p.curIs(kwIF):
-		// CREATE [ OR REPLACE ] [ IF NOT EXISTS ] DATASET <name>, as the
-		// dataset page writes it.
-		if p.startsIfNotExistsDataset() {
-			return p.parseCreateDatasetStmt(start, orReplace, orAlter)
-		}
-		return p.unsupported("CREATE")
-	case p.curIs(kwFAILOVER), p.curIs(kwREPLICATION):
-		// CREATE [OR REPLACE] { FAILOVER | REPLICATION } GROUP ... (T4.8).
-		// parseCreateReplicationGroupStmt consumes the kind keyword + GROUP.
-		return p.parseCreateReplicationGroupStmt(start, orReplace, orAlter)
-	case p.curIs(kwACCOUNT), p.curIs(kwMANAGED):
-		// CREATE ACCOUNT / CREATE [OR REPLACE] MANAGED ACCOUNT ... (T4.8).
-		// parseCreateAccountStmt consumes the (MANAGED) ACCOUNT keyword(s).
-		return p.parseCreateAccountStmt(start, orReplace, orAlter)
-	case p.curIs(kwSHARE):
-		// CREATE [OR REPLACE] SHARE ... (T4.8).
-		return p.parseCreateShareStmt(start, orReplace, orAlter)
-	case p.curIs(kwROLE):
-		// CREATE [OR REPLACE] ROLE ... (T4.6). DATABASE ROLE is dispatched by the
-		// kwDATABASE case above.
-		return p.parseCreateRoleStmt(start, orReplace, orAlter, false)
-	case p.curIs(kwUSER):
-		// CREATE [OR REPLACE] USER ... (T4.6).
-		return p.parseCreateUserStmt(start, orReplace, orAlter)
-	case p.curIs(kwMASKING), p.curIs(kwSESSION), p.curIs(kwPASSWORD), p.curIs(kwNETWORK), p.curIs(kwROW):
-		// CREATE [OR REPLACE] NETWORK RULE ... (gap-network-rule) vs the policy
-		// objects below. NETWORK is reserved but RULE is not, so NETWORK RULE lexes
-		// as kwNETWORK followed by a "RULE" identifier; NETWORK POLICY lexes as
-		// kwNETWORK followed by kwPOLICY. The RULE form is dispatched here before the
-		// shared policy path.
-		if p.curIs(kwNETWORK) && p.peekIsWord("RULE") {
-			return p.parseCreateNetworkRuleStmt(start, orReplace)
-		}
-		// CREATE [OR REPLACE] { MASKING | ROW ACCESS | SESSION | PASSWORD | NETWORK }
-		// POLICY ... (T4.6). parseCreatePolicyDispatch consumes the kind keyword(s)
-		// and the POLICY keyword, then delegates. A leading keyword not followed by
-		// the expected POLICY (or ACCESS POLICY, for ROW) is not a policy statement.
-		return p.parseCreatePolicyDispatch(start, orReplace, orAlter)
-	default:
-		// AUTHENTICATION is not a reserved keyword, so CREATE AUTHENTICATION POLICY
-		// lexes as an "AUTHENTICATION" identifier followed by the POLICY keyword;
-		// that form is dispatched here (T4.6).
-		if p.curIsWord("AUTHENTICATION") && p.nextIs(kwPOLICY) {
-			return p.parseCreatePolicyDispatch(start, orReplace, orAlter)
-		}
-		// CREATE [ OR REPLACE ] AI FUNCTION ... (ai_function.go).
-		if p.atWords("AI", "FUNCTION") && !orAlter && !transient && !temporary && !volatile && !hybrid {
-			return p.parseCreateAiFunctionStmt(start, orReplace)
-		}
-		return p.unsupported("CREATE")
-	}
-}
-
-// parseCreatePolicyDispatch identifies which policy object follows and consumes
-// the policy-kind keyword(s) and the POLICY keyword, then delegates to
-// parseCreatePolicyStmt. On entry cur is the first policy-kind word:
-//
-//	MASKING POLICY            -> PolicyMasking
-//	ROW ACCESS POLICY         -> PolicyRowAccess
-//	SESSION POLICY            -> PolicySession
-//	PASSWORD POLICY           -> PolicyPassword
-//	NETWORK POLICY            -> PolicyNetwork
-//	AUTHENTICATION POLICY     -> PolicyAuthentication  (AUTHENTICATION is an identifier)
-func (p *Parser) parseCreatePolicyDispatch(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
-	kind, err := p.consumePolicyKeywords()
-	if err != nil {
-		return nil, err
-	}
-	return p.parseCreatePolicyStmt(start, orReplace, orAlter, kind)
-}
-
-// ---------------------------------------------------------------------------
-// CREATE TABLE statement parser
-// ---------------------------------------------------------------------------
-
-// parseCreateTableStmt parses the body of a CREATE [OR REPLACE] [...] TABLE
-// statement. The CREATE keyword and optional modifiers have already been
-// consumed; start is the Loc of the CREATE token.
-func (p *Parser) parseCreateTableStmt(start ast.Loc, orReplace, orAlter, transient, temporary, volatile, hybrid bool) (ast.Node, error) {
-	return p.parseCreateTableBody(&ast.CreateTableStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Transient: transient,
-		Temporary: temporary,
-		Volatile:  volatile,
-		Hybrid:    hybrid,
-		Loc:       ast.Loc{Start: start.Start},
-	})
-}
 
 // parseCreateTableBody parses CREATE TABLE from the TABLE keyword on, into a
 // statement whose modifiers the caller has set.
@@ -555,6 +129,14 @@ func (p *Parser) parseCreateTableBody(stmt *ast.CreateTableStmt) (ast.Node, erro
 
 	if stmt.Interactive && stmt.AsSelect == nil {
 		return nil, p.syntaxErrorAtCur()
+	}
+	// A column takes its type from the query of a CTAS, or else must have one.
+	if stmt.AsSelect == nil {
+		for _, col := range stmt.Columns {
+			if col.DataType == nil {
+				return nil, &ParseError{Position: col.Loc.Start, End: col.Loc.End, Message: "syntax error: column " + col.Name.String() + " needs a data type"}
+			}
+		}
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
@@ -991,8 +573,7 @@ func (p *Parser) parseColumnOptionsIn(col *ast.ColumnDef, iceberg bool) error {
 					col.MaskingUsing = using
 				}
 			case p.nextIs(kwTAG):
-				p.advance() // consume WITH
-				tags, err := p.parseTagAssignments()
+				tags, err := p.parseWithTags()
 				if err != nil {
 					return err
 				}
@@ -1055,7 +636,7 @@ func (p *Parser) parseColumnOptionsIn(col *ast.ColumnDef, iceberg bool) error {
 
 		case p.curIs(kwTAG):
 			// TAG (...) — without WITH prefix
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return err
 			}
@@ -1663,48 +1244,6 @@ func (p *Parser) parseIdentitySpec() (*ast.IdentitySpec, error) {
 // Tag assignments
 // ---------------------------------------------------------------------------
 
-// parseTagAssignments parses TAG ( name = 'value', ... ).
-// The TAG keyword is consumed here.
-func (p *Parser) parseTagAssignments() ([]*ast.TagAssignment, error) {
-	if _, err := p.expect(kwTAG); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	var tags []*ast.TagAssignment
-
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		tagName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		valueTok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		tags = append(tags, &ast.TagAssignment{
-			Name:  tagName,
-			Value: valueTok.Str,
-		})
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-		} else {
-			break
-		}
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return tags, nil
-}
-
 // ---------------------------------------------------------------------------
 // CLONE source
 // ---------------------------------------------------------------------------
@@ -1877,8 +1416,7 @@ func (p *Parser) parseTableProperties(stmt *ast.CreateTableStmt) error {
 		case p.curIs(kwWITH):
 			switch {
 			case p.nextIs(kwTAG):
-				p.advance() // consume WITH
-				tags, err := p.parseTagAssignments()
+				tags, err := p.parseWithTags()
 				if err != nil {
 					return err
 				}
@@ -1889,7 +1427,7 @@ func (p *Parser) parseTableProperties(stmt *ast.CreateTableStmt) error {
 
 		case p.curIs(kwTAG):
 			// TAG (...) — without WITH prefix
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return err
 			}

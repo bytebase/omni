@@ -647,7 +647,7 @@ func TestAlterView_UnsetSecure(t *testing.T) {
 }
 
 func TestAlterView_SetTag(t *testing.T) {
-	stmt, errs := testParseAlterView("ALTER VIEW v SET TAG (env = 'prod')")
+	stmt, errs := testParseAlterView("ALTER VIEW v SET TAG env = 'prod'")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -660,7 +660,7 @@ func TestAlterView_SetTag(t *testing.T) {
 }
 
 func TestAlterView_UnsetTag(t *testing.T) {
-	stmt, errs := testParseAlterView("ALTER VIEW v UNSET TAG (env)")
+	stmt, errs := testParseAlterView("ALTER VIEW v UNSET TAG env")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -751,7 +751,7 @@ func TestAlterView_AlterColumnUnsetMaskingPolicy(t *testing.T) {
 }
 
 func TestAlterView_AlterColumnSetTag(t *testing.T) {
-	stmt, errs := testParseAlterView("ALTER VIEW v ALTER COLUMN col1 SET TAG (env = 'prod')")
+	stmt, errs := testParseAlterView("ALTER VIEW v ALTER COLUMN col1 SET TAG env = 'prod'")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -764,7 +764,7 @@ func TestAlterView_AlterColumnSetTag(t *testing.T) {
 }
 
 func TestAlterView_AlterColumnUnsetTag(t *testing.T) {
-	stmt, errs := testParseAlterView("ALTER VIEW v ALTER COLUMN col1 UNSET TAG (env)")
+	stmt, errs := testParseAlterView("ALTER VIEW v ALTER COLUMN col1 UNSET TAG env")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}

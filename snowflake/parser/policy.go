@@ -1,450 +1,200 @@
 package parser
 
-import (
-	"github.com/bytebase/omni/snowflake/ast"
-)
+import "github.com/bytebase/omni/snowflake/ast"
 
 // ---------------------------------------------------------------------------
-// Policies read by their docs pages: AGGREGATION, JOIN, PROJECTION, PRIVACY,
-// PACKAGES, FEATURE, MAINTENANCE and INGRESS POLICY
+// Policies
 // ---------------------------------------------------------------------------
 //
-// These policies share ast.CreatePolicyStmt / ast.AlterPolicyStmt with the
-// MASKING / ROW ACCESS / SESSION / ... policies of role_user_policy.go, but
-// each is read strictly by the form its page gives: a property its page does
-// not document, a value of another shape, or a clause the page writes for
-// another policy is a syntax error.
+// The policies of every kind share ast.CreatePolicyStmt, ast.AlterPolicyStmt
+// and one grammar, of which a policyForm says the parts its kind takes:
 //
-// https://docs.snowflake.com/en/sql-reference/sql/create-aggregation-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-join-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-projection-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-privacy-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-packages-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-feature-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-maintenance-policy
-// https://docs.snowflake.com/en/sql-reference/sql/create-ingress-policy
-// and the ALTER and DROP page of each.
+//	CREATE [ OR { REPLACE | ALTER } ] <kind> POLICY [ IF NOT EXISTS ] <name>
+//	  [ AS ( [ <arg> [ <type> ] [ , ... ] ] ) RETURNS <type> -> <body> ]
+//	  [ LANGUAGE <language> ]
+//	  [ <property> = <value> [ ... ] ]
+//	  [ [ WITH ] TAG ( <tag> = <value> [ , ... ] ) ]
+//	  [ AS '<definition>' ]
+//	ALTER <kind> POLICY [ IF EXISTS ] <name>
+//	  { RENAME TO <new_name>
+//	  | SET BODY -> <body>
+//	  | SET <property> = <value> [ ... ] [ AS '<definition>' ]
+//	  | AS '<definition>'
+//	  | UNSET <property> [ , ... ]
+//	  | SET TAG <tag> = <value> [ , ... ]
+//	  | UNSET TAG <tag> [ , ... ]
+//	  | { ADD | REMOVE } <property> = <value> }
+//
+// JOIN and PRIVACY POLICY, whose edition the account behind compat.tsv does not
+// have, are read as the AGGREGATION and PROJECTION POLICY their pages resemble.
+//
+// https://docs.snowflake.com/en/sql-reference/sql/create-masking-policy
+// https://docs.snowflake.com/en/sql-reference/sql/alter-masking-policy
+// and the CREATE and ALTER page of each other kind.
 
-// docPolicy is what one policy's pages document.
-type docPolicy struct {
-	word string
-	kind ast.PolicyKind
-	// returns is the constraint type a body policy's RETURNS names; "" for
-	// a policy of properties.
-	returns string
-	// create and set are the properties CREATE and ALTER ... SET take.
-	create, set policyProps
-	// unset are the properties ALTER ... UNSET takes; unsetList says UNSET
-	// takes a comma list of them rather than one.
-	unset     []string
-	unsetList bool
-	// rename, tags and definition say the policy documents RENAME TO,
-	// SET TAG / UNSET TAG and an AS '<definition>' body.
-	rename, tags, definition bool
-	// tagsIfExists says the page writes IF EXISTS on SET TAG / UNSET TAG.
-	tagsIfExists bool
-	// dropIfExists says DROP's page writes IF EXISTS.
-	dropIfExists bool
+// policyForm is the grammar of one kind of policy.
+type policyForm struct {
+	words []string // the kind's keywords, POLICY included
+	kind  ast.PolicyKind
+	// orAlter is set where CREATE OR ALTER is taken, body where AS ( ) RETURNS
+	// ... -> <body> and CREATE's TAG are, and language where LANGUAGE is.
+	orAlter, body, language bool
+	// rename, tags, definition and lists are set where RENAME TO, SET TAG and
+	// UNSET TAG, AS '<definition>', and ADD and REMOVE are taken.
+	rename, tags, definition, lists bool
+	// commentOnly is set where only the page speaks for the kind, and it names no
+	// property but COMMENT.
+	commentOnly bool
 }
 
-// policyProps maps a documented property's name to the values it takes.
-type policyProps map[string]func(*ast.CopyOption) bool
-
-func polString(o *ast.CopyOption) bool { return propString.matches(o) }
-
-// polStrings takes ( '<string>' [ , ... ] ), or ( ) when the page writes the
-// list as optional.
-func polStrings(empty bool) func(*ast.CopyOption) bool {
-	return func(o *ast.CopyOption) bool {
-		return (empty && isEmptyGroup(o)) || propStrings.matches(o)
-	}
+var policyForms = []*policyForm{
+	{words: []string{"MASKING", "POLICY"}, kind: ast.PolicyMasking, orAlter: true, body: true, rename: true, tags: true},
+	{words: []string{"ROW", "ACCESS", "POLICY"}, kind: ast.PolicyRowAccess, orAlter: true, body: true, rename: true, tags: true},
+	{words: []string{"AGGREGATION", "POLICY"}, kind: ast.PolicyAggregation, body: true, rename: true, tags: true},
+	{words: []string{"PROJECTION", "POLICY"}, kind: ast.PolicyProjection, body: true, rename: true, tags: true},
+	{words: []string{"JOIN", "POLICY"}, kind: ast.PolicyJoin, body: true, rename: true, tags: true, commentOnly: true},
+	{words: []string{"PRIVACY", "POLICY"}, kind: ast.PolicyPrivacy, body: true, rename: true, tags: true, commentOnly: true},
+	{words: []string{"SESSION", "POLICY"}, kind: ast.PolicySession, orAlter: true, rename: true, tags: true},
+	{words: []string{"PASSWORD", "POLICY"}, kind: ast.PolicyPassword, orAlter: true, rename: true, tags: true},
+	// The server refuses the SET TAG and UNSET TAG that ALTER AUTHENTICATION
+	// POLICY's page writes.
+	{words: []string{"AUTHENTICATION", "POLICY"}, kind: ast.PolicyAuthentication, orAlter: true, rename: true, tags: true},
+	{words: []string{"NETWORK", "POLICY"}, kind: ast.PolicyNetwork, orAlter: true, rename: true, tags: true, lists: true},
+	{words: []string{"PACKAGES", "POLICY"}, kind: ast.PolicyPackages, language: true, rename: true, tags: true},
+	{words: []string{"FEATURE", "POLICY"}, kind: ast.PolicyFeature, orAlter: true, rename: true, tags: true, definition: true},
+	{words: []string{"MAINTENANCE", "POLICY"}, kind: ast.PolicyMaintenance, rename: true, tags: true},
+	{words: []string{"INGRESS", "POLICY"}, kind: ast.PolicyIngress, definition: true},
 }
 
-// featurePolicyObjectTypes are the object types CREATE FEATURE POLICY lists
-// for BLOCKED_OBJECT_TYPES_FOR_CREATION, each "accepted in either singular or
-// plural form".
-// https://docs.snowflake.com/en/sql-reference/sql/create-feature-policy
-var featurePolicyObjectTypes = func() map[string]bool {
-	m := map[string]bool{}
-	for _, pair := range [][2]string{
-		{"AGENT", "AGENTS"},
-		{"APPLICATION_SERVICE", "APPLICATION_SERVICES"},
-		{"ARTIFACT_REPOSITORY", "ARTIFACT_REPOSITORIES"},
-		{"COMPUTE_POOL", "COMPUTE_POOLS"},
-		{"CORTEX_SEARCH_SERVICE", "CORTEX_SEARCH_SERVICES"},
-		{"DATABASE", "DATABASES"},
-		{"DYNAMIC_TABLE", "DYNAMIC_TABLES"},
-		{"FILE_FORMAT", "FILE_FORMATS"},
-		{"FUNCTION", "FUNCTIONS"},
-		{"GIT_REPOSITORY", "GIT_REPOSITORIES"},
-		{"ICEBERG_TABLE", "ICEBERG_TABLES"},
-		{"MATERIALIZED_VIEW", "MATERIALIZED_VIEWS"},
-		{"MCP_SERVER", "MCP_SERVERS"},
-		{"PROCEDURE", "PROCEDURES"},
-		{"SCHEMA", "SCHEMAS"},
-		{"SECRET", "SECRETS"},
-		{"STAGE", "STAGES"},
-		{"TABLE", "TABLES"},
-		{"TASK", "TASKS"},
-		{"VIEW", "VIEWS"},
-		{"WAREHOUSE", "WAREHOUSES"},
-		{"WORKSPACE", "WORKSPACES"},
-	} {
-		m[pair[0]], m[pair[1]] = true, true
-	}
-	return m
-}()
-
-// polObjectTypes takes ( <object_type> [ , ... ] ) of the unquoted object
-// types featurePolicyObjectTypes names, or ( ) when empty allows it.
-func polObjectTypes(empty bool) func(*ast.CopyOption) bool {
-	return func(o *ast.CopyOption) bool {
-		if empty && isEmptyGroup(o) {
-			return true
-		}
-		if len(o.Group) == 0 {
-			return false
-		}
-		for _, e := range o.Group {
-			if !e.Bare || !featurePolicyObjectTypes[e.Name] {
-				return false
-			}
-		}
-		return true
-	}
-}
-
-func isEmptyGroup(o *ast.CopyOption) bool {
-	return o.Group != nil && len(o.Group) == 0 && o.List == nil
-}
-
-var commentOnly = policyProps{"COMMENT": polString}
-
-// bodyPolicy is a policy whose CREATE is AS ( ) RETURNS <type> -> <body>.
-func bodyPolicy(word string, kind ast.PolicyKind, returns string) *docPolicy {
-	return &docPolicy{
-		word: word, kind: kind, returns: returns,
-		create: commentOnly, set: commentOnly, unset: []string{"COMMENT"},
-		rename: true, tags: true,
-	}
-}
-
-var packagesPolicyProps = policyProps{
-	"ALLOWLIST":                     polStrings(true),
-	"BLOCKLIST":                     polStrings(true),
-	"ADDITIONAL_CREATION_BLOCKLIST": polStrings(true),
-	"COMMENT":                       polString,
-}
-
-var docPolicies = []*docPolicy{
-	bodyPolicy("AGGREGATION", ast.PolicyAggregation, "AGGREGATION_CONSTRAINT"),
-	bodyPolicy("JOIN", ast.PolicyJoin, "JOIN_CONSTRAINT"),
-	bodyPolicy("PROJECTION", ast.PolicyProjection, "PROJECTION_CONSTRAINT"),
-	bodyPolicy("PRIVACY", ast.PolicyPrivacy, "PRIVACY_BUDGET"),
-	{
-		word: "PACKAGES", kind: ast.PolicyPackages,
-		create: packagesPolicyProps, set: packagesPolicyProps,
-		unset: []string{"ALLOWLIST", "BLOCKLIST", "ADDITIONAL_CREATION_BLOCKLIST", "COMMENT"}, unsetList: true,
-		dropIfExists: true,
-	},
-	{
-		word: "FEATURE", kind: ast.PolicyFeature,
-		create: policyProps{"BLOCKED_OBJECT_TYPES_FOR_CREATION": polObjectTypes(false), "COMMENT": polString},
-		set:    policyProps{"BLOCKED_OBJECT_TYPES_FOR_CREATION": polObjectTypes(true), "COMMENT": polString},
-		unset:  []string{"BLOCKED_OBJECT_TYPES_FOR_CREATION", "COMMENT", "POLICY_DEFINITION"}, unsetList: true,
-		rename: true, tags: true, tagsIfExists: true, definition: true,
-	},
-	{
-		word: "MAINTENANCE", kind: ast.PolicyMaintenance,
-		create: policyProps{"SCHEDULE": polString, "COMMENT": polString},
-		set:    policyProps{"SCHEDULE": polString, "COMMENT": polString},
-		unset:  []string{"COMMENT"},
-		rename: true, dropIfExists: true,
-	},
-	{
-		word: "INGRESS", kind: ast.PolicyIngress,
-		create: commentOnly, set: commentOnly, unset: []string{"COMMENT"},
-		definition: true, dropIfExists: true,
-	},
-}
-
-// startsDocPolicy reports the policy whose <kind> POLICY keywords start at
-// cur, when it is one this file reads. It consumes nothing.
-func (p *Parser) startsDocPolicy() *docPolicy {
-	if !p.curIs(tokIdent) && p.cur.Type < 700 {
-		return nil
-	}
-	for _, d := range docPolicies {
-		if p.atWords(d.word, "POLICY") {
-			return d
+// startsPolicy reports the form of the policy whose keywords start at cur, or
+// nil. It consumes nothing.
+func (p *Parser) startsPolicy() *policyForm {
+	for _, f := range policyForms {
+		if p.atWords(f.words...) {
+			return f
 		}
 	}
 	return nil
 }
 
-// parseCreateDocPolicy reads CREATE of policy d. cur is d's kind word; start
-// is the CREATE token's Loc.
-//
-//	CREATE [ OR REPLACE ] { AGGREGATION | JOIN | PROJECTION | PRIVACY } POLICY
-//	  [ IF NOT EXISTS ] <name> AS ( ) RETURNS <type> -> <body>
-//	  [ COMMENT = '<string>' ]
-//	CREATE [ OR REPLACE ] PACKAGES POLICY [ IF NOT EXISTS ] <name>
-//	  LANGUAGE PYTHON [ ALLOWLIST = ( [ '<pkg>' [ , ... ] ] ) ]
-//	  [ BLOCKLIST = ( ... ) ] [ ADDITIONAL_CREATION_BLOCKLIST = ( ... ) ]
-//	  [ COMMENT = '<string>' ]
-//	CREATE [ OR REPLACE ] FEATURE POLICY [ IF NOT EXISTS ] <name>
-//	  [ BLOCKED_OBJECT_TYPES_FOR_CREATION = ( <type> [ , ... ] ) ]
-//	  [ COMMENT = '<string>' ] [ AS '<definition>' ]
-//	CREATE [ OR REPLACE ] MAINTENANCE POLICY [ IF NOT EXISTS ] <name>
-//	  SCHEDULE = '<cron>' [ COMMENT = '<string>' ]
-//	CREATE [ OR REPLACE ] INGRESS POLICY [ IF NOT EXISTS ] <name>
-//	  [ COMMENT = '<string>' ] AS '<definition>'
-//
-// IF NOT EXISTS excludes OR REPLACE, as each page writes the two forms apart.
-func (p *Parser) parseCreateDocPolicy(start ast.Loc, orReplace, orAlter bool, d *docPolicy) (ast.Node, error) {
-	if orAlter {
-		return p.unsupported("CREATE")
+// parseCreatePolicyStmt reads CREATE of a policy of form f. cur is f's first
+// keyword; start is the CREATE token's Loc.
+func (p *Parser) parseCreatePolicyStmt(start ast.Loc, orReplace, orAlter bool, f *policyForm) (ast.Node, error) {
+	if orAlter && !f.orAlter {
+		return nil, p.syntaxErrorAtCur()
 	}
-	p.advance() // consume the kind word
-	p.advance() // consume POLICY
-	stmt := &ast.CreatePolicyStmt{Kind: d.kind, OrReplace: orReplace, Loc: ast.Loc{Start: start.Start}}
-	if !orReplace {
-		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
-			return nil, err
-		}
+	for range f.words {
+		p.advance()
 	}
-	name, err := p.parseObjectName()
-	if err != nil {
+	stmt := &ast.CreatePolicyStmt{Kind: f.kind, OrReplace: orReplace, OrAlter: orAlter, Loc: ast.Loc{Start: start.Start}}
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
-	stmt.Name = name
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
 
-	if d.returns != "" {
-		// AS ( ) RETURNS <type> -> <body>: the signature is always empty.
+	if f.body {
 		if _, err := p.expect(kwAS); err != nil {
 			return nil, err
 		}
-		if _, err := p.expect('('); err != nil {
+		if stmt.Args, err = p.parsePolicyArgs(); err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(')'); err != nil {
+		if stmt.Returns, stmt.Body, err = p.parseBodyReturns(); err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(kwRETURNS); err != nil {
+	}
+	if f.language {
+		if err := p.expectWords("LANGUAGE"); err != nil {
 			return nil, err
 		}
-		if !p.curWord(d.returns) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		ret := p.advance()
-		stmt.Returns = &ast.TypeName{Kind: ast.TypeUnknown, Name: d.returns, VectorDim: -1, Loc: ret.Loc}
-		if _, err := p.expect(tokArrow); err != nil {
-			return nil, err
-		}
-		body, err := p.parseExpr()
+		language, err := p.parseIdent()
 		if err != nil {
 			return nil, err
 		}
-		stmt.Body = body
+		stmt.Language = language.Normalize()
 	}
-	if d.kind == ast.PolicyPackages {
-		if err := p.expectWords("LANGUAGE", "PYTHON"); err != nil {
-			return nil, err
-		}
-		stmt.Language = "PYTHON"
+	if f.kind == ast.PolicyNetwork {
+		p.acceptWithProperties()
 	}
-
-	opts, err := p.parsePolicyProps(d.create, d.kind == ast.PolicyMaintenance)
-	if err != nil {
+	if stmt.Options, err = p.parseProperties(); err != nil {
 		return nil, err
 	}
-	stmt.Options = opts
-	if d.kind == ast.PolicyMaintenance && !hasOption(opts, "SCHEDULE") {
-		return nil, &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "syntax error: SCHEDULE is required"}
+	if err := f.checkProperties(stmt.Options); err != nil {
+		return nil, err
 	}
-
-	if d.definition && (p.curIs(kwAS) || d.kind == ast.PolicyIngress) {
-		def, err := p.parsePolicyDefinition()
-		if err != nil {
+	if f.body && p.startsWithTags() {
+		if stmt.Tags, err = p.parseWithTags(); err != nil {
 			return nil, err
 		}
-		stmt.Definition = def
 	}
-
+	if f.definition && p.curIs(kwAS) {
+		if stmt.Definition, err = p.parsePolicyDefinition(); err != nil {
+			return nil, err
+		}
+	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// parseAlterDocPolicy reads ALTER of policy d. cur is d's kind word; start is
-// the ALTER token's Loc.
-//
-//	ALTER <kind> POLICY [ IF EXISTS ] <name>
-//	  { RENAME TO <new_name>                          -- not PACKAGES, INGRESS
-//	  | SET BODY -> <body>                            -- body policies
-//	  | SET <property> = <value> [ ... ] [ AS '<definition>' ]
-//	  | AS '<definition>'                             -- FEATURE, INGRESS
-//	  | UNSET <property> [ , ... ]
-//	  | SET TAG <tag> = '<value>' [ , ... ]           -- body policies, FEATURE
-//	  | UNSET TAG <tag> [ , ... ] }
-//
-// The body policies' pages write no IF EXISTS on SET TAG and UNSET TAG.
-func (p *Parser) parseAlterDocPolicy(start ast.Loc, d *docPolicy) (ast.Node, error) {
-	p.advance() // consume the kind word
-	p.advance() // consume POLICY
-	stmt := &ast.AlterPolicyStmt{Kind: d.kind, Loc: ast.Loc{Start: start.Start}}
-	if err := p.parseIfExists(&stmt.IfExists); err != nil {
+// parsePolicyArgs reads a body's signature: ( [ <arg> [ <type> ] [ , ... ] ] ).
+func (p *Parser) parsePolicyArgs() ([]*ast.PolicyArg, error) {
+	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
+	if p.curIs(')') {
+		p.advance() // consume ')'
+		return nil, nil
 	}
-	stmt.Name = name
-
-	tagStart := p.cur
-	switch {
-	case p.curIs(kwRENAME) && d.rename:
-		newName, err := p.parseRenameTo()
+	var args []*ast.PolicyArg
+	for {
+		name, err := p.parseIdent()
 		if err != nil {
 			return nil, err
 		}
-		stmt.Action = ast.AlterPolicyRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSET) && p.nextIs(kwTAG) && d.tags:
-		if stmt.IfExists && !d.tagsIfExists {
-			return nil, syntaxErrorAtTok(tagStart)
-		}
-		p.advance() // consume SET
-		p.advance() // consume TAG
-		tags, err := p.parseObjectTagList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterPolicySetTag
-		stmt.Tags = tags
-
-	case p.curIs(kwUNSET) && p.nextIs(kwTAG) && d.tags:
-		if stmt.IfExists && !d.tagsIfExists {
-			return nil, syntaxErrorAtTok(tagStart)
-		}
-		p.advance() // consume UNSET
-		p.advance() // consume TAG
-		names, err := p.parseObjectNameList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterPolicyUnsetTag
-		stmt.UnsetTags = names
-
-	case p.curIs(kwSET) && p.nextIs(kwBODY) && d.returns != "":
-		p.advance() // consume SET
-		p.advance() // consume BODY
-		if _, err := p.expect(tokArrow); err != nil {
-			return nil, err
-		}
-		body, err := p.parseExpr()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterPolicySetBody
-		stmt.Body = body
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		// FEATURE's SET may carry its AS '<definition>' alone; every other
-		// SET names a property.
-		need := !d.definition || d.kind == ast.PolicyIngress || !p.curIs(kwAS)
-		opts, err := p.parsePolicyProps(d.set, need)
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterPolicySet
-		stmt.Options = opts
-		if d.definition && p.curIs(kwAS) {
-			def, err := p.parsePolicyDefinition()
-			if err != nil {
+		arg := &ast.PolicyArg{Name: name, Loc: name.Loc}
+		if !p.curIs(',') && !p.curIs(')') {
+			if arg.DataType, err = p.parseDataType(); err != nil {
 				return nil, err
 			}
-			stmt.Definition = def
+			arg.Loc.End = arg.DataType.Loc.End
 		}
-
-	case p.curIs(kwAS) && d.definition:
-		def, err := p.parsePolicyDefinition()
-		if err != nil {
-			return nil, err
+		args = append(args, arg)
+		if !p.curIs(',') {
+			break
 		}
-		stmt.Action = ast.AlterPolicyAs
-		stmt.Definition = def
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		unsetStart := p.cur
-		keys, err := p.parseObjectUnsetKeys()
-		if err != nil {
-			return nil, err
-		}
-		if len(keys) > 1 && !d.unsetList {
-			return nil, syntaxErrorAtTok(unsetStart)
-		}
-		for _, k := range keys {
-			if !containsString(d.unset, k) {
-				return nil, &ParseError{
-					Position: unsetStart.Loc.Start, End: p.prev.Loc.End,
-					Message: "syntax error: " + d.word + " POLICY has no property " + k + " to unset",
-				}
-			}
-		}
-		stmt.Action = ast.AlterPolicyUnset
-		stmt.UnsetProps = keys
-
-	default:
-		return nil, p.syntaxErrorAtCur()
+		p.advance() // consume ','
 	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseDropDocPolicy reads DROP <kind> POLICY [ IF EXISTS ] <name>, where
-// d's DROP page writes IF EXISTS. cur is d's kind word; start is the DROP
-// token's Loc.
-func (p *Parser) parseDropDocPolicy(start ast.Loc, d *docPolicy) (ast.Node, error) {
-	p.advance() // consume the kind word
-	p.advance() // consume POLICY
-	node, err := p.parseDropObject(ast.DropObject, start, d.dropIfExists, false)
-	if err != nil {
+	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-	node.(*ast.DropStmt).Object = d.word + " POLICY"
-	return node, nil
+	return args, nil
 }
 
-// parsePolicyProps reads a run of `KEY = value` properties, each one props
-// documents, with a value of the shape it takes, and set once. need says
-// whether an empty run is a syntax error.
-func (p *Parser) parsePolicyProps(props policyProps, need bool) ([]*ast.CopyOption, error) {
-	var opts []*ast.CopyOption
-	for p.startsObjectProperty() {
-		opt, err := p.parseObjectProperty()
-		if err != nil {
-			return nil, err
-		}
-		if ok := props[opt.Name]; ok == nil || !ok(opt) {
-			return nil, &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error at or near " + opt.Name}
-		}
-		if hasOption(opts, opt.Name) {
-			return nil, &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error: " + opt.Name + " is set twice"}
-		}
-		opts = append(opts, opt)
+// parseBodyReturns reads RETURNS <type> -> <body>.
+func (p *Parser) parseBodyReturns() (*ast.TypeName, ast.Node, error) {
+	if _, err := p.expect(kwRETURNS); err != nil {
+		return nil, nil, err
 	}
-	if need && len(opts) == 0 {
-		return nil, p.syntaxErrorAtCur()
+	ret, err := p.parseDataType()
+	if err != nil {
+		return nil, nil, err
 	}
-	return opts, nil
+	body, err := p.parsePolicyBody()
+	return ret, body, err
 }
 
-// parsePolicyDefinition reads AS '<definition>'. cur is AS.
+// parsePolicyBody reads -> <body>.
+func (p *Parser) parsePolicyBody() (ast.Node, error) {
+	if _, err := p.expect(tokArrow); err != nil {
+		return nil, err
+	}
+	return p.parseExpr()
+}
+
+// parsePolicyDefinition reads AS '<definition>'.
 func (p *Parser) parsePolicyDefinition() (*string, error) {
 	if _, err := p.expect(kwAS); err != nil {
 		return nil, err
@@ -453,33 +203,101 @@ func (p *Parser) parsePolicyDefinition() (*string, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := tok.Str
-	return &s, nil
+	return &tok.Str, nil
 }
 
-// syntaxErrorAtTok reports a syntax error at tok, a token already consumed.
-func syntaxErrorAtTok(tok Token) *ParseError {
-	text := tok.Str
-	if text == "" {
-		text = TokenName(tok.Type)
+// parseAlterPolicyStmt reads ALTER of a policy of form f. cur is f's first
+// keyword; start is the ALTER token's Loc.
+func (p *Parser) parseAlterPolicyStmt(start ast.Loc, f *policyForm) (ast.Node, error) {
+	for range f.words {
+		p.advance()
 	}
-	return &ParseError{Position: tok.Loc.Start, End: tok.Loc.End, Message: "syntax error at or near " + text}
+	stmt := &ast.AlterPolicyStmt{Kind: f.kind, Loc: ast.Loc{Start: start.Start}}
+	if err := p.parseIfExists(&stmt.IfExists); err != nil {
+		return nil, err
+	}
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
+
+	switch {
+	case p.curIs(kwRENAME) && f.rename:
+		stmt.Action = ast.AlterPolicyRename
+		stmt.NewName, err = p.parseRenameTo()
+
+	case f.body && p.atWords("SET", "BODY") && !p.atSetProperty():
+		p.advance() // consume SET
+		p.advance() // consume BODY
+		stmt.Action = ast.AlterPolicySetBody
+		stmt.Body, err = p.parsePolicyBody()
+
+	case f.commentOnly && p.curIs(kwUNSET) && !p.nextStartsTag():
+		p.advance() // consume UNSET
+		stmt.Action = ast.AlterPolicyUnset
+		stmt.UnsetProps = []string{"COMMENT"}
+		err = p.expectWords("COMMENT")
+
+	case f.tags && p.curIs(kwUNSET):
+		stmt.Action = ast.AlterPolicyUnset
+		if stmt.UnsetProps, stmt.UnsetTags, err = p.parseUnset(false, false); stmt.UnsetTags != nil {
+			stmt.Action = ast.AlterPolicyUnsetTag
+		}
+
+	case p.curIs(kwSET):
+		stmt.Action = ast.AlterPolicySet
+		if f.tags {
+			stmt.Options, stmt.Tags, err = p.parseSet(false)
+		} else {
+			p.advance() // consume SET
+			stmt.Options, err = p.parseSetProperties()
+		}
+		if stmt.Tags != nil {
+			stmt.Action = ast.AlterPolicySetTag
+			break
+		}
+		if err == nil && f.definition && p.curIs(kwAS) {
+			stmt.Definition, err = p.parsePolicyDefinition()
+		}
+
+	case p.curIs(kwUNSET):
+		p.advance() // consume UNSET
+		stmt.Action = ast.AlterPolicyUnset
+		stmt.UnsetProps, err = p.parseUnsetProperties()
+
+	case p.curIs(kwAS) && f.definition:
+		stmt.Action = ast.AlterPolicyAs
+		stmt.Definition, err = p.parsePolicyDefinition()
+
+	case (p.curIs(kwADD) || p.curIs(kwREMOVE)) && f.lists:
+		stmt.Action = ast.AlterPolicyAdd
+		if p.advance().Type == kwREMOVE {
+			stmt.Action = ast.AlterPolicyRemove
+		}
+		if !p.startsProperty() {
+			return nil, p.syntaxErrorAtCur()
+		}
+		stmt.Options, err = p.parseProperties()
+
+	default:
+		return nil, p.syntaxErrorAtCur()
+	}
+	if err == nil {
+		err = f.checkProperties(stmt.Options)
+	}
+	if err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
 }
 
-func hasOption(opts []*ast.CopyOption, name string) bool {
+// checkProperties reports the first of opts that a commentOnly kind lacks.
+func (f *policyForm) checkProperties(opts []*ast.CopyOption) error {
 	for _, o := range opts {
-		if o.Name == name {
-			return true
+		if f.commentOnly && o.Name != "COMMENT" {
+			return propertyError(o)
 		}
 	}
-	return false
-}
-
-func containsString(list []string, s string) bool {
-	for _, e := range list {
-		if e == s {
-			return true
-		}
-	}
-	return false
+	return nil
 }

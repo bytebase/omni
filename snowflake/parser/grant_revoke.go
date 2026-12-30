@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -47,89 +48,67 @@ func (p *Parser) parseGrantStmt() (ast.Node, error) {
 		return p.parseGrantRole(start, ast.GrantedApplicationRole)
 	case p.atWords("SERVICE", "ROLE"):
 		return p.parseGrantRole(start, ast.GrantedServiceRole)
+	case p.startsClassRole():
+		return p.parseGrantRole(start, ast.GrantedClassRole)
 	default:
 		return p.parseGrantPrivileges(start)
 	}
 }
 
-// parseGrantRole parses GRANT [DATABASE | APPLICATION | SERVICE] ROLE <name>
-// TO <grantee> and its trailing options. start is the Loc of the GRANT token.
-// roleKind selects the granted-role flavor; on entry cur is ROLE (account) or
-// the DATABASE/APPLICATION/SERVICE qualifier.
-//
-//	GRANT ROLE <name> TO ROLE <parent> [ WITH GRANT OPTION ]
-//	GRANT ROLE <name> TO USER <user> [ { FOR INTERVAL <interval> | UNTIL <timestamp> } [ RESET EXPIRATION ] ]
-//	  https://docs.snowflake.com/en/sql-reference/sql/grant-role
-//	GRANT DATABASE ROLE <name> TO { DATABASE ROLE | ROLE } <parent> [ WITH GRANT OPTION ]
-//	  https://docs.snowflake.com/en/sql-reference/sql/grant-database-role
-//	GRANT APPLICATION ROLE <name> TO ROLE <parent> [ WITH GRANT OPTION ]
-//	  https://docs.snowflake.com/en/sql-reference/sql/grant-application-role
-//	GRANT SERVICE ROLE <service>!<role> TO { ROLE | APPLICATION ROLE | DATABASE ROLE } <name>
-//	  https://docs.snowflake.com/en/sql-reference/sql/grant-service-role
-func (p *Parser) parseGrantRole(start ast.Loc, roleKind ast.GrantedRoleKind) (ast.Node, error) {
-	if roleKind != ast.GrantedAccountRole {
-		p.advance() // consume DATABASE / APPLICATION / SERVICE qualifier
-	}
-	if _, err := p.expect(kwROLE); err != nil {
-		return nil, err
-	}
+// startsClassRole reports whether cur begins <class> ROLE, a class's qualified
+// name (SNOWFLAKE.CORE.BUDGET) before ROLE. No privilege has a dot in its first
+// word.
+func (p *Parser) startsClassRole() bool {
+	return p.nextIs('.')
+}
 
+// parseGrantRole parses a GRANT of roles. start is the Loc of the GRANT token;
+// on entry cur is ROLE, or the word or class before it that roleKind stands for.
+//
+//	GRANT ROLE <name> [ , ... ] TO <grantee> [ WITH GRANT OPTION ]
+//	  [ { FOR INTERVAL <interval> | UNTIL <timestamp> } [ RESET EXPIRATION ] ]
+//	  https://docs.snowflake.com/en/sql-reference/sql/grant-role
+//	GRANT { DATABASE | APPLICATION } ROLE <name> [ , ... ] TO <grantee> [ WITH GRANT OPTION ]
+//	  https://docs.snowflake.com/en/sql-reference/sql/grant-database-role
+//	  https://docs.snowflake.com/en/sql-reference/sql/grant-application-role
+//	GRANT { SERVICE | <class> } ROLE <name>!<role> [ , ... ] TO <grantee>
+//	  https://docs.snowflake.com/en/sql-reference/sql/grant-service-role
+//
+// The lists, the grantees (roleGrantees) and what may follow them are the
+// server's, which takes more than the pages write.
+func (p *Parser) parseGrantRole(start ast.Loc, roleKind ast.GrantedRoleKind) (ast.Node, error) {
 	stmt := &ast.GrantStmt{
 		Kind:     ast.GrantRole,
 		RoleKind: roleKind,
 		Loc:      ast.Loc{Start: start.Start},
 	}
-
-	name, svcRole, err := p.parseGrantedRoleName(roleKind)
-	if err != nil {
+	var err error
+	if stmt.RoleClass, stmt.Roles, err = p.parseGrantedRoles(roleKind); err != nil {
 		return nil, err
 	}
-	stmt.Role = name
-	stmt.ServiceRole = svcRole
-
 	if _, err := p.expect(kwTO); err != nil {
 		return nil, err
 	}
-	toRole := p.curIs(kwROLE)
-	grantee, err := p.parseGrantee()
-	if err != nil {
+	if stmt.Grantee, err = p.parseRoleGrantee(roleKind); err != nil {
 		return nil, err
 	}
-	stmt.Grantee = grantee
-	if roleKind == ast.GrantedServiceRole {
-		if err := checkServiceRoleGrantee(grantee, toRole); err != nil {
-			return nil, err
-		}
-	}
 
-	// WITH GRANT OPTION follows a grant to an account role (and, for a
-	// database role, to a database role).
-	if roleGrantOptionTarget(roleKind, grantee, toRole) && p.acceptWords("WITH", "GRANT", "OPTION") {
+	if !memberRole(roleKind) && p.acceptWords("WITH", "GRANT", "OPTION") {
 		stmt.GrantOption = true
-	}
-
-	// An account role granted to a user may expire: FOR INTERVAL and UNTIL
-	// each take a quoted string, and RESET EXPIRATION follows either.
-	if roleKind == ast.GrantedAccountRole && grantee.Kind == ast.GranteeUser {
-		switch {
-		case p.atWords("FOR", "INTERVAL"):
-			p.advance() // consume FOR
-			p.advance() // consume INTERVAL
-			v, err := p.expectStringValue()
-			if err != nil {
-				return nil, err
-			}
-			stmt.ExpireInterval = v
-		case p.atWords("UNTIL"):
-			p.advance() // consume UNTIL
-			v, err := p.expectStringValue()
-			if err != nil {
-				return nil, err
-			}
-			stmt.ExpireUntil = v
+	} else if roleKind == ast.GrantedAccountRole {
+		// FOR INTERVAL and UNTIL each take a quoted string, and RESET
+		// EXPIRATION follows either.
+		var expiry *string
+		if p.acceptWords("FOR", "INTERVAL") {
+			expiry = &stmt.ExpireInterval
+		} else if p.acceptWords("UNTIL") {
+			expiry = &stmt.ExpireUntil
 		}
-		if (stmt.ExpireInterval != "" || stmt.ExpireUntil != "") && p.acceptWords("RESET", "EXPIRATION") {
-			stmt.ResetExpiration = true
+		if expiry != nil {
+			if *expiry, err = p.expectStringValue(); err != nil {
+				return nil, err
+			}
+			stmt.ResetExpiration = p.acceptWords("RESET", "EXPIRATION")
 		}
 	}
 
@@ -145,56 +124,75 @@ func (p *Parser) expectStringValue() (string, error) {
 	return p.advance().Str, nil
 }
 
-// parseGrantedRoleName reads the role named after [DATABASE | APPLICATION |
-// SERVICE] ROLE. A service role is <service>!<role>: the page requires the
-// service-name!service-role-name form, so a bare name is rejected.
-// https://docs.snowflake.com/en/sql-reference/sql/grant-service-role
-func (p *Parser) parseGrantedRoleName(roleKind ast.GrantedRoleKind) (*ast.ObjectName, ast.Ident, error) {
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, ast.Ident{}, err
-	}
-	if roleKind != ast.GrantedServiceRole {
-		return name, ast.Ident{}, nil
-	}
-	if _, err := p.expect(tokBang); err != nil {
-		return nil, ast.Ident{}, err
-	}
-	role, err := p.parseIdent()
-	if err != nil {
-		return nil, ast.Ident{}, err
-	}
-	return name, role, nil
+// memberRole reports whether a role of kind k is written <name>!<role>: it
+// belongs to a service or to the instance of a class.
+func memberRole(k ast.GrantedRoleKind) bool {
+	return k == ast.GrantedServiceRole || k == ast.GrantedClassRole
 }
 
-// checkServiceRoleGrantee holds a service role's grantee to the pages' list:
-// ROLE, APPLICATION ROLE or DATABASE ROLE, each written with its keywords.
-func checkServiceRoleGrantee(g *ast.Grantee, keywordRole bool) error {
-	switch {
-	case g.Kind == ast.GranteeRole && keywordRole,
-		g.Kind == ast.GranteeApplicationRole,
-		g.Kind == ast.GranteeDatabaseRole:
-		return nil
+// parseGrantedRoles reads the roles of a GRANT or REVOKE, from ROLE or the word
+// or class before it, and the class.
+func (p *Parser) parseGrantedRoles(kind ast.GrantedRoleKind) (class *ast.ObjectName, roles []*ast.GrantedRole, err error) {
+	switch kind {
+	case ast.GrantedAccountRole:
+	case ast.GrantedClassRole:
+		if class, err = p.parseObjectName(); err != nil {
+			return nil, nil, err
+		}
+	default:
+		p.advance() // consume DATABASE / APPLICATION / SERVICE
 	}
-	return &ParseError{
-		Position: g.Loc.Start, End: g.Loc.End,
-		Message: "syntax error: a service role goes to a ROLE, APPLICATION ROLE or DATABASE ROLE",
+	if _, err := p.expect(kwROLE); err != nil {
+		return nil, nil, err
+	}
+	for {
+		name, err := p.parseObjectName()
+		if err != nil {
+			return nil, nil, err
+		}
+		role := &ast.GrantedRole{Name: name, Loc: name.Loc}
+		if memberRole(kind) {
+			if _, err := p.expect(tokBang); err != nil {
+				return nil, nil, err
+			}
+			if role.Member, err = p.parseIdent(); err != nil {
+				return nil, nil, err
+			}
+			role.Loc.End = p.prev.Loc.End
+		}
+		roles = append(roles, role)
+		if !p.curIs(',') {
+			return class, roles, nil
+		}
+		p.advance() // consume ','
 	}
 }
 
-// roleGrantOptionTarget reports whether a role of roleKind granted to, or
-// revoked from, grantee takes WITH GRANT OPTION (GRANT) or GRANT OPTION FOR
-// and RESTRICT | CASCADE (REVOKE): an account, database or application role
-// to/from ROLE <name>, and a database role to/from DATABASE ROLE <name>.
-// keywordRole reports that the grantee was written with the ROLE keyword.
-func roleGrantOptionTarget(roleKind ast.GrantedRoleKind, g *ast.Grantee, keywordRole bool) bool {
-	switch roleKind {
-	case ast.GrantedAccountRole, ast.GrantedApplicationRole:
-		return keywordRole
-	case ast.GrantedDatabaseRole:
-		return keywordRole || g.Kind == ast.GranteeDatabaseRole
+// roleGrantees are the grantees a role of each kind goes to and comes from. A
+// service or class role takes any of them.
+var roleGrantees = map[ast.GrantedRoleKind][]ast.GranteeKind{
+	ast.GrantedAccountRole:     {ast.GranteeRole, ast.GranteeUser},
+	ast.GrantedDatabaseRole:    {ast.GranteeRole, ast.GranteeDatabaseRole, ast.GranteeUser, ast.GranteeShare, ast.GranteeApplication},
+	ast.GrantedApplicationRole: {ast.GranteeRole, ast.GranteeApplicationRole, ast.GranteeUser, ast.GranteeApplication},
+}
+
+// parseRoleGrantee reads the grantee of a role, which names its kind: the ROLE
+// that a privilege's grantee may leave out is required.
+func (p *Parser) parseRoleGrantee(kind ast.GrantedRoleKind) (*ast.Grantee, error) {
+	atRole := p.curIs(kwROLE)
+	g, err := p.parseGrantee()
+	if err != nil {
+		return nil, err
 	}
-	return false
+	kinds, listed := roleGrantees[kind]
+	bare := g.Kind == ast.GranteeRole && !atRole
+	if bare || g.Kind == ast.GranteeClassRole || listed && !slices.Contains(kinds, g.Kind) {
+		return nil, &ParseError{
+			Position: g.Loc.Start, End: g.Loc.End,
+			Message: "syntax error: this role is not granted to a " + g.Kind.String(),
+		}
+	}
+	return g, nil
 }
 
 // parseGrantOwnership parses GRANT OWNERSHIP ON <target> TO <grantee>
@@ -219,32 +217,13 @@ func (p *Parser) parseGrantOwnership(start ast.Loc) (ast.Node, error) {
 	if _, err := p.expect(kwTO); err != nil {
 		return nil, err
 	}
-	grantee, err := p.parseGrantee()
+	grantee, err := p.parsePrivilegeGrantee()
 	if err != nil {
 		return nil, err
 	}
 	stmt.Grantee = grantee
 
-	// Optional { REVOKE | COPY } CURRENT GRANTS.
-	switch {
-	case p.curIs(kwREVOKE):
-		if p.nextIs(kwCURRENT) {
-			p.advance() // consume REVOKE
-			if err := p.expectCurrentGrants(); err != nil {
-				return nil, err
-			}
-			stmt.CurrentGrants = ast.CurrentGrantsRevoke
-		}
-	case p.curIs(kwCOPY):
-		if p.nextIs(kwCURRENT) {
-			p.advance() // consume COPY
-			if err := p.expectCurrentGrants(); err != nil {
-				return nil, err
-			}
-			stmt.CurrentGrants = ast.CurrentGrantsCopy
-		}
-	}
-
+	p.parseGrantTail(stmt)
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -268,7 +247,7 @@ func (p *Parser) parseGrantPrivileges(start ast.Loc) (ast.Node, error) {
 	if _, err := p.expect(kwON); err != nil {
 		return nil, err
 	}
-	target, err := p.parseGrantTargetFor(inheritedCallerPrivileges(privs))
+	target, err := p.parseGrantTargetFor(inheritedPrivileges(privs))
 	if err != nil {
 		return nil, err
 	}
@@ -277,24 +256,30 @@ func (p *Parser) parseGrantPrivileges(start ast.Loc) (ast.Node, error) {
 	if _, err := p.expect(kwTO); err != nil {
 		return nil, err
 	}
-	grantee, err := p.parseGrantee()
+	grantee, err := p.parsePrivilegeGrantee()
 	if err != nil {
 		return nil, err
 	}
 	stmt.Grantee = grantee
 
-	// Optional WITH GRANT OPTION.
-	if p.curIs(kwWITH) && p.nextIs(kwGRANT) {
-		p.advance() // consume WITH
-		p.advance() // consume GRANT
-		if _, err := p.expect(kwOPTION); err != nil {
-			return nil, err
-		}
-		stmt.GrantOption = true
+	if !allCallerPrivileges(privs) {
+		p.parseGrantTail(stmt)
 	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// parseGrantTail reads what may follow the grantee of privileges or of
+// OWNERSHIP: WITH GRANT OPTION, or { REVOKE | COPY } CURRENT GRANTS.
+func (p *Parser) parseGrantTail(stmt *ast.GrantStmt) {
+	switch {
+	case p.acceptWords("WITH", "GRANT", "OPTION"):
+		stmt.GrantOption = true
+	case p.acceptWords("REVOKE", "CURRENT", "GRANTS"):
+		stmt.CurrentGrants = ast.CurrentGrantsRevoke
+	case p.acceptWords("COPY", "CURRENT", "GRANTS"):
+		stmt.CurrentGrants = ast.CurrentGrantsCopy
+	}
 }
 
 // ---------------------------------------------------------------------------
@@ -311,136 +296,73 @@ func (p *Parser) parseRevokeStmt() (ast.Node, error) {
 	revokeTok := p.advance() // consume REVOKE
 	start := revokeTok.Loc
 
-	// REVOKE [DATABASE | APPLICATION] ROLE ... — a leading ROLE/DATABASE
-	// ROLE/APPLICATION ROLE is unambiguously a role revoke. GRANT OPTION FOR
-	// precedes privileges, or an APPLICATION ROLE (below).
-	if p.curIs(kwROLE) {
-		return p.parseRevokeRole(start, ast.GrantedAccountRole, false)
-	}
-	if p.curIs(kwDATABASE) && p.nextIs(kwROLE) {
-		return p.parseRevokeRole(start, ast.GrantedDatabaseRole, false)
-	}
-	if p.curIs(kwAPPLICATION) && p.nextIs(kwROLE) {
-		return p.parseRevokeRole(start, ast.GrantedApplicationRole, false)
-	}
-	if p.atWords("SERVICE", "ROLE") {
-		return p.parseRevokeRole(start, ast.GrantedServiceRole, false)
-	}
-	// REVOKE GRANT OPTION FOR [DATABASE | APPLICATION] ROLE <name> FROM ...
-	// https://docs.snowflake.com/en/sql-reference/sql/revoke-role
-	// https://docs.snowflake.com/en/sql-reference/sql/revoke-database-role
-	// https://docs.snowflake.com/en/sql-reference/sql/revoke-application-role
+	// GRANT OPTION FOR may precede the roles or the privileges.
+	grantOptionFor := p.acceptWords("GRANT", "OPTION", "FOR")
 	switch {
-	case p.atWords("GRANT", "OPTION", "FOR", "ROLE"):
-		p.skipGrantOptionFor()
-		return p.parseRevokeRole(start, ast.GrantedAccountRole, true)
-	case p.atWords("GRANT", "OPTION", "FOR", "DATABASE", "ROLE"):
-		p.skipGrantOptionFor()
-		return p.parseRevokeRole(start, ast.GrantedDatabaseRole, true)
-	case p.atWords("GRANT", "OPTION", "FOR", "APPLICATION", "ROLE"):
-		p.skipGrantOptionFor()
-		return p.parseRevokeRole(start, ast.GrantedApplicationRole, true)
+	case p.curIs(kwROLE):
+		return p.parseRevokeRole(start, ast.GrantedAccountRole, grantOptionFor)
+	case p.curIs(kwDATABASE) && p.nextIs(kwROLE):
+		return p.parseRevokeRole(start, ast.GrantedDatabaseRole, grantOptionFor)
+	case p.curIs(kwAPPLICATION) && p.nextIs(kwROLE):
+		return p.parseRevokeRole(start, ast.GrantedApplicationRole, grantOptionFor)
+	case p.atWords("SERVICE", "ROLE") && !grantOptionFor:
+		return p.parseRevokeRole(start, ast.GrantedServiceRole, false)
+	case p.startsClassRole() && !grantOptionFor:
+		return p.parseRevokeRole(start, ast.GrantedClassRole, false)
 	}
-	return p.parseRevokePrivileges(start)
+	return p.parseRevokePrivileges(start, grantOptionFor)
 }
 
-// skipGrantOptionFor consumes GRANT OPTION FOR, which the caller has matched.
-func (p *Parser) skipGrantOptionFor() {
-	p.advance() // consume GRANT
-	p.advance() // consume OPTION
-	p.advance() // consume FOR
-}
-
-// parseRevokeRole parses REVOKE [DATABASE | APPLICATION | SERVICE] ROLE
-// <name> FROM <grantee>. On entry cur is ROLE (account) or the
-// DATABASE/APPLICATION/SERVICE qualifier. grantOptionFor reports that REVOKE
-// GRANT OPTION FOR preceded the role.
+// parseRevokeRole parses a REVOKE of roles, from ROLE or what precedes it (see
+// parseGrantRole). grantOptionFor reports that GRANT OPTION FOR came before.
 //
-// The pages write GRANT OPTION FOR and a trailing RESTRICT | CASCADE where the
-// role is revoked from an account role, and for a database role also from a
-// database role (roleGrantOptionTarget).
-//
-//	REVOKE [ GRANT OPTION FOR ] ROLE <name> FROM ROLE <parent> [ RESTRICT | CASCADE ]
+//	REVOKE [ GRANT OPTION FOR ] [ DATABASE | APPLICATION ] ROLE <name> [ , ... ] FROM <grantee> [ RESTRICT | CASCADE ]
 //	  https://docs.snowflake.com/en/sql-reference/sql/revoke-role
-//	REVOKE [ GRANT OPTION FOR ] DATABASE ROLE <name> FROM { ROLE | DATABASE ROLE } <parent> [ RESTRICT | CASCADE ]
 //	  https://docs.snowflake.com/en/sql-reference/sql/revoke-database-role
-//	REVOKE SERVICE ROLE <service>!<role> FROM { ROLE | APPLICATION ROLE | DATABASE ROLE } <name>
+//	  https://docs.snowflake.com/en/sql-reference/sql/revoke-application-role
+//	REVOKE { SERVICE | <class> } ROLE <name>!<role> [ , ... ] FROM <grantee>
 //	  https://docs.snowflake.com/en/sql-reference/sql/revoke-service-role
 func (p *Parser) parseRevokeRole(start ast.Loc, roleKind ast.GrantedRoleKind, grantOptionFor bool) (ast.Node, error) {
-	if roleKind != ast.GrantedAccountRole {
-		p.advance() // consume DATABASE / APPLICATION / SERVICE qualifier
-	}
-	if _, err := p.expect(kwROLE); err != nil {
-		return nil, err
-	}
-
 	stmt := &ast.RevokeStmt{
 		Kind:           ast.RevokeRole,
 		RoleKind:       roleKind,
 		GrantOptionFor: grantOptionFor,
 		Loc:            ast.Loc{Start: start.Start},
 	}
-
-	name, svcRole, err := p.parseGrantedRoleName(roleKind)
-	if err != nil {
+	var err error
+	if stmt.RoleClass, stmt.Roles, err = p.parseGrantedRoles(roleKind); err != nil {
 		return nil, err
 	}
-	stmt.Role = name
-	stmt.ServiceRole = svcRole
-
 	if _, err := p.expect(kwFROM); err != nil {
 		return nil, err
 	}
-	fromRole := p.curIs(kwROLE)
-	grantee, err := p.parseGrantee()
-	if err != nil {
+	if stmt.Grantee, err = p.parseRoleGrantee(roleKind); err != nil {
 		return nil, err
 	}
-	stmt.Grantee = grantee
-	if roleKind == ast.GrantedServiceRole {
-		if err := checkServiceRoleGrantee(grantee, fromRole); err != nil {
-			return nil, err
-		}
+	if !memberRole(roleKind) {
+		stmt.Cascade, stmt.Restrict = p.parseCascadeRestrict()
 	}
-
-	if roleGrantOptionTarget(roleKind, grantee, fromRole) {
-		switch {
-		case p.curIs(kwCASCADE):
-			p.advance()
-			stmt.Cascade = true
-		case p.curIs(kwRESTRICT):
-			p.advance()
-			stmt.Restrict = true
-		}
-	} else if grantOptionFor {
-		return nil, &ParseError{
-			Position: grantee.Loc.Start, End: grantee.Loc.End,
-			Message: "syntax error: GRANT OPTION FOR revokes a role from a role only",
-		}
-	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
+// parseCascadeRestrict reads REVOKE's optional CASCADE or RESTRICT.
+func (p *Parser) parseCascadeRestrict() (cascade, restrict bool) {
+	if p.acceptWords("CASCADE") {
+		return true, false
+	}
+	return false, p.acceptWords("RESTRICT")
+}
+
 // parseRevokePrivileges parses
 // REVOKE [GRANT OPTION FOR] { <privileges> | ALL [PRIVILEGES] } ON <target>
-// FROM <grantee> [CASCADE|RESTRICT]. On entry cur is GRANT (for GRANT OPTION
-// FOR) or the first privilege token (or ALL).
-func (p *Parser) parseRevokePrivileges(start ast.Loc) (ast.Node, error) {
+// FROM <grantee> [CASCADE|RESTRICT]. On entry cur is the first privilege token
+// (or ALL).
+func (p *Parser) parseRevokePrivileges(start ast.Loc, grantOptionFor bool) (ast.Node, error) {
 	stmt := &ast.RevokeStmt{
-		Kind: ast.RevokePrivileges,
-		Loc:  ast.Loc{Start: start.Start},
-	}
-
-	// Optional GRANT OPTION FOR.
-	if p.curIs(kwGRANT) && p.nextIs(kwOPTION) {
-		p.advance() // consume GRANT
-		p.advance() // consume OPTION
-		if _, err := p.expect(kwFOR); err != nil {
-			return nil, err
-		}
-		stmt.GrantOptionFor = true
+		Kind:           ast.RevokePrivileges,
+		GrantOptionFor: grantOptionFor,
+		Loc:            ast.Loc{Start: start.Start},
 	}
 
 	all, privs, err := p.parsePrivilegeList()
@@ -449,11 +371,14 @@ func (p *Parser) parseRevokePrivileges(start ast.Loc) (ast.Node, error) {
 	}
 	stmt.AllPrivileges = all
 	stmt.Privileges = privs
+	if grantOptionFor && allCallerPrivileges(privs) {
+		return nil, p.syntaxErrorAtCur()
+	}
 
 	if _, err := p.expect(kwON); err != nil {
 		return nil, err
 	}
-	target, err := p.parseGrantTargetFor(inheritedCallerPrivileges(privs))
+	target, err := p.parseGrantTargetFor(inheritedPrivileges(privs))
 	if err != nil {
 		return nil, err
 	}
@@ -462,20 +387,14 @@ func (p *Parser) parseRevokePrivileges(start ast.Loc) (ast.Node, error) {
 	if _, err := p.expect(kwFROM); err != nil {
 		return nil, err
 	}
-	grantee, err := p.parseGrantee()
+	grantee, err := p.parsePrivilegeGrantee()
 	if err != nil {
 		return nil, err
 	}
 	stmt.Grantee = grantee
 
-	// Optional CASCADE | RESTRICT.
-	switch {
-	case p.curIs(kwCASCADE):
-		p.advance()
-		stmt.Cascade = true
-	case p.curIs(kwRESTRICT):
-		p.advance()
-		stmt.Restrict = true
+	if !allCallerPrivileges(privs) {
+		stmt.Cascade, stmt.Restrict = p.parseCascadeRestrict()
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
@@ -535,7 +454,7 @@ func (p *Parser) parsePrivilegeList() (bool, []*ast.Privilege, error) {
 // SNOWFLAKE.CORE.BUDGET) with dots. The run stops at ON, a comma, or any
 // non-name token. Requires at least one name token.
 func (p *Parser) parsePrivilege() (*ast.Privilege, error) {
-	if !p.isPrivilegeWord(p.cur.Type) {
+	if !p.isPrivilegeWord(p.cur.Type) || p.curIs(kwGRANT) {
 		return nil, p.syntaxErrorAtCur()
 	}
 
@@ -570,8 +489,14 @@ func (p *Parser) parsePrivilege() (*ast.Privilege, error) {
 		endLoc = part.Loc
 	}
 
+	name := b.String()
+	if strings.HasPrefix(name, "ALL ") && !strings.HasSuffix(name, " PRIVILEGES") && name != "ALL PROCEDURE" {
+		// ALL [ INHERITED ] [ CALLER ] PRIVILEGES. The server takes ALL
+		// PROCEDURE too, which no page documents.
+		return nil, p.syntaxErrorAtCur()
+	}
 	return &ast.Privilege{
-		Name: b.String(),
+		Name: name,
 		Loc:  ast.Loc{Start: startLoc.Start, End: endLoc.End},
 	}, nil
 }
@@ -596,41 +521,49 @@ func (p *Parser) isPrivilegeWord(tokType int) bool {
 // consumed):
 //
 //	ACCOUNT
-//	<object_type> <name> [ ( signature ) ]
+//	[ <object_type> ] <name> [ ( signature ) ]
 //	ALL <object_type_plural> IN { DATABASE <db> | SCHEMA <schema> }
 //	FUTURE <object_type_plural> IN { DATABASE <db> | SCHEMA <schema> }
 func (p *Parser) parseGrantTarget() (*ast.GrantTarget, error) {
 	return p.parseGrantTargetFor(false)
 }
 
-// inheritedCallerPrivileges reports whether privs open with INHERITED CALLER
-// (GRANT INHERITED CALLER <privilege>, ...) or are ALL INHERITED CALLER
-// PRIVILEGES, the caller grants whose ON ALL form takes the wider IN list.
+// inheritedPrivileges reports whether privs open with INHERITED (GRANT INHERITED
+// [ CALLER ] <privilege>, ...) or are ALL INHERITED [ CALLER ] PRIVILEGES, whose
+// ON ALL form takes the wider IN list.
 // https://docs.snowflake.com/en/sql-reference/sql/grant-caller
-func inheritedCallerPrivileges(privs []*ast.Privilege) bool {
+func inheritedPrivileges(privs []*ast.Privilege) bool {
 	if len(privs) == 0 {
 		return false
 	}
-	first := privs[0].Name
-	if first == "ALL INHERITED CALLER PRIVILEGES" {
-		return true
+	switch first := privs[0].Name; first {
+	case "INHERITED CALLER PRIVILEGES", "INHERITED PRIVILEGES":
+		return false // names no privilege: the ALL form writes ALL
+	default:
+		return strings.HasPrefix(first, "INHERITED ") || strings.HasPrefix(first, "ALL INHERITED ")
 	}
-	// INHERITED CALLER PRIVILEGES names no privilege: the ALL form writes ALL.
-	return strings.HasPrefix(first, "INHERITED CALLER ") && first != "INHERITED CALLER PRIVILEGES"
+}
+
+// allCallerPrivileges reports whether privs are ALL CALLER PRIVILEGES, which take
+// nothing after the grantee.
+func allCallerPrivileges(privs []*ast.Privilege) bool {
+	return len(privs) == 1 && privs[0].Name == "ALL CALLER PRIVILEGES"
 }
 
 // parseGrantTargetFor parses the ON clause body like parseGrantTarget.
-// inheritedCaller lets ON ALL ... IN also name ACCOUNT, APPLICATION <app> or
-// APPLICATION PACKAGE <pkg>, which the caller-grant pages write for INHERITED
-// CALLER privileges only:
+// inherited lets ON ALL ... IN also name ACCOUNT, APPLICATION <app> or
+// APPLICATION PACKAGE <pkg>, which only INHERITED privileges take:
 //
 //	ON ALL <object_type_plural>
 //	IN { ACCOUNT | DATABASE <db_name> | SCHEMA <schema_name> | APPLICATION <app_name> | APPLICATION PACKAGE <app_pkg_name> }
 //
 // https://docs.snowflake.com/en/sql-reference/sql/grant-caller
 // https://docs.snowflake.com/en/sql-reference/sql/revoke-caller
-func (p *Parser) parseGrantTargetFor(inheritedCaller bool) (*ast.GrantTarget, error) {
+func (p *Parser) parseGrantTargetFor(inherited bool) (*ast.GrantTarget, error) {
 	startLoc := p.cur.Loc
+	if inherited && !p.curIs(kwALL) {
+		return nil, p.syntaxErrorAtCur() // INHERITED privileges are ON ALL ... IN only
+	}
 
 	switch {
 	case p.curIs(kwACCOUNT):
@@ -642,19 +575,19 @@ func (p *Parser) parseGrantTargetFor(inheritedCaller bool) (*ast.GrantTarget, er
 
 	case p.curIs(kwALL):
 		p.advance() // consume ALL
-		return p.parseGrantTargetContainer(ast.GrantTargetAllIn, startLoc, inheritedCaller)
+		return p.parseGrantTargetContainer(ast.GrantTargetAllIn, startLoc, inherited)
 
 	case p.curIs(kwFUTURE):
 		p.advance() // consume FUTURE
 		return p.parseGrantTargetContainer(ast.GrantTargetFutureIn, startLoc, false)
 
 	default:
-		// <object_type> <name> [ ( signature ) ]
+		// [ <object_type> ] <name> [ ( signature ) ]
 		return p.parseGrantTargetObject(startLoc)
 	}
 }
 
-// parseGrantTargetObject parses the <object_type> <name> [ ( signature ) ] form
+// parseGrantTargetObject parses the [ <object_type> ] <name> [ ( signature ) ] form
 // of an ON clause. startLoc is the Loc of the first object-type token.
 //
 // The object type is open-ended and may be multiple words (TABLE, MATERIALIZED
@@ -665,43 +598,24 @@ func (p *Parser) parseGrantTargetFor(inheritedCaller bool) (*ast.GrantTarget, er
 // while every preceding unit forms the object type. This needs no fixed type
 // vocabulary, so new Snowflake object types parse without code changes.
 func (p *Parser) parseGrantTargetObject(startLoc ast.Loc) (*ast.GrantTarget, error) {
-	// Collect the type words (everything before the final name unit). We read
-	// one name unit, then keep reading while another name unit follows, shifting
-	// the previous unit into the type. The final unit is the object name.
-	var typeWords []string
-	name, err := p.parseGrantNameUnit()
+	if !p.isObjectTypeWord(p.cur.Type) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	objectType, name, err := p.parseTypedName(p.startsGrantNameUnit)
 	if err != nil {
 		return nil, err
 	}
-
-	for p.startsGrantNameUnit() {
-		// The unit we just parsed is actually part of the type; absorb it and
-		// read the next unit as the new (tentative) name.
-		typeWords = append(typeWords, objectNameToType(name))
-		name, err = p.parseGrantNameUnit()
-		if err != nil {
-			return nil, err
-		}
-	}
-
-	if len(typeWords) == 0 {
-		// A bare single unit (e.g. "ON foo") has no object type — invalid.
-		return nil, &ParseError{
-			Position: startLoc.Start, End: startLoc.End,
-			Message: "expected object type before object name in GRANT/REVOKE ON clause",
-		}
-	}
-
 	target := &ast.GrantTarget{
 		Kind:       ast.GrantTargetObject,
-		ObjectType: strings.Join(typeWords, " "),
+		ObjectType: objectType,
 		Name:       name,
 		Loc:        ast.Loc{Start: startLoc.Start},
 	}
 
-	// Optional FUNCTION/PROCEDURE argument-type signature.
-	if p.curIs('(') {
-		sig, err := p.parseGrantSignature()
+	// Optional FUNCTION/PROCEDURE argument-type signature. A name with no type
+	// before it is a table's.
+	if p.curIs('(') && objectType != "" {
+		sig, err := p.parseSignature()
 		if err != nil {
 			return nil, err
 		}
@@ -724,35 +638,15 @@ func (p *Parser) startsGrantNameUnit() bool {
 	return p.isObjectTypeWord(p.cur.Type)
 }
 
-// parseGrantNameUnit parses one space-separated name unit: a dotted identifier
-// path (one or more name parts joined by dots). Mirrors parseObjectName but is
-// used to walk the ON target word-by-word. The type-vs-name split is decided by
-// the caller; this only consumes a single dotted unit.
-func (p *Parser) parseGrantNameUnit() (*ast.ObjectName, error) {
-	if !p.isObjectTypeWord(p.cur.Type) {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return p.parseObjectName()
-}
-
-// objectNameToType renders a single-word object-type unit (parsed as an
-// ObjectName) back to its uppercased source word. Object-type words are always
-// single, unquoted identifiers/keywords, so the unit's Name part carries the
-// text. A dotted unit here would be malformed input; we still render it
-// faithfully so the error surfaces downstream rather than silently dropping it.
-func objectNameToType(n *ast.ObjectName) string {
-	return strings.ToUpper(n.String())
-}
-
 // parseGrantTargetContainer parses the tail of an ALL/FUTURE target:
 //
 //	<object_type_plural> IN { DATABASE <db> | SCHEMA <schema> }
 //
 // kind is GrantTargetAllIn or GrantTargetFutureIn. startLoc is the Loc of the
-// ALL/FUTURE keyword. On entry ALL/FUTURE has already been consumed. callerIn
+// ALL/FUTURE keyword. On entry ALL/FUTURE has already been consumed. inherited
 // also admits IN ACCOUNT, IN APPLICATION <app> and IN APPLICATION PACKAGE
 // <pkg> (see parseGrantTargetFor); those names take no qualifier.
-func (p *Parser) parseGrantTargetContainer(kind ast.GrantTargetKind, startLoc ast.Loc, callerIn bool) (*ast.GrantTarget, error) {
+func (p *Parser) parseGrantTargetContainer(kind ast.GrantTargetKind, startLoc ast.Loc, inherited bool) (*ast.GrantTarget, error) {
 	plural, err := p.parsePluralObjectType()
 	if err != nil {
 		return nil, err
@@ -774,7 +668,7 @@ func (p *Parser) parseGrantTargetContainer(kind ast.GrantTargetKind, startLoc as
 		p.advance() // consume SCHEMA
 		target.Container = ast.GrantContainerSchema
 	case p.curIs(kwACCOUNT):
-		if !callerIn {
+		if !inherited {
 			return nil, p.syntaxErrorAtCur()
 		}
 		p.advance() // consume ACCOUNT
@@ -782,7 +676,7 @@ func (p *Parser) parseGrantTargetContainer(kind ast.GrantTargetKind, startLoc as
 		target.Loc.End = p.prev.Loc.End
 		return target, nil
 	case p.curIs(kwAPPLICATION):
-		if !callerIn {
+		if !inherited {
 			return nil, p.syntaxErrorAtCur()
 		}
 		p.advance() // consume APPLICATION
@@ -844,36 +738,6 @@ func (p *Parser) isObjectTypeWord(tokType int) bool {
 		return true
 	}
 	return tokType >= 700
-}
-
-// parseGrantSignature parses a FUNCTION/PROCEDURE argument-type signature
-// following the object name: ( [ data_type [, data_type ...] ] ). Each argument
-// is a full Snowflake data type, so it reuses parseDataType and therefore
-// handles parameterized and multi-word types such as NUMBER(38,0),
-// VARCHAR(100), DOUBLE PRECISION, and ARRAY. Returns a non-nil (possibly empty)
-// slice so callers can distinguish "()" from "no signature". On entry cur is
-// '('.
-func (p *Parser) parseGrantSignature() ([]*ast.TypeName, error) {
-	p.advance() // consume '('
-
-	sig := []*ast.TypeName{}
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		dt, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		sig = append(sig, dt)
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
-		}
-		break
-	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return sig, nil
 }
 
 // parseGrantee parses the recipient after TO (GRANT) or the subject after FROM
@@ -963,6 +827,19 @@ func (p *Parser) parseGrantee() (*ast.Grantee, error) {
 	}, nil
 }
 
+// parsePrivilegeGrantee reads the grantee of privileges or of OWNERSHIP, which
+// is never a class instance's role: those hold the privileges their class gives.
+func (p *Parser) parsePrivilegeGrantee() (*ast.Grantee, error) {
+	g, err := p.parseGrantee()
+	if err == nil && g.Kind == ast.GranteeClassRole {
+		return nil, &ParseError{
+			Position: g.Loc.Start, End: g.Loc.End,
+			Message: "syntax error: a class role takes no privileges",
+		}
+	}
+	return g, err
+}
+
 // isGranteeNameStart reports whether tokType can begin a bare grantee role
 // name. Identifiers and keywords qualify (so a system role like PUBLIC, which
 // the lexer emits as a keyword, is accepted), but structural punctuation and
@@ -972,17 +849,4 @@ func (p *Parser) isGranteeNameStart(tokType int) bool {
 		return true
 	}
 	return tokType >= 700
-}
-
-// expectCurrentGrants consumes the CURRENT GRANTS keywords that follow REVOKE
-// or COPY in a GRANT OWNERSHIP trailing clause. The REVOKE/COPY keyword has
-// already been consumed.
-func (p *Parser) expectCurrentGrants() error {
-	if _, err := p.expect(kwCURRENT); err != nil {
-		return err
-	}
-	if _, err := p.expect(kwGRANTS); err != nil {
-		return err
-	}
-	return nil
 }

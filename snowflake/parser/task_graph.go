@@ -12,10 +12,10 @@ import (
 //
 // A task graph is named after TASK GRAPH, and a task may itself be named
 // GRAPH (EXECUTE TASK graph RETRY LAST). So the form is not in the registry,
-// whose match on TASK GRAPH would take every such task: the TASK cases of
-// CREATE, ALTER, DROP and EXECUTE ask parseTaskOrGraph, which reads the
-// statement as a task graph's and, when that does not read to the statement's
-// end, as a task's.
+// whose match on TASK GRAPH would take every such task: the TASK cases of ALTER,
+// DROP and EXECUTE ask parseEither, which reads the statement as a task
+// graph's and, when that does not read to the statement's end, as a task's. The
+// server reads CREATE TASK GRAPH as a task graph's alone.
 
 // taskGraphForm is TASK GRAPH. It is not registered (see above).
 var taskGraphForm = &objectForm{
@@ -24,41 +24,9 @@ var taskGraphForm = &objectForm{
 	create: parseCreateTaskGraph,
 	alter:  parseAlterTaskGraph,
 	// https://docs.snowflake.com/en/sql-reference/sql/create-task-graph
-	orReplace: true,
-	orAlter:   true,
+	mods: modsObject | modOrAlterIfNotExists,
 	// https://docs.snowflake.com/en/sql-reference/sql/drop-task-graph
-	drop:  true,
-	props: taskGraphProps,
-}
-
-// taskGraphProps are the graph-wide properties CREATE TASK GRAPH documents,
-// which ALTER TASK GRAPH ... SET and UNSET take.
-var taskGraphProps = objectProps{
-	"SCHEDULE":                        propString,
-	"ROOTS":                           propNames,
-	"FINALIZER":                       propQName,
-	"OVERLAP_POLICY":                  propOneOf("NO_OVERLAP", "ALLOW_CHILD_OVERLAP", "ALLOW_ALL_OVERLAP"),
-	"ERROR_INTEGRATION":               propName,
-	"SUCCESS_INTEGRATION":             propName,
-	"CONFIG":                          propString,
-	"TASK_AUTO_RETRY_ATTEMPTS":        propNumber,
-	"SUSPEND_TASK_AFTER_NUM_FAILURES": propNumber,
-	"COMMENT":                         propString,
-}
-
-// taskGraphDefaults are the properties TASK_DEFAULTS ( ... ) supports, as
-// CREATE TASK GRAPH lists them, with the values CREATE TASK gives each.
-var taskGraphDefaults = objectProps{
-	"WAREHOUSE": propName,
-	"USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE": propString,
-	"TARGET_COMPLETION_INTERVAL":               propString,
-	"SERVERLESS_TASK_MIN_STATEMENT_SIZE":       propString,
-	"SERVERLESS_TASK_MAX_STATEMENT_SIZE":       propString,
-	"USER_TASK_TIMEOUT_MS":                     propNumber,
-	"COMMENT":                                  propString,
-	"LOG_LEVEL":                                propString,
-	"TRACE_LEVEL":                              propString,
-	"EXECUTE AS USER":                          propName, // EXECUTE AS USER <user_name>, no '='
+	drop: true,
 }
 
 // startsTaskGraph reports whether cur, TASK, is followed by the word GRAPH.
@@ -66,24 +34,16 @@ func (p *Parser) startsTaskGraph() bool {
 	return p.curIs(kwTASK) && p.nextWord("GRAPH")
 }
 
-// parseTaskOrGraph reads a statement whose object starts TASK GRAPH: by graph
-// when that reads to the statement's end, else by task. When neither does, it
-// returns the graph's error.
-func (p *Parser) parseTaskOrGraph(graph, task func() (ast.Node, error)) (ast.Node, error) {
-	snap := p.snapshot()
-	node, gerr := graph()
-	if gerr == nil {
-		// A result pipe (->>) after the statement is parseTopStmt's to read.
-		if p.curIs(tokEOF) || p.curIs(';') || p.curIs(tokFlow) {
-			return node, nil
-		}
-		gerr = p.syntaxErrorAtCur()
+// parseCreateTaskOrGraph parses CREATE TASK or CREATE TASK GRAPH. cur is TASK. OR
+// ALTER takes IF NOT EXISTS for a graph only.
+func (p *Parser) parseCreateTaskOrGraph(start ast.Loc, m createMods) (ast.Node, error) {
+	if p.startsTaskGraph() {
+		return p.parseCreateObjectStmt(taskGraphForm, start, m)
 	}
-	p.restore(snap)
-	if node, err := task(); err == nil {
-		return node, nil
+	if m.has(modOrAlter) && p.atWords("TASK", "IF", "NOT", "EXISTS") {
+		return p.unsupported("CREATE")
 	}
-	return nil, gerr
+	return p.parseCreateTaskStmt(start, m.has(modOrReplace), m.has(modOrAlter))
 }
 
 // parseCreateTaskGraph reads what follows the name of
@@ -99,77 +59,41 @@ func (p *Parser) parseTaskOrGraph(graph, task func() (ast.Node, error)) (ast.Nod
 //	  [ TASK_DEFAULTS ( <default_property> = <value> [ , ... ] ) ]
 //	  [ WHEN <condition> ]
 //
-//	CREATE OR ALTER TASK GRAPH <name> ...   (no TAG, CONTACT or IF NOT EXISTS)
-//
-// https://docs.snowflake.com/en/sql-reference/sql/create-task-graph
+// in that order. https://docs.snowflake.com/en/sql-reference/sql/create-task-graph
 func parseCreateTaskGraph(p *Parser, s *ast.ObjectStmt) error {
-	if s.OrAlter && s.IfNotExists {
-		return &ParseError{Position: s.Name.Loc.Start, End: s.Name.Loc.End, Message: "syntax error: CREATE OR ALTER TASK GRAPH takes no IF NOT EXISTS"}
+	if err := p.parseObjectTags(s); err != nil {
+		return err
 	}
-	seenContact := false
-	seenDefaults := false
-	tags := false
-	for {
-		start := p.cur.Loc.Start
-		switch {
-		case p.curIs(kwWITH) && p.nextWord("CONTACT"):
-			if s.OrAlter || seenContact {
-				return p.syntaxErrorAtCur()
-			}
-			seenContact = true
-			p.advance() // consume WITH
-			p.advance() // consume CONTACT
-			group, err := p.parseTaskGraphGroup(false, false)
-			if err != nil {
-				return err
-			}
-			if err := checkTaskGraphContacts(group); err != nil {
-				return err
-			}
-			p.addObjectKeywordsClause(s, "WITH CONTACT", start).Options = []*ast.CopyOption{group}
-		case p.curWord("TASK_DEFAULTS") && p.nextIs('('):
-			if seenDefaults {
-				return p.syntaxErrorAtCur()
-			}
-			seenDefaults = true
-			p.advance() // consume TASK_DEFAULTS
-			group, err := p.parseTaskGraphDefaults(false)
-			if err != nil {
-				return err
-			}
-			p.addObjectKeywordsClause(s, "TASK_DEFAULTS", start).Options = []*ast.CopyOption{group}
-		case p.curIs(kwWHEN):
-			// WHEN is the last clause.
-			p.advance() // consume WHEN
-			cond, err := p.parseExpr()
-			if err != nil {
-				return err
-			}
-			s.Clauses = append(s.Clauses, &ast.ObjectClause{Keywords: "WHEN", Query: cond, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}})
-			return nil
-		default:
-			c, err := p.parseObjectPropertiesWith(s, "", false, true)
-			if err != nil {
-				return err
-			}
-			if c == nil {
-				return nil
-			}
-			// TAG is a singleton clause; duplicate property validation is
-			// deferred to the semantic/catalog layer, matching CREATE WAREHOUSE.
-			if c.Tags != nil {
-				if tags || s.OrAlter {
-					return &ParseError{Position: c.Loc.Start, End: c.Loc.End, Message: "syntax error: TAG is not allowed here"}
-				}
-				tags = true
-			}
-			for _, o := range c.Options {
-				if err := checkTaskGraphProperty(o); err != nil {
-					return err
-				}
-			}
+	start := p.cur.Loc.Start
+	if p.startsWithContacts() {
+		contact, err := p.parseWithContacts()
+		if err != nil {
+			return err
 		}
+		p.addObjectKeywordsClause(s, "WITH CONTACT", start).Options = contact.Group
 	}
+	if _, err := p.parseObjectProperties(s, "", false); err != nil {
+		return err
+	}
+	start = p.cur.Loc.Start
+	if p.curWord("TASK_DEFAULTS") && p.nextIs('(') {
+		p.advance() // consume TASK_DEFAULTS
+		group, err := p.parseTaskDefaults(false)
+		if err != nil {
+			return err
+		}
+		p.addObjectKeywordsClause(s, "TASK_DEFAULTS", start).Options = []*ast.CopyOption{group}
+	}
+	start = p.cur.Loc.Start
+	if p.curIs(kwWHEN) {
+		p.advance() // consume WHEN
+		cond, err := p.parseExpr()
+		if err != nil {
+			return err
+		}
+		p.addObjectKeywordsClause(s, "WHEN", start).Query = cond
+	}
+	return nil
 }
 
 // parseAlterTaskGraph reads what follows the name of
@@ -206,19 +130,24 @@ func parseAlterTaskGraph(p *Parser, s *ast.ObjectStmt) error {
 	case p.acceptWords("REMOVE", "WHEN"):
 		p.addObjectKeywordsClause(s, "REMOVE WHEN", start)
 		return nil
-	case p.curIs(kwSET) && p.nextWord("TASK_DEFAULTS"):
+	case p.curIs(kwSET) && p.nextWord("TASK_DEFAULTS") && !p.atSetProperty():
 		p.advance() // consume SET
 		p.advance() // consume TASK_DEFAULTS
-		group, err := p.parseTaskGraphDefaults(false)
+		group, err := p.parseTaskDefaults(false)
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "SET TASK_DEFAULTS", start).Options = []*ast.CopyOption{group}
 		return nil
 	case p.curIs(kwUNSET) && p.nextWord("TASK_DEFAULTS"):
+		snap := p.snapshot()
 		p.advance() // consume UNSET
 		p.advance() // consume TASK_DEFAULTS
-		group, err := p.parseTaskGraphDefaults(true)
+		if !p.curIs('(') {
+			p.restore(snap)
+			break // UNSET TASK_DEFAULTS clears them all, as any property
+		}
+		group, err := p.parseTaskDefaults(true)
 		if err != nil {
 			return err
 		}
@@ -226,127 +155,44 @@ func parseAlterTaskGraph(p *Parser, s *ast.ObjectStmt) error {
 		return nil
 	case p.curIs(kwSET) && p.nextWord("CONTACT"):
 		p.advance() // consume SET
-		p.advance() // consume CONTACT
-		var contacts []*ast.CopyOption
-		for {
-			e, err := p.parseTaskGraphEntry(false, false)
-			if err != nil {
-				return err
-			}
-			contacts = append(contacts, e)
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
-		}
-		if err := checkTaskGraphContacts(&ast.CopyOption{Group: contacts}); err != nil {
-			return err
-		}
-		p.addObjectKeywordsClause(s, "SET CONTACT", start).Options = contacts
-		return nil
-	case p.curIs(kwUNSET) && p.nextWord("CONTACT"):
-		p.advance() // consume UNSET
-		p.advance() // consume CONTACT
-		keys, err := p.parseObjectUnsetKeys()
+		contact, err := p.parseSetContacts()
 		if err != nil {
 			return err
 		}
-		p.addObjectKeywordsClause(s, "UNSET CONTACT", start).Keys = keys
+		p.addObjectKeywordsClause(s, "SET CONTACT", start).Options = contact.Group
 		return nil
-	case p.curIs(kwSET) && !p.nextIs(kwTAG):
-		// SET <property> = <value> [ , ... ]: the page separates them with
-		// commas. Duplicate property validation is deferred to the
-		// semantic/catalog layer, matching CREATE/ALTER WAREHOUSE.
-		p.advance() // consume SET
-		c := &ast.ObjectClause{Keywords: "SET", Loc: ast.Loc{Start: start}}
-		for {
-			if !p.startsObjectProperty() {
-				return p.syntaxErrorAtCur()
-			}
-			o, err := p.parseObjectProperty()
-			if err != nil {
-				return err
-			}
-			if err := checkTaskGraphProperty(o); err != nil {
-				return err
-			}
-			c.Options = append(c.Options, o)
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
+	case p.curIs(kwUNSET) && p.nextWord("CONTACT"):
+		p.advance() // consume UNSET
+		keys, err := p.parseUnsetContacts()
+		if err != nil {
+			return err
 		}
-		c.Loc.End = p.prev.Loc.End
-		s.Clauses = append(s.Clauses, c)
+		p.addObjectKeywordsClause(s, "UNSET", start).Keys = keys
 		return nil
 	}
-	ok, err := p.parseObjectAlterCommon(s, actUnset|actTags)
-	if err != nil || ok {
-		return err
-	}
-	return p.syntaxErrorAtCur()
+	return p.parseAlterObjectActions(s, actSet|actUnset|actTags)
 }
 
-// checkTaskGraphProperty holds a property to the value shape the page gives
-// beyond objectProps: ROOTS names exactly one task.
-func checkTaskGraphProperty(o *ast.CopyOption) error {
-	if o.Name == "ROOTS" && len(o.Group) != 1 {
-		return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error: ROOTS names exactly one root task"}
-	}
-	return nil
-}
-
-// checkTaskGraphContacts holds WITH CONTACT and SET CONTACT to
-// <purpose> = <contact_name> entries. A contact is a schema object, which
-// db.schema.name may qualify, as CREATE SCHEMA's WITH CONTACT reads it. Like a
-// tag list, it may name a purpose more than once.
-func checkTaskGraphContacts(group *ast.CopyOption) error {
-	for _, e := range group.Group {
-		if !propQName.matches(e) {
-			return &ParseError{Position: e.Loc.Start, End: e.Loc.End, Message: "syntax error: a contact is <purpose> = <contact_name>"}
-		}
-	}
-	return nil
-}
-
-// parseTaskGraphDefaults reads TASK_DEFAULTS' ( <default_property> = <value>
-// [ , ... ] ), or with names ( <default_property> [ , ... ] ), holding each
-// property to the ones the page lists. Duplicate property validation is
-// deferred to the semantic/catalog layer, matching CREATE/ALTER WAREHOUSE.
-// cur is '('.
-func (p *Parser) parseTaskGraphDefaults(names bool) (*ast.CopyOption, error) {
-	group, err := p.parseTaskGraphGroup(names, true)
-	if err != nil {
-		return nil, err
-	}
-	for _, e := range group.Group {
-		v, ok := taskGraphDefaults[e.Name]
-		if !ok || (!names && !v.matches(e)) {
-			return nil, &ParseError{Position: e.Loc.Start, End: e.Loc.End, Message: "syntax error at or near " + e.Name}
-		}
-	}
-	return group, nil
-}
-
-// parseTaskGraphGroup reads ( <entry> [ , ... ] ) into a nameless option
-// whose Group holds the entries; execAs lets an entry be EXECUTE AS USER.
-// cur is '('.
-func (p *Parser) parseTaskGraphGroup(names, execAs bool) (*ast.CopyOption, error) {
+// parseTaskDefaults reads the ( <entry> [ [ , ] ... ] ) of TASK_DEFAULTS, or with
+// names the ( <name> [ , ... ] ) of UNSET, into a nameless option whose Group
+// holds the entries. cur is '('.
+func (p *Parser) parseTaskDefaults(names bool) (*ast.CopyOption, error) {
 	open, err := p.expect('(')
 	if err != nil {
 		return nil, err
 	}
 	group := &ast.CopyOption{Loc: ast.Loc{Start: open.Loc.Start}}
 	for {
-		e, err := p.parseTaskGraphEntry(names, execAs)
+		e, err := p.parseTaskDefault(names)
 		if err != nil {
 			return nil, err
 		}
 		group.Group = append(group.Group, e)
-		if !p.curIs(',') {
+		if p.curIs(',') {
+			p.advance()
+		} else if names || p.curIs(')') {
 			break
 		}
-		p.advance() // consume ','
 	}
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
@@ -355,15 +201,15 @@ func (p *Parser) parseTaskGraphGroup(names, execAs bool) (*ast.CopyOption, error
 	return group, nil
 }
 
-// parseTaskGraphEntry reads one <name> = <value> entry, or with names a bare
-// <name>. The name is an unquoted identifier or keyword. With execAs, the
-// entry may be TASK_DEFAULTS' EXECUTE AS USER <user_name> (with names,
-// EXECUTE AS USER alone): the option "EXECUTE AS USER" whose Words is the user.
-func (p *Parser) parseTaskGraphEntry(names, execAs bool) (*ast.CopyOption, error) {
-	if start := p.cur.Loc.Start; execAs && p.acceptWords("EXECUTE", "AS", "USER") {
+// parseTaskDefault reads one <name> = <value> entry, or with names a bare
+// <name>. The name is an unquoted identifier or keyword. An entry may be EXECUTE
+// AS USER <user_name> (with names, EXECUTE AS USER alone): the option "EXECUTE AS
+// USER" whose Words is the user.
+func (p *Parser) parseTaskDefault(names bool) (*ast.CopyOption, error) {
+	if start := p.cur.Loc.Start; p.acceptWords("EXECUTE", "AS", "USER") {
 		e := &ast.CopyOption{Name: "EXECUTE AS USER", Bare: names}
 		if !names {
-			user, err := p.parseObjectWord()
+			user, err := p.parsePropertyWord()
 			if err != nil {
 				return nil, err
 			}
@@ -383,5 +229,5 @@ func (p *Parser) parseTaskGraphEntry(names, execAs bool) (*ast.CopyOption, error
 		p.advance()
 		return nil, p.syntaxErrorAtCur()
 	}
-	return p.parseObjectProperty()
+	return p.parseProperty()
 }

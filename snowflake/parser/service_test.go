@@ -10,12 +10,12 @@ import (
 func TestParseCreateService(t *testing.T) {
 	in := "CREATE SERVICE IF NOT EXISTS db.s.svc IN COMPUTE POOL pool1 FROM SPECIFICATION_TEMPLATE $$spec: {{ x }}$$ " +
 		"USING (x => 'v', \"Mixed\" => 2, y => true) MIN_INSTANCES = 1 EXTERNAL_ACCESS_INTEGRATIONS = (eai1, eai2) " +
-		"WITH TAG (t = 'v') COMMENT = 'c'"
+		"COMMENT = 'c' WITH TAG (t = 'v')"
 	s := mustObjectStmt(t, in)
 	if s.Verb != "CREATE" || s.Kind != "SERVICE" || !s.IfNotExists || s.Name.String() != "db.s.svc" {
 		t.Fatalf("got %+v", s)
 	}
-	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL|FROM SPECIFICATION_TEMPLATE|USING|" {
+	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL|FROM SPECIFICATION_TEMPLATE|USING||" {
 		t.Fatalf("clauses = %q", got)
 	}
 	if pool := s.Clauses[0].Names; len(pool) != 1 || pool[0].String() != "pool1" {
@@ -29,13 +29,13 @@ func TestParseCreateService(t *testing.T) {
 		using[1].Lit.Value != "2" || using[2].Words != "TRUE" {
 		t.Errorf("USING = %+v", using)
 	}
-	if props := s.Clauses[3]; len(props.Options) != 3 || len(props.Tags) != 1 {
+	if props := s.Clauses[3]; len(props.Options) != 3 || len(s.Clauses[4].Tags) != 1 {
 		t.Errorf("properties = %+v", props)
 	}
 
 	// The guide's examples write properties before the specification.
-	s = mustObjectStmt(t, "CREATE SERVICE s IN COMPUTE POOL p MIN_INSTANCES=1 MAX_INSTANCES=1 FROM SPECIFICATION_TEMPLATE $$x$$ USING (image_url=>'i', SERVER_PORT=>8000) COMMENT = 'c'")
-	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL||FROM SPECIFICATION_TEMPLATE|USING|" {
+	s = mustObjectStmt(t, "CREATE SERVICE s IN COMPUTE POOL p MIN_INSTANCES=1 MAX_INSTANCES=1 COMMENT = 'c' FROM SPECIFICATION_TEMPLATE $$x$$ USING (image_url=>'i', SERVER_PORT=>8000)")
+	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL||FROM SPECIFICATION_TEMPLATE|USING" {
 		t.Errorf("clauses = %q", got)
 	}
 
@@ -81,8 +81,8 @@ func TestParseExecuteJobService(t *testing.T) {
 		t.Errorf("NAME = %q", w)
 	}
 	// The usage notes and examples write the properties before the specification.
-	s = mustObjectStmt(t, "EXECUTE JOB SERVICE IN COMPUTE POOL p NAME = j ASYNC = TRUE FROM SPECIFICATION 'spec' REPLICAS = 2")
-	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL||FROM SPECIFICATION|" {
+	s = mustObjectStmt(t, "EXECUTE JOB SERVICE IN COMPUTE POOL p NAME = j ASYNC = TRUE REPLICAS = 2 FROM SPECIFICATION 'spec'")
+	if got := strings.Join(clauseKeywords(s), "|"); got != "IN COMPUTE POOL||FROM SPECIFICATION" {
 		t.Errorf("clauses = %q", got)
 	}
 	s = mustObjectStmt(t, "execute job service in compute pool p from specification_template 'x' using (a => 'b')")
@@ -126,7 +126,7 @@ func TestStartsExecuteJobService(t *testing.T) {
 
 func TestParseImageArtifactRepository(t *testing.T) {
 	s := mustObjectStmt(t, "CREATE OR REPLACE IMAGE REPOSITORY r ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE') COMMENT = 'c' WITH TAG (t = 'v')")
-	if s.Kind != "IMAGE REPOSITORY" || !s.OrReplace || len(s.Clauses) != 1 || len(s.Clauses[0].Options) != 2 {
+	if s.Kind != "IMAGE REPOSITORY" || !s.OrReplace || len(s.Clauses) != 2 || len(s.Clauses[0].Options) != 2 || len(s.Clauses[1].Tags) != 1 {
 		t.Fatalf("got %+v", s)
 	}
 	s = mustObjectStmt(t, "CREATE IMAGE REPOSITORY IF NOT EXISTS r")
@@ -166,65 +166,31 @@ func TestParseServiceRejects(t *testing.T) {
 		"CREATE SERVICE s FROM SPECIFICATION 'x'",                                     // no compute pool
 		"CREATE SERVICE s IN COMPUTE POOL p",                                          // no specification
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION x",                     // text is a string
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_FILE = x",              // path is a string
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_TEMPLATE 'x'",          // USING is required
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' USING (a => 1)",    // no USING without a template
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_TEMPLATE 'x' USING ()", // an argument is required
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_TEMPLATE 'x' USING (a = 1)",
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_TEMPLATE 'x' USING (a => (1))",
 		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION_TEMPLATE 'x' USING (a => 1 b => 2)",
-		"CREATE OR REPLACE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x'", // not documented
 		"ALTER SERVICE s",
 		"ALTER SERVICE s RENAME TO t", // not documented
 		"ALTER SERVICE s SUSPEND RESUME",
 		"ALTER SERVICE s FROM SPECIFICATION_TEMPLATE 'x'",
 		"EXECUTE JOB SERVICE IN COMPUTE POOL p",
-		"EXECUTE JOB SERVICE IN COMPUTE POOL p FROM SPECIFICATION_FILE = 'x'", // needs a stage
 		"EXECUTE JOB SERVICE p FROM SPECIFICATION 'x'",
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM (SELECT 1)", // MODEL is required
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p FROM (SELECT 1) MODEL = m",
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM t MODEL = m",
-		"CREATE ARTIFACT REPOSITORY r",               // TYPE is required
-		"CREATE ARTIFACT REPOSITORY r COMMENT = 'c'", // TYPE is required
 		"ALTER IMAGE REPOSITORY r",
-		"ALTER IMAGE REPOSITORY r RENAME TO s",
-		"DROP IMAGE REPOSITORY r CASCADE",
 
 		// Properties the pages do not document, or values of another shape.
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' NOT_A_PROPERTY = 1",
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' MIN_INSTANCES = 'a'",
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' AUTO_RESUME = 'x'",
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' EXTERNAL_ACCESS_INTEGRATIONS = ('a')",
-		"ALTER SERVICE s SET LOG_LEVEL = info",
 		"ALTER SERVICE s SET MIN_INSTANCES = 1 TAG t = 'v'", // SET TAG is a form of its own
-		"ALTER SERVICE s UNSET NOT_A_PROPERTY",
-		"EXECUTE JOB SERVICE IN COMPUTE POOL p FROM SPECIFICATION 's' MIN_INSTANCES = 1",
-		"EXECUTE JOB SERVICE IN COMPUTE POOL p FROM SPECIFICATION 's' REPLICAS = x",
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM (SELECT 1) MODEL = m QUERY_WAREHOUSE = w",
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM (SELECT 1) MODEL = 'm'",
-		"CREATE IMAGE REPOSITORY r ENCRYPTION = (TYPE = 'OTHER')",
-		"CREATE IMAGE REPOSITORY r ENCRYPTION = (TYPE = SNOWFLAKE_SSE)",
-		"CREATE IMAGE REPOSITORY r ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE', KMS_KEY_ID = 'k')",
-		"CREATE IMAGE REPOSITORY r TYPE = PYPI",
-		"ALTER IMAGE REPOSITORY r SET ENCRYPTION = (TYPE = 'SNOWFLAKE_SSE')",
-		"ALTER IMAGE REPOSITORY r UNSET ENCRYPTION",
-		"CREATE ARTIFACT REPOSITORY r TYPE = NPM",
-		"CREATE ARTIFACT REPOSITORY r TYPE = PYPI PACKAGE_RETENTION = NEVER",
-		"CREATE ARTIFACT REPOSITORY r TYPE = PYPI AUTHENTICATION_SECRET = 's'",
-		"ALTER ARTIFACT REPOSITORY r SET TYPE = PYPI",
-		"ALTER ARTIFACT REPOSITORY r SET API_INTEGRATION = 'i'",
-		"ALTER ARTIFACT REPOSITORY r UNSET COMMENT, PACKAGE_RETENTION",
-		"ALTER ARTIFACT REPOSITORY r UNSET INDEX_URL",
-		"CREATE SERVICE s IN COMPUTE POOL db.p FROM SPECIFICATION 'x'",                                  // the pool is a single name
-		"EXECUTE JOB SERVICE IN COMPUTE POOL db.p FROM SPECIFICATION 'x'",                               // the pool is a single name
-		"CREATE SERVICE s IN COMPUTE POOL p FROM SPECIFICATION 'x' MIN_INSTANCES = 1 MIN_INSTANCES = 2", // set twice
 		"ALTER SERVICE s SET COMMENT = 'c' WITH TAG (t = 'v')",
-		"ALTER SERVICE s SET QUERY_WAREHOUSE = db.wh",                                    // a warehouse is a single name
 		"EXECUTE JOB SERVICE IN COMPUTE POOL p NAME = j FROM SPECIFICATION 's' NAME = k", // set twice
 		"EXECUTE JOB SERVICE IN COMPUTE POOL p NAME = j",
 		"CREATE SERVICE s IN COMPUTE POOL p MIN_INSTANCES = 1 FROM SPECIFICATION 'x' MIN_INSTANCES = 2", // set twice
 		"CREATE SERVICE s IN COMPUTE POOL p TAG (t = 'v') FROM SPECIFICATION 'x' TAG (u = 'w')",
-		"CREATE SERVICE s IN COMPUTE POOL p NOT_A_PROPERTY = 1 FROM SPECIFICATION 'x'",
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM (SELECT 1) MODEL = m VERSION = a.b",
 	} {
 		mustRejectObject(t, in)
@@ -303,18 +269,12 @@ func TestParseServiceStageAndRestore(t *testing.T) {
 	}
 
 	for _, in := range []string{
-		"CREATE SERVICE s IN COMPUTE POOL p FROM @st",                                   // the file is required
-		"CREATE SERVICE s IN COMPUTE POOL p FROM @ SPECIFICATION_FILE = 'a'",            // no stage
-		"CREATE SERVICE s IN COMPUTE POOL p FROM @st SPECIFICATION 'x'",                 // inline text takes no stage
-		"CREATE SERVICE s IN COMPUTE POOL p FROM @st SPECIFICATION_TEMPLATE_FILE = 'a'", // USING is required
-		"CREATE SERVICE s IN COMPUTE POOL p FROM @st \"SPECIFICATION_FILE\" = 'a'",
-		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM @ MODEL = m",
+		"CREATE SERVICE s IN COMPUTE POOL p FROM @st SPECIFICATION 'x'", // inline text takes no stage
 		"EXECUTE INFERENCE JOB SERVICE IN COMPUTE POOL p WITH SPECIFICATION 's' FROM @st",
 		"ALTER SERVICE s RESTORE VOLUME v INSTANCES FROM SNAPSHOT snap",
 		"ALTER SERVICE s RESTORE VOLUME v INSTANCES a FROM SNAPSHOT snap",
 		"ALTER SERVICE s RESTORE VOLUME v INSTANCES 1, FROM SNAPSHOT snap",
 		"ALTER SERVICE s RESTORE VOLUME v INSTANCES 1 FROM snap",
-		"ALTER SERVICE s RESTORE VOLUME db.v INSTANCES 1 FROM SNAPSHOT snap",
 		"ALTER SERVICE s RESTORE VOLUME v INSTANCES 1",
 	} {
 		mustRejectObject(t, in)

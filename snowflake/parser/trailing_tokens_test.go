@@ -367,8 +367,7 @@ func TestTrailing_IdentifierFuncName(t *testing.T) {
 		t.Errorf("Name = %+v, want verbatim IDENTIFIER($current_wh_name)", use.Name)
 	}
 	// A table genuinely named identifier (no parens) is untouched.
-	file, err = Parse("SELECT * FROM identifier")
-	if err != nil {
+	if _, err := Parse("SELECT * FROM identifier"); err != nil {
 		t.Fatalf("Parse error: %v", err)
 	}
 }

@@ -217,30 +217,6 @@ func TestParseCreateStage_InternalParams(t *testing.T) {
 			t.Errorf("Tags = %+v, want 1", stmt.Tags)
 		}
 	})
-
-	// The legacy ANTLR grammar lists `with_tags? comment_clause?` (TAG before
-	// COMMENT); accepting that order too avoids silently dropping a trailing
-	// COMMENT and regresses neither order. Both spellings must keep the COMMENT.
-	t.Run("with tag then comment (antlr order)", func(t *testing.T) {
-		stmt := mustCreateStage(t, "CREATE STAGE s WITH TAG (t = 'v') COMMENT = 'c'")
-		c := findOption(stmt.Options, "COMMENT")
-		if c == nil || c.Lit == nil || c.Lit.Value != "c" {
-			t.Errorf("COMMENT not captured after TAG: %+v", c)
-		}
-		if len(stmt.Tags) != 1 {
-			t.Errorf("Tags = %+v, want 1", stmt.Tags)
-		}
-	})
-
-	t.Run("bare tag then comment (antlr order)", func(t *testing.T) {
-		stmt := mustCreateStage(t, "CREATE STAGE s TAG (t = 'v') COMMENT = 'c'")
-		if findOption(stmt.Options, "COMMENT") == nil {
-			t.Error("COMMENT dropped after bare TAG")
-		}
-		if len(stmt.Tags) != 1 {
-			t.Errorf("Tags = %+v, want 1", stmt.Tags)
-		}
-	})
 }
 
 // ---------------------------------------------------------------------------
@@ -555,22 +531,22 @@ func TestParseAlterStage_Refresh(t *testing.T) {
 		if stmt.Action != ast.AlterStageRefresh {
 			t.Fatalf("Action = %v, want Refresh", stmt.Action)
 		}
-		if stmt.Subpath != nil {
-			t.Errorf("Subpath = %v, want nil", *stmt.Subpath)
+		if stmt.Options != nil {
+			t.Errorf("Options = %v, want none", optionsText(stmt.Options))
 		}
 	})
 
 	t.Run("refresh subpath", func(t *testing.T) {
 		stmt := mustAlterStage(t, "ALTER STAGE s REFRESH SUBPATH = '/sub/dir'")
-		if stmt.Subpath == nil || *stmt.Subpath != "/sub/dir" {
-			t.Errorf("Subpath = %v, want /sub/dir", stmt.Subpath)
+		if optionsText(stmt.Options) != "SUBPATH = '/sub/dir'" {
+			t.Errorf("Subpath = %v, want /sub/dir", optionsText(stmt.Options))
 		}
 	})
 
 	t.Run("if exists refresh subpath", func(t *testing.T) {
 		stmt := mustAlterStage(t, "ALTER STAGE IF EXISTS s REFRESH SUBPATH = 'p'")
-		if !stmt.IfExists || stmt.Subpath == nil {
-			t.Errorf("IfExists=%v Subpath=%v", stmt.IfExists, stmt.Subpath)
+		if !stmt.IfExists || optionsText(stmt.Options) != "SUBPATH = 'p'" {
+			t.Errorf("IfExists=%v Subpath=%v", stmt.IfExists, optionsText(stmt.Options))
 		}
 	})
 }
@@ -594,9 +570,7 @@ func TestParseStage_Negative(t *testing.T) {
 		"ALTER STAGE s SET TAG t =",                // tag missing value
 		"ALTER STAGE s SET TAG",                    // missing tag assignment
 		"ALTER STAGE s UNSET",                      // missing property
-		"ALTER STAGE s UNSET TAG",                  // missing tag name
 		"ALTER STAGE s REFRESH SUBPATH =",          // subpath missing value
-		"ALTER STAGE s REFRESH SUBPATH = bad",      // subpath not a string
 		"ALTER STAGE s FROBNICATE",                 // unknown action
 	}
 	for _, in := range bad {

@@ -28,46 +28,10 @@ func init() {
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-service
 		//
 		//	DROP SERVICE [ IF EXISTS ] <name> [ FORCE ]
-		drop: true, dropForce: true,
-		props: serviceProps,
+		drop: true,
+		mods: modOrReplace, // the page writes none, and the server takes it
 	})
 }
-
-// serviceProps are the properties CREATE SERVICE and ALTER SERVICE ... SET
-// document; ALTER SERVICE ... UNSET takes the same names.
-var serviceProps = objectProps{
-	"AUTO_SUSPEND_SECS":            propNumber,
-	"EXTERNAL_ACCESS_INTEGRATIONS": propNames,
-	"AUTO_RESUME":                  propBool,
-	"MIN_INSTANCES":                propNumber,
-	"MIN_READY_INSTANCES":          propNumber,
-	"MAX_INSTANCES":                propNumber,
-	"LOG_LEVEL":                    propString,
-	"QUERY_WAREHOUSE":              propName,
-	"COMMENT":                      propString,
-}
-
-// executeJobServiceForm and executeInferenceJobServiceForm hold the
-// properties EXECUTE JOB SERVICE and EXECUTE INFERENCE JOB SERVICE document.
-// They are not registered: EXECUTE is dispatched by parseExecuteStmt.
-var (
-	executeJobServiceForm = &objectForm{props: objectProps{
-		"NAME":                         propQName,
-		"ASYNC":                        propBool,
-		"REPLICAS":                     propNumber,
-		"QUERY_WAREHOUSE":              propName,
-		"COMMENT":                      propString,
-		"EXTERNAL_ACCESS_INTEGRATIONS": propNames,
-	}}
-	executeInferenceJobServiceForm = &objectForm{props: objectProps{
-		"MODEL":    propQName,
-		"VERSION":  propName,
-		"FUNCTION": propString,
-		"NAME":     propQName,
-		"ASYNC":    propBool,
-		"REPLICAS": propNumber,
-	}}
-)
 
 // parseCreateService reads what follows the name of
 //
@@ -88,7 +52,7 @@ func parseCreateService(p *Parser, s *ast.ObjectStmt) error {
 	if err := p.parseServiceComputePool(s); err != nil {
 		return err
 	}
-	return p.parseServicePropertiesAndSpecification(s, true)
+	return p.parseServicePropertiesAndSpecification(s)
 }
 
 // parseAlterService reads what follows the name of
@@ -112,18 +76,11 @@ func parseAlterService(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "RESUME", start)
 		return nil
 	case p.curIs(kwFROM):
-		return p.parseServiceSpecification(s, true)
+		return p.parseServiceSpecification(s)
 	case p.atWords("RESTORE", "VOLUME"):
 		return p.parseServiceRestoreVolume(s)
 	}
-	ok, err := p.parseObjectAlterCommon(s, actSet|actSetTag|actUnset)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	return checkServiceSet(s)
+	return p.parseAlterObjectActions(s, actSet|actTags|actUnset)
 }
 
 // parseServiceRestoreVolume reads
@@ -138,7 +95,7 @@ func (p *Parser) parseServiceRestoreVolume(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	p.advance() // consume RESTORE
 	p.advance() // consume VOLUME
-	volume, err := p.parseObjectSimpleName()
+	volume, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
@@ -172,22 +129,11 @@ func (p *Parser) parseServiceRestoreVolume(s *ast.ObjectStmt) error {
 	if err := p.expectWords("SNAPSHOT"); err != nil {
 		return err
 	}
-	snapshot, err := p.parseObjectSimpleName()
+	snapshot, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
 	p.addObjectKeywordsClause(s, "FROM SNAPSHOT", start).Names = []*ast.ObjectName{snapshot}
-	return nil
-}
-
-// checkServiceSet holds an ALTER's SET clause to its page: tags are set by a
-// SET TAG of their own, never among SET's properties.
-func checkServiceSet(s *ast.ObjectStmt) error {
-	for _, c := range s.Clauses {
-		if c.Keywords == "SET" && len(c.Tags) > 0 {
-			return &ParseError{Position: c.Loc.Start, End: c.Loc.End, Message: "syntax error at or near TAG"}
-		}
-	}
 	return nil
 }
 
@@ -226,10 +172,7 @@ func (p *Parser) parseExecuteJobService(start ast.Loc) (ast.Node, error) {
 		return nil, err
 	}
 	if !inference {
-		if err := p.parseServicePropertiesAndSpecification(s, false); err != nil {
-			return nil, err
-		}
-		if err := executeJobServiceForm.checkClauses(s); err != nil {
+		if err := p.parseServicePropertiesAndSpecification(s); err != nil {
 			return nil, err
 		}
 		s.Loc.End = p.prev.Loc.End
@@ -256,7 +199,7 @@ func (p *Parser) parseExecuteJobService(start ast.Loc) (ast.Node, error) {
 		return nil, err
 	}
 	if p.curIs('@') {
-		stage, err := p.parseServiceStage()
+		stage, err := p.parseObjectStage()
 		if err != nil {
 			return nil, err
 		}
@@ -280,18 +223,37 @@ func (p *Parser) parseExecuteJobService(start ast.Loc) (ast.Node, error) {
 		p.addObjectKeywordsClause(s, "FROM", fromStart).Query = q
 	}
 
-	props, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
-		return nil, err
-	}
-	if err := p.requireObjectProperties(props, "MODEL"); err != nil {
-		return nil, err
-	}
-	if err := executeInferenceJobServiceForm.checkClauses(s); err != nil {
+	if err := p.parseInferenceJobProperties(s); err != nil {
 		return nil, err
 	}
 	s.Loc.End = p.prev.Loc.End
 	return s, nil
+}
+
+// parseInferenceJobProperties reads an inference job's properties. The server
+// reads their names as keywords: MODEL first, then each of the others at most
+// once.
+func (p *Parser) parseInferenceJobProperties(s *ast.ObjectStmt) error {
+	start := p.cur.Loc.Start
+	model, err := p.parseNamedProperty("MODEL", propQName)
+	if err != nil {
+		return err
+	}
+	opts := []*ast.CopyOption{model}
+	rest := objectProps{
+		"NAME": propQName, "VERSION": propName, "FUNCTION": propString, "ASYNC": propBool, "REPLICAS": propUnsigned,
+	}
+	for p.startsProperty() {
+		key := strings.ToUpper(p.cur.Str)
+		opt, err := p.parseNamedProperty(key, rest[key])
+		if err != nil {
+			return err
+		}
+		delete(rest, key)
+		opts = append(opts, opt)
+	}
+	p.addObjectKeywordsClause(s, "", start).Options = opts
+	return nil
 }
 
 // startsExecuteJobService reports whether cur, the word after EXECUTE, begins
@@ -301,36 +263,28 @@ func (p *Parser) startsExecuteJobService() bool {
 }
 
 // parseServicePropertiesAndSpecification reads a service's specification with
-// a property run on either side of it. The Syntax blocks write the properties
-// after the specification; the pages' usage notes and examples also write them
-// before it (CREATE SERVICE ... IN COMPUTE POOL p MIN_INSTANCES=1 FROM ...,
-// https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-services#examples;
-// EXECUTE JOB SERVICE: "specify compute pool, followed by other properties",
-// https://docs.snowflake.com/en/sql-reference/sql/execute-job-service#usage-notes).
-// Each property, and the tags, are set once across both runs.
-func (p *Parser) parseServicePropertiesAndSpecification(s *ast.ObjectStmt, bareFile bool) error {
-	before, err := p.parseObjectProperties(s, "", false)
-	if err != nil {
-		return err
-	}
-	if err := p.parseServiceSpecification(s, bareFile); err != nil {
-		return err
-	}
-	after, err := p.parseObjectProperties(s, "", false)
-	if err != nil || before == nil || after == nil {
-		return err
-	}
-	for _, o := range after.Options {
-		for _, prev := range before.Options {
-			if prev.Name == o.Name {
-				return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error: " + o.Name + " is set twice"}
-			}
+// a property run before it or after it, but not both. The Syntax blocks write
+// the properties after the specification; the pages' usage notes and examples
+// also write them before it (CREATE SERVICE ... IN COMPUTE POOL p
+// MIN_INSTANCES=1 FROM ...,
+// https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-services#examples).
+func (p *Parser) parseServicePropertiesAndSpecification(s *ast.ObjectStmt) error {
+	properties := func() error {
+		if s.Verb == "EXECUTE" { // a job service takes no tag
+			_, err := p.parseObjectProperties(s, "", false)
+			return err
 		}
+		return p.parseObjectPropertiesAndTags(s)
 	}
-	if len(before.Tags) > 0 && len(after.Tags) > 0 {
-		return &ParseError{Position: after.Loc.Start, End: after.Loc.End, Message: "syntax error: TAG is set twice"}
+	before := len(s.Clauses)
+	if err := properties(); err != nil {
+		return err
 	}
-	return nil
+	given := len(s.Clauses) > before
+	if err := p.parseServiceSpecification(s); err != nil || given {
+		return err
+	}
+	return properties()
 }
 
 // parseServiceComputePool reads IN COMPUTE POOL <compute_pool_name> into a
@@ -340,7 +294,7 @@ func (p *Parser) parseServiceComputePool(s *ast.ObjectStmt) error {
 	if err := p.expectWords("IN", "COMPUTE", "POOL"); err != nil {
 		return err
 	}
-	name, err := p.parseObjectSimpleName()
+	name, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
@@ -364,10 +318,9 @@ func (p *Parser) parseServiceComputePool(s *ast.ObjectStmt) error {
 // A *_FILE form is a FROM clause holding the property (SPECIFICATION_FILE =
 // '<path>'), after the stage when one is named; an inline form is a FROM
 // SPECIFICATION or FROM SPECIFICATION_TEMPLATE clause holding the text as a
-// nameless option. USING is a clause of its own. bareFile says whether the page
-// documents a *_FILE without a stage (CREATE and ALTER SERVICE do, for a Native
-// App's service; EXECUTE JOB SERVICE does not).
-func (p *Parser) parseServiceSpecification(s *ast.ObjectStmt, bareFile bool) error {
+// nameless option. USING is a clause of its own. The server takes FROM @<stage>
+// with no *_FILE too, and for a SERVICE FROM '<source>'.
+func (p *Parser) parseServiceSpecification(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if _, err := p.expect(kwFROM); err != nil {
 		return err
@@ -375,28 +328,21 @@ func (p *Parser) parseServiceSpecification(s *ast.ObjectStmt, bareFile bool) err
 	var opts []*ast.CopyOption
 	keywords := "FROM"
 	switch {
-	case p.curIs('@') || (bareFile && p.startsServiceSpecFile()):
-		if p.curIs('@') {
-			stage, err := p.parseServiceStage()
+	case p.curIs('@') || p.curIs(tokString) && s.Verb != "EXECUTE" || p.startsServiceSpecFile():
+		if !p.startsServiceSpecFile() {
+			src, err := p.parseObjectSourceValue()
 			if err != nil {
 				return err
 			}
-			opts = append(opts, stage)
-			if !p.startsServiceSpecFile() {
-				return p.syntaxErrorAtCur()
+			opts = append(opts, src)
+		}
+		if p.startsServiceSpecFile() {
+			file, err := p.parseProperty()
+			if err != nil {
+				return err
 			}
+			opts = append(opts, file)
 		}
-		key := p.advance()
-		p.advance() // consume '='
-		path, err := p.expect(tokString)
-		if err != nil {
-			return err
-		}
-		opts = append(opts, &ast.CopyOption{
-			Name: strings.ToUpper(key.Str),
-			Lit:  &ast.Literal{Kind: ast.LitString, Value: path.Str, Loc: path.Loc},
-			Loc:  ast.Loc{Start: key.Loc.Start, End: path.Loc.End},
-		})
 	case p.curIsWord("SPECIFICATION") || p.curIsWord("SPECIFICATION_TEMPLATE"):
 		keywords += " " + strings.ToUpper(p.advance().Str)
 		spec, err := p.parseServiceSpecText()
@@ -408,7 +354,10 @@ func (p *Parser) parseServiceSpecification(s *ast.ObjectStmt, bareFile bool) err
 		return p.syntaxErrorAtCur()
 	}
 	p.addObjectKeywordsClause(s, keywords, start).Options = opts
-	if keywords == "FROM SPECIFICATION_TEMPLATE" || opts[len(opts)-1].Name == "SPECIFICATION_TEMPLATE_FILE" {
+	// The page writes USING after every template, and the server does not ask
+	// for it after a stage's template file.
+	file := opts[len(opts)-1].Name == "SPECIFICATION_TEMPLATE_FILE"
+	if keywords == "FROM SPECIFICATION_TEMPLATE" || file && (len(opts) == 1 || p.curIs(kwUSING)) {
 		return p.parseServiceUsing(s)
 	}
 	return nil
@@ -419,21 +368,6 @@ func (p *Parser) parseServiceSpecification(s *ast.ObjectStmt, bareFile bool) err
 func (p *Parser) startsServiceSpecFile() bool {
 	return (p.curWord("SPECIFICATION_FILE") || p.curWord("SPECIFICATION_TEMPLATE_FILE")) &&
 		p.nextIs('=')
-}
-
-// parseServiceStage reads @[<namespace>.]<stage_name>[/<path>] into a
-// nameless option whose Words keep the reference verbatim. cur is '@'; a '@'
-// with no stage after it is a syntax error.
-func (p *Parser) parseServiceStage() (*ast.CopyOption, error) {
-	at := p.cur
-	ref, err := p.parseStageOperand()
-	if err != nil {
-		return nil, err
-	}
-	if ref.Loc.End == at.Loc.End {
-		return nil, syntaxErrorAtTok(at)
-	}
-	return &ast.CopyOption{Words: ref.Raw, Loc: ref.Loc}, nil
 }
 
 // parseServiceSpecText reads '<specification_text>' (the text may be a $$
@@ -458,8 +392,8 @@ func (p *Parser) parseServiceSpecText() (*ast.CopyOption, error) {
 // passing values for specification variables",
 // https://docs.snowflake.com/en/developer-guide/snowpark-container-services/working-with-services).
 // The page does not say a key may not repeat, so a repeated key is read as
-// written. A value is a string (' or $$), a number, or an alphanumeric word;
-// JSON is written as a string.
+// written. A string, a number or a word is kept as a property's value is, and
+// any other expression in Expr.
 func (p *Parser) parseServiceUsing(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if _, err := p.expect(kwUSING); err != nil {
@@ -477,14 +411,15 @@ func (p *Parser) parseServiceUsing(s *ast.ObjectStmt) error {
 		if _, err := p.expect(tokAssoc); err != nil {
 			return err
 		}
-		if p.curIs('(') {
-			return p.syntaxErrorAtCur()
-		}
 		// A template variable's name is case-sensitive: keep it as written.
 		arg := &ast.CopyOption{Name: p.srcSlice(key.Loc.Start, key.Loc.End), Loc: ast.Loc{Start: key.Loc.Start}}
-
-		if err := p.parseObjectValue(arg); err != nil {
-			return err
+		snap := p.snapshot()
+		if err := p.parsePropertyItem(arg); err != nil || (!p.curIs(',') && !p.curIs(')')) {
+			p.restore(snap)
+			arg.Lit, arg.Words = nil, ""
+			if arg.Expr, err = p.parseExpr(); err != nil {
+				return err
+			}
 		}
 		arg.Loc.End = p.prev.Loc.End
 		c.Options = append(c.Options, arg)

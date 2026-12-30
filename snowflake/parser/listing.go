@@ -16,36 +16,20 @@ func init() {
 		words:  []string{"EXTERNAL", "LISTING"},
 		create: parseCreateExternalListing,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-listing
-		nameParts: 1,
-		props:     externalListingProps,
-		unset:     []string{},
 	})
 	registerObject(&objectForm{
 		words:  []string{"ORGANIZATION", "LISTING"},
 		create: parseCreateOrganizationListing,
+		mods:   modOrReplace, // the page writes none, and the server takes it
 		// https://docs.snowflake.com/en/sql-reference/sql/create-organization-listing
-		nameParts: 1,
-		props:     objectProps{"PUBLISH": propBool},
-		unset:     []string{},
 	})
 	registerObject(&objectForm{
-		words: []string{"LISTING"},
-		alter: parseAlterListing,
+		words:  []string{"LISTING"},
+		create: parseCreatePlainListing,
+		alter:  parseAlterListing,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-listing
-		drop:           true,
-		dropNoIfExists: true,
-		nameParts:      1,
-		props:          externalListingProps,
-		unset:          []string{},
+		drop: true,
 	})
-}
-
-// externalListingProps are the properties CREATE EXTERNAL LISTING's AS form
-// and ALTER LISTING's AS form document.
-var externalListingProps = objectProps{
-	"PUBLISH": propBool,
-	"REVIEW":  propBool,
-	"COMMENT": propString,
 }
 
 // parseCreateExternalListing reads what follows the name of
@@ -61,7 +45,7 @@ var externalListingProps = objectProps{
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-listing
 func parseCreateExternalListing(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseCreateListing(s, true)
+	return p.parseCreateListing(s)
 }
 
 // parseCreateOrganizationListing reads what follows the name of
@@ -73,76 +57,56 @@ func parseCreateExternalListing(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-organization-listing
 func parseCreateOrganizationListing(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseCreateListing(s, false)
+	return p.parseCreateListing(s)
 }
 
 // parseCreateListing reads a listing's source, its manifest and properties.
-// external says whether it is an EXTERNAL LISTING, whose FROM form documents
-// no COMMENT; an ORGANIZATION LISTING documents PUBLISH alone (its form's
-// props).
-func (p *Parser) parseCreateListing(s *ast.ObjectStmt, external bool) error {
+func (p *Parser) parseCreateListing(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	switch {
 	case p.curIs(kwSHARE):
 		p.advance() // consume SHARE
-		name, err := p.parseObjectSimpleName()
+		name, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "SHARE", start).Names = []*ast.ObjectName{name}
 	case p.acceptWords("APPLICATION", "PACKAGE"):
-		name, err := p.parseObjectSimpleName()
+		name, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "APPLICATION PACKAGE", start).Names = []*ast.ObjectName{name}
 	}
-	from := p.curIs(kwFROM)
-	switch {
-	case p.curIs(kwAS):
-		if err := p.parseObjectAsString(s); err != nil {
-			return err
-		}
-	case p.curIs(kwFROM):
-		if err := p.parseObjectKeywordString(s, "FROM"); err != nil {
-			return err
-		}
-	default:
-		return p.syntaxErrorAtCur()
+	var err error
+	if p.curIs(kwFROM) && s.Kind != "LISTING" {
+		err = p.parseObjectSource(s, "FROM")
+	} else {
+		err = p.parseObjectAsString(s)
 	}
-	props, err := p.parseObjectProperties(s, "", false)
 	if err != nil {
 		return err
 	}
-	if err := rejectObjectTags(s); err != nil {
-		return err
-	}
-	if external && from && props != nil {
-		for _, o := range props.Options {
-			if o.Name == "COMMENT" {
-				return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error: FROM takes no COMMENT"}
-			}
-		}
-	}
-	return nil
+	_, err = p.parseObjectProperties(s, "", false)
+	return err
 }
 
-// parseObjectKeywordString reads <keyword> '<string>' into a clause holding
-// the string as a nameless option.
-func (p *Parser) parseObjectKeywordString(s *ast.ObjectStmt, keyword string) error {
+// parseCreatePlainListing reads what follows the name of CREATE LISTING, which
+// no page documents: a CREATE EXTERNAL LISTING with no FROM, or
+//
+//	CREATE LISTING <name> IN DATA EXCHANGE <exchange> [ <property> = <value> ... ]
+func parseCreatePlainListing(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
-	if err := p.expectWords(keyword); err != nil {
-		return err
+	if !p.acceptWords("IN", "DATA", "EXCHANGE") {
+		return p.parseCreateListing(s)
 	}
-	if !p.curIs(tokString) {
-		return p.syntaxErrorAtCur()
-	}
-	lit, err := p.parseCopyLiteral()
+	name, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
-	p.addObjectKeywordsClause(s, keyword, start).Options = []*ast.CopyOption{{Lit: lit, Loc: lit.Loc}}
-	return nil
+	p.addObjectKeywordsClause(s, "IN DATA EXCHANGE", start).Names = []*ast.ObjectName{name}
+	_, err = p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterListing reads what follows the name of
@@ -176,10 +140,8 @@ func parseAlterListing(p *Parser, s *ast.ObjectStmt) error {
 		if err := p.parseObjectAsString(s); err != nil {
 			return err
 		}
-		if _, err := p.parseObjectProperties(s, "", false); err != nil {
-			return err
-		}
-		return rejectObjectTags(s)
+		_, err := p.parseObjectProperties(s, "", false)
+		return err
 	case p.atWords("ADD", "TARGETS"), p.atWords("REMOVE", "TARGETS"):
 		verb := p.advance().Str
 		p.advance() // consume TARGETS
@@ -193,99 +155,10 @@ func parseAlterListing(p *Parser, s *ast.ObjectStmt) error {
 		c := p.addObjectKeywordsClause(s, strings.ToUpper(verb)+" TARGETS", start)
 		c.Options = []*ast.CopyOption{{Lit: lit, Loc: lit.Loc}}
 		return nil
-	case p.curIs(kwRENAME):
-		return p.parseObjectRenameSimple(s)
-	case p.curIs(kwSET):
-		// SET COMMENT = '<string>' alone.
-		p.advance() // consume SET
-		if !p.curIsWord("COMMENT") || !p.startsObjectProperty() {
-			return p.syntaxErrorAtCur()
-		}
-		opt, err := p.parseObjectProperty()
-		if err != nil {
-			return err
-		}
-		s.Clauses = append(s.Clauses, &ast.ObjectClause{
-			Keywords: "SET", Options: []*ast.CopyOption{opt},
-			Loc: ast.Loc{Start: start, End: p.prev.Loc.End},
-		})
-		return nil
-	case p.atWords("ADD", "VERSION"):
-		if s.IfExists {
-			// The page writes no IF EXISTS on ADD VERSION.
-			return p.syntaxErrorAtCur()
-		}
-		p.advance() // consume ADD
-		p.advance() // consume VERSION
-		if err := p.parseObjectAddVersion(s, "ADD VERSION", start); err != nil {
-			return err
-		}
-		if err := p.parseObjectFromStage(s); err != nil {
-			return err
-		}
-		props, err := p.parseObjectProperties(s, "", false)
-		if err != nil {
-			return err
-		}
-		if err := rejectObjectTags(s); err != nil {
-			return err
-		}
-		if props != nil && (len(props.Options) != 1 || props.Options[0].Name != "COMMENT") {
-			return &ParseError{Position: props.Loc.Start, End: props.Loc.End, Message: "syntax error: ADD VERSION takes COMMENT alone"}
-		}
-		return nil
 	case p.curIs(tokEOF) || p.curIs(';'):
 		// ALTER LISTING <name> with no action: the page writes the action
 		// in brackets.
 		return nil
 	}
-	return p.syntaxErrorAtCur()
-}
-
-// startsListingRevision reports whether cur begins DESC LISTING's
-// REVISION = ...: the word REVISION followed by '='. It consumes nothing.
-func (p *Parser) startsListingRevision() bool {
-	return p.curWord("REVISION") && p.nextIs('=')
-}
-
-// parseDescribeListingRevision reads
-//
-//	{ DESC | DESCRIBE } LISTING <name> [ REVISION = { DRAFT | PUBLISHED } ]
-//
-// from REVISION on.
-//
-// https://docs.snowflake.com/en/sql-reference/sql/desc-listing
-func (p *Parser) parseDescribeListingRevision(stmt *ast.DescribeStmt) error {
-	p.advance() // consume REVISION
-	p.advance() // consume '='
-	for _, w := range []string{"DRAFT", "PUBLISHED"} {
-		if p.acceptWords(w) {
-			stmt.Revision = w
-			return nil
-		}
-	}
-	return p.syntaxErrorAtCur()
-}
-
-// parseShowAvailableListingsFilters reads the filters of
-//
-//	SHOW [ TERSE ] AVAILABLE LISTINGS [ LIMIT <rows> ]
-//	  [ IS_IMPORTED = TRUE ] [ IS_ORGANIZATION = TRUE ] [ IS_SHARED_WITH_ME = TRUE ]
-//
-// each at most once, in the page's order.
-//
-// https://docs.snowflake.com/en/sql-reference/sql/show-available-listings
-func (p *Parser) parseShowAvailableListingsFilters(stmt *ast.ShowStmt) error {
-	for _, f := range []string{"IS_IMPORTED", "IS_ORGANIZATION", "IS_SHARED_WITH_ME"} {
-		if !p.curWord(f) || !p.nextIs('=') {
-			continue
-		}
-		p.advance() // consume the filter
-		p.advance() // consume '='
-		if err := p.expectWords("TRUE"); err != nil {
-			return err
-		}
-		stmt.TrueFilters = append(stmt.TrueFilters, f)
-	}
-	return nil
+	return p.parseAlterObjectActions(s, actSet|actUnset|actRename|actVersions)
 }

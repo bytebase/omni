@@ -18,83 +18,58 @@ import (
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"CORTEX", "SEARCH", "SERVICE"},
-		create:    parseCreateCortexSearch,
-		alter:     parseAlterCortexSearch,
-		orReplace: true,
+		words:  []string{"CORTEX", "SEARCH", "SERVICE"},
+		create: parseCreateCortexSearch,
+		alter:  parseAlterCortexSearch,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-cortex-search
-		// writes no IF EXISTS.
-		drop:           true,
-		dropNoIfExists: true,
-		// CREATE's properties, then ALTER ... SET's.
-		props: objectProps{
-			"WAREHOUSE":                      propName,
-			"TARGET_LAG":                     propString,
-			"EMBEDDING_MODEL":                propString,
-			"REFRESH_MODE":                   propOneOf("FULL", "INCREMENTAL"),
-			"INITIALIZE":                     propOneOf("ON_CREATE", "ON_SCHEDULE"),
-			"FULL_INDEX_BUILD_INTERVAL_DAYS": propNumber,
-			"REQUEST_LOGGING":                propBool,
-			"AUTO_SUSPEND":                   propNumber,
-			"COMMENT":                        propString,
-		},
-		alterProps: objectProps{
-			"TARGET_LAG":                     propString,
-			"WAREHOUSE":                      propName,
-			"PRIMARY KEY":                    propNames,
-			"FULL_INDEX_BUILD_INTERVAL_DAYS": propNumber,
-			"REQUEST_LOGGING":                propBool,
-			"AUTO_SUSPEND":                   propNumberOr("NULL"),
-			"COMMENT":                        propString,
-		},
-		unset: []string{}, // UNSET takes only PRIMARY KEY, ATTRIBUTES and TAG
+		drop: true,
 	})
-}
-
-// aiCheckOptions holds opts to props, as objectForm.checkClauses holds a
-// CREATE's run and a SET, for the ML/AI clauses that it does not see (a WITH
-// run, a version's SET), and rejects a property set twice, as
-// parseObjectProperties does. A nil props checks only the latter.
-func aiCheckOptions(opts []*ast.CopyOption, props objectProps) error {
-	for i, o := range opts {
-		for _, prev := range opts[:i] {
-			if prev.Name == o.Name {
-				return &ParseError{
-					Position: o.Loc.Start, End: o.Loc.End,
-					Message: "syntax error: " + o.Name + " is set twice",
-				}
-			}
-		}
-		if props == nil {
-			continue
-		}
-		if v, ok := props[o.Name]; !ok || !v.matches(o) {
-			return &ParseError{
-				Position: o.Loc.Start, End: o.Loc.End,
-				Message: "syntax error at or near " + o.Name,
-			}
-		}
-	}
-	return nil
 }
 
 // parseAiParenNames reads ( <col_name> [ , ... ] ) into a clause of keywords,
 // begun at start and already consumed, whose one nameless option lists the
 // columns as bare names. cur is '('.
 func (p *Parser) parseAiParenNames(s *ast.ObjectStmt, keywords string, start int) error {
-	if !p.curIs('(') {
-		return p.syntaxErrorAtCur()
-	}
-	cols := &ast.CopyOption{Loc: ast.Loc{Start: p.cur.Loc.Start}}
-	if err := p.parseObjectValueParen(cols); err != nil {
+	cols, err := p.parseAiColumns()
+	if err != nil {
 		return err
-	}
-	cols.Loc.End = p.prev.Loc.End
-	if !propNames.matches(cols) {
-		return &ParseError{Position: cols.Loc.Start, End: cols.Loc.End, Message: "syntax error: " + keywords + " lists column names"}
 	}
 	p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{cols}
 	return nil
+}
+
+// parseAiColumns reads ( <col_name> [ , ... ] ) into the Group of an option, as
+// bare names.
+func (p *Parser) parseAiColumns() (*ast.CopyOption, error) {
+	cols := &ast.CopyOption{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	for {
+		col, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		cols.Group = append(cols.Group, &ast.CopyOption{Name: identWord(col), Bare: true, Loc: col.Loc})
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	cols.Loc.End = p.prev.Loc.End
+	return cols, nil
+}
+
+// identWord is a name as an option keeps it: uppercased, or quoted as written.
+func identWord(id ast.Ident) string {
+	if id.Quoted {
+		return id.String()
+	}
+	return id.Normalize()
 }
 
 // parseCreateCortexSearch reads what follows the name of
@@ -130,45 +105,37 @@ func (p *Parser) parseAiParenNames(s *ast.ObjectStmt, keywords string, start int
 // https://docs.snowflake.com/en/sql-reference/sql/create-cortex-search
 func parseCreateCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
-	switch {
-	case p.curIs(kwON):
+	if p.curIs(kwON) {
 		p.advance() // consume ON
-		col, err := p.parseAiSingleName()
+		col, err := p.parseObjectSimpleName()
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "ON", start).Names = []*ast.ObjectName{col}
-	case p.acceptWords("TEXT", "INDEXES"):
-		if s.IfNotExists {
-			// The multi-index form writes no IF NOT EXISTS.
-			return &ParseError{Position: start, End: p.prev.Loc.End, Message: "syntax error: IF NOT EXISTS is not documented with TEXT INDEXES"}
+	} else {
+		text := p.acceptWords("TEXT", "INDEXES")
+		if text {
+			if _, err := p.parseCortexColumnList(s, "TEXT INDEXES", start); err != nil {
+				return err
+			}
 		}
-		if _, err := p.parseCortexColumnList(s, "TEXT INDEXES", start); err != nil {
-			return err
+		if !text || p.curWord("VECTOR") {
+			if err := p.parseCortexVectorIndexes(s); err != nil {
+				return err
+			}
 		}
-		if err := p.parseCortexVectorIndexes(s); err != nil {
-			return err
-		}
-	default:
-		return p.syntaxErrorAtCur()
 	}
 	if start := p.cur.Loc.Start; p.acceptWords("PRIMARY", "KEY") {
 		if err := p.parseAiParenNames(s, "PRIMARY KEY", start); err != nil {
 			return err
 		}
 	}
-	start = p.cur.Loc.Start
-	if err := p.expectWords("ATTRIBUTES"); err != nil {
-		return err
+	if start := p.cur.Loc.Start; p.acceptWords("ATTRIBUTES") {
+		if _, err := p.parseCortexColumnList(s, "ATTRIBUTES", start); err != nil {
+			return err
+		}
 	}
-	if _, err := p.parseCortexColumnList(s, "ATTRIBUTES", start); err != nil {
-		return err
-	}
-	props, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
-		return err
-	}
-	if err := p.requireObjectProperties(props, "WAREHOUSE", "TARGET_LAG"); err != nil {
+	if _, err := p.parseObjectProperties(s, "", false); err != nil {
 		return err
 	}
 	return p.parseObjectAsQuery(s)
@@ -177,8 +144,7 @@ func parseCreateCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 // parseCortexVectorIndexes reads
 // VECTOR INDEXES <vector_column_name> [ ( { model | query_model } = '<model_name>' ) ] [ , ... ]
 // into a VECTOR INDEXES clause holding one bare option per column, named by
-// the column as written (a quoted name keeps its quotes) and, when the column
-// is given a model, holding that one setting as its Group.
+// the column, whose Group holds the column's settings.
 func (p *Parser) parseCortexVectorIndexes(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if err := p.expectWords("VECTOR", "INDEXES"); err != nil {
@@ -186,31 +152,22 @@ func (p *Parser) parseCortexVectorIndexes(s *ast.ObjectStmt) error {
 	}
 	c := p.addObjectKeywordsClause(s, "VECTOR INDEXES", start)
 	for {
-		col, err := p.parseAiSingleName()
+		col, err := p.parseObjectSimpleName()
 		if err != nil {
 			return err
 		}
-		opt := &ast.CopyOption{Name: col.Name.Normalize(), Bare: true, Loc: col.Loc}
-		if col.Name.Quoted {
-			opt.Name = col.Name.String()
-		}
+		opt := &ast.CopyOption{Name: identWord(col.Name), Bare: true, Loc: col.Loc}
 		c.Options = append(c.Options, opt)
 		if p.curIs('(') {
 			p.advance() // consume '('
-			if !p.curIsWord("MODEL") && !p.curIsWord("QUERY_MODEL") || !p.startsObjectProperty() {
-				return p.syntaxErrorAtCur()
-			}
-			setting, err := p.parseObjectProperty()
+			settings, err := p.parsePropertyEntries()
 			if err != nil {
 				return err
-			}
-			if setting.Lit == nil || setting.Lit.Kind != ast.LitString {
-				return &ParseError{Position: setting.Loc.Start, End: setting.Loc.End, Message: "syntax error: a model name is a string"}
 			}
 			if _, err := p.expect(')'); err != nil {
 				return err
 			}
-			opt.Group = []*ast.CopyOption{setting}
+			opt.Group = settings
 			opt.Loc.End = p.prev.Loc.End
 		}
 		if !p.curIs(',') {
@@ -269,7 +226,7 @@ func parseAlterCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "UNSET PRIMARY KEY", start)
 	case p.acceptWords("UNSET", "ATTRIBUTES"):
 		p.addObjectKeywordsClause(s, "UNSET ATTRIBUTES", start)
-	case !s.IfExists && p.acceptWords("ADD", "SCORING", "PROFILE"):
+	case p.acceptWords("ADD", "SCORING", "PROFILE"):
 		c := p.addObjectKeywordsClause(s, "ADD SCORING PROFILE", start)
 		if p.curIs(kwIF) && p.nextIs(kwNOT) {
 			if err := p.parseIfNotExists(new(bool)); err != nil {
@@ -277,7 +234,7 @@ func parseAlterCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 			}
 			c.Keywords = "ADD SCORING PROFILE IF NOT EXISTS"
 		}
-		name, err := p.parseAiSingleName()
+		name, err := p.parseObjectSimpleName()
 		if err != nil {
 			return err
 		}
@@ -288,14 +245,14 @@ func parseAlterCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 		c.Names = []*ast.ObjectName{name}
 		c.Options = []*ast.CopyOption{{Lit: &ast.Literal{Kind: ast.LitString, Value: profile.Str, Loc: profile.Loc}, Loc: profile.Loc}}
 		c.Loc.End = p.prev.Loc.End
-	case !s.IfExists && p.acceptWords("DROP", "SCORING", "PROFILE"):
+	case p.acceptWords("DROP", "SCORING", "PROFILE"):
 		c := p.addObjectKeywordsClause(s, "DROP SCORING PROFILE", start)
 		if p.curIs(kwIF) && p.nextIs(kwEXISTS) {
 			p.advance() // consume IF
 			p.advance() // consume EXISTS
 			c.Keywords = "DROP SCORING PROFILE IF EXISTS"
 		}
-		name, err := p.parseAiSingleName()
+		name, err := p.parseObjectSimpleName()
 		if err != nil {
 			return err
 		}
@@ -307,56 +264,33 @@ func parseAlterCortexSearch(p *Parser, s *ast.ObjectStmt) error {
 	return nil
 }
 
-// parseCortexSet reads ALTER's SET <property> [ ... ], where a property is
-// `KEY = value` or PRIMARY KEY = ( <col_name> [ , ... ] ), the latter an
-// option named PRIMARY KEY whose Group holds the columns as bare names.
-// cur is SET.
+// parseCortexSet reads ALTER's SET <property> [ ... ] or SET PRIMARY KEY =
+// ( <col_name> [ , ... ] ), the latter an option named PRIMARY KEY whose Group
+// holds the columns as bare names. The server takes no property beside PRIMARY
+// KEY. cur is SET.
 func (p *Parser) parseCortexSet(s *ast.ObjectStmt) error {
-	c := &ast.ObjectClause{Keywords: "SET", Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	start := p.cur.Loc.Start
 	p.advance() // consume SET
-	for {
-		switch {
-		case p.atWords("PRIMARY", "KEY"):
-			key := p.advance()
-			p.advance() // consume KEY
-			if _, err := p.expect('='); err != nil {
-				return err
-			}
-			opt := &ast.CopyOption{Name: "PRIMARY KEY", Loc: ast.Loc{Start: key.Loc.Start}}
-			if !p.curIs('(') {
-				return p.syntaxErrorAtCur()
-			}
-			if err := p.parseObjectValueParen(opt); err != nil {
-				return err
-			}
-			for _, e := range opt.Group {
-				if !e.Bare {
-					return &ParseError{Position: e.Loc.Start, End: e.Loc.End, Message: "syntax error: PRIMARY KEY lists column names"}
-				}
-			}
-			if len(opt.Group) == 0 {
-				return &ParseError{Position: opt.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: PRIMARY KEY lists column names"}
-			}
-			opt.Loc.End = p.prev.Loc.End
-			c.Options = append(c.Options, opt)
-		case p.startsObjectProperty():
-			opt, err := p.parseObjectProperty()
-			if err != nil {
-				return err
-			}
-			c.Options = append(c.Options, opt)
-		default:
-			if len(c.Options) == 0 {
-				return p.syntaxErrorAtCur()
-			}
-			if err := aiCheckOptions(c.Options, nil); err != nil {
-				return err
-			}
-			c.Loc.End = p.prev.Loc.End
-			s.Clauses = append(s.Clauses, c)
-			return nil
+	if !p.atWords("PRIMARY", "KEY") {
+		c, err := p.parseObjectProperties(s, "SET", true)
+		if err == nil {
+			c.Loc.Start = start
 		}
+		return err
 	}
+	keyStart := p.cur.Loc.Start
+	p.advance() // consume PRIMARY
+	p.advance() // consume KEY
+	if _, err := p.expect('='); err != nil {
+		return err
+	}
+	opt, err := p.parseAiColumns()
+	if err != nil {
+		return err
+	}
+	opt.Name, opt.Loc.Start = "PRIMARY KEY", keyStart
+	p.addObjectKeywordsClause(s, "SET", start).Options = []*ast.CopyOption{opt}
+	return nil
 }
 
 // parseCortexColumnList reads <col_name> [ , ... ] into a clause of keywords
@@ -364,7 +298,7 @@ func (p *Parser) parseCortexSet(s *ast.ObjectStmt) error {
 func (p *Parser) parseCortexColumnList(s *ast.ObjectStmt, keywords string, start int) (*ast.ObjectClause, error) {
 	c := p.addObjectKeywordsClause(s, keywords, start)
 	for {
-		col, err := p.parseAiSingleName()
+		col, err := p.parseObjectSimpleName()
 		if err != nil {
 			return nil, err
 		}
@@ -376,28 +310,4 @@ func (p *Parser) parseCortexColumnList(s *ast.ObjectStmt, keywords string, start
 	}
 	c.Loc.End = p.prev.Loc.End
 	return c, nil
-}
-
-// parseAiStageFrom reads @<stage>[/<path>] after FROM into a FROM clause,
-// begun at start, whose one nameless option keeps the location verbatim in
-// Words. cur is '@'.
-func (p *Parser) parseAiStageFrom(s *ast.ObjectStmt, start int) error {
-	// A stage's name (or ~ or %) follows the '@' with no space.
-	if next := p.peekNext(); next.Loc.Start != p.cur.Loc.End ||
-		!(p.nextIs(tokIdent) || p.nextIs(tokQuotedIdent) || next.Type >= 700 || p.nextIs('~') || p.nextIs('%')) {
-		return p.syntaxErrorAtCur()
-	}
-	ref, err := p.parseStageOperand()
-	if err != nil {
-		return err
-	}
-	src := &ast.CopyOption{Words: ref.Raw, Loc: ref.Loc}
-	p.addObjectKeywordsClause(s, "FROM", start).Options = []*ast.CopyOption{src}
-	return nil
-}
-
-// parseAiSingleName reads a name the page writes as a single <name> (a
-// column, profile, version or run).
-func (p *Parser) parseAiSingleName() (*ast.ObjectName, error) {
-	return p.parseObjectSimpleName()
 }

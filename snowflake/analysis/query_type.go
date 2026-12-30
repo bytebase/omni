@@ -102,7 +102,7 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		*ast.CreateRoleStmt, *ast.AlterRoleStmt,
 		*ast.CreateUserStmt, *ast.AlterUserStmt,
 		*ast.CreatePolicyStmt, *ast.AlterPolicyStmt,
-		*ast.CreateRoutineStmt, *ast.CreateAiFunctionStmt, *ast.AlterRoutineStmt,
+		*ast.CreateRoutineStmt, *ast.AlterRoutineStmt,
 		*ast.CreateDynamicTableStmt, *ast.AlterDynamicTableStmt,
 		*ast.CreateExternalTableStmt, *ast.AlterExternalTableStmt,
 		*ast.CreateEventTableStmt,

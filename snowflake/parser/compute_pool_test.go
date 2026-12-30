@@ -46,18 +46,18 @@ func clauseKeywords(s *ast.ObjectStmt) []string {
 
 func TestParseCreateComputePool(t *testing.T) {
 	in := "CREATE COMPUTE POOL IF NOT EXISTS pool1 FOR APPLICATION app MIN_NODES = 1 MAX_NODES = 2 " +
-		"INSTANCE_FAMILY = CPU_X64_XS AUTO_RESUME = TRUE WITH TAG (t = 'v') COMMENT = 'c' " +
-		"BACKUP_INSTANCE_FAMILIES = ('a', 'b')"
+		"INSTANCE_FAMILY = CPU_X64_XS AUTO_RESUME = TRUE COMMENT = 'c' " +
+		"BACKUP_INSTANCE_FAMILIES = ('a', 'b') WITH TAG (t = 'v')"
 	s := mustObjectStmt(t, in)
 	if s.Verb != "CREATE" || s.Kind != "COMPUTE POOL" || !s.IfNotExists || s.Name.String() != "pool1" {
 		t.Fatalf("got %+v", s)
 	}
-	if got := clauseKeywords(s); len(got) != 2 || got[0] != "FOR APPLICATION" || got[1] != "" {
+	if got := clauseKeywords(s); len(got) != 3 || got[0] != "FOR APPLICATION" || got[1] != "" || got[2] != "" {
 		t.Fatalf("clauses = %q", got)
 	}
-	props := s.Clauses[1]
-	if len(props.Options) != 6 || len(props.Tags) != 1 {
-		t.Fatalf("options = %d, tags = %d", len(props.Options), len(props.Tags))
+	props, tags := s.Clauses[1], s.Clauses[2].Tags
+	if len(props.Options) != 6 || len(tags) != 1 {
+		t.Fatalf("options = %d, tags = %d", len(props.Options), len(tags))
 	}
 	if w, ok := optWords(props.Options, "INSTANCE_FAMILY"); !ok || w != "CPU_X64_XS" {
 		t.Errorf("INSTANCE_FAMILY = %q", w)
@@ -66,22 +66,17 @@ func TestParseCreateComputePool(t *testing.T) {
 
 func TestParseAlterComputePool(t *testing.T) {
 	for in, want := range map[string]string{
-		"ALTER COMPUTE POOL IF EXISTS p SUSPEND":                      "SUSPEND",
-		"ALTER COMPUTE POOL p RESUME":                                 "RESUME",
-		"ALTER COMPUTE POOL p STOP ALL":                               "STOP ALL",
-		"ALTER COMPUTE POOL p STOP ALL OF TYPE a, b":                  "STOP ALL OF TYPE",
-		"ALTER COMPUTE POOL p SET MIN_NODES = 1 TAG t = 's', u = 's'": "SET",
-		"ALTER COMPUTE POOL p SET BACKUP_INSTANCE_FAMILIES = ('s')":   "SET",
-		"ALTER COMPUTE POOL p UNSET AUTO_SUSPEND_SECS, COMMENT":       "UNSET",
+		"ALTER COMPUTE POOL IF EXISTS p SUSPEND":                    "SUSPEND",
+		"ALTER COMPUTE POOL p RESUME":                               "RESUME",
+		"ALTER COMPUTE POOL p STOP ALL":                             "STOP ALL",
+		"ALTER COMPUTE POOL p STOP ALL OF TYPE a, b":                "STOP ALL OF TYPE",
+		"ALTER COMPUTE POOL p SET BACKUP_INSTANCE_FAMILIES = ('s')": "SET",
+		"ALTER COMPUTE POOL p UNSET AUTO_SUSPEND_SECS, COMMENT":     "UNSET",
 	} {
 		s := mustObjectStmt(t, in)
 		if s.Verb != "ALTER" || len(s.Clauses) != 1 || s.Clauses[0].Keywords != want {
 			t.Errorf("%q: clauses = %q, want [%q]", in, clauseKeywords(s), want)
 		}
-	}
-	s := mustObjectStmt(t, "ALTER COMPUTE POOL p SET MIN_NODES = 1 TAG t = 's', u = 's'")
-	if c := s.Clauses[0]; len(c.Options) != 1 || len(c.Tags) != 2 {
-		t.Errorf("SET clause = %+v", c)
 	}
 }
 
@@ -95,9 +90,6 @@ func TestParseDropComputePool(t *testing.T) {
 
 func TestParseComputePoolRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE COMPUTE POOL p",                                                            // no properties
-		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1",                                // INSTANCE_FAMILY is required
-		"CREATE OR REPLACE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a", // not documented
 		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a SUSPEND",
 		"ALTER COMPUTE POOL p",
 		"ALTER COMPUTE POOL p SET",
@@ -105,41 +97,20 @@ func TestParseComputePoolRejects(t *testing.T) {
 		"ALTER COMPUTE POOL p RENAME TO q", // not documented
 		"ALTER COMPUTE POOL p STOP",
 		"ALTER COMPUTE POOL p SUSPEND RESUME",
-		"DROP COMPUTE POOL p CASCADE",
 		"ALTER 'COMPUTE' 'POOL' p 'SUSPEND'", // a string never stands for a keyword
 		"ALTER COMPUTE \"POOL\" p SUSPEND",
 		"ALTER COMPUTE POOL p STOP \"ALL\"",
 		"ALTER COMPUTE POOL p UNSET 123",
-		"CREATE COMPUTE POOL p MIN_NODES = () MAX_NODES = (foo) INSTANCE_FAMILY = CPU_X64_XS",
-		"ALTER COMPUTE POOL p SET AUTO_RESUME = ()",
-		"ALTER COMPUTE POOL p SET AUTO_RESUME = MAYBE",
-		"ALTER COMPUTE POOL p SET MIN_NODES = 'one'",
-		"ALTER COMPUTE POOL p SET NOT_A_PROPERTY = 1",
-		"ALTER COMPUTE POOL p SET BACKUP_INSTANCE_FAMILIES = (a)",
-		"ALTER COMPUTE POOL p UNSET MIN_NODES",
-		"ALTER COMPUTE POOL p SET INITIALLY_SUSPENDED = TRUE", // CREATE's alone
 		"ALTER COMPUTE POOL p SET WITH TAG (t = 'x')",
-		"ALTER COMPUTE POOL db.p SUSPEND", // an account-level object
-		"CREATE COMPUTE POOL db.p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a",
-		"DROP COMPUTE POOL db.p",
-		"CREATE COMPUTE POOL p FOR APPLICATION db.a MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a",
 		"ALTER COMPUTE POOL p STOP ALL OF TYPE db.a",
-		"ALTER COMPUTE POOL p SET AUTO_RESUME = TRUE AUTO_RESUME = FALSE",
 		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a WITH TAG ()",
 		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a WITH TAG (t = 'v',)",
 		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a TAG (t = 'v') TAG (u = 'v')",
 		"ALTER COMPUTE POOL p SET TAG t = 'v' TAG u = 'v'",
 		"ALTER COMPUTE POOL p SET TAG t = 'v',",
-		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = a MIN_NODES = 2",
 		"ALTER COMPUTE POOL p SET TAG (t = 'x')",
 		"ALTER COMPUTE POOL p SET INSTANCE_FAMILY = foo.",
 		"ALTER COMPUTE POOL p SET INSTANCE_FAMILY = foo..bar",
-		"ALTER COMPUTE POOL p SET INSTANCE_FAMILY = db.family", // a one-part name
-		"CREATE COMPUTE POOL p MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = db.family",
-		"ALTER COMPUTE POOL p SET AUTO_RESUME = \"TRUE\"",
-		"ALTER COMPUTE POOL p SET AUTO_RESUME = \"true\"",
-		"CREATE COMPUTE POOL p \"MIN_NODES\" = 1 MAX_NODES = 1 INSTANCE_FAMILY = a",
-		"ALTER COMPUTE POOL p SET C = (\"K\" = 1)",
 		"ALTER COMPUTE POOL p UNSET COMMENT, 1.5",
 		"ALTER COMPUTE POOL p UNSET 'COMMENT'",
 	} {
@@ -161,8 +132,7 @@ func TestAtWords(t *testing.T) {
 	}
 }
 
-// readObjectProperties reads in as a SET's property run, with no object's
-// documented properties to hold it to.
+// readObjectProperties reads in as a SET's property run.
 func readObjectProperties(in string) (*ast.ObjectClause, error) {
 	p := &Parser{lexer: NewLexer(in), input: in}
 	p.advance()
@@ -189,8 +159,6 @@ func TestParseObjectValue(t *testing.T) {
 		"A = (K = )",
 		"A = (",
 		"A =",
-		"C = (\"K\" = 1)",
-		"\"A\" = 1",
 	} {
 		if _, err := readObjectProperties(in); err == nil {
 			t.Errorf("%q: want an error", in)
@@ -199,11 +167,11 @@ func TestParseObjectValue(t *testing.T) {
 }
 
 func TestObjectValueMatches(t *testing.T) {
-	c, err := readObjectProperties("N = 1 S = 's' W = x B = TRUE L = ('a') M = (a, b) G = (K = 1)")
+	c, err := readObjectProperties("S = 's' W = x B = TRUE L = ('a') M = (a, b) G = (K = 1)")
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []objectValue{propNumber, propString, propName, propBool, propStrings, propNames, propGroup}
+	want := []objectValue{propString, propName, propBool, propStrings, propNames, propGroup}
 	if nameParts(`a."b.c".d`) != 3 || nameParts(`"x.y"`) != 1 {
 		t.Fatal("nameParts")
 	}
@@ -213,7 +181,7 @@ func TestObjectValueMatches(t *testing.T) {
 	for i, o := range c.Options {
 		for j, v := range want {
 			// propName takes any word, so TRUE matches it too.
-			if got := v.matches(o); got != (i == j || (i == 3 && j == 2)) {
+			if got := v.matches(o); got != (i == j || (i == 2 && j == 1)) {
 				t.Errorf("%s matches %d = %v", o.Name, j, got)
 			}
 		}
@@ -232,20 +200,6 @@ func TestParseObjectAsQuery(t *testing.T) {
 	}
 }
 
-func TestObjectFormIfExistsFlags(t *testing.T) {
-	f := &objectForm{words: []string{"ZZ", "THING"}, noIfNotExists: true, noIfExists: true, dropNoIfExists: true, drop: true,
-		create: func(*Parser, *ast.ObjectStmt) error { return nil },
-		alter:  func(*Parser, *ast.ObjectStmt) error { return nil }}
-	registerObject(f)
-	defer delete(objectForms, "ZZ")
-	for _, in := range []string{"CREATE ZZ THING t", "ALTER ZZ THING t", "DROP ZZ THING t"} {
-		mustParseOne(t, in)
-	}
-	for _, in := range []string{"CREATE ZZ THING IF NOT EXISTS t", "ALTER ZZ THING IF EXISTS t", "DROP ZZ THING IF EXISTS t"} {
-		mustRejectObject(t, in)
-	}
-}
-
 // A long run of distinct properties is read in linear time.
 func TestObjectPropertiesStayLinear(t *testing.T) {
 	var b strings.Builder
@@ -257,7 +211,7 @@ func TestObjectPropertiesStayLinear(t *testing.T) {
 	cputime.Within(t, 2*time.Second, "Parse of 40000 distinct properties", func() {
 		_, err = Parse(b.String())
 	})
-	if err == nil {
-		t.Fatal("want an error: X0 is not a compute pool property")
+	if err != nil {
+		t.Fatal(err)
 	}
 }

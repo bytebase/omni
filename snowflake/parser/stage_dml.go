@@ -122,7 +122,7 @@ func (p *Parser) parseListStmt(short bool) (ast.Node, error) {
 
 	stmt := &ast.ListStmt{Short: short, Loc: ast.Loc{Start: kwTok.Loc.Start}}
 
-	stage, err := p.parseStageOperand()
+	stage, err := p.parseStageRef()
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ func (p *Parser) parseRemoveStmt(short bool) (ast.Node, error) {
 
 	stmt := &ast.RemoveStmt{Short: short, Loc: ast.Loc{Start: kwTok.Loc.Start}}
 
-	stage, err := p.parseStageOperand()
+	stage, err := p.parseStageRef()
 	if err != nil {
 		return nil, err
 	}
@@ -172,16 +172,6 @@ func (p *Parser) parseRemoveStmt(short bool) (ast.Node, error) {
 // ---------------------------------------------------------------------------
 // Shared: stage operand + optional PATTERN
 // ---------------------------------------------------------------------------
-
-// parseStageOperand parses the stage operand of LIST/REMOVE. LIST/REMOVE accept
-// internal and external stages (both '@'-prefixed); a non-stage operand is an
-// error.
-func (p *Parser) parseStageOperand() (*ast.StageLocation, error) {
-	if !p.curIs('@') {
-		return nil, p.syntaxErrorAtCur()
-	}
-	return p.parseStageRef()
-}
 
 // parseOptionalPattern parses an optional trailing PATTERN = '<regex>' clause,
 // returning the pattern literal (or nil if absent). Snowflake accepts both a

@@ -12,37 +12,8 @@ func init() {
 		create: parseCreatePostgresInstance,
 		alter:  parseAlterPostgresInstance,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-postgres-instance
-		drop:  true,
-		props: postgresInstanceProps,
-		unset: []string{"COMMENT", "POSTGRES_SETTINGS", "NETWORK_POLICY", "MAINTENANCE_WINDOW_START", "STORAGE_INTEGRATION"},
+		drop: true,
 	})
-}
-
-// postgresInstanceProps are the properties CREATE POSTGRES INSTANCE and ALTER
-// POSTGRES INSTANCE ... SET document. MAINTENANCE_WINDOW_START is ALTER's
-// alone; a FORK takes only postgresInstanceForkProps.
-var postgresInstanceProps = objectProps{
-	"COMPUTE_FAMILY":            propString,
-	"STORAGE_SIZE_GB":           propNumber,
-	"AUTHENTICATION_AUTHORITY":  propOneOf("POSTGRES", "POSTGRES_OR_SNOWFLAKE", "EXTERNAL_OAUTH"),
-	"AUTHENTICATION_PROPERTIES": propGroup,
-	"POSTGRES_VERSION":          propNumber,
-	"NETWORK_POLICY":            propString,
-	"HIGH_AVAILABILITY":         propBool,
-	"STORAGE_INTEGRATION":       propString,
-	"MAINTENANCE_WINDOW_START":  propNumber,
-	"POSTGRES_SETTINGS":         propString,
-	"COMMENT":                   propString,
-}
-
-// postgresInstanceForkProps are the properties a FORK documents.
-var postgresInstanceForkProps = []string{"COMPUTE_FAMILY", "STORAGE_SIZE_GB", "HIGH_AVAILABILITY", "POSTGRES_SETTINGS", "COMMENT"}
-
-// postgresInstanceCreateProps are the properties a CREATE without FORK
-// documents.
-var postgresInstanceCreateProps = []string{
-	"COMPUTE_FAMILY", "STORAGE_SIZE_GB", "AUTHENTICATION_AUTHORITY", "AUTHENTICATION_PROPERTIES",
-	"POSTGRES_VERSION", "NETWORK_POLICY", "HIGH_AVAILABILITY", "STORAGE_INTEGRATION", "POSTGRES_SETTINGS", "COMMENT",
 }
 
 // parseCreatePostgresInstance reads what follows the name of
@@ -72,7 +43,7 @@ var postgresInstanceCreateProps = []string{
 // https://docs.snowflake.com/en/sql-reference/sql/create-postgres-instance
 func parseCreatePostgresInstance(p *Parser, s *ast.ObjectStmt) error {
 	if start := p.cur.Loc.Start; p.acceptWords("FORK") {
-		src, err := p.parseObjectSimpleName()
+		src, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
@@ -82,20 +53,8 @@ func parseCreatePostgresInstance(p *Parser, s *ast.ObjectStmt) error {
 				return err
 			}
 		}
-		props, err := p.parseObjectProperties(s, "", false)
-		if err != nil {
-			return err
-		}
-		return pgOpenflowOnlyProps(props, postgresInstanceForkProps...)
 	}
-	props, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
-		return err
-	}
-	if err := pgOpenflowOnlyProps(props, postgresInstanceCreateProps...); err != nil {
-		return err
-	}
-	return p.requireObjectProperties(props, "COMPUTE_FAMILY", "STORAGE_SIZE_GB", "AUTHENTICATION_AUTHORITY")
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parsePostgresInstanceForkPoint reads a fork's point in time,
@@ -128,10 +87,6 @@ func parsePostgresInstanceForkPoint(p *Parser, s *ast.ObjectStmt) error {
 	p.advance() // consume TIMESTAMP or OFFSET
 	if _, err := p.expect(tokAssoc); err != nil {
 		return err
-	}
-	if tt.Anchor == ast.TimeTravelOffset && !p.curIs('-') {
-		// An offset counts back from now: -N.
-		return p.syntaxErrorAtCur()
 	}
 	expr, err := p.parseExpr()
 	if err != nil {
@@ -187,13 +142,18 @@ func parseAlterPostgresInstance(p *Parser, s *ast.ObjectStmt) error {
 		}
 		p.addObjectKeywordsClause(s, "RESET ACCESS FOR", start).Options = []*ast.CopyOption{lit}
 		return nil
-	case p.curIs(kwSET) && !p.nextIs(kwTAG):
+	case p.curIs(kwSET):
 		p.advance() // consume SET
+		if p.startsTag() {
+			tags, err := p.parseSetTags()
+			if err != nil {
+				return err
+			}
+			p.addObjectKeywordsClause(s, "SET TAG", start).Tags = tags
+			return nil
+		}
 		c, err := p.parseObjectProperties(s, "SET", false)
 		if err != nil {
-			return err
-		}
-		if err := pgOpenflowNoTags(c); err != nil {
 			return err
 		}
 		if c != nil {
@@ -221,11 +181,7 @@ func parseAlterPostgresInstance(p *Parser, s *ast.ObjectStmt) error {
 		}
 		return nil
 	}
-	ok, err := p.parseObjectAlterCommon(s, actUnset|actRename|actTags)
-	if err != nil || ok {
-		return err
-	}
-	return p.syntaxErrorAtCur()
+	return p.parseAlterObjectActions(s, actUnset|actRename|actTags)
 }
 
 // parsePostgresInstanceString reads a '<string>' into an option with no name.

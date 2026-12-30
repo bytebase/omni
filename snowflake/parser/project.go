@@ -13,65 +13,34 @@ import (
 // CREATE, ALTER and DROP go through the object registry (object.go). EXECUTE
 // DBT PROJECT, EXECUTE DCM PROJECT and EXECUTE CODE BUNDLE run the object, so
 // they are read as an ObjectStmt with Verb "EXECUTE" (parseExecuteStmt sends
-// them here). Their properties are read value by value, in the shapes the
-// pages give, since some (IMPORTS, ARGUMENTS) hold more than a property run's
+// them here), where IMPORTS, ENV_VARS and ARGUMENTS hold more than a property's
 // generic value does.
 
 func init() {
 	registerObject(&objectForm{
-		words:     []string{"DBT", "PROJECT"},
-		create:    parseCreateDbtProject,
-		alter:     parseAlterDbtProject,
-		orReplace: true,
+		words:  []string{"DBT", "PROJECT"},
+		create: parseCreateDbtProject,
+		alter:  parseAlterDbtProject,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-dbt-project
-		drop:  true,
-		props: dbtProjectProps,
+		drop: true,
 	})
 	registerObject(&objectForm{
-		words:     []string{"DCM", "PROJECT"},
-		create:    parseCreateDcmProject,
-		alter:     parseAlterDcmProject,
-		orReplace: true,
+		words:  []string{"DCM", "PROJECT"},
+		create: parseCreateDcmProject,
+		alter:  parseAlterDcmProject,
+		mods:   modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-dcm-project
-		drop:       true,
-		props:      dcmProjectProps,
-		alterProps: dcmProjectAlterProps,
+		drop: true,
 	})
-	// CODE BUNDLE documents CREATE alone (and SHOW and EXECUTE).
+	// CODE BUNDLE documents no ALTER; the server takes one.
 	registerObject(&objectForm{
-		words:     []string{"CODE", "BUNDLE"},
-		create:    parseCreateCodeBundle,
-		orReplace: true,
-		props:     objectProps{"COMMENT": propString},
+		words:  []string{"CODE", "BUNDLE"},
+		create: parseCreateCodeBundle,
+		alter:  parseAlterVersionedObject,
+		mods:   modOrReplace,
+		drop:   true,
 	})
-}
-
-// dbtProjectProps are the properties CREATE DBT PROJECT and ALTER DBT PROJECT
-// ... SET document, and the ones UNSET takes. The CREATE page writes
-// DBT_VERSION and DEFAULT_TARGET as bare placeholders, but its examples and
-// the ALTER page give both as strings.
-var dbtProjectProps = objectProps{
-	"DBT_VERSION":                  propString,
-	"DEFAULT_TARGET":               propString,
-	"DEFAULT_ENVIRONMENT":          propString,
-	"EXTERNAL_ACCESS_INTEGRATIONS": propNames,
-	"AUTO_COMPILE":                 propBool,
-	"DEFAULT_WRITEBACK":            propBool,
-	"COMMENT":                      propString,
-}
-
-// dcmProjectProps are CREATE DCM PROJECT's properties, which ALTER ... UNSET
-// takes too.
-var dcmProjectProps = objectProps{
-	"LOG_LEVEL": propOneOf("DEBUG", "INFO", "WARN", "ERROR"),
-	"COMMENT":   propString,
-}
-
-// dcmProjectAlterProps are ALTER DCM PROJECT ... SET's, whose LOG_LEVEL takes
-// more levels than CREATE's.
-var dcmProjectAlterProps = objectProps{
-	"LOG_LEVEL": propOneOf("TRACE", "DEBUG", "INFO", "WARN", "ERROR", "FATAL", "OFF"),
-	"COMMENT":   propString,
 }
 
 // parseCreateDbtProject reads what follows the name of
@@ -86,13 +55,10 @@ var dcmProjectAlterProps = objectProps{
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-dbt-project
 func parseCreateDbtProject(p *Parser, s *ast.ObjectStmt) error {
-	if err := p.parseObjectFromString(s, "FROM"); err != nil {
+	if err := p.parseObjectOptionalSource(s); err != nil {
 		return err
 	}
-	if _, err := p.parseObjectProperties(s, "", false); err != nil {
-		return err
-	}
-	return checkProjectClauses(s)
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseAlterDbtProject reads what follows the name of
@@ -105,20 +71,13 @@ func parseCreateDbtProject(p *Parser, s *ast.ObjectStmt) error {
 // https://docs.snowflake.com/en/sql-reference/sql/alter-dbt-project
 func parseAlterDbtProject(p *Parser, s *ast.ObjectStmt) error {
 	if p.atWords("DEPLOY") {
-		if err := p.noIfExistsBefore(s); err != nil {
-			return err
+		if s.IfExists {
+			return p.syntaxErrorAtCur()
 		}
 		p.advance() // consume DEPLOY
-		return p.parseObjectFromString(s, "DEPLOY FROM")
+		return p.parseObjectSource(s, "DEPLOY FROM")
 	}
-	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset|actRename)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	return checkProjectClauses(s)
+	return p.parseAlterObjectActions(s, actSet|actUnset|actRename|actVersions)
 }
 
 // parseCreateDcmProject reads what follows the name of
@@ -128,10 +87,8 @@ func parseAlterDbtProject(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-dcm-project
 func parseCreateDcmProject(p *Parser, s *ast.ObjectStmt) error {
-	if _, err := p.parseObjectProperties(s, "", false); err != nil {
-		return err
-	}
-	return checkProjectClauses(s)
+	_, err := p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterDcmProject reads what follows the name of
@@ -142,9 +99,12 @@ func parseCreateDcmProject(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-dcm-project
 func parseAlterDcmProject(p *Parser, s *ast.ObjectStmt) error {
+	if p.atWords("DROP", "VERSION") {
+		return p.parseObjectDropVersion(s)
+	}
 	if p.atWords("DROP", "DEPLOYMENT") {
-		if err := p.noIfExistsBefore(s); err != nil {
-			return err
+		if s.IfExists {
+			return p.syntaxErrorAtCur()
 		}
 		start := p.cur.Loc.Start
 		p.advance() // consume DROP
@@ -156,14 +116,7 @@ func parseAlterDcmProject(p *Parser, s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "DROP DEPLOYMENT", start).Names = []*ast.ObjectName{name}
 		return nil
 	}
-	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	return checkProjectClauses(s)
+	return p.parseAlterObjectActions(s, actSet|actUnset|actRename|actVersions)
 }
 
 // parseCreateCodeBundle reads what follows the name of
@@ -171,38 +124,12 @@ func parseAlterDcmProject(p *Parser, s *ast.ObjectStmt) error {
 //	CREATE [ OR REPLACE ] CODE BUNDLE [ IF NOT EXISTS ] <database_name>.<schema_name>.<bundle_name>
 //	  FROM '<source>' [ COMMENT = '<string_literal>' ]
 //
-// The page names the bundle by a fully qualified identifier.
-//
 // https://docs.snowflake.com/en/sql-reference/sql/create-code-bundle
 func parseCreateCodeBundle(p *Parser, s *ast.ObjectStmt) error {
-	if s.Name.Database.IsEmpty() || s.Name.Schema.IsEmpty() {
-		return &ParseError{
-			Position: s.Name.Loc.Start, End: s.Name.Loc.End,
-			Message: "syntax error: a code bundle's name is <database>.<schema>.<name>",
-		}
-	}
-	if err := p.parseObjectFromString(s, "FROM"); err != nil {
+	if err := p.parseObjectOptionalSource(s); err != nil {
 		return err
 	}
-	if _, err := p.parseObjectProperties(s, "", false); err != nil {
-		return err
-	}
-	return checkProjectClauses(s)
-}
-
-// parseObjectFromString reads FROM '<string>' into a clause named keywords.
-// cur is FROM.
-func (p *Parser) parseObjectFromString(s *ast.ObjectStmt, keywords string) error {
-	start := p.cur.Loc.Start
-	if _, err := p.expect(kwFROM); err != nil {
-		return err
-	}
-	opt, err := p.parseObjectStringValue()
-	if err != nil {
-		return err
-	}
-	p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{opt}
-	return nil
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseObjectStringValue reads a '<string>' as a nameless option.
@@ -215,46 +142,6 @@ func (p *Parser) parseObjectStringValue() (*ast.CopyOption, error) {
 		return nil, err
 	}
 	return &ast.CopyOption{Lit: lit, Loc: lit.Loc}, nil
-}
-
-// noIfExistsBefore fails when s was written ALTER ... IF EXISTS, for an
-// action whose page writes no IF EXISTS. cur is the action's first word.
-func (p *Parser) noIfExistsBefore(s *ast.ObjectStmt) error {
-	if !s.IfExists {
-		return nil
-	}
-	return &ParseError{
-		Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-		Message: "syntax error: ALTER " + s.Kind + " ... " + strings.ToUpper(p.cur.Str) + " takes no IF EXISTS",
-	}
-}
-
-// checkProjectClauses holds a project's or bundle's clauses to their pages,
-// where the generic property check does not: none documents a tag, and an
-// external access integration is named by one part.
-func checkProjectClauses(s *ast.ObjectStmt) error {
-	for _, c := range s.Clauses {
-		if c.Tags != nil {
-			return &ParseError{
-				Position: c.Loc.Start, End: c.Loc.End,
-				Message: "syntax error: " + s.Kind + " takes no TAG",
-			}
-		}
-		for _, o := range c.Options {
-			if o.Name != "EXTERNAL_ACCESS_INTEGRATIONS" {
-				continue
-			}
-			for _, e := range o.Group {
-				if nameParts(e.Name) != 1 {
-					return &ParseError{
-						Position: e.Loc.Start, End: e.Loc.End,
-						Message: "syntax error: " + e.Name + " takes no qualifier here",
-					}
-				}
-			}
-		}
-	}
-	return nil
 }
 
 // ---------------------------------------------------------------------------
@@ -292,33 +179,6 @@ func (p *Parser) parseExecuteProject(start ast.Loc) (ast.Node, error) {
 	return s, nil
 }
 
-// execValue reads a property's value into opt, in the one shape the page
-// gives it. cur is the value's first token.
-type execValue func(p *Parser, opt *ast.CopyOption) error
-
-// dbtExecuteProps are the properties EXECUTE DBT PROJECT <name> takes.
-var dbtExecuteProps = map[string]execValue{
-	"ARGS":                         execString,
-	"DBT_VERSION":                  execString,
-	"EXTERNAL_ACCESS_INTEGRATIONS": execNames,
-	"ENVIRONMENT":                  execString,
-	"ENV_VARS":                     execEnvVars,
-	"IMPORTS":                      execImports,
-	"WRITEBACK":                    execBool,
-}
-
-// dbtExecuteWorkspaceProps are the properties EXECUTE DBT PROJECT [ FROM
-// WORKSPACE <name> ] takes: CREATE's but WRITEBACK, and PROJECT_ROOT.
-var dbtExecuteWorkspaceProps = map[string]execValue{
-	"ARGS":                         execString,
-	"DBT_VERSION":                  execString,
-	"EXTERNAL_ACCESS_INTEGRATIONS": execNames,
-	"ENVIRONMENT":                  execString,
-	"ENV_VARS":                     execEnvVars,
-	"IMPORTS":                      execImports,
-	"PROJECT_ROOT":                 execString,
-}
-
 // parseExecuteDbtProject reads what follows EXECUTE DBT PROJECT in
 //
 //	EXECUTE DBT PROJECT [ IF EXISTS ] <name>
@@ -333,15 +193,11 @@ var dbtExecuteWorkspaceProps = map[string]execValue{
 //	  [ ENVIRONMENT = ... ] [ ENV_VARS = ... ]
 //	  [ IMPORTS = ( ... ) ] [ PROJECT_ROOT = '<subdirectory_path>' ]
 //
-// The second form brackets FROM WORKSPACE, so it may name no project at all,
-// and it takes IMPORTS as the page writes it, beside PROJECT_ROOT.
-//
 // https://docs.snowflake.com/en/sql-reference/sql/execute-dbt-project
 func (p *Parser) parseExecuteDbtProject(s *ast.ObjectStmt) error {
 	if err := p.parseIfExists(&s.IfExists); err != nil {
 		return err
 	}
-	props := dbtExecuteWorkspaceProps
 	switch {
 	case p.atWords("FROM", "WORKSPACE"):
 		start := p.cur.Loc.Start
@@ -352,46 +208,42 @@ func (p *Parser) parseExecuteDbtProject(s *ast.ObjectStmt) error {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "FROM WORKSPACE", start).Names = []*ast.ObjectName{name}
-	case p.curIs(tokEOF) || p.curIs(';') || p.startsObjectProperty():
-		// The second form with no workspace.
+	case p.curIs(kwFROM):
+		// The server takes a source where the page writes a workspace.
+		if err := p.parseObjectSource(s, "FROM"); err != nil {
+			return err
+		}
+	case p.startsProperty(), p.curIs(';'), p.curIs(tokEOF):
+		// The page brackets FROM WORKSPACE, so a statement may name neither.
 	default:
 		name, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
 		s.Name = name
-		props = dbtExecuteProps
 	}
-	return p.parseExecuteProperties(s, props)
-}
-
-// parseExecuteProperties reads a run of `KEY = value` properties, each one
-// props names, at most once, into a clause with no keywords.
-func (p *Parser) parseExecuteProperties(s *ast.ObjectStmt, props map[string]execValue) error {
+	bare := s.Name == nil && len(s.Clauses) == 0
 	c := &ast.ObjectClause{Loc: ast.Loc{Start: p.cur.Loc.Start}}
-	seen := map[string]bool{}
-	for p.startsObjectProperty() {
-		key := p.cur
-		name := strings.ToUpper(key.Str)
-		read, ok := props[name]
-		if !ok {
-			return p.syntaxErrorAtCur()
-		}
-		if seen[name] {
-			return &ParseError{
-				Position: key.Loc.Start, End: key.Loc.End,
-				Message: "syntax error: " + name + " is set twice",
+	for p.startsProperty() {
+		read := p.parseProperty
+		switch {
+		case p.curWord("IMPORTS"):
+			read = p.parseDbtImports
+		case p.curWord("ENV_VARS"):
+			read = p.parseDbtEnvVars
+			if bare {
+				read = p.parseDbtEnvVarExprs
 			}
 		}
-		seen[name] = true
-		p.advance() // consume the key
-		p.advance() // consume '='
-		opt := &ast.CopyOption{Name: name, Loc: ast.Loc{Start: key.Loc.Start}}
-		if err := read(p, opt); err != nil {
+		opt, err := read()
+		if err != nil {
 			return err
 		}
-		opt.Loc.End = p.prev.Loc.End
+		if bare && !isDbtProperty(opt) {
+			return propertyError(opt)
+		}
 		c.Options = append(c.Options, opt)
+		p.acceptPropertyComma()
 	}
 	if len(c.Options) > 0 {
 		c.Loc.End = p.prev.Loc.End
@@ -400,120 +252,101 @@ func (p *Parser) parseExecuteProperties(s *ast.ObjectStmt, props map[string]exec
 	return nil
 }
 
-// execString reads '<string>'.
-func execString(p *Parser, opt *ast.CopyOption) error {
-	v, err := p.parseObjectStringValue()
-	if err != nil {
-		return err
-	}
-	opt.Lit = v.Lit
-	return nil
-}
-
-// execBool reads TRUE or FALSE.
-func execBool(p *Parser, opt *ast.CopyOption) error {
-	if !p.curWord("TRUE") && !p.curWord("FALSE") {
-		return p.syntaxErrorAtCur()
-	}
-	opt.Words = strings.ToUpper(p.advance().Str)
-	return nil
-}
-
-// execNames reads ( <name> [ , ... ] ) of one-part names.
-func execNames(p *Parser, opt *ast.CopyOption) error {
-	return p.parseExecList(opt, func(e *ast.CopyOption) error {
-		if !p.curIs(tokIdent) && !p.curIs(tokQuotedIdent) && p.cur.Type < 700 {
-			return p.syntaxErrorAtCur()
+// isDbtProperty reports whether o is a property the page lists, with a value of
+// its shape. It judges the statement that names neither a project nor a
+// workspace: the page documents it and the account refuses it, so no answer of
+// the account's says what else it may hold.
+func isDbtProperty(o *ast.CopyOption) bool {
+	switch o.Name {
+	case "ARGS", "DBT_VERSION", "ENVIRONMENT", "PROJECT_ROOT":
+		return o.Lit != nil
+	case "WRITEBACK":
+		return o.Words == "TRUE" || o.Words == "FALSE"
+	case "EXTERNAL_ACCESS_INTEGRATIONS", "ENV_VARS", "IMPORTS":
+		for _, e := range o.Group {
+			if call, ok := e.Expr.(*ast.FuncCallExpr); ok && o.Name == "IMPORTS" && len(call.Args) == 0 {
+				return false
+			}
 		}
-		w, err := p.parseObjectWord()
+		return len(o.Group) > 0
+	}
+	return false
+}
+
+// parseDbtEnvVars reads ENV_VARS as any property, or as parseDbtEnvVarExprs
+// does. cur is ENV_VARS.
+func (p *Parser) parseDbtEnvVars() (*ast.CopyOption, error) {
+	snap := p.snapshot()
+	if opt, err := p.parseProperty(); err == nil {
+		return opt, nil
+	}
+	p.restore(snap)
+	return p.parseDbtEnvVarExprs()
+}
+
+// parseDbtEnvVarExprs reads ENV_VARS with values that are SQL expressions, which
+// the page documents and the account refuses:
+//
+//	ENV_VARS = ( '<key>' = <expr> [ , ... ] )
+//
+// cur is ENV_VARS.
+func (p *Parser) parseDbtEnvVarExprs() (*ast.CopyOption, error) {
+	opt := &ast.CopyOption{Name: "ENV_VARS", Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	p.advance() // consume '='
+	err := p.parseExecList(opt, func(e *ast.CopyOption) error {
+		key, err := p.expect(tokString)
 		if err != nil {
 			return err
 		}
-		if nameParts(w) != 1 {
-			return &ParseError{
-				Position: e.Loc.Start, End: p.prev.Loc.End,
-				Message: "syntax error: " + w + " takes no qualifier here",
-			}
-		}
-		e.Name = w
-		e.Bare = true
-		return nil
-	})
-}
-
-// execEnvVars reads ENV_VARS' ( '<key>' = <value> [ , ... ] ), where a value
-// is a string, a session or bind variable, a client's ? placeholder, or SQL
-// that resolves to one VARCHAR, as the page's parameters say: a string alone
-// is kept as Lit, anything else as Expr.
-func execEnvVars(p *Parser, opt *ast.CopyOption) error {
-	return p.parseExecList(opt, func(e *ast.CopyOption) error {
-		if !p.curIs(tokString) {
-			return p.syntaxErrorAtCur()
-		}
-		key := p.advance()
-		e.Name = p.srcSlice(key.Loc.Start, key.Loc.End) // a string key keeps its quotes
+		e.Name = p.srcSlice(key.Loc.Start, key.Loc.End)
 		if _, err := p.expect('='); err != nil {
 			return err
 		}
-		if p.curIs(tokString) && (p.nextIs(',') || p.nextIs(')')) {
-			v, err := p.parseObjectStringValue()
-			if err != nil {
-				return err
-			}
-			e.Lit = v.Lit
-			return nil
-		}
-		var err error
-		switch {
-		case p.curIs('?'):
-			tok := p.advance()
-			e.Expr = &ast.BindVariable{Placeholder: true, Loc: tok.Loc}
-		case p.curIs(':'):
-			e.Expr, err = p.parseBindVariable()
-		default:
-			e.Expr, err = p.parseExpr()
-		}
+		e.Expr, err = p.parseExpr()
 		return err
 	})
+	if err != nil {
+		return nil, err
+	}
+	opt.Loc.End = p.prev.Loc.End
+	return opt, nil
 }
 
-// dbtImportFunctions are the system functions IMPORTS takes; the page says
-// other system functions are not supported there.
-var dbtImportFunctions = map[string]bool{
-	"SYSTEM$DBT_GET_LAST_SUCCESSFUL_RUN_TARGET": true,
-	"SYSTEM$DBT_GET_LAST_FAILED_RUN_TARGET":     true,
-	"SYSTEM$DBT_GET_LAST_RUN_TARGET":            true,
-	"SYSTEM$LOCATE_DBT_ARTIFACTS":               true,
-	"SYSTEM$LOCATE_DBT_ARCHIVE":                 true,
-}
-
-// execImports reads
+// parseDbtImports reads
 //
-//	( { '<source_location>' | <system_function>( ... ) } [ AS '<alias>' ] [ , ... ] )
-func execImports(p *Parser, opt *ast.CopyOption) error {
-	return p.parseExecList(opt, func(e *ast.CopyOption) error {
-		switch {
-		case p.curIs(tokString):
-			v, err := p.parseObjectStringValue()
+//	IMPORTS = ( { <item> | <function>( [ <literal> [ , ... ] ] ) } [ AS '<alias>' ] [ , ... ] )
+//
+// or IMPORTS with any other property value. cur is IMPORTS.
+func (p *Parser) parseDbtImports() (*ast.CopyOption, error) {
+	snap := p.snapshot()
+	opt := &ast.CopyOption{Name: "IMPORTS", Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	p.advance() // consume '='
+	list := p.curIs('(') && !p.nextIs(')') && !p.nextIs('(')
+	if list {
+		inside := p.snapshot()
+		p.advance() // consume '('
+		list = !p.startsPropertyEntry()
+		p.restore(inside)
+	}
+	if !list {
+		p.restore(snap)
+		return p.parseProperty()
+	}
+	err := p.parseExecList(opt, func(e *ast.CopyOption) error {
+		start := p.snapshot()
+		if err := p.parsePropertyItem(e); err != nil {
+			return err
+		}
+		if p.curIs('(') && e.Words != "" {
+			p.restore(start)
+			call, err := p.parseExpr()
 			if err != nil {
 				return err
 			}
-			e.Lit = v.Lit
-		case p.curIs(tokIdent) && dbtImportFunctions[strings.ToUpper(p.cur.Str)] && p.nextIs('('):
-			x, err := p.parseExpr()
-			if err != nil {
-				return err
+			if f, ok := call.(*ast.FuncCallExpr); !ok || !literalArgs(f) {
+				return &ParseError{Position: e.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: a function in IMPORTS takes literals"}
 			}
-			call, ok := x.(*ast.FuncCallExpr)
-			if !ok || !validImportCall(call) {
-				return &ParseError{
-					Position: e.Loc.Start, End: p.prev.Loc.End,
-					Message: "syntax error: IMPORTS takes a source location, or a system function call with string arguments",
-				}
-			}
-			e.Expr = x
-		default:
-			return p.syntaxErrorAtCur()
+			e.Words, e.Expr = "", call
 		}
 		if p.curIs(kwAS) {
 			p.advance() // consume AS
@@ -525,56 +358,24 @@ func execImports(p *Parser, opt *ast.CopyOption) error {
 		}
 		return nil
 	})
+	if err != nil {
+		return nil, err
+	}
+	opt.Loc.End = p.prev.Loc.End
+	return opt, nil
 }
 
-// validImportCall reports whether call is one of the page's system functions
-// with the arguments its own page gives it: SYSTEM$LOCATE_DBT_ARCHIVE and
-// SYSTEM$LOCATE_DBT_ARTIFACTS take one string, a query id, and the three
-// SYSTEM$DBT_GET_LAST_*_RUN_TARGET functions take one to three strings, the
-// project and optionally the commands and target path.
-// https://docs.snowflake.com/en/sql-reference/functions/system_dbt_get_last_successful_run_target
-// https://docs.snowflake.com/en/sql-reference/functions/system_locate_dbt_archive
-func validImportCall(call *ast.FuncCallExpr) bool {
-	if call.Star || call.Distinct || len(call.OrderBy) > 0 || call.Over != nil {
-		// The page writes a plain call; no aggregate or window modifier.
+// literalArgs reports whether f is a plain call of literals.
+func literalArgs(f *ast.FuncCallExpr) bool {
+	if f.Star || f.Distinct || len(f.OrderBy) > 0 || f.Over != nil {
 		return false
 	}
-	max := 1
-	switch strings.ToUpper(call.Name.Name.Name) {
-	case "SYSTEM$DBT_GET_LAST_SUCCESSFUL_RUN_TARGET", "SYSTEM$DBT_GET_LAST_FAILED_RUN_TARGET", "SYSTEM$DBT_GET_LAST_RUN_TARGET":
-		max = 3
-	}
-	if len(call.Args) < 1 || len(call.Args) > max {
-		return false
-	}
-	for _, arg := range call.Args {
-		lit, ok := arg.(*ast.Literal)
-		if !ok || lit.Kind != ast.LitString {
+	for _, arg := range f.Args {
+		if _, ok := arg.(*ast.Literal); !ok {
 			return false
 		}
 	}
 	return true
-}
-
-// execBundleArgs reads ( { '<arg>' | :<variable> } [ , ... ] ).
-func execBundleArgs(p *Parser, opt *ast.CopyOption) error {
-	return p.parseExecList(opt, func(e *ast.CopyOption) error {
-		if p.curIs(tokString) {
-			v, err := p.parseObjectStringValue()
-			if err != nil {
-				return err
-			}
-			e.Lit = v.Lit
-			return nil
-		}
-		ref, err := p.parseColonVariable()
-		if err != nil {
-			return err
-		}
-		e.Name = ref
-		e.Bare = true
-		return nil
-	})
 }
 
 // parseColonVariable reads a SQL variable reference :<name> and returns it
@@ -628,44 +429,27 @@ func (p *Parser) parseExecList(opt *ast.CopyOption, read func(e *ast.CopyOption)
 
 // parseExecuteCodeBundle reads what follows EXECUTE CODE BUNDLE in
 //
-//	EXECUTE CODE BUNDLE <name>
-//	  ENTRYPOINT = '<path>'
-//	  [ ARGUMENTS = ( { '<arg>' | :<variable> } [ , ... ] ) ]
+//	EXECUTE CODE BUNDLE { <name> | FROM { '<source>' | @<stage>[/<path>] } }
+//	  [ <property> = <value> ... ]
 //	  [ WITH SPECIFICATION $$ <yaml_spec> $$ ]
+//
+// The page names the properties ENTRYPOINT and ARGUMENTS, and no FROM.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/execute-code-bundle
 func (p *Parser) parseExecuteCodeBundle(s *ast.ObjectStmt) error {
-	name, err := p.parseObjectName()
+	var err error
+	if p.curIs(kwFROM) {
+		err = p.parseObjectSource(s, "FROM")
+	} else {
+		s.Name, err = p.parseObjectName()
+	}
 	if err != nil {
 		return err
 	}
-	s.Name = name
-	c := &ast.ObjectClause{Loc: ast.Loc{Start: p.cur.Loc.Start}}
-	for _, prop := range []struct {
-		name string
-		read execValue
-		need bool
-	}{{"ENTRYPOINT", execString, true}, {"ARGUMENTS", execBundleArgs, false}} {
-		if !p.atWords(prop.name) || !p.nextIs('=') {
-			if prop.need {
-				return p.syntaxErrorAtCur()
-			}
-			continue
-		}
-		key := p.advance()
-		p.advance() // consume '='
-		opt := &ast.CopyOption{Name: prop.name, Loc: ast.Loc{Start: key.Loc.Start}}
-		if err := prop.read(p, opt); err != nil {
-			return err
-		}
-		opt.Loc.End = p.prev.Loc.End
-		c.Options = append(c.Options, opt)
+	if _, err := p.parseObjectProperties(s, "", false); err != nil {
+		return err
 	}
-	c.Loc.End = p.prev.Loc.End
-	s.Clauses = append(s.Clauses, c)
-	if start := p.cur.Loc.Start; p.curIs(kwWITH) && p.nextWord("SPECIFICATION") {
-		p.advance() // consume WITH
-		p.advance() // consume SPECIFICATION
+	if start := p.cur.Loc.Start; p.acceptWords("WITH", "SPECIFICATION") {
 		spec, err := p.parseObjectStringValue()
 		if err != nil {
 			return err
@@ -715,6 +499,9 @@ func (p *Parser) parseExecuteDcmProject(s *ast.ObjectStmt) error {
 			return err
 		}
 		return p.parseDcmSource(s)
+	case p.acceptWords("REFRESH", "ALL"): // no page writes it
+		p.addObjectKeywordsClause(s, "REFRESH ALL", start)
+		return nil
 	case p.acceptWords("TEST", "ALL"):
 		p.addObjectKeywordsClause(s, "TEST ALL", start)
 		return nil
@@ -724,19 +511,7 @@ func (p *Parser) parseExecuteDcmProject(s *ast.ObjectStmt) error {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "PREVIEW", start).Names = []*ast.ObjectName{target}
-		using := p.cur.Loc.Start
-		if err := p.expectWords("USING", "CONFIGURATION"); err != nil {
-			return err
-		}
-		config, err := p.parseObjectSimpleName()
-		if err != nil {
-			return err
-		}
-		p.addObjectKeywordsClause(s, "USING CONFIGURATION", using).Names = []*ast.ObjectName{config}
-		if err := p.parseDcmEnvironment(s); err != nil {
-			return err
-		}
-		if err := p.parseObjectFromString(s, "FROM"); err != nil {
+		if err := p.parseDcmConfiguredSource(s); err != nil {
 			return err
 		}
 		if start := p.cur.Loc.Start; p.curIs(kwLIMIT) {
@@ -780,9 +555,6 @@ func (p *Parser) parseDcmAlias(s *ast.ObjectStmt, keywords string, start int) er
 //	[ USING [ CONFIGURATION <config_name> ] [ ( <name> => <value> [ , ... ] ) ] ]
 //	  [ ENVIRONMENT ( <bind_variable> ) ] FROM '<source_path>'
 //	| FROM DEPLOYMENT { <deployment_name> | LAST | LATEST }
-//
-// A USING clause holds a configuration, template values or both: the page
-// writes both optional, but a bare USING says nothing.
 func (p *Parser) parseDcmSource(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if p.curIs(kwFROM) && p.nextWord("DEPLOYMENT") {
@@ -795,6 +567,14 @@ func (p *Parser) parseDcmSource(s *ast.ObjectStmt) error {
 		p.addObjectKeywordsClause(s, "FROM DEPLOYMENT", start).Names = []*ast.ObjectName{ref}
 		return nil
 	}
+	return p.parseDcmConfiguredSource(s)
+}
+
+// parseDcmConfiguredSource reads the first of parseDcmSource's forms, which
+// PREVIEW takes too. A USING clause holds a configuration, template values or
+// both: the page writes both optional, but a bare USING says nothing.
+func (p *Parser) parseDcmConfiguredSource(s *ast.ObjectStmt) error {
+	start := p.cur.Loc.Start
 	if p.curIs(kwUSING) {
 		p.advance() // consume USING
 		c := &ast.ObjectClause{Keywords: "USING", Loc: ast.Loc{Start: start}}
@@ -822,7 +602,7 @@ func (p *Parser) parseDcmSource(s *ast.ObjectStmt) error {
 	if err := p.parseDcmEnvironment(s); err != nil {
 		return err
 	}
-	return p.parseObjectFromString(s, "FROM")
+	return p.parseObjectSource(s, "FROM")
 }
 
 // parseDcmEnvironment reads an optional ENVIRONMENT ( <bind_variable> ),

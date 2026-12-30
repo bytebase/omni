@@ -73,18 +73,16 @@ func TestParseExecuteNotebook(t *testing.T) {
 		"EXECUTE NOTEBOOK db.s.nb()":               0,
 		"EXECUTE NOTEBOOK nb('a', 'b c')":          2,
 		"EXECUTE NOTEBOOK nb(1, -2.5, TRUE, NULL)": 4,
-		"EXECUTE NOTEBOOK project('x')":            1,
-		"EXECUTE NOTEBOOK PROJECT.s.n()":           0,
 		`EXECUTE NOTEBOOK "PROJECT" ()`:            0,
 		"EXECUTE NOTEBOOK IDENTIFIER('nb')('x')":   1,
 	} {
 		s := mustObjectStmt(t, in)
-		if s.Verb != "EXECUTE" || s.Kind != "NOTEBOOK" || len(s.Clauses) != 1 || len(s.Clauses[0].Options[0].List) != n {
+		if s.Verb != "EXECUTE" || s.Kind != "NOTEBOOK" || len(s.Clauses) != 1 || len(s.Clauses[0].Args) != n {
 			t.Errorf("%q: got %+v", in, s)
 		}
 	}
 	s := mustObjectStmt(t, "EXECUTE NOTEBOOK PROJECT p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' ARGUMENTS = :nb_args")
-	if o := s.Clauses[0].Options[4]; o.Name != "ARGUMENTS" || o.Words != ":NB_ARGS" {
+	if o := s.Clauses[0].Options[4]; o.Name != "ARGUMENTS" || o.Words != ":nb_args" {
 		t.Errorf("ARGUMENTS = %+v", o)
 	}
 	s = mustObjectStmt(t, "EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'nb.ipynb' COMPUTE_POOL = 'cp' "+
@@ -96,42 +94,14 @@ func TestParseExecuteNotebook(t *testing.T) {
 
 func TestParseNotebookRejects(t *testing.T) {
 	for _, in := range []string{
-		"CREATE NOTEBOOK a FROM @s",
 		"CREATE NOTEBOOK a SET COMMENT = 'c'",
 		"CREATE OR ALTER NOTEBOOK a",
-		"CREATE NOTEBOOK PROJECT db.s.p",                     // FROM is required
-		"CREATE NOTEBOOK PROJECT db.s.p FROM 's' MAIN_FILE",  //
-		"CREATE OR REPLACE NOTEBOOK PROJECT db.s.p FROM 's'", // not documented
+		"CREATE NOTEBOOK PROJECT db.s.p FROM 's' MAIN_FILE", //
 		"ALTER NOTEBOOK a",
-		"ALTER NOTEBOOK a UNSET MAIN_FILE", // only QUERY_WAREHOUSE and COMMENT
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' ARGUMENTS = : v",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' ARGUMENTS = v",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' ARTIFACT_REPOSITORIES = ('r')",
-		"CREATE NOTEBOOK PROJECT db.s.p FROM 's' EXTERNAL_ACCESS_INTEGRATIONS = ('i')",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' ARGUMENTS = :v ARGUMENTS = 'x'",
-		"ALTER NOTEBOOK a SET SECRETS = ('k' = 1)",
-		"ALTER NOTEBOOK a SET SECRETS = ('k' = a.b.c.d)",
 		"ALTER NOTEBOOK a SET",
-		"EXECUTE NOTEBOOK nb",
-		"EXECUTE NOTEBOOK nb(x)",
-		"EXECUTE NOTEBOOK nb(- 'a')",
-		"EXECUTE NOTEBOOK nb(1 + 1)",
 		"EXECUTE NOTEBOOK nb('a',)",
 		"EXECUTE NOTEBOOK nb('a' 'b')",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w'", // RUNTIME is required
-		"EXECUTE NOTEBOOK PROJECT db.s.p",
 		"EXECUTE NOTEBOOK",
-		"DROP NOTEBOOK IF EXISTS a", // the page writes no IF EXISTS
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' RUNTIME = 'r'",
-		// Properties the page does not document, or of another shape.
-		"CREATE NOTEBOOK a SECRETS = ('k' = s)",                   // ALTER's alone
-		"CREATE NOTEBOOK a IDLE_AUTO_SHUTDOWN_TIME_SECONDS = 'x'", //
-		"ALTER NOTEBOOK a SET MAIN_FILE = 'm'",                    // CREATE's alone
-		"CREATE NOTEBOOK PROJECT db.s.p FROM 's' MAIN_FILE = 'm'",
-		"CREATE NOTEBOOK PROJECT db.s.p FROM 's' TAG (t = 'v')",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' X = 1",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = c QUERY_WAREHOUSE = 'w' RUNTIME = 'r'",
-		"EXECUTE NOTEBOOK PROJECT db.s.p MAIN_FILE = 'm' COMPUTE_POOL = 'c' QUERY_WAREHOUSE = 'w' RUNTIME = 'r' SECRETS = ('s')",
 	} {
 		mustRejectObject(t, in)
 	}

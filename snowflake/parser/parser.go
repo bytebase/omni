@@ -100,6 +100,11 @@ func (p *Parser) match(types ...int) (Token, bool) {
 	return Token{}, false
 }
 
+// atStatementEnd reports whether the statement ends before cur.
+func (p *Parser) atStatementEnd() bool {
+	return p.curIs(tokEOF) || p.curIs(';') || p.curIs(tokFlow)
+}
+
 // expect consumes the current token if it matches the expected type.
 // Otherwise returns a ParseError describing the mismatch.
 func (p *Parser) expect(tokenType int) (Token, error) {

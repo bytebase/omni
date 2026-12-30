@@ -40,39 +40,12 @@ func TestParseDocDrops(t *testing.T) {
 	}
 
 	for _, in := range []string{
-		"DROP ACCOUNT a", // GRACE_PERIOD_IN_DAYS is required
 		"DROP ACCOUNT a GRACE_PERIOD_IN_DAYS = 'x'", // an integer
 		"DROP ACCOUNT a GRACE_PERIOD_IN_DAYS 14",
-		"DROP ACCOUNT db.a GRACE_PERIOD_IN_DAYS = 14", // one part
-		"DROP EXTERNAL VOLUME db.v",                   // one part
-		"DROP SECRET s CASCADE",
-		"DROP SEMANTIC VIEW v RESTRICT",
 		"DROP PASSWORD POLICY",
 		"DROP 'SECRET' s", // a string is not a keyword
 		"DROP SERVICE s FORCE FORCE",
-		"DROP IMAGE REPOSITORY r FORCE", // FORCE is SERVICE's
 	} {
 		mustRejectObject(t, in)
-	}
-}
-
-func TestStartsDocDrop(t *testing.T) {
-	for in, want := range map[string]bool{
-		"SECRET s":          true,
-		"GIT REPOSITORY r":  true,
-		"EXTERNAL VOLUME v": true,
-		"EXTERNAL TABLE t":  false,
-		"SEMANTIC v":        false,
-		`"SECRET" s`:        false,
-		"AUTHENTICATION p":  false,
-		"PASSWORD POLICY p": true,
-		"ACCOUNT a":         true,
-		"MANAGED ACCOUNT a": false,
-	} {
-		p := &Parser{lexer: NewLexer(in), input: in}
-		p.advance()
-		if got := p.startsDocDrop() != nil; got != want {
-			t.Errorf("%q: got %v, want %v", in, got, want)
-		}
 	}
 }

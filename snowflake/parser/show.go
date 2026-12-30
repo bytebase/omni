@@ -162,9 +162,11 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 		return nil, err
 	}
 
-	// SHOW AVAILABLE LISTINGS' IS_<x> = TRUE filters (listing.go).
-	if stmt.ObjectClass == "AVAILABLE LISTINGS" {
-		if err := p.parseShowAvailableListingsFilters(stmt); err != nil {
+	// Listings take filters, IS_IMPORTED = TRUE and so on
+	// (https://docs.snowflake.com/en/sql-reference/sql/show-available-listings);
+	// the server reads any property there.
+	if stmt.ObjectClass == "LISTINGS" || stmt.ObjectClass == "AVAILABLE LISTINGS" {
+		if stmt.Options, err = p.parseProperties(); err != nil {
 			return nil, err
 		}
 	}
@@ -530,6 +532,12 @@ func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 		if err != nil {
 			return err
 		}
+		if kind := target.Name; target.ObjectType == "" && kind != nil && !kind.Name.Quoted && kind.Schema.IsEmpty() {
+			// The name alone is a table's, but SCHEMA and DATABASE want theirs.
+			if n := kind.Normalize(); n == "SCHEMA" || n == "DATABASE" {
+				return p.syntaxErrorAtCur()
+			}
+		}
 		stmt.GrantsOn = target
 		return nil
 	case p.curIs(kwTO):
@@ -668,7 +676,7 @@ func (p *Parser) parseShowLimit(stmt *ast.ShowStmt) error {
 
 // parseDescribeStmt parses a DESCRIBE or DESC statement:
 //
-//	{ DESCRIBE | DESC } <object_type> <name> [ ( <signature> ) ] [ TYPE = <kw> ]
+//	{ DESCRIBE | DESC } <object_type> <name> [ ( <signature> ) ] [ <property> ... ]
 //	{ DESCRIBE | DESC } SEARCH OPTIMIZATION ON <name>
 //	{ DESCRIBE | DESC } RESULT { '<query_id>' | LAST_QUERY_ID() }
 //
@@ -680,26 +688,12 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 
 	stmt := &ast.DescribeStmt{Short: short, Loc: ast.Loc{Start: start.Start}}
 
-	// Object type — an open-ended run of name "units" (dotted identifier paths).
-	// Mirroring grant_revoke's parseGrantTargetObject: read units left-to-right,
-	// shifting each prior unit into the type, so the LAST unit is the object name
-	// and every preceding unit forms the (multi-word) type. The run stops at a
-	// terminator: '(' (a signature), TYPE, ON (SEARCH OPTIMIZATION ON ...), a
-	// literal (RESULT '<id>' / TRANSACTION <n>), or EOF.
 	if !p.isObjectTypeWord(p.cur.Type) {
 		return nil, p.syntaxErrorAtCur()
 	}
-	var typeWords []string
-	unit, err := p.parseObjectName()
+	objectType, unit, err := p.parseTypedName(p.startsDescribeNameUnit)
 	if err != nil {
 		return nil, err
-	}
-	for p.startsDescribeNameUnit() {
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		unit, err = p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
 	}
 
 	// Decide whether the final `unit` is the object name or the tail of the type.
@@ -707,8 +701,7 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	case p.curIs(kwON):
 		// SEARCH OPTIMIZATION ON <name>: the whole unit run is the type; the name
 		// is introduced by ON.
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		stmt.ObjectType = strings.Join(typeWords, " ")
+		stmt.ObjectType = strings.TrimSpace(objectType + " " + strings.ToUpper(unit.String()))
 		p.advance() // consume ON
 		name, err := p.parseObjectName()
 		if err != nil {
@@ -721,8 +714,7 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	case p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat):
 		// RESULT '<id>' / TRANSACTION <n>: the whole unit run is the type; the
 		// name is a literal.
-		typeWords = append(typeWords, strings.ToUpper(unit.String()))
-		stmt.ObjectType = strings.Join(typeWords, " ")
+		stmt.ObjectType = strings.TrimSpace(objectType + " " + strings.ToUpper(unit.String()))
 		lit, err := p.parseDescribeNameLiteral()
 		if err != nil {
 			return nil, err
@@ -733,52 +725,31 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	}
 
 	// Standard form: the final unit is the object name.
-	if len(typeWords) == 0 {
+	if objectType == "" {
 		return nil, &ParseError{
 			Position: start.Start, End: start.End,
 			Message: "expected object type before object name in DESCRIBE",
 		}
 	}
-	stmt.ObjectType = strings.Join(typeWords, " ")
+	stmt.ObjectType = objectType
 	stmt.Name = unit
 
-	// A data metric function's signature, ( TABLE ( ... ) [ , TABLE ( ... ) ] )
-	// (data_metric_function.go); the page writes DESC FUNCTION [ IF EXISTS ].
-	if (stmt.ObjectType == "FUNCTION" || stmt.ObjectType == "FUNCTION IF EXISTS") && p.startsDataMetricTableArgs() {
-		args, err := p.parseDataMetricTableArgs()
-		if err != nil {
-			return nil, err
-		}
-		stmt.TableArgs = args
-	}
-
-	// Optional FUNCTION/PROCEDURE argument-type signature.
-	if stmt.TableArgs == nil && p.curIs('(') {
-		sig, err := p.parseGrantSignature()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Signature = sig
-	}
-
-	// DESC LISTING <name> REVISION = { DRAFT | PUBLISHED } (listing.go).
-	if stmt.ObjectType == "LISTING" && p.startsListingRevision() {
-		if err := p.parseDescribeListingRevision(stmt); err != nil {
-			return nil, err
-		}
-	}
-
-	// Optional TYPE = <kw>.
-	if p.curIs(kwTYPE) {
-		p.advance() // consume TYPE
-		if _, err := p.expect('='); err != nil {
-			return nil, err
-		}
-		if !p.isObjectTypeWord(p.cur.Type) {
+	// A function's or procedure's signature, or the () of RESULT LAST_QUERY_ID().
+	if p.curIs('(') {
+		switch objectType {
+		case "FUNCTION", "PROCEDURE", "RESULT":
+		default:
 			return nil, p.syntaxErrorAtCur()
 		}
-		opt := p.advance()
-		stmt.TypeOption = strings.ToUpper(opt.Str)
+		if stmt.Signature, err = p.parseSignature(); err != nil {
+			return nil, err
+		}
+	}
+
+	// The pages write a table's and a stage's TYPE = <kw> and a listing's
+	// REVISION = <kw>; the server reads any property on any object.
+	if stmt.Options, err = p.parseProperties(); err != nil {
+		return nil, err
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
@@ -787,14 +758,11 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 
 // startsDescribeNameUnit reports whether the current token can begin another
 // space-separated name unit inside the DESCRIBE type/name run — i.e. it is a
-// name word and not a terminator. Terminators: '(' (signature), TYPE, ON
+// name word and not a terminator. Terminators: '(' (signature), a property, ON
 // (SEARCH OPTIMIZATION ON), a literal (RESULT/TRANSACTION), and EOF.
 func (p *Parser) startsDescribeNameUnit() bool {
 	switch {
-	case p.curIs('('), p.curIs(kwTYPE), p.curIs(kwON), p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokEOF), p.curIs(';'):
-		return false
-	}
-	if p.startsListingRevision() {
+	case p.curIs('('), p.startsProperty(), p.curIs(kwTYPE), p.curIs(kwON), p.curIs(tokString), p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokEOF), p.curIs(';'):
 		return false
 	}
 	return p.isObjectTypeWord(p.cur.Type)

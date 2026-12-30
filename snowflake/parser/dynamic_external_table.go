@@ -72,7 +72,7 @@ func (p *Parser) parseCreateDynamicTableStmt(start ast.Loc, orReplace, orAlter, 
 		return nil, err
 	}
 
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
 
@@ -609,7 +609,7 @@ func (p *Parser) parseAlterDynamicTableStmt() (ast.Node, error) {
 	}
 	stmt := &ast.AlterDynamicTableStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
 
-	if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
+	if err := p.parseIfExists(&stmt.IfExists); err != nil {
 		return nil, err
 	}
 
@@ -698,7 +698,7 @@ func (p *Parser) parseAlterDynamicTableStmt() (ast.Node, error) {
 		p.advance() // consume SET
 		switch {
 		case p.curIs(kwTAG):
-			tags, err := p.parseSetTagClause()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -724,7 +724,7 @@ func (p *Parser) parseAlterDynamicTableStmt() (ast.Node, error) {
 		p.advance() // consume UNSET
 		switch {
 		case p.curIs(kwTAG):
-			names, err := p.parseUnsetTagClause()
+			names, err := p.parseUnsetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1071,7 +1071,7 @@ func (p *Parser) parseCreateExternalTableStmt(start ast.Loc, orReplace, orAlter 
 		Loc:       ast.Loc{Start: start.Start},
 	}
 
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
 
@@ -1159,7 +1159,7 @@ func (p *Parser) parseCreateExternalTableStmt(start ast.Loc, orReplace, orAlter 
 			// A bare WITH preceding LOCATION (legacy `partition_by? WITH? LOCATION`)
 			// is a no-op anchor; WITH TAG introduces the tag clause.
 			if p.nextIs(kwTAG) {
-				tags, err := p.parseStreamWithTags()
+				tags, err := p.parseWithTags()
 				if err != nil {
 					return nil, err
 				}
@@ -1176,7 +1176,7 @@ func (p *Parser) parseCreateExternalTableStmt(start ast.Loc, orReplace, orAlter 
 			p.advance() // consume bare WITH (anchors the following LOCATION)
 			continue
 		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1404,7 +1404,7 @@ func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
 	}
 	stmt := &ast.AlterExternalTableStmt{Loc: ast.Loc{Start: altTok.Loc.Start}}
 
-	if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
+	if err := p.parseIfExists(&stmt.IfExists); err != nil {
 		return nil, err
 	}
 
@@ -1417,7 +1417,7 @@ func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
 	// IF EXISTS may also follow the name (the ADD/DROP PARTITION alternatives put
 	// it there in the legacy grammar). Accept it in this slot too.
 	if !stmt.IfExists {
-		if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
+		if err := p.parseIfExists(&stmt.IfExists); err != nil {
 			return nil, err
 		}
 	}
@@ -1511,7 +1511,7 @@ func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
 			sawSomething = true
 		}
 		if p.curIs(kwTAG) {
-			tags, err := p.parseTagSetList()
+			tags, err := p.parseSetTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1529,7 +1529,7 @@ func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
 		if !p.curIs(kwTAG) {
 			return nil, p.syntaxErrorAtCur()
 		}
-		names, err := p.parseUnsetTagNameList()
+		names, err := p.parseUnsetTags()
 		if err != nil {
 			return nil, err
 		}
@@ -1633,7 +1633,7 @@ func (p *Parser) parseCreateEventTableStmt(start ast.Loc, orReplace, orAlter boo
 		Loc:       ast.Loc{Start: start.Start},
 	}
 
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
 
@@ -1684,7 +1684,7 @@ func (p *Parser) parseCreateEventTableStmt(start ast.Loc, orReplace, orAlter boo
 				continue
 			}
 		case p.curIs(kwTAG):
-			tags, err := p.parseTagAssignments()
+			tags, err := p.parseWithTags()
 			if err != nil {
 				return nil, err
 			}
@@ -1693,7 +1693,7 @@ func (p *Parser) parseCreateEventTableStmt(start ast.Loc, orReplace, orAlter boo
 		case p.curIs(kwWITH):
 			switch {
 			case p.nextIs(kwTAG):
-				tags, err := p.parseStreamWithTags()
+				tags, err := p.parseWithTags()
 				if err != nil {
 					return nil, err
 				}

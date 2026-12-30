@@ -69,25 +69,7 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 		}
 	}
 
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	// An empty argument list, CALL p(), has none.
-	for !p.curIs(')') || len(stmt.Args) > 0 {
-		arg, err := p.parseCallArg()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Args = append(stmt.Args, arg)
-
-		if !p.curIs(',') {
-			break
-		}
-		p.advance() // consume ','
-	}
-
-	if _, err := p.expect(')'); err != nil {
+	if stmt.Args, err = p.parseCallArgList(); err != nil {
 		return nil, err
 	}
 	// INTO :<snowflake_scripting_variable>
@@ -104,6 +86,28 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// parseCallArgList reads ( [ <arg> [ , ... ] ] ), the arguments of CALL and
+// EXECUTE NOTEBOOK. An empty list has none.
+func (p *Parser) parseCallArgList() ([]*ast.CallArg, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	var args []*ast.CallArg
+	for !p.curIs(')') || len(args) > 0 {
+		arg, err := p.parseCallArg()
+		if err != nil {
+			return nil, err
+		}
+		args = append(args, arg)
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	_, err := p.expect(')')
+	return args, err
 }
 
 // parseCallArg parses one CALL argument: either a positional expression or a
@@ -177,7 +181,7 @@ func (p *Parser) parseExecuteStmt() (ast.Node, error) {
 	case p.curIs(kwTASK):
 		if p.startsTaskGraph() {
 			// EXECUTE TASK GRAPH <name>, or a task named GRAPH.
-			return p.parseTaskOrGraph(func() (ast.Node, error) {
+			return p.parseEither(func() (ast.Node, error) {
 				return p.parseExecuteTaskStmt(execTok.Loc, true)
 			}, func() (ast.Node, error) {
 				return p.parseExecuteTaskStmt(execTok.Loc, false)

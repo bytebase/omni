@@ -15,9 +15,6 @@ import (
 // These objects are registered before the policy dispatch of create_table.go
 // and database_schema.go (startsPolicyKeyword / consumePolicyKeywords), so
 // BACKUP POLICY, SNAPSHOT POLICY and the rest never reach it.
-//
-// The pages of BACKUP SET, BACKUP POLICY, SNAPSHOT SET and SNAPSHOT POLICY
-// write DROP <kind> <name> without IF EXISTS (dropNoIfExists).
 
 func init() {
 	registerObject(&objectForm{
@@ -25,63 +22,45 @@ func init() {
 		create: parseCreateBackupSet,
 		alter:  parseAlterBackupSet,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-backup-set
-		orReplace: true, orAlter: true,
+		mods: modsObject,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-backup-set
-		drop: true, dropNoIfExists: true,
-		// The ALTER page writes no IF EXISTS.
-		noIfExists: true,
-		props:      dataProtectionCommentProps,
+		drop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"BACKUP", "POLICY"},
 		create: parseCreateBackupPolicy,
 		alter:  parseAlterBackupPolicy,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-backup-policy
-		orReplace: true, orAlter: true,
+		mods: modsObject,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-backup-policy
-		drop: true, dropNoIfExists: true,
-		// The ALTER page writes no IF EXISTS.
-		noIfExists: true,
-		props:      dataProtectionPolicyProps,
+		drop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"SNAPSHOT", "SET"},
 		create: parseCreateSnapshotSet,
 		alter:  parseAlterSnapshotSet,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-snapshot-set
-		orReplace: true,
+		mods: modsObject,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-snapshot-set
-		drop: true, dropNoIfExists: true,
-		// The ALTER page writes no IF EXISTS.
-		noIfExists: true,
-		props:      dataProtectionCommentProps,
+		drop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"SNAPSHOT", "POLICY"},
 		create: parseCreateSnapshotPolicy,
 		alter:  parseAlterSnapshotPolicy,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-snapshot-policy
-		orReplace: true,
+		mods: modsObject,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-snapshot-policy
-		drop: true, dropNoIfExists: true,
-		// The ALTER page writes no IF EXISTS.
-		noIfExists: true,
-		props:      dataProtectionPolicyProps,
+		drop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"SNAPSHOT"},
 		create: parseCreateSnapshot,
 		alter:  parseAlterSnapshot,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-snapshot
-		orReplace: true,
+		mods: modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-snapshot
 		drop: true,
-		// https://docs.snowflake.com/en/sql-reference/sql/undrop-snapshot
-		// also writes RENAME TO <new_snapshot_name>.
-		undrop:       true,
-		undropRename: true,
-		props:        dataProtectionCommentProps,
-		unset:        []string{}, // ALTER SNAPSHOT documents no UNSET
 	})
 	// A STORAGE LIFECYCLE POLICY's and a DATA MOVEMENT RULE's body is read
 	// by data_protection_body.go.
@@ -90,65 +69,29 @@ func init() {
 		create: parseCreateStorageLifecyclePolicy,
 		alter:  parseAlterStorageLifecyclePolicy,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-storage-lifecycle-policy
-		orReplace: true,
+		mods: modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-storage-lifecycle-policy
 		drop: true,
 		// https://docs.snowflake.com/en/sql-reference/sql/alter-storage-lifecycle-policy
-		props: objectProps{
-			"ARCHIVE_TIER":     propOneOf("COOL", "COLD"),
-			"ARCHIVE_FOR_DAYS": propNumber,
-			"COMMENT":          propString,
-		},
-		unset: []string{"ARCHIVE_FOR_DAYS", "COMMENT"},
 	})
 	registerObject(&objectForm{
 		words:  []string{"DATA", "MOVEMENT", "POLICY"},
 		create: parseCreateDataMovementPolicy,
 		alter:  parseAlterDataMovementPolicy,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-data-movement-policy
-		orReplace: true,
+		mods: modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-data-movement-policy
-		drop:  true,
-		props: dataMovementPolicyProps,
-		// https://docs.snowflake.com/en/sql-reference/sql/alter-data-movement-policy
-		unset: []string{"COMMENT"},
+		drop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"DATA", "MOVEMENT", "RULE"},
 		create: parseCreateDataMovementRule,
 		alter:  parseAlterDataMovementRule,
 		// https://docs.snowflake.com/en/sql-reference/sql/create-data-movement-rule
-		orReplace: true,
+		mods: modOrReplace,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-data-movement-rule
 		drop: true,
-		// CREATE takes TYPE = '<movement_type>' and COMMENT; ALTER SETs and
-		// UNSETs COMMENT alone.
-		props:      objectProps{"TYPE": propString, "COMMENT": propString},
-		alterProps: dataProtectionCommentProps,
-		unset:      []string{"COMMENT"},
 	})
-}
-
-// dataProtectionCommentProps is the one property of BACKUP SET, SNAPSHOT SET
-// and SNAPSHOT: CREATE takes COMMENT, and ALTER SETs and UNSETs it (on MODIFY
-// <word> IDENTIFIER too). It is also the one property ALTER DATA MOVEMENT RULE
-// SETs.
-var dataProtectionCommentProps = objectProps{"COMMENT": propString}
-
-// dataProtectionPolicyProps are BACKUP POLICY's and SNAPSHOT POLICY's
-// properties, which CREATE takes and ALTER SETs and UNSETs.
-var dataProtectionPolicyProps = objectProps{
-	"SCHEDULE":          propString,
-	"EXPIRE_AFTER_DAYS": propNumber,
-	"COMMENT":           propString,
-}
-
-// dataMovementPolicyProps are DATA MOVEMENT POLICY's properties, which CREATE
-// takes and ALTER SETs; ALTER also ADDs to and REMOVEs from the two rule lists.
-var dataMovementPolicyProps = objectProps{
-	"ENFORCE_RULES": propNames,
-	"ALERT_RULES":   propNames,
-	"COMMENT":       propString,
 }
 
 // parseCreateBackupSet reads what follows the name of
@@ -171,7 +114,7 @@ var dataMovementPolicyProps = objectProps{
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-backup-set
 func parseCreateBackupSet(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseDataProtectionSet(s, "BACKUP", true)
+	return p.parseDataProtectionSet(s)
 }
 
 // parseCreateSnapshotSet reads what follows the name of
@@ -184,76 +127,64 @@ func parseCreateBackupSet(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-snapshot-set
 func parseCreateSnapshotSet(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseDataProtectionSet(s, "SNAPSHOT", false)
+	return p.parseDataProtectionSet(s)
 }
 
 // parseDataProtectionSet reads a BACKUP SET's or SNAPSHOT SET's FOR clause,
-// then its tags, WITH <word> POLICY <name> and COMMENT. word is BACKUP or
-// SNAPSHOT; iceberg says whether FOR [ DYNAMIC ] ICEBERG TABLE is documented.
-func (p *Parser) parseDataProtectionSet(s *ast.ObjectStmt, word string, iceberg bool) error {
-	if s.OrAlter && s.IfNotExists {
-		// CREATE OR ALTER <word> SET is written without IF NOT EXISTS.
-		return p.syntaxErrorAtCur()
-	}
+// tags, policy and properties, in that order. The server takes either word for
+// either kind of set.
+func (p *Parser) parseDataProtectionSet(s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	if err := p.expectWords("FOR"); err != nil {
 		return err
 	}
 	keywords := "FOR"
-	var name *ast.ObjectName
-	var err error
 	switch {
 	case p.acceptWords("SCHEMA"):
-		// FOR SCHEMA [ <db>. ]<schema>
 		keywords += " SCHEMA"
-		if name, err = p.parseObjectName(); err == nil && !name.Database.IsEmpty() {
-			err = &ParseError{
-				Position: name.Loc.Start, End: name.Loc.End,
-				Message: "syntax error: a schema's name has at most 2 part(s)",
-			}
-		}
 	case p.acceptWords("DATABASE"):
-		// FOR DATABASE <database_name>
 		keywords += " DATABASE"
-		name, err = p.parseObjectSimpleName()
 	default:
 		if p.acceptWords("DYNAMIC") {
 			keywords += " DYNAMIC"
 		}
-		if iceberg && p.acceptWords("ICEBERG") {
+		if p.acceptWords("ICEBERG") {
 			keywords += " ICEBERG"
 		}
 		if err := p.expectWords("TABLE"); err != nil {
 			return err
 		}
 		keywords += " TABLE"
-		name, err = p.parseObjectName()
 	}
+	name, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
 	p.addObjectKeywordsClause(s, keywords, start).Names = []*ast.ObjectName{name}
-
-	withPolicy := false
-	for {
-		c, err := p.parseObjectProperties(s, "", false)
-		if err != nil {
+	if !s.OrAlter { // CREATE OR ALTER takes no tag
+		if err := p.parseObjectTags(s); err != nil {
 			return err
 		}
-		if c != nil && len(c.Tags) > 0 && s.OrAlter {
-			return p.dataProtectionTagError(c)
-		}
-		start := p.cur.Loc.Start
-		if withPolicy || !p.acceptWords("WITH", word, "POLICY") {
-			return nil
-		}
-		withPolicy = true
+	}
+
+	// WITH { BACKUP | SNAPSHOT } POLICY <name>
+	start = p.cur.Loc.Start
+	keywords = ""
+	switch {
+	case p.acceptWords("WITH", "BACKUP", "POLICY"):
+		keywords = "WITH BACKUP POLICY"
+	case p.acceptWords("WITH", "SNAPSHOT", "POLICY"):
+		keywords = "WITH SNAPSHOT POLICY"
+	}
+	if keywords != "" {
 		policy, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
-		p.addObjectKeywordsClause(s, "WITH "+word+" POLICY", start).Names = []*ast.ObjectName{policy}
+		p.addObjectKeywordsClause(s, keywords, start).Names = []*ast.ObjectName{policy}
 	}
+	_, err = p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseCreateBackupPolicy reads what follows the name of
@@ -288,37 +219,18 @@ func parseCreateSnapshotPolicy(p *Parser, s *ast.ObjectStmt) error {
 }
 
 // parseDataProtectionPolicy reads a BACKUP POLICY's or SNAPSHOT POLICY's
-// tags, WITH RETENTION LOCK and properties.
+// tags, WITH RETENTION LOCK and properties, in that order.
 func (p *Parser) parseDataProtectionPolicy(s *ast.ObjectStmt) error {
-	if s.OrAlter && s.IfNotExists {
-		// CREATE OR ALTER BACKUP POLICY is written without IF NOT EXISTS.
-		return p.syntaxErrorAtCur()
-	}
-	lock := false
-	for {
-		c, err := p.parseObjectProperties(s, "", false)
-		if err != nil {
+	if !s.OrAlter {
+		if err := p.parseObjectTags(s); err != nil {
 			return err
 		}
-		if c != nil && len(c.Tags) > 0 && s.OrAlter {
-			return p.dataProtectionTagError(c)
-		}
-		start := p.cur.Loc.Start
-		if lock || !p.acceptWords("WITH", "RETENTION", "LOCK") {
-			return nil
-		}
-		lock = true
+	}
+	if start := p.cur.Loc.Start; p.acceptWords("WITH", "RETENTION", "LOCK") {
 		p.addObjectKeywordsClause(s, "WITH RETENTION LOCK", start)
 	}
-}
-
-// dataProtectionTagError reports the tags of clause c, which CREATE OR ALTER
-// does not document.
-func (p *Parser) dataProtectionTagError(c *ast.ObjectClause) error {
-	return &ParseError{
-		Position: c.Tags[0].Name.Loc.Start, End: c.Tags[0].Name.Loc.End,
-		Message: "syntax error: CREATE OR ALTER does not take tags",
-	}
+	_, err := p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterBackupSet reads what follows the name of
@@ -338,7 +250,7 @@ func (p *Parser) dataProtectionTagError(c *ast.ObjectClause) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-backup-set
 func parseAlterBackupSet(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseAlterDataProtectionSet(s, "BACKUP", actSet|actUnset|actTags|actRename)
+	return p.parseAlterDataProtectionSet(s, actSet|actUnset|actTags|actRename)
 }
 
 // parseAlterSnapshotSet reads what follows the name of
@@ -357,14 +269,20 @@ func parseAlterBackupSet(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-snapshot-set
 func parseAlterSnapshotSet(p *Parser, s *ast.ObjectStmt) error {
-	return p.parseAlterDataProtectionSet(s, "SNAPSHOT", actSet|actUnset|actTags)
+	return p.parseAlterDataProtectionSet(s, actSet|actUnset|actTags|actRename)
 }
 
 // parseAlterDataProtectionSet reads one action of ALTER BACKUP SET or ALTER
-// SNAPSHOT SET. word is BACKUP or SNAPSHOT; allow names the shared actions
-// the page documents.
-func (p *Parser) parseAlterDataProtectionSet(s *ast.ObjectStmt, word string, allow objectActions) error {
+// SNAPSHOT SET; allow names the shared actions the page documents. The two
+// objects are one to the server, which reads either word in either's actions.
+func (p *Parser) parseAlterDataProtectionSet(s *ast.ObjectStmt, allow objectActions) error {
 	start := p.cur.Loc.Start
+	verb := strings.ToUpper(p.cur.Str)
+	next := p.peekNext()
+	word := strings.ToUpper(next.Str)
+	if !isWordToken(next, "BACKUP") && !isWordToken(next, "SNAPSHOT") {
+		return p.parseAlterObjectActions(s, allow)
+	}
 	switch {
 	case p.acceptWords("ADD", word):
 		p.addObjectKeywordsClause(s, "ADD "+word, start)
@@ -379,9 +297,8 @@ func (p *Parser) parseAlterDataProtectionSet(s *ast.ObjectStmt, word string, all
 			p.addObjectKeywordsClause(s, "FORCE", start)
 		}
 		return nil
-	case p.atWords("SUSPEND", word), p.atWords("RESUME", word):
-		keywords := strings.ToUpper(p.advance().Str) + " " + word
-		p.advance() // consume word
+	case p.acceptWords("SUSPEND", word), p.acceptWords("RESUME", word):
+		keywords := verb + " " + word
 		for _, w := range []string{"CREATION", "EXPIRATION"} {
 			if p.acceptWords(w) {
 				keywords += " " + w
@@ -400,15 +317,13 @@ func (p *Parser) parseAlterDataProtectionSet(s *ast.ObjectStmt, word string, all
 			return err
 		}
 		start := p.cur.Loc.Start
-		switch {
-		case p.acceptWords("ADD", "LEGAL", "HOLD"):
-			p.addObjectKeywordsClause(s, "ADD LEGAL HOLD", start)
-			return nil
-		case p.acceptWords("REMOVE", "LEGAL", "HOLD"):
-			p.addObjectKeywordsClause(s, "REMOVE LEGAL HOLD", start)
-			return nil
+		for _, kw := range []string{"ADD", "REMOVE"} {
+			if p.acceptWords(kw, "LEGAL", "HOLD") {
+				p.addObjectKeywordsClause(s, kw+" LEGAL HOLD", start)
+				return nil
+			}
 		}
-		return p.parseAlterObjectActions(s, actSet|actUnset)
+		return p.parseAlterComment(s)
 	}
 	return p.parseAlterObjectActions(s, allow)
 }
@@ -458,27 +373,13 @@ func parseAlterSnapshotPolicy(p *Parser, s *ast.ObjectStmt) error {
 }
 
 // parseAlterObjectActions reads one of the shared ALTER actions allow names,
-// or fails. Without actSetTag, a SET that names tags (SET TAG ..., or TAG
-// among SET's properties) fails too.
+// or fails.
 func (p *Parser) parseAlterObjectActions(s *ast.ObjectStmt, allow objectActions) error {
-	if allow&actSetTag == 0 && p.curIs(kwSET) && p.nextIs(kwTAG) {
-		p.advance() // consume SET
-		return p.syntaxErrorAtCur()
-	}
 	ok, err := p.parseObjectAlterCommon(s, allow)
-	if err != nil {
+	if err != nil || ok {
 		return err
 	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	if c := s.Clauses[len(s.Clauses)-1]; allow&actSetTag == 0 && c.Keywords == "SET" && len(c.Tags) > 0 {
-		return &ParseError{
-			Position: c.Tags[0].Name.Loc.Start, End: c.Tags[0].Name.Loc.End,
-			Message: "syntax error: " + s.Kind + " does not take tags",
-		}
-	}
-	return nil
+	return p.syntaxErrorAtCur()
 }
 
 // parseCreateSnapshot reads what follows the name of
@@ -510,7 +411,7 @@ func parseCreateSnapshot(p *Parser, s *ast.ObjectStmt) error {
 	if err := p.expectWords("VOLUME"); err != nil {
 		return err
 	}
-	volume, err := p.parseObjectSimpleName()
+	volume, err := p.parseObjectName()
 	if err != nil {
 		return err
 	}
@@ -529,8 +430,7 @@ func parseCreateSnapshot(p *Parser, s *ast.ObjectStmt) error {
 	}
 	p.addObjectKeywordsClause(s, "INSTANCE", start).Options = []*ast.CopyOption{{Lit: lit, Loc: lit.Loc}}
 
-	_, err = p.parseObjectProperties(s, "", false)
-	return err
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseAlterSnapshot reads what follows the name of
@@ -558,7 +458,7 @@ func parseAlterSnapshot(p *Parser, s *ast.ObjectStmt) error {
 // https://docs.snowflake.com/en/sql-reference/sql/alter-storage-lifecycle-policy
 func parseAlterStorageLifecyclePolicy(p *Parser, s *ast.ObjectStmt) error {
 	if start := p.cur.Loc.Start; p.acceptWords("SET", "BODY") {
-		body, err := p.parseArrowBody(false)
+		body, err := p.parsePolicyBody()
 		if err != nil {
 			return err
 		}
@@ -577,17 +477,8 @@ func parseAlterStorageLifecyclePolicy(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-data-movement-policy
 func parseCreateDataMovementPolicy(p *Parser, s *ast.ObjectStmt) error {
-	c, err := p.parseObjectProperties(s, "", false)
-	if err != nil || c == nil {
-		return err
-	}
-	if len(c.Tags) > 0 {
-		return &ParseError{
-			Position: c.Tags[0].Name.Loc.Start, End: c.Tags[0].Name.Loc.End,
-			Message: "syntax error: DATA MOVEMENT POLICY does not take tags",
-		}
-	}
-	return nil
+	_, err := p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterDataMovementPolicy reads what follows the name of
@@ -602,25 +493,14 @@ func parseCreateDataMovementPolicy(p *Parser, s *ast.ObjectStmt) error {
 func parseAlterDataMovementPolicy(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	for _, verb := range []string{"ADD", "REMOVE"} {
-		if !p.acceptWords(verb) {
-			continue
-		}
-		if !p.curIsWord("ENFORCE_RULES") && !p.curIsWord("ALERT_RULES") || !p.startsObjectProperty() {
-			return p.syntaxErrorAtCur()
-		}
-		opt, err := p.parseObjectProperty()
-		if err != nil {
-			return err
-		}
-		// The registry's property check covers SET and the CREATE run only.
-		if !propNames.matches(opt) {
-			return &ParseError{
-				Position: opt.Loc.Start, End: opt.Loc.End,
-				Message: "syntax error: " + opt.Name + " takes ( <rule_name> [ , ... ] )",
+		if p.acceptWords(verb) {
+			opts, err := p.parseSetProperties()
+			if err != nil {
+				return err
 			}
+			p.addObjectKeywordsClause(s, verb, start).Options = opts
+			return nil
 		}
-		p.addObjectKeywordsClause(s, verb, start).Options = []*ast.CopyOption{opt}
-		return nil
 	}
 	return p.parseAlterObjectActions(s, actSet|actUnset|actRename)
 }
@@ -634,7 +514,7 @@ func parseAlterDataMovementPolicy(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/alter-data-movement-rule
 func parseAlterDataMovementRule(p *Parser, s *ast.ObjectStmt) error {
-	if p.curIs(kwSET) && p.nextWord("MAX_ROWS") {
+	if p.curIs(kwSET) && p.nextWord("MAX_ROWS") && !p.atSetProperty() {
 		start := p.advance().Loc.Start // consume SET
 		return p.parseMaxRowsBody(s, "SET MAX_ROWS AS", start)
 	}

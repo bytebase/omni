@@ -736,9 +736,9 @@ func TestUndropTag_Basic(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestUndropUnsupported_TargetedError(t *testing.T) {
-	result := ParseBestEffort("UNDROP STREAM mystream")
+	result := ParseBestEffort("UNDROP WIDGET w")
 	if len(result.Errors) == 0 {
-		t.Fatal("expected an error for UNDROP STREAM, got none")
+		t.Fatal("expected an error for UNDROP WIDGET, got none")
 	}
 	msg := result.Errors[0].Message
 	if msg == "UNDROP statement parsing is not yet supported" {

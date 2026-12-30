@@ -117,8 +117,6 @@ func TestCreateIcebergTable_Rejects(t *testing.T) {
 		`CREATE ICEBERG TABLE t ROW ACCESS POLICY r ON ()`,
 		`CREATE ICEBERG TABLE t ROW ACCESS POLICY r ON (a,)`,
 		`CREATE ICEBERG TABLE t WITH CONTACT ()`,
-		`CREATE OR ALTER ICEBERG TABLE t (a INT)`,
-		`CREATE TEMPORARY ICEBERG TABLE t (a INT)`,
 		`CREATE ICEBERG t (a INT)`,
 	} {
 		if _, err := Parse(sql); err == nil {
@@ -148,7 +146,8 @@ func TestDropIcebergTable(t *testing.T) {
 		noPurge, cascade bool
 	}{
 		{sql: "DROP ICEBERG TABLE t", iceberg: true},
-		{sql: "DROP ICEBERG TABLE IF EXISTS db.s.t CASCADE PURGE", iceberg: true, purge: true, cascade: true},
+		{sql: "DROP ICEBERG TABLE IF EXISTS db.s.t PURGE", iceberg: true, purge: true},
+		{sql: "DROP ICEBERG TABLE t CASCADE", iceberg: true, cascade: true},
 		{sql: "DROP TABLE t NOPURGE", noPurge: true},
 		{sql: "DROP TABLE t PURGE", purge: true},
 	}

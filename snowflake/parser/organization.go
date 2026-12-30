@@ -18,99 +18,39 @@ func init() {
 		alter: parseAlterOrganization,
 		// ALTER ORGANIZATION names no object and takes no IF EXISTS.
 		alterNoName: true,
-		noIfExists:  true,
-		props:       organizationProps,
 	})
 	registerObject(&objectForm{
 		words:  []string{"ORGANIZATION", "USER"},
 		create: parseCreateOrganizationUser,
 		alter:  parseAlterOrganizationUser,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-organization-user
-		drop:       true,
-		nameParts:  1,
-		props:      organizationUserProps,
-		alterProps: organizationUserAlterProps,
-		unset:      []string{"EMAIL", "DISPLAY_NAME", "FIRST_NAME", "MIDDLE_NAME", "LAST_NAME", "TYPE", "COMMENT"},
+		strictDrop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"ORGANIZATION", "USER", "GROUP"},
 		create: parseCreateOrganizationUserGroup,
 		alter:  parseAlterOrganizationUserGroup,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-organization-user-group
-		drop:      true,
-		nameParts: 1,
-		props:     objectProps{"IS_GRANTABLE": propBool},
-		unset:     []string{},
+		strictDrop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"ORGANIZATION", "ACCOUNT"},
 		create: parseCreateOrganizationAccount,
 		alter:  parseAlterOrganizationAccount,
+		mods:   modOrReplace, // the page writes none, and the server takes it
 		// ALTER ORGANIZATION ACCOUNT acts on the current account: it names
-		// none and takes no IF EXISTS. CREATE writes no IF NOT EXISTS. No
-		// props: ALTER ... SET takes the account parameters ALTER ACCOUNT
-		// does, so CREATE's properties are checked by the create function.
-		alterNoName:   true,
-		noIfExists:    true,
-		noIfNotExists: true,
-		nameParts:     1,
+		// none and takes no IF EXISTS.
+		alterNoName: true,
+		noIfExists:  true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"ORGANIZATION", "PROFILE"},
 		create: parseCreateOrganizationProfile,
+		mods:   modOrReplace, // the page writes none, and the server takes it
 		alter:  parseAlterOrganizationProfile,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-organization-profile
-		drop:           true,
-		dropNoIfExists: true,
-		nameParts:      1,
-		props:          objectProps{"PUBLISH": propBool},
-		unset:          []string{},
+		drop: true,
 	})
-}
-
-// organizationProps are the properties ALTER ORGANIZATION ... SET documents.
-var organizationProps = objectProps{
-	"DEFAULT_TENANT_TYPE": propOneOf("INTERNAL", "EXTERNAL"),
-	"DOMAIN_NAMES":        propStrings,
-}
-
-// organizationUserProps are CREATE ORGANIZATION USER's properties.
-var organizationUserProps = objectProps{
-	"EMAIL":        propString,
-	"LOGIN_NAME":   propString,
-	"DISPLAY_NAME": propString,
-	"FIRST_NAME":   propString,
-	"MIDDLE_NAME":  propString,
-	"LAST_NAME":    propString,
-	"TYPE":         propOneOf("PERSON", "SERVICE"),
-	"COMMENT":      propString,
-}
-
-// organizationUserAlterProps are ALTER ORGANIZATION USER ... SET's and
-// UNSET's: CREATE's but LOGIN_NAME.
-var organizationUserAlterProps = func() objectProps {
-	m := objectProps{}
-	for k, v := range organizationUserProps {
-		if k != "LOGIN_NAME" {
-			m[k] = v
-		}
-	}
-	return m
-}()
-
-// organizationAccountProps are CREATE ORGANIZATION ACCOUNT's properties.
-var organizationAccountProps = objectProps{
-	"ADMIN_NAME":           propString,
-	"ADMIN_PASSWORD":       propString,
-	"ADMIN_RSA_PUBLIC_KEY": propString,
-	"FIRST_NAME":           propString,
-	"LAST_NAME":            propString,
-	"EMAIL":                propString,
-	"MUST_CHANGE_PASSWORD": propBool,
-	"EDITION":              propOneOf("ENTERPRISE", "BUSINESS_CRITICAL"),
-	"REGION_GROUP":         propName,
-	"REGION":               propName,
-	"COMMENT":              propString,
 }
 
 // parseCreateOrganizationUser reads what follows the name of
@@ -120,15 +60,9 @@ var organizationAccountProps = objectProps{
 //	  [ FIRST_NAME = '<string>' ] [ MIDDLE_NAME = '<string>' ] [ LAST_NAME = '<string>' ]
 //	  [ TYPE = { PERSON | SERVICE } ] [ COMMENT = '<string>' ]
 //
-// Duplicate property validation is deferred to the semantic/catalog layer,
-// matching CREATE WAREHOUSE.
-//
 // https://docs.snowflake.com/en/sql-reference/sql/create-organization-user
 func parseCreateOrganizationUser(p *Parser, s *ast.ObjectStmt) error {
-	if _, err := p.parseObjectPropertiesWith(s, "", false, true); err != nil {
-		return err
-	}
-	return rejectObjectTags(s)
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseAlterOrganizationUser reads what follows the name of
@@ -136,33 +70,9 @@ func parseCreateOrganizationUser(p *Parser, s *ast.ObjectStmt) error {
 //	ALTER ORGANIZATION USER [ IF EXISTS ] <name> SET <property> [ ... ]
 //	ALTER ORGANIZATION USER <name> UNSET <property> [ , ... ]
 //
-// Duplicate property validation is deferred to the semantic/catalog layer,
-// matching CREATE/ALTER WAREHOUSE.
-//
 // https://docs.snowflake.com/en/sql-reference/sql/alter-organization-user
 func parseAlterOrganizationUser(p *Parser, s *ast.ObjectStmt) error {
-	if s.IfExists && p.curIs(kwUNSET) {
-		// The page writes IF EXISTS on SET alone.
-		return p.syntaxErrorAtCur()
-	}
-	if p.curIs(kwSET) {
-		start := p.cur.Loc.Start
-		p.advance() // consume SET
-		c, err := p.parseObjectPropertiesWith(s, "SET", true, true)
-		if err != nil {
-			return err
-		}
-		c.Loc.Start = start
-		return rejectObjectTags(s)
-	}
-	ok, err := p.parseObjectAlterCommon(s, actUnset)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	return rejectObjectTags(s)
+	return p.parseAlterObjectActions(s, actSet|actUnset)
 }
 
 // parseCreateOrganizationUserGroup reads what follows the name of
@@ -172,10 +82,21 @@ func parseAlterOrganizationUser(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-organization-user-group
 func parseCreateOrganizationUserGroup(p *Parser, s *ast.ObjectStmt) error {
-	if _, err := p.parseObjectProperties(s, "", false); err != nil {
+	if !p.startsProperty() {
+		return nil
+	}
+	return p.parseOrganizationUserGroupGrantable(s, "", p.cur.Loc.Start)
+}
+
+// parseOrganizationUserGroupGrantable reads IS_GRANTABLE = { TRUE | FALSE },
+// the one property the server takes here, into a clause of keywords.
+func (p *Parser) parseOrganizationUserGroupGrantable(s *ast.ObjectStmt, keywords string, start int) error {
+	opt, err := p.parseNamedProperty("IS_GRANTABLE", propBool)
+	if err != nil {
 		return err
 	}
-	return rejectObjectTags(s)
+	p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{opt}
+	return nil
 }
 
 // parseAlterOrganizationUserGroup reads what follows the name of
@@ -197,7 +118,7 @@ func parseAlterOrganizationUserGroup(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	for _, verb := range []string{"ADD", "REMOVE"} {
 		if p.acceptWords(verb, "ORGANIZATION", "USERS") {
-			names, err := p.parseObjectSimpleNameList()
+			names, err := p.parseObjectNameList()
 			if err != nil {
 				return err
 			}
@@ -215,7 +136,7 @@ func parseAlterOrganizationUserGroup(p *Parser, s *ast.ObjectStmt) error {
 		case p.acceptWords("ALL"):
 			p.addObjectKeywordsClause(s, "SET VISIBILITY = ALL", start)
 		case p.acceptWords("ACCOUNTS"):
-			names, err := p.parseObjectSimpleNameList()
+			names, err := p.parseObjectNameList()
 			if err != nil {
 				return err
 			}
@@ -232,11 +153,8 @@ func parseAlterOrganizationUserGroup(p *Parser, s *ast.ObjectStmt) error {
 		return nil
 	}
 	if p.curIs(kwSET) {
-		ok, err := p.parseObjectAlterCommon(s, actSet)
-		if err != nil || !ok {
-			return err
-		}
-		return rejectObjectTags(s)
+		p.advance() // consume SET
+		return p.parseOrganizationUserGroupGrantable(s, "SET", start)
 	}
 	return p.syntaxErrorAtCur()
 }
@@ -254,42 +172,8 @@ func parseAlterOrganizationUserGroup(p *Parser, s *ast.ObjectStmt) error {
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-organization-account
 func parseCreateOrganizationAccount(p *Parser, s *ast.ObjectStmt) error {
-	props, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
-		return err
-	}
-	if err := rejectObjectTags(s); err != nil {
-		return err
-	}
-	for _, o := range props.Options {
-		v, ok := organizationAccountProps[o.Name]
-		// ADMIN_NAME is a '<string>' on the reference page, and an unquoted
-		// name in the guide's example (ADMIN_NAME = admin).
-		// https://docs.snowflake.com/en/user-guide/organization-accounts
-		if o.Name == "ADMIN_NAME" && propName.matches(o) {
-			continue
-		}
-		if !ok || !v.matches(o) {
-			return &ParseError{Position: o.Loc.Start, End: o.Loc.End, Message: "syntax error at or near " + o.Name}
-		}
-	}
-	if err := p.requireObjectProperties(props, "ADMIN_NAME", "EMAIL", "EDITION"); err != nil {
-		return err
-	}
-	// Exactly one of ADMIN_PASSWORD and ADMIN_RSA_PUBLIC_KEY.
-	n := 0
-	for _, o := range props.Options {
-		if o.Name == "ADMIN_PASSWORD" || o.Name == "ADMIN_RSA_PUBLIC_KEY" {
-			n++
-		}
-	}
-	if n != 1 {
-		return &ParseError{
-			Position: props.Loc.Start, End: props.Loc.End,
-			Message: "syntax error: one of ADMIN_PASSWORD and ADMIN_RSA_PUBLIC_KEY is required",
-		}
-	}
-	return nil
+	_, err := p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterOrganizationAccount reads what follows ORGANIZATION ACCOUNT in
@@ -329,50 +213,7 @@ func parseAlterOrganizationAccount(p *Parser, s *ast.ObjectStmt) error {
 		// A parameter named PASSWORD or SESSION.
 		p.restore(snap)
 	}
-	if p.curIs(kwSET) && !p.nextIs(kwTAG) {
-		return p.parseOrganizationAccountParams(s)
-	}
-	ok, err := p.parseObjectAlterCommon(s, actUnset|actTags)
-	if err != nil {
-		return err
-	}
-	if !ok {
-		return p.syntaxErrorAtCur()
-	}
-	return nil
-}
-
-// parseOrganizationAccountParams reads SET <param> = <value> [ ... ], whose
-// parameters the page lets blank spaces, commas or new lines separate. cur
-// is SET.
-func (p *Parser) parseOrganizationAccountParams(s *ast.ObjectStmt) error {
-	c := &ast.ObjectClause{Keywords: "SET", Loc: ast.Loc{Start: p.cur.Loc.Start}}
-	p.advance() // consume SET
-	seen := map[string]bool{}
-	for {
-		if !p.startsObjectProperty() {
-			return p.syntaxErrorAtCur()
-		}
-		opt, err := p.parseObjectProperty()
-		if err != nil {
-			return err
-		}
-		if seen[opt.Name] {
-			return &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error: " + opt.Name + " is set twice"}
-		}
-		seen[opt.Name] = true
-		c.Options = append(c.Options, opt)
-		if p.curIs(',') {
-			p.advance() // consume ','; a parameter must follow
-			continue
-		}
-		if !p.startsObjectProperty() {
-			break
-		}
-	}
-	c.Loc.End = p.prev.Loc.End
-	s.Clauses = append(s.Clauses, c)
-	return nil
+	return p.parseAlterObjectActions(s, actSet|actUnset|actTags)
 }
 
 // parseCreateOrganizationProfile reads what follows the name of
@@ -391,13 +232,11 @@ func parseCreateOrganizationProfile(p *Parser, s *ast.ObjectStmt) error {
 			return err
 		}
 	case p.curIs(kwFROM):
-		if err := p.parseObjectFromStage(s); err != nil {
+		if err := p.parseObjectSource(s, "FROM"); err != nil {
 			return err
 		}
-	default:
-		return nil
 	}
-	if start := p.cur.Loc.Start; p.curIs(kwVERSION) {
+	if start := p.cur.Loc.Start; p.curIs(kwVERSION) && !p.nextIs('=') {
 		p.advance() // consume VERSION
 		name, err := p.parseObjectSimpleName()
 		if err != nil {
@@ -405,10 +244,8 @@ func parseCreateOrganizationProfile(p *Parser, s *ast.ObjectStmt) error {
 		}
 		p.addObjectKeywordsClause(s, "VERSION", start).Names = []*ast.ObjectName{name}
 	}
-	if _, err := p.parseObjectProperties(s, "", false); err != nil {
-		return err
-	}
-	return rejectObjectTags(s)
+	_, err := p.parseObjectProperties(s, "", false)
+	return err
 }
 
 // parseAlterOrganizationProfile reads what follows the name of
@@ -426,41 +263,19 @@ func parseAlterOrganizationProfile(p *Parser, s *ast.ObjectStmt) error {
 	start := p.cur.Loc.Start
 	switch {
 	case p.curIs(kwAS):
-		return p.parseObjectAsString(s)
-	case p.curIs(kwRENAME):
-		return p.parseObjectRenameSimple(s)
+		if err := p.parseObjectAsString(s); err != nil {
+			return err
+		}
+		_, err := p.parseObjectProperties(s, "", false)
+		return err
 	case p.acceptWords("PUBLISH"):
 		p.addObjectKeywordsClause(s, "PUBLISH", start)
 		return nil
 	}
-	if s.IfExists {
-		// The page writes IF EXISTS on AS, RENAME TO and PUBLISH alone.
-		return p.syntaxErrorAtCur()
+	if ok, err := p.parseObjectVersionAction(s, false); ok || err != nil {
+		return err
 	}
-	switch {
-	case p.acceptWords("COMMIT"):
-		p.addObjectKeywordsClause(s, "COMMIT", start)
-		return nil
-	case p.acceptWords("ABORT"):
-		p.addObjectKeywordsClause(s, "ABORT", start)
-		return nil
-	case p.acceptWords("ADD", "VERSION"):
-		if err := p.parseObjectAddVersion(s, "ADD VERSION", start); err != nil {
-			return err
-		}
-		return p.parseObjectFromStage(s)
-	case p.acceptWords("ADD", "LIVE", "VERSION"):
-		if err := p.parseObjectAddVersion(s, "ADD LIVE VERSION", start); err != nil {
-			return err
-		}
-		fromStart := p.cur.Loc.Start
-		if err := p.expectWords("FROM", "LAST"); err != nil {
-			return err
-		}
-		p.addObjectKeywordsClause(s, "FROM LAST", fromStart)
-		return nil
-	}
-	return p.syntaxErrorAtCur()
+	return p.parseAlterObjectActions(s, actRename)
 }
 
 // parseAlterOrganization reads what follows ALTER ORGANIZATION in
@@ -492,27 +307,8 @@ func parseAlterOrganization(p *Parser, s *ast.ObjectStmt) error {
 	case p.acceptWords("UNSET", "EVENT", "ROUTING", "TABLE", "FOR", "ALL", "APPLICATION", "LISTINGS"):
 		p.addObjectKeywordsClause(s, "UNSET EVENT ROUTING TABLE FOR ALL APPLICATION LISTINGS", start)
 		return nil
-	case p.curIs(kwSET):
-		// One property a statement: each is a form of its own.
-		p.advance() // consume SET
-		if !p.startsObjectProperty() {
-			return p.syntaxErrorAtCur()
-		}
-		opt, err := p.parseObjectProperty()
-		if err != nil {
-			return err
-		}
-		s.Clauses = append(s.Clauses, &ast.ObjectClause{
-			Keywords: "SET", Options: []*ast.CopyOption{opt},
-			Loc: ast.Loc{Start: start, End: p.prev.Loc.End},
-		})
-		return nil
-	case p.acceptWords("UNSET", "DOMAIN_NAMES"):
-		c := p.addObjectKeywordsClause(s, "UNSET", start)
-		c.Keys = []string{"DOMAIN_NAMES"}
-		return nil
 	}
-	return p.syntaxErrorAtCur()
+	return p.parseAlterObjectActions(s, actSet|actUnset)
 }
 
 // parseShowOrganizationScope reads the scopes organization objects add to

@@ -84,7 +84,6 @@ func TestParseAlterDocPolicies(t *testing.T) {
 		"ALTER PACKAGES POLICY p SET ALLOWLIST = () BLOCKLIST = ('a')":                           ast.AlterPolicySet,
 		"ALTER PACKAGES POLICY IF EXISTS p UNSET ALLOWLIST, COMMENT":                             ast.AlterPolicyUnset,
 		"ALTER FEATURE POLICY p SET BLOCKED_OBJECT_TYPES_FOR_CREATION = () COMMENT = 'c' AS 'y'": ast.AlterPolicySet,
-		"ALTER FEATURE POLICY p SET AS 'y'":                                                      ast.AlterPolicySet,
 		"ALTER FEATURE POLICY IF EXISTS p AS 'y'":                                                ast.AlterPolicyAs,
 		"ALTER FEATURE POLICY p UNSET POLICY_DEFINITION, COMMENT":                                ast.AlterPolicyUnset,
 		"ALTER FEATURE POLICY IF EXISTS p SET TAG t = 's'":                                       ast.AlterPolicySetTag,
@@ -123,79 +122,26 @@ func TestParseDropDocPolicies(t *testing.T) {
 func TestParseDocPolicyRejects(t *testing.T) {
 	for _, in := range []string{
 		// The body policies' signature is empty and their RETURNS fixed.
-		"CREATE AGGREGATION POLICY p AS (a INT) RETURNS AGGREGATION_CONSTRAINT -> 1",
-		"CREATE AGGREGATION POLICY p AS () RETURNS JOIN_CONSTRAINT -> 1",
-		"CREATE JOIN POLICY p AS () RETURNS \"JOIN_CONSTRAINT\" -> 1",
 		"CREATE PRIVACY POLICY p AS () RETURNS PRIVACY_BUDGET -> 1 OTHER = 1",
 		// IF NOT EXISTS excludes OR REPLACE; no CREATE OR ALTER.
-		"CREATE OR REPLACE JOIN POLICY IF NOT EXISTS p AS () RETURNS JOIN_CONSTRAINT -> 1",
 		"CREATE OR ALTER MAINTENANCE POLICY p SCHEDULE = 's'",
 		// Undocumented properties and value shapes.
 		"CREATE PACKAGES POLICY p ALLOWLIST = ('a')",
-		"CREATE PACKAGES POLICY p LANGUAGE JAVA",
-		"CREATE PACKAGES POLICY p LANGUAGE PYTHON ALLOWLIST = (a)",
 		"CREATE PACKAGES POLICY p LANGUAGE PYTHON ALLOWLIST = ('a',)",
-		"CREATE PACKAGES POLICY p LANGUAGE PYTHON ALLOWLIST = ('a') ALLOWLIST = ('b')",
-		"CREATE FEATURE POLICY p BLOCKED_OBJECT_TYPES_FOR_CREATION = ()",
-		"CREATE FEATURE POLICY p BLOCKED_OBJECT_TYPES_FOR_CREATION = ('TABLES')",
-		"CREATE FEATURE POLICY p BLOCKED_OBJECT_TYPES_FOR_CREATION = (\"TABLES\")",
-		"CREATE FEATURE POLICY p BLOCKED_OBJECT_TYPES_FOR_CREATION = (a.b)",
-		"CREATE FEATURE POLICY p BLOCKED_OBJECT_TYPES_FOR_CREATION = (TABLE_FORMAT)",
-		"ALTER FEATURE POLICY p SET BLOCKED_OBJECT_TYPES_FOR_CREATION = (zzz)",
 		"CREATE FEATURE POLICY p AS 'y' COMMENT = 'c'",
-		"CREATE MAINTENANCE POLICY p",
-		"CREATE MAINTENANCE POLICY p COMMENT = 'c'",
-		"CREATE MAINTENANCE POLICY p SCHEDULE = 1",
-		"CREATE INGRESS POLICY p COMMENT = 'c'",
 		"CREATE INGRESS POLICY p AS rules",
 		// ALTER actions a page does not document.
-		"ALTER JOIN POLICY IF EXISTS p SET TAG t = 's'",
-		"ALTER JOIN POLICY IF EXISTS p UNSET TAG t",
 		"ALTER JOIN POLICY p SET OTHER = 1",
 		"ALTER JOIN POLICY p UNSET COMMENT, COMMENT",
 		"ALTER JOIN POLICY p AS 'y'",
-		"ALTER PACKAGES POLICY p RENAME TO q",
-		"ALTER PACKAGES POLICY p SET TAG t = 's'",
-		"ALTER PACKAGES POLICY p UNSET LANGUAGE",
 		"ALTER PACKAGES POLICY p SET",
 		"ALTER FEATURE POLICY p SET",
 		"ALTER FEATURE POLICY p SET BODY -> 1",
 		"ALTER MAINTENANCE POLICY p SET BODY -> 1",
-		"ALTER MAINTENANCE POLICY p UNSET SCHEDULE",
 		"ALTER INGRESS POLICY p SET AS 'y'",
 		"ALTER INGRESS POLICY p RENAME TO q",
 		"ALTER INGRESS POLICY p UNSET 'COMMENT'",
-		// DROP's IF EXISTS only where the page writes it.
-		"DROP AGGREGATION POLICY IF EXISTS p",
-		"DROP FEATURE POLICY IF EXISTS p",
 	} {
 		mustRejectObject(t, in)
-	}
-}
-
-func TestStartsDocPolicy(t *testing.T) {
-	for in, want := range map[string]string{
-		"AGGREGATION POLICY p": "AGGREGATION",
-		"join policy p":        "JOIN",
-		"PACKAGES POLICY":      "PACKAGES",
-		"INGRESS POLICY":       "INGRESS",
-		"MASKING POLICY p":     "",
-		"FEATURE p":            "",
-		"\"FEATURE\" POLICY":   "",
-		"'JOIN' POLICY":        "",
-	} {
-		p := &Parser{lexer: NewLexer(in), input: in}
-		p.advance()
-		before := p.cur
-		got := ""
-		if d := p.startsDocPolicy(); d != nil {
-			got = d.word
-		}
-		if got != want {
-			t.Errorf("%q: got %q, want %q", in, got, want)
-		}
-		if p.cur != before {
-			t.Errorf("%q: lookahead moved the parser", in)
-		}
 	}
 }

@@ -7,662 +7,297 @@ import (
 )
 
 // ---------------------------------------------------------------------------
-// Routine DDL — CREATE / ALTER FUNCTION & PROCEDURE (T4.5)
+// Functions and procedures
 // ---------------------------------------------------------------------------
 //
-// A UDF / UDTF / stored procedure / external function carries a large,
-// version-growing vocabulary of property clauses (LANGUAGE, RUNTIME_VERSION,
-// HANDLER, PACKAGES, IMPORTS, TARGET_PATH, EXTERNAL_ACCESS_INTEGRATIONS,
-// SECRETS, COMMENT, the volatility / null-handling modifiers, and the
-// external-function cloud params API_INTEGRATION / HEADERS / CONTEXT_HEADERS /
-// MAX_BATCH_ROWS / COMPRESSION / REQUEST_TRANSLATOR / RESPONSE_TRANSLATOR).
-// Rather than mirror the legacy ANTLR grammar's finite, already-stale
-// enumerations (its create_function rule lacks TARGET_PATH,
-// EXTERNAL_ACCESS_INTEGRATIONS, SECRETS, the SCALA runtime, ... all in the docs
-// corpus), every property is captured as an open-ended `KEY = <value>` pair or a
-// bare modifier word (ast.CopyOption), reusing the merged STAGE (T4.1) / FILE
-// FORMAT (T4.2) / PIPE (T4.3) / COPY (T5.2) machinery. Only the structural
-// anchors are modeled explicitly: the argument list, the RETURNS clause (a
-// scalar data type or a TABLE (...) column list), the EXECUTE AS {CALLER|OWNER}
-// clause, and the AS <body> clause.
+// The server reads every kind of function, and a procedure, by one grammar:
 //
-// Body handling is the delicate part. The body after AS is either single-quoted
-// ('...') or dollar-quoted ($$...$$). A multi-line single-quoted body — very
-// common for SQL / JavaScript / Python handlers — cannot be taken from the lexer
-// token stream: omni's scanString does NOT span newlines (it emits an
-// "unterminated string literal" on the first embedded '\n'). parseRoutineBody
-// therefore RAW-SCANS the body directly from the source text, mirroring the
-// p.base / p.input raw-source-slice + lexer re-sync pattern copy.go established
-// for unquoted file:// paths, and returns the verbatim body (delimiters
-// included). The body is OPAQUE — its contents (SQL-scripting / JS / Python /
-// Java / Scala) are never parsed.
-
-// ---------------------------------------------------------------------------
-// CREATE FUNCTION / EXTERNAL FUNCTION / PROCEDURE
-// ---------------------------------------------------------------------------
-
-// parseCreateFunctionStmt parses CREATE [OR REPLACE] [SECURE] [TEMP|TEMPORARY]
-// FUNCTION ... . The CREATE keyword and the OR REPLACE / SECURE / TEMPORARY
-// modifiers have already been consumed by parseCreateStmt; start is the Loc of
-// the CREATE token and cur is the FUNCTION keyword.
-func (p *Parser) parseCreateFunctionStmt(start ast.Loc, orReplace, orAlter, secure, temporary bool) (ast.Node, error) {
-	p.advance() // consume FUNCTION
-	return p.parseCreateRoutineBody(start, ast.RoutineFunction, orReplace, orAlter, secure, temporary)
-}
-
-// aggregateFunctionProps holds the KEY = value properties documented on
-// CREATE ... AGGREGATE FUNCTION ... LANGUAGE PYTHON
-// (https://docs.snowflake.com/en/sql-reference/sql/create-function).
-var aggregateFunctionProps = objectProps{
-	"RUNTIME_VERSION":              propString,
-	"COMMENT":                      propString,
-	"IMPORTS":                      propStrings,
-	"PACKAGES":                     propStrings,
-	"ARTIFACT_REPOSITORY":          propString,
-	"HANDLER":                      propString,
-	"EXTERNAL_ACCESS_INTEGRATIONS": propNames,
-}
-
-// parseCreateAggregateFunctionStmt parses
-//
-//	CREATE [ OR REPLACE ] [ { TEMP | TEMPORARY } ] [ SECURE ] AGGREGATE FUNCTION [ IF NOT EXISTS ] <name>
-//	  ( [ <arg_name> <arg_data_type> [ DEFAULT <default_value> ] [ , ... ] ] )
+//	CREATE [ OR { REPLACE | ALTER } ] [ TEMP | TEMPORARY | VOLATILE ] [ SECURE ]
+//	  { [ AGGREGATE | EXTERNAL | DATA METRIC | AI ] FUNCTION | PROCEDURE } [ IF NOT EXISTS ] <name>
+//	  ( [ <arg> [ , ... ] ] )
 //	  [ COPY GRANTS ]
-//	  RETURNS { <result_data_type> | TABLE ( <col_name> <col_data_type> [ , ... ] ) }
-//	  [ [ NOT ] NULL ]
-//	  LANGUAGE PYTHON
-//	  [ { CALLED ON NULL INPUT | { RETURNS NULL ON NULL INPUT | STRICT } } ]
+//	  [ RETURNS { <type> | TABLE ( [ <arg> [ , ... ] ] ) } [ [ NOT ] NULL ] ]
+//	  [ LANGUAGE <language> ]
+//	  [ STRICT | CALLED ON NULL INPUT | RETURNS NULL ON NULL INPUT ]
 //	  [ VOLATILE | IMMUTABLE ]
-//	  RUNTIME_VERSION = '<python_version>'
-//	  [ COMMENT = '<string_literal>' ]
-//	  [ COPY = ( GRANTS ) ]
-//	  [ IMPORTS = ( '<stage_path_and_file_name_to_read>' [ , ... ] ) ]
-//	  [ PACKAGES = ( '<package_name>' [ , ... ] ) ]
-//	  [ ARTIFACT_REPOSITORY = '<repository_name>' ]
-//	  HANDLER = '<function_name>'
-//	  [ EXTERNAL_ACCESS_INTEGRATIONS = ( <integration_name> [ , ... ] ) ]
-//	  [ SECRETS = ( '<secret_variable_name>' = <secret_name> [ , ... ] ) ]
-//	  [ AS '<function_definition>' ]
+//	  [ MEMOIZABLE ]
+//	  [ [ WITH ] <property> = <value> [ ... ] ]
+//	  [ EXECUTE AS { OWNER | CALLER | RESTRICTED CALLER } ]
+//	  [ AS <body> | FROM EXPERIMENT <experiment> RUN <run> ]
+//
+//	<arg> ::= <type>
+//	        | <name> [ IN | INPUT | OUT | OUTPUT ] <type>
+//	        | <name> <type> DEFAULT <expr>
+//	        | <name> TABLE ( <name> <type> [ , ... ] )
+//
+//	ALTER { FUNCTION | PROCEDURE } [ IF EXISTS ] <name> <signature>
+//	  { RENAME TO <new_name>
+//	  | SET <property> = <value> [ ... ]
+//	  | SET SECURE                                              a function's
+//	  | UNSET <property> [ , ... ]
+//	  | SET TAG <tag> = <value> [ , ... ]
+//	  | UNSET TAG <tag> [ , ... ]
+//	  | EXECUTE AS { OWNER | CALLER | RESTRICTED CALLER } }      a procedure's
+//
+// The clauses come in that order, whatever order a page lists them in. The body
+// is not read, except a procedure's BEGIN block written without quotes.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-function
-//
-// AGGREGATE has already been consumed; cur is FUNCTION.
-func (p *Parser) parseCreateAggregateFunctionStmt(start ast.Loc, orReplace, orAlter, secure, temporary bool) (ast.Node, error) {
-	if orAlter {
-		return p.unsupported("CREATE")
-	}
-	p.advance() // consume FUNCTION
+// https://docs.snowflake.com/en/sql-reference/sql/create-procedure
+// https://docs.snowflake.com/en/sql-reference/sql/create-external-function
+// https://docs.snowflake.com/en/sql-reference/sql/create-data-metric-function
+// https://docs.snowflake.com/en/sql-reference/sql/create-ai-function
+// https://docs.snowflake.com/en/sql-reference/sql/alter-function
+// https://docs.snowflake.com/en/sql-reference/sql/alter-procedure
 
+// parseCreateRoutineStmt parses CREATE of a function or procedure. cur is the
+// first keyword of its kind.
+func (p *Parser) parseCreateRoutineStmt(start ast.Loc, m createMods) (ast.Node, error) {
 	stmt := &ast.CreateRoutineStmt{
-		Kind:      ast.RoutineFunction,
-		OrReplace: orReplace,
-		Secure:    secure,
-		Temporary: temporary,
-		Aggregate: true,
+		OrReplace: m.has(modOrReplace),
+		OrAlter:   m.has(modOrAlter),
+		Secure:    m.has(modSecure),
+		Temporary: m.has(modScope),
 		Loc:       ast.Loc{Start: start.Start},
-	}
-	if !orReplace {
-		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
-			return nil, err
-		}
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	args, err := p.parseRoutineArgList(false)
-	if err != nil {
-		return nil, err
-	}
-	stmt.Args = args
-
-	if p.curIs(kwCOPY) && p.nextIs(kwGRANTS) {
-		p.advance() // consume COPY
-		p.advance() // consume GRANTS
-		stmt.CopyGrants = true
-	}
-
-	if _, err := p.expect(kwRETURNS); err != nil {
-		return nil, err
-	}
-	if err := p.parseRoutineReturns(stmt); err != nil {
-		return nil, err
-	}
-
-	seen := map[string]bool{}
-	var hasNullInput, hasVolatility bool
-	for !p.curIs(kwAS) {
-		tok := p.cur
-		switch {
-		case p.acceptWords("LANGUAGE"):
-			if seen["LANGUAGE"] {
-				return nil, &ParseError{Position: tok.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: LANGUAGE is set twice"}
-			}
-			if err := p.expectWords("PYTHON"); err != nil {
-				return nil, err
-			}
-			seen["LANGUAGE"] = true
-			stmt.Options = append(stmt.Options,
-				&ast.CopyOption{Name: "LANGUAGE", Bare: true, Loc: tok.Loc},
-				&ast.CopyOption{Name: "PYTHON", Bare: true, Loc: p.prev.Loc},
-			)
-		case p.acceptWords("CALLED", "ON", "NULL", "INPUT"):
-			if hasNullInput {
-				return nil, &ParseError{Position: tok.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: null-input behavior is set twice"}
-			}
-			hasNullInput = true
-			stmt.Options = append(stmt.Options, &ast.CopyOption{Name: "CALLED ON NULL INPUT", Bare: true, Loc: ast.Loc{Start: tok.Loc.Start, End: p.prev.Loc.End}})
-		case p.acceptWords("RETURNS", "NULL", "ON", "NULL", "INPUT"):
-			if hasNullInput {
-				return nil, &ParseError{Position: tok.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: null-input behavior is set twice"}
-			}
-			hasNullInput = true
-			stmt.Options = append(stmt.Options, &ast.CopyOption{Name: "RETURNS NULL ON NULL INPUT", Bare: true, Loc: ast.Loc{Start: tok.Loc.Start, End: p.prev.Loc.End}})
-		case p.acceptWords("STRICT"):
-			if hasNullInput {
-				return nil, &ParseError{Position: tok.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: null-input behavior is set twice"}
-			}
-			hasNullInput = true
-			stmt.Options = append(stmt.Options, &ast.CopyOption{Name: "STRICT", Bare: true, Loc: tok.Loc})
-		case p.acceptWords("VOLATILE") || p.acceptWords("IMMUTABLE"):
-			if hasVolatility {
-				return nil, &ParseError{Position: tok.Loc.Start, End: p.prev.Loc.End, Message: "syntax error: volatility is set twice"}
-			}
-			hasVolatility = true
-			stmt.Options = append(stmt.Options, &ast.CopyOption{Name: strings.ToUpper(p.prev.Str), Bare: true, Loc: tok.Loc})
-		case p.startsObjectProperty():
-			opt, err := p.parseObjectProperty()
-			if err != nil {
-				return nil, err
-			}
-			if seen[opt.Name] {
-				return nil, &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error: " + opt.Name + " is set twice"}
-			}
-			seen[opt.Name] = true
-			if err := checkAggregateFunctionProp(opt); err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, opt)
-		default:
-			goto doneProps
-		}
-	}
-doneProps:
-	for _, req := range []string{"LANGUAGE", "RUNTIME_VERSION", "HANDLER"} {
-		if !seen[req] {
-			return nil, &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "syntax error: " + req + " is required"}
-		}
-	}
-	if p.curIs(kwAS) {
-		if next := p.peekNext(); p.nextIs(kwBEGIN) || p.nextIs(kwDECLARE) {
-			return nil, syntaxErrorAtTok(next)
-		}
-		body, dollar, end, err := p.parseRoutineBody()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Body = body
-		stmt.BodyDollar = dollar
-		stmt.Loc.End = end
-		return stmt, nil
-	}
-	if !seen["IMPORTS"] {
-		return nil, &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "syntax error: AS or IMPORTS is required"}
-	}
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-func checkAggregateFunctionProp(opt *ast.CopyOption) error {
-	switch opt.Name {
-	case "COPY":
-		if len(opt.Group) != 1 || !opt.Group[0].Bare || opt.Group[0].Name != "GRANTS" {
-			return &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error: COPY takes (GRANTS)"}
-		}
-		return nil
-	case "SECRETS":
-		if len(opt.Group) == 0 {
-			return &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error at or near SECRETS"}
-		}
-		for _, e := range opt.Group {
-			isString := strings.HasPrefix(e.Name, "'") || strings.HasPrefix(e.Name, "$$")
-			if !isString || e.Words == "" || nameParts(e.Words) > 3 {
-				return &ParseError{Position: e.Loc.Start, End: e.Loc.End, Message: "syntax error: SECRETS maps a '<alias>' string to a secret's name"}
-			}
-		}
-		return nil
-	default:
-		v, ok := aggregateFunctionProps[opt.Name]
-		if !ok || !v.matches(opt) {
-			return &ParseError{Position: opt.Loc.Start, End: opt.Loc.End, Message: "syntax error at or near " + opt.Name}
-		}
-		return nil
-	}
-}
-
-// parseCreateExternalFunctionStmt parses CREATE [OR REPLACE] [SECURE] EXTERNAL
-// FUNCTION ... . The CREATE / OR REPLACE / SECURE modifiers and the EXTERNAL
-// keyword have already been consumed by parseCreateStmt; start is the Loc of the
-// CREATE token and cur is the FUNCTION keyword. An external function is exactly
-// a function whose API_INTEGRATION property and quoted-URL body the
-// catalog/semantic layer can detect; structurally it parses through the same
-// path (its API_INTEGRATION / HEADERS / CONTEXT_HEADERS / ... clauses are
-// captured open-ended like any other property, and its `AS '<url>'` body is the
-// single-quoted form).
-func (p *Parser) parseCreateExternalFunctionStmt(start ast.Loc, orReplace, orAlter, secure bool) (ast.Node, error) {
-	p.advance() // consume FUNCTION
-	return p.parseCreateRoutineBody(start, ast.RoutineExternalFunction, orReplace, orAlter, secure, false)
-}
-
-// parseCreateProcedureStmt parses CREATE [OR REPLACE] [SECURE] PROCEDURE ... .
-// The CREATE / OR REPLACE / SECURE modifiers have already been consumed by
-// parseCreateStmt; start is the Loc of the CREATE token and cur is the PROCEDURE
-// keyword. modified says whether a TEMP, TEMPORARY, TRANSIENT or VOLATILE
-// modifier came before PROCEDURE, which PROCEDURE SCOPED takes none of.
-func (p *Parser) parseCreateProcedureStmt(start ast.Loc, orReplace, orAlter, secure, modified bool) (ast.Node, error) {
-	p.advance() // consume PROCEDURE
-	if p.startsProcedureScopedTable() {
-		if orAlter || secure || modified {
-			return nil, p.syntaxErrorAtCur()
-		}
-		return p.parseProcedureScopedTable(start, orReplace)
-	}
-	return p.parseCreateRoutineBody(start, ast.RoutineProcedure, orReplace, orAlter, secure, false)
-}
-
-// startsProcedureScopedTable reports whether cur, after CREATE [ OR REPLACE ]
-// PROCEDURE, begins SCOPED { TEMP | TEMPORARY } TABLE. It consumes nothing.
-func (p *Parser) startsProcedureScopedTable() bool {
-	if !p.curNameWord("SCOPED") {
-		return false
 	}
 	switch {
-	case p.nextIs(kwTEMP), p.nextIs(kwTEMPORARY):
-		return true
-	}
-	return false
-}
-
-// parseProcedureScopedTable parses
-//
-//	CREATE [ OR REPLACE ] PROCEDURE SCOPED { TEMP | TEMPORARY } TABLE <table_name>
-//	  ( <col_name> <col_data_type> [ , ... ] )
-//
-// (https://docs.snowflake.com/en/sql-reference/sql/create-procedure, under
-// "Procedure-scoped temporary tables"): a temporary table a Snowflake
-// Scripting procedure declares for one execution, not a procedure. cur is
-// SCOPED, which startsProcedureScopedTable has seen.
-func (p *Parser) parseProcedureScopedTable(start ast.Loc, orReplace bool) (ast.Node, error) {
-	p.advance() // consume SCOPED
-	p.advance() // consume TEMP / TEMPORARY
-	if _, err := p.expect(kwTABLE); err != nil {
-		return nil, err
-	}
-	stmt := &ast.CreateTableStmt{
-		OrReplace:       orReplace,
-		Temporary:       true,
-		ProcedureScoped: true,
-		Loc:             ast.Loc{Start: start.Start},
-	}
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	for {
-		col, err := p.parseIdent()
-		if err != nil {
+	case p.acceptWords("PROCEDURE"):
+		stmt.Kind = ast.RoutineProcedure
+	case p.acceptWords("AGGREGATE", "FUNCTION"):
+		stmt.Aggregate = true
+	case p.acceptWords("EXTERNAL", "FUNCTION"):
+		stmt.Kind = ast.RoutineExternalFunction
+	case p.acceptWords("DATA", "METRIC", "FUNCTION"):
+		stmt.Kind = ast.RoutineDataMetricFunction
+	case p.acceptWords("AI", "FUNCTION"):
+		stmt.Kind = ast.RoutineAIFunction
+	default:
+		if err := p.expectWords("FUNCTION"); err != nil {
 			return nil, err
 		}
-		typ, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Columns = append(stmt.Columns, &ast.ColumnDef{
-			Name:     col,
-			DataType: typ,
-			Loc:      ast.Loc{Start: col.Loc.Start, End: typ.Loc.End},
-		})
-		if !p.curIs(',') {
-			break
-		}
-		p.advance() // consume ','
 	}
-	if _, err := p.expect(')'); err != nil {
+	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseCreateRoutineBody parses the shared tail common to CREATE FUNCTION /
-// EXTERNAL FUNCTION / PROCEDURE, after the object-type keyword has been consumed:
-//
-//	[ IF NOT EXISTS ] <name> ( [ <arg> [, ...] ] )
-//	  RETURNS { <data_type> | TABLE ( <col> <type> [, ...] ) } [ [ NOT ] NULL ]
-//	  [ <property clauses> ] [ EXECUTE AS { CALLER | OWNER } ] [ <property clauses> ]
-//	  AS { '<body>' | $$<body>$$ }
-//
-// IF NOT EXISTS is documented for FUNCTION only; it is accepted uniformly and
-// harmlessly for all three (an unsupported IF NOT EXISTS on a procedure is a
-// semantic, not syntactic, concern). The body is optional: the docs permit a
-// function defined entirely by its handler (no AS clause), in which case Body
-// stays "".
-func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orReplace, orAlter, secure, temporary bool) (ast.Node, error) {
-	stmt := &ast.CreateRoutineStmt{
-		Kind:      kind,
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Secure:    secure,
-		Temporary: temporary,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
-	if err := p.parseIfNotExistsInto(&stmt.IfNotExists); err != nil {
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
 	if err := p.parseRoutineDefinition(stmt); err != nil {
 		return nil, err
 	}
 	return stmt, nil
 }
 
-// parseRoutineDefinition parses into stmt what follows the name of a function or
-// a procedure.
+// parseRoutineDefinition parses a function or procedure from its arguments on
+// into stmt.
 func (p *Parser) parseRoutineDefinition(stmt *ast.CreateRoutineStmt) error {
-	// Argument list: ( [ <arg_name> <data_type> [ DEFAULT <expr> ] [, ...] ] ).
-	// A procedure's argument may give its mode (routineArgModes).
-	args, err := p.parseRoutineArgList(stmt.Kind == ast.RoutineProcedure)
+	var err error
+	if stmt.Args, err = p.parseRoutineArgs(); err != nil {
+		return err
+	}
+	stmt.CopyGrants = p.acceptWords("COPY", "GRANTS")
+	if p.curIs(kwRETURNS) {
+		p.advance() // consume RETURNS
+		if err := p.parseRoutineReturns(stmt); err != nil {
+			return err
+		}
+	}
+	if stmt.Options, err = p.parseRoutineModifiers(); err != nil {
+		return err
+	}
+	p.acceptWithProperties()
+	props, err := p.parseProperties()
 	if err != nil {
 		return err
 	}
-	stmt.Args = args
-
-	// [ COPY GRANTS ] between the arguments and RETURNS
-	// (https://docs.snowflake.com/en/sql-reference/sql/create-function,
-	// https://docs.snowflake.com/en/sql-reference/sql/create-procedure).
-	if (stmt.Kind == ast.RoutineFunction || stmt.Kind == ast.RoutineProcedure) &&
-		p.curIs(kwCOPY) && p.nextIs(kwGRANTS) {
-		p.advance() // consume COPY
-		p.advance() // consume GRANTS
-		stmt.CopyGrants = true
-	}
-
-	// RETURNS { <data_type> | TABLE ( ... ) } [ [ NOT ] NULL ].
-	if _, err := p.expect(kwRETURNS); err != nil {
-		return err
-	}
-	if err := p.parseRoutineReturns(stmt); err != nil {
-		return err
-	}
-
-	// Property clauses, the optional EXECUTE AS clause, and the AS body may
-	// appear in any documented order; AS is the terminal anchor. The loop reads
-	// open-ended property clauses (KEY = value pairs and bare modifier words such
-	// as VOLATILE / IMMUTABLE / STRICT / MEMOIZABLE / SECURE and the
-	// CALLED ON NULL INPUT / RETURNS NULL ON NULL INPUT phrases), stopping at AS
-	// or at EXECUTE (which introduces EXECUTE AS, not a property).
-	for {
-		if p.curIs(kwAS) {
-			break
-		}
-		if p.curIsWord("EXECUTE") {
-			if err := p.parseRoutineExecuteAs(&stmt.ExecuteAs); err != nil {
-				return err
-			}
-			continue
-		}
-		if p.startsCopyOption() {
-			opt, err := p.parseCopyOption()
-			if err != nil {
-				return err
-			}
-			stmt.Options = append(stmt.Options, opt)
-			continue
-		}
-		break
-	}
-
-	if err := checkRoutineArgModes(stmt); err != nil {
-		return err
-	}
-
-	// Optional AS <body>. A function may have no body (handler-only); when AS is
-	// present the body is mandatory.
-	if p.curIs(kwAS) {
-		body, dollar, end, err := p.parseRoutineBody()
-		if err != nil {
+	stmt.Options = append(stmt.Options, props...)
+	if p.curWord("EXECUTE") {
+		if stmt.ExecuteAs, err = p.parseRoutineExecuteAs(); err != nil {
 			return err
 		}
-		stmt.Body = body
-		stmt.BodyDollar = dollar
-		stmt.Loc.End = end
-		return nil
 	}
-
 	stmt.Loc.End = p.prev.Loc.End
+
+	switch {
+	case p.curIs(kwAS):
+		stmt.Body, stmt.BodyDollar, stmt.Loc.End, err = p.parseRoutineBody()
+		return err
+	case p.curIs(kwFROM):
+		p.advance() // consume FROM
+		if err := p.expectWords("EXPERIMENT"); err != nil {
+			return err
+		}
+		if stmt.Experiment, err = p.parseObjectName(); err != nil {
+			return err
+		}
+		if err := p.expectWords("RUN"); err != nil {
+			return err
+		}
+		if stmt.Run, err = p.parseIdent(); err != nil {
+			return err
+		}
+		stmt.Loc.End = p.prev.Loc.End
+	}
 	return nil
 }
 
-// parseRoutineArgList parses the parenthesized argument list:
-//
-//	( [ <arg_name> [ <mode> ] <data_type> [ DEFAULT <expr> ] [ , ... ] ] )
-//
-// where modes says whether an argument may give its mode (routineArgModes).
-// An empty list — () — yields nil args. cur must be '('.
-func (p *Parser) parseRoutineArgList(modes bool) ([]*ast.RoutineArg, error) {
+// parseRoutineArgs parses ( [ <arg> [ , ... ] ] ), which RETURNS TABLE takes too.
+// It returns nil for an empty list.
+func (p *Parser) parseRoutineArgs() ([]*ast.RoutineArg, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-
-	// Empty arg list.
 	if p.curIs(')') {
 		p.advance() // consume ')'
 		return nil, nil
 	}
-
 	var args []*ast.RoutineArg
 	for {
-		arg, err := p.parseRoutineArg(modes)
+		arg, err := p.parseRoutineArg()
 		if err != nil {
 			return nil, err
 		}
 		args = append(args, arg)
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+		if !p.curIs(',') {
+			_, err := p.expect(')')
+			return args, err
 		}
-		break
+		p.advance() // consume ','
 	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return args, nil
 }
 
-// routineArgModes are the modes a Snowflake Scripting procedure's argument
-// may give between its name and its type
-// (https://docs.snowflake.com/en/sql-reference/sql/create-procedure):
-//
-//	<arg_name> [ { IN | INPUT | OUT | OUTPUT } ] <arg_data_type>
-var routineArgModes = []string{"IN", "INPUT", "OUT", "OUTPUT"}
-
-// parseRoutineArg parses one argument: <arg_name> [ <mode> ] <data_type>
-// [ DEFAULT <expr> ], where modes says whether the mode may be given.
-func (p *Parser) parseRoutineArg(modes bool) (*ast.RoutineArg, error) {
-	name, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-
-	mode := ""
-	if modes {
-		for _, m := range routineArgModes {
-			if p.curWord(m) {
-				mode = m
-				p.advance() // consume the mode
+// parseRoutineArg parses one <arg>. A lone word is its type.
+func (p *Parser) parseRoutineArg() (*ast.RoutineArg, error) {
+	arg := &ast.RoutineArg{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	named := !p.nextIs('(') && !p.nextIs(',') && !p.nextIs(')')
+	var err error
+	if named {
+		if arg.Name, err = p.parseIdent(); err != nil {
+			return nil, err
+		}
+		if p.curIs(kwTABLE) {
+			p.advance() // consume TABLE
+			if arg.Table, err = p.parseRoutineTableArg(); err != nil {
+				return nil, err
+			}
+			arg.Loc.End = p.prev.Loc.End
+			return arg, nil
+		}
+		for _, mode := range []string{"IN", "INPUT", "OUT", "OUTPUT"} {
+			if p.acceptWords(mode) {
+				arg.Mode = mode
 				break
 			}
 		}
 	}
-
-	typ, err := p.parseDataType()
-	if err != nil {
+	if arg.Type, err = p.parseDataType(); err != nil {
 		return nil, err
 	}
-
-	arg := &ast.RoutineArg{
-		Name: name,
-		Mode: mode,
-		Type: typ,
-		Loc:  ast.Loc{Start: name.Loc.Start, End: typ.Loc.End},
-	}
-
-	// Optional DEFAULT <expr>.
-	if p.curIs(kwDEFAULT) {
+	if named && arg.Mode == "" && p.curIs(kwDEFAULT) {
 		p.advance() // consume DEFAULT
-		def, err := p.parseExpr()
-		if err != nil {
+		if arg.Default, err = p.parseExpr(); err != nil {
 			return nil, err
 		}
-		arg.Default = def
-		arg.Loc.End = p.prev.Loc.End
 	}
-
+	arg.Loc.End = p.prev.Loc.End
 	return arg, nil
 }
 
-// parseRoutineReturns parses the RETURNS clause body (RETURNS already consumed):
-//
-//	<data_type> [ [ NOT ] NULL ]
-//	TABLE ( <column_name> <data_type> [ , ... ] )
-//
-// The TABLE form (a UDTF / table stored procedure) records its columns in
-// ReturnTable; the scalar form records its type in ReturnType. A trailing
-// [ NOT ] NULL nullability modifier is accepted on the scalar form (the docs and
-// the corpus show `RETURNS FLOAT NOT NULL`).
+// parseRoutineTableArg parses the ( <name> <type> [ , ... ] ) of an argument
+// that is a table.
+func (p *Parser) parseRoutineTableArg() ([]*ast.RoutineArg, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	var cols []*ast.RoutineArg
+	for {
+		col := &ast.RoutineArg{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+		var err error
+		if col.Name, err = p.parseIdent(); err != nil {
+			return nil, err
+		}
+		if col.Type, err = p.parseDataType(); err != nil {
+			return nil, err
+		}
+		col.Loc.End = p.prev.Loc.End
+		cols = append(cols, col)
+		if !p.curIs(',') {
+			_, err := p.expect(')')
+			return cols, err
+		}
+		p.advance() // consume ','
+	}
+}
+
+// parseRoutineReturns parses what follows RETURNS.
 func (p *Parser) parseRoutineReturns(stmt *ast.CreateRoutineStmt) error {
+	var err error
 	if p.curIs(kwTABLE) {
 		p.advance() // consume TABLE
-		cols, err := p.parseRoutineTableColumns()
-		if err != nil {
+		if stmt.ReturnTable, err = p.parseRoutineArgs(); err != nil {
 			return err
 		}
-		// Non-nil (possibly empty) slice records the TABLE form explicitly.
-		if cols == nil {
-			cols = []*ast.RoutineTableColumn{}
+		if stmt.ReturnTable == nil {
+			stmt.ReturnTable = []*ast.RoutineArg{} // tells TABLE () from no TABLE
 		}
-		stmt.ReturnTable = cols
-		return nil
-	}
-
-	typ, err := p.parseDataType()
-	if err != nil {
+	} else if stmt.ReturnType, err = p.parseDataType(); err != nil {
 		return err
 	}
-	stmt.ReturnType = typ
-
-	// Optional [ NOT ] NULL nullability modifier.
-	switch {
-	case p.curIs(kwNOT):
-		if p.nextIs(kwNULL) {
-			p.advance() // consume NOT
-			p.advance() // consume NULL
-			stmt.ReturnNotNull = true
-		}
-	case p.curIs(kwNULL):
-		p.advance() // consume NULL
+	if p.acceptWords("NOT", "NULL") {
+		stmt.ReturnNotNull = true
+	} else if p.acceptWords("NULL") {
 		stmt.ReturnNull = true
 	}
 	return nil
 }
 
-// parseRoutineTableColumns parses the RETURNS TABLE ( ... ) column list:
-//
-//	( [ <column_name> <data_type> [ , ... ] ] )
-//
-// An empty TABLE () yields a non-nil empty slice (recorded by the caller). cur
-// must be '('.
-func (p *Parser) parseRoutineTableColumns() ([]*ast.RoutineTableColumn, error) {
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	if p.curIs(')') {
-		p.advance() // consume ')'
-		return []*ast.RoutineTableColumn{}, nil
-	}
-
-	var cols []*ast.RoutineTableColumn
-	for {
-		name, err := p.parseIdent()
-		if err != nil {
-			return nil, err
+// parseRoutineModifiers parses the clauses between RETURNS and the properties:
+// an option named LANGUAGE, and a bare one for each modifier.
+func (p *Parser) parseRoutineModifiers() ([]*ast.CopyOption, error) {
+	var opts []*ast.CopyOption
+	if p.curWord("LANGUAGE") && !p.nextIs('=') {
+		start := p.advance().Loc.Start // consume LANGUAGE
+		if !p.curIs(tokIdent) && p.cur.Type < 700 {
+			return nil, p.syntaxErrorAtCur()
 		}
-		typ, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		cols = append(cols, &ast.RoutineTableColumn{
-			Name: name,
-			Type: typ,
-			Loc:  ast.Loc{Start: name.Loc.Start, End: typ.Loc.End},
+		lang := p.advance()
+		opts = append(opts, &ast.CopyOption{
+			Name: "LANGUAGE", Words: strings.ToUpper(lang.Str), Loc: ast.Loc{Start: start, End: lang.Loc.End},
 		})
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+	}
+	for _, alternatives := range [][]string{
+		{"STRICT", "CALLED ON NULL INPUT", "RETURNS NULL ON NULL INPUT"},
+		{"VOLATILE", "IMMUTABLE"},
+		{"MEMOIZABLE"},
+	} {
+		for _, modifier := range alternatives {
+			start := p.cur.Loc.Start
+			if p.acceptWords(strings.Fields(modifier)...) {
+				opts = append(opts, &ast.CopyOption{Name: modifier, Bare: true, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}})
+				break
+			}
 		}
-		break
 	}
-
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-	return cols, nil
+	return opts, nil
 }
 
-// parseRoutineExecuteAs parses an EXECUTE AS { CALLER | OWNER } clause. cur is
-// the EXECUTE word (an identifier — EXECUTE is not an omni keyword). EXECUTE AS
-// is documented for procedures; it is parsed uniformly so the option loop never
-// mistakes the EXECUTE word for a bare property and then swallows the body AS.
-func (p *Parser) parseRoutineExecuteAs(dst *ast.ExecuteAs) error {
+// parseRoutineExecuteAs parses EXECUTE AS { OWNER | CALLER | RESTRICTED CALLER }.
+// cur is EXECUTE.
+func (p *Parser) parseRoutineExecuteAs() (ast.ExecuteAs, error) {
 	p.advance() // consume EXECUTE
 	if _, err := p.expect(kwAS); err != nil {
-		return err
+		return 0, err
 	}
 	switch {
-	case p.curIs(kwCALLER):
-		p.advance()
-		*dst = ast.ExecuteAsCaller
-	case p.curIs(kwOWNER):
-		p.advance()
-		*dst = ast.ExecuteAsOwner
-	case p.curWord("RESTRICTED") && p.nextIs(kwCALLER):
-		// EXECUTE AS RESTRICTED CALLER
-		// (https://docs.snowflake.com/en/sql-reference/sql/create-procedure,
-		// https://docs.snowflake.com/en/sql-reference/sql/alter-procedure).
-		p.advance() // consume RESTRICTED
-		p.advance() // consume CALLER
-		*dst = ast.ExecuteAsRestrictedCaller
-	default:
-		return p.syntaxErrorAtCur()
+	case p.acceptWords("OWNER"):
+		return ast.ExecuteAsOwner, nil
+	case p.acceptWords("CALLER"):
+		return ast.ExecuteAsCaller, nil
+	case p.acceptWords("RESTRICTED", "CALLER"):
+		return ast.ExecuteAsRestrictedCaller, nil
 	}
-	return nil
+	return 0, p.syntaxErrorAtCur()
 }
 
 // parseRoutineBody parses the AS <body> clause. On entry cur is the AS keyword
@@ -805,195 +440,127 @@ func (p *Parser) parseRoutineBody() (body string, dollar bool, end int, err erro
 	return body, dollar, end, nil
 }
 
-// ---------------------------------------------------------------------------
-// ALTER FUNCTION / PROCEDURE
-// ---------------------------------------------------------------------------
-
-// parseAlterFunctionStmt parses ALTER FUNCTION [IF EXISTS] <name> ( [argtypes] )
-// <action>. The ALTER keyword has already been consumed; cur is the FUNCTION
-// keyword.
-func (p *Parser) parseAlterFunctionStmt() (ast.Node, error) {
-	p.advance() // consume FUNCTION
-	return p.parseAlterRoutineBody(false)
-}
-
-// parseAlterProcedureStmt parses ALTER PROCEDURE [IF EXISTS] <name>
-// ( [argtypes] ) <action>. The ALTER keyword has already been consumed; cur is
-// the PROCEDURE keyword.
-func (p *Parser) parseAlterProcedureStmt() (ast.Node, error) {
-	p.advance() // consume PROCEDURE
-	return p.parseAlterRoutineBody(true)
-}
-
-// parseAlterRoutineBody parses the shared ALTER FUNCTION / PROCEDURE tail after
-// the object-type keyword has been consumed:
+// parseSignature parses the argument types that tell overloads apart, which
+// ALTER, DROP, DESCRIBE and GRANT write after a function's or procedure's name:
 //
-//	[ IF EXISTS ] <name> ( [ <argtype> [ , ... ] ] ) <action>
+//	( [ { <type> | DEFAULT <type> | TABLE ( <type> [ , ... ] ) } [ , ... ] ] )
 //
-//	RENAME TO <new_name>
-//	SET <options>                              -- open-ended (SECURE / COMMENT / LOG_LEVEL / ...)
-//	UNSET <property> [ , ... ]                  -- SECURE / COMMENT / ...
-//	EXECUTE AS { CALLER | OWNER }               -- procedure only
-//
-// The ALTER signature carries argument TYPES only (no names). SET SECURE /
-// UNSET SECURE fall out of the open-ended SET options / UNSET property list (a
-// bare SECURE word), so they need no special case.
-func (p *Parser) parseAlterRoutineBody(procedure bool) (ast.Node, error) {
-	stmt := &ast.AlterRoutineStmt{
-		Procedure: procedure,
-		Loc:       ast.Loc{Start: p.prev.Loc.Start},
-	}
-
-	if err := p.parseIfExistsInto(&stmt.IfExists); err != nil {
-		return nil, err
-	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Name = name
-
-	// A data metric function's ( TABLE ( ... ) [ , TABLE ( ... ) ] ) signature
-	// (data_metric_function.go).
-	if !procedure && p.startsDataMetricSignature() {
-		return p.parseAlterDataMetricFunction(stmt)
-	}
-
-	// ( [ <argtype> [ , ... ] ] ) signature.
-	argTypes, err := p.parseRoutineArgTypeList()
-	if err != nil {
-		return nil, err
-	}
-	stmt.ArgTypes = argTypes
-
-	// Action.
-	switch {
-	case p.curIs(kwRENAME):
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
-			return nil, err
-		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterRoutineRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		if p.curIs(kwTAG) {
-			// SET TAG <tag> = '<value>' [ , ... ]
-			// https://docs.snowflake.com/en/sql-reference/sql/alter-function
-			p.advance() // consume TAG
-			tags, err := p.parseObjectTagList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterRoutineSetTag
-			stmt.Tags = tags
-			break
-		}
-		opts, err := p.parseRequiredOptions()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterRoutineSet
-		stmt.Options = opts
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		if p.curIs(kwTAG) {
-			// UNSET TAG <tag> [ , ... ]
-			p.advance() // consume TAG
-			names, err := p.parseObjectNameList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterRoutineUnsetTag
-			stmt.UnsetTags = names
-			break
-		}
-		props, err := p.parseUnsetPropertyList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterRoutineUnset
-		stmt.UnsetProps = props
-
-	default:
-		// EXECUTE AS { CALLER | OWNER } (procedure only). EXECUTE is an identifier,
-		// not a keyword, so it is matched by text.
-		if p.curIsWord("EXECUTE") {
-			if err := p.parseRoutineExecuteAs(&stmt.ExecuteAs); err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterRoutineExecuteAs
-			break
-		}
-		return nil, p.syntaxErrorAtCur()
-	}
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseRoutineArgTypeList parses the ALTER signature's argument-type list:
-//
-//	( [ <data_type> [ , ... ] ] )
-//
-// Unlike the CREATE arg list this carries types only (no names). An empty
-// list — () — yields nil. cur must be '('.
-func (p *Parser) parseRoutineArgTypeList() ([]*ast.TypeName, error) {
+// DEFAULT, which the server takes and no page mentions, is not kept. The result
+// is not nil.
+func (p *Parser) parseSignature() ([]*ast.TypeName, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-
+	types := []*ast.TypeName{}
 	if p.curIs(')') {
 		p.advance() // consume ')'
-		return nil, nil
+		return types, nil
 	}
-
-	var types []*ast.TypeName
+	// A data metric function's arguments are all tables, and no other
+	// function's is one.
+	tables := p.curIs(kwTABLE)
 	for {
-		typ, err := p.parseDataType()
+		if p.curIs(kwTABLE) != tables {
+			return nil, p.syntaxErrorAtCur()
+		}
+		var (
+			t   *ast.TypeName
+			err error
+		)
+		if tables {
+			t, err = p.parseTableType()
+		} else {
+			p.match(kwDEFAULT)
+			t, err = p.parseDataType()
+		}
 		if err != nil {
 			return nil, err
 		}
-		types = append(types, typ)
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+		types = append(types, t)
+		if !p.curIs(',') {
+			_, err := p.expect(')')
+			return types, err
 		}
-		break
+		p.advance() // consume ','
 	}
+}
 
+// parseTableType parses the TABLE ( <type> [ , ... ] ) of a signature. cur is
+// TABLE.
+func (p *Parser) parseTableType() (*ast.TypeName, error) {
+	t := &ast.TypeName{Kind: ast.TypeTable, Name: "TABLE", VectorDim: -1, Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	for {
+		col, err := p.parseDataType()
+		if err != nil {
+			return nil, err
+		}
+		t.Columns = append(t.Columns, col)
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
 	if _, err := p.expect(')'); err != nil {
 		return nil, err
 	}
-	return types, nil
+	t.Loc.End = p.prev.Loc.End
+	return t, nil
 }
 
-// checkRoutineArgModes fails a routine whose arguments give a mode
-// (routineArgModes) unless it is a LANGUAGE SQL procedure: the page writes the
-// modes only in its Snowflake Scripting form.
-func checkRoutineArgModes(stmt *ast.CreateRoutineStmt) error {
-	for _, a := range stmt.Args {
-		if a.Mode == "" {
-			continue
-		}
-		for i, o := range stmt.Options {
-			if o.Bare && o.Name == "LANGUAGE" && i+1 < len(stmt.Options) &&
-				stmt.Options[i+1].Bare && stmt.Options[i+1].Name == "SQL" {
-				return nil
-			}
-		}
-		return &ParseError{
-			Position: a.Loc.Start, End: a.Loc.End,
-			Message: "syntax error: an argument's mode is documented for a LANGUAGE SQL procedure only",
-		}
+// parseAlterRoutineStmt parses ALTER FUNCTION and ALTER PROCEDURE. cur is
+// FUNCTION or PROCEDURE.
+func (p *Parser) parseAlterRoutineStmt() (ast.Node, error) {
+	stmt := &ast.AlterRoutineStmt{Procedure: p.curIs(kwPROCEDURE), Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	if err := p.parseIfExists(&stmt.IfExists); err != nil {
+		return nil, err
 	}
-	return nil
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
+	if stmt.ArgTypes, err = p.parseSignature(); err != nil {
+		return nil, err
+	}
+	switch {
+	case p.curIs(kwRENAME):
+		stmt.Action = ast.AlterRoutineRename
+		stmt.NewName, err = p.parseRenameTo()
+	case p.curIs(kwSET):
+		p.advance() // consume SET
+		switch {
+		case p.startsTag():
+			stmt.Action = ast.AlterRoutineSetTag
+			stmt.Tags, err = p.parseSetTags()
+		case !stmt.Procedure && p.curWord("SECURE") && !p.nextIs('='):
+			stmt.Action = ast.AlterRoutineSet
+			stmt.Options = []*ast.CopyOption{{Name: "SECURE", Bare: true, Loc: p.advance().Loc}}
+		default:
+			stmt.Action = ast.AlterRoutineSet
+			stmt.Options, err = p.parseSetProperties()
+		}
+	case !stmt.Procedure && p.curIs(kwUNSET) && p.nextWord("SECURE"):
+		// UNSET SECURE stands alone, though UNSET COMMENT, SECURE is a list.
+		stmt.Action = ast.AlterRoutineUnset
+		p.advance() // consume UNSET
+		p.advance() // consume SECURE
+		stmt.UnsetProps = []string{"SECURE"}
+	case p.curIs(kwUNSET):
+		stmt.Action = ast.AlterRoutineUnset
+		if stmt.UnsetProps, stmt.UnsetTags, err = p.parseUnset(false, !stmt.Procedure); stmt.UnsetTags != nil {
+			stmt.Action = ast.AlterRoutineUnsetTag
+		}
+	case stmt.Procedure && p.curWord("EXECUTE"):
+		stmt.Action = ast.AlterRoutineExecuteAs
+		stmt.ExecuteAs, err = p.parseRoutineExecuteAs()
+	default:
+		err = p.syntaxErrorAtCur()
+	}
+	if err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
 }

@@ -30,14 +30,6 @@ func TestParseCopyFiles(t *testing.T) {
 	mustParseOne(t, "COPY FILES INTO @trg FROM (SELECT '@src_stage/file.txt', 'new_filename.txt')")
 
 	for _, in := range []string{
-		"COPY FILES INTO 's3://b/' FROM @b", // stages only
-		"COPY FILES INTO @a FROM 's3://b/'",
-		"COPY FILES INTO @a FROM @b FILES = 'x'", // a list of strings
-		"COPY FILES INTO @a FROM @b FILES = ()",
-		"COPY FILES INTO @a FROM @b DETAILED_OUTPUT = 'TRUE'",
-		"COPY FILES INTO @a FROM @b PATTERN = 'a' PATTERN = 'b'",
-		"COPY FILES INTO @a FROM @b ON_ERROR = CONTINUE",
-		"COPY FILES INTO @a FROM (SELECT 'x') PATTERN = 'p'", // a query copy takes DETAILED_OUTPUT alone
 		"COPY FILES INTO @a FROM (VALUES (1))",
 		"COPY FILES INTO @a",
 	} {

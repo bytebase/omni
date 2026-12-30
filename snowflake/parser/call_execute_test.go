@@ -64,17 +64,13 @@ func assertValidLoc(t *testing.T, what string, loc ast.Loc) {
 	}
 }
 
-// callArg returns the i-th argument of a CALL statement as a *ast.CallArg.
+// callArg returns the i-th argument of a CALL statement.
 func callArg(t *testing.T, stmt *ast.CallStmt, i int) *ast.CallArg {
 	t.Helper()
 	if i >= len(stmt.Args) {
 		t.Fatalf("arg index %d out of range (len=%d)", i, len(stmt.Args))
 	}
-	arg, ok := stmt.Args[i].(*ast.CallArg)
-	if !ok {
-		t.Fatalf("arg %d: got %T, want *ast.CallArg", i, stmt.Args[i])
-	}
-	return arg
+	return stmt.Args[i]
 }
 
 // ---------------------------------------------------------------------------

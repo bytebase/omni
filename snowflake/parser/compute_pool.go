@@ -9,42 +9,14 @@ import "github.com/bytebase/omni/snowflake/ast"
 func init() {
 	registerObject(&objectForm{
 		words:  []string{"COMPUTE", "POOL"},
+		with:   true,
 		create: parseCreateComputePool,
 		alter:  parseAlterComputePool,
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-compute-pool
-		drop:       true,
-		nameParts:  1, // an account-level object
-		props:      computePoolProps,
-		alterProps: computePoolAlterProps,
-		unset:      []string{"AUTO_SUSPEND_SECS", "AUTO_RESUME", "PLACEMENT_GROUP", "BACKUP_INSTANCE_FAMILIES", "COMMENT"},
+		drop: true,
+		mods: modOrReplace, // the page writes none, and the server takes it
 	})
 }
-
-// computePoolProps are the properties CREATE COMPUTE POOL and ALTER COMPUTE
-// POOL ... SET document. INITIALLY_SUSPENDED is CREATE's alone.
-var computePoolProps = objectProps{
-	"MIN_NODES":                propNumber,
-	"MAX_NODES":                propNumber,
-	"INSTANCE_FAMILY":          propName,
-	"AUTO_RESUME":              propBool,
-	"INITIALLY_SUSPENDED":      propBool,
-	"AUTO_SUSPEND_SECS":        propNumber,
-	"COMMENT":                  propString,
-	"PLACEMENT_GROUP":          propString,
-	"BACKUP_INSTANCE_FAMILIES": propStrings,
-}
-
-// computePoolAlterProps are ALTER COMPUTE POOL ... SET's: CREATE's but
-// INITIALLY_SUSPENDED.
-var computePoolAlterProps = func() objectProps {
-	m := objectProps{}
-	for k, v := range computePoolProps {
-		if k != "INITIALLY_SUSPENDED" {
-			m[k] = v
-		}
-	}
-	return m
-}()
 
 // parseCreateComputePool reads what follows the name of
 //
@@ -58,17 +30,13 @@ var computePoolAlterProps = func() objectProps {
 // https://docs.snowflake.com/en/sql-reference/sql/create-compute-pool
 func parseCreateComputePool(p *Parser, s *ast.ObjectStmt) error {
 	if start := p.cur.Loc.Start; p.acceptWords("FOR", "APPLICATION") {
-		name, err := p.parseObjectSimpleName()
+		name, err := p.parseObjectName()
 		if err != nil {
 			return err
 		}
 		p.addObjectKeywordsClause(s, "FOR APPLICATION", start).Names = []*ast.ObjectName{name}
 	}
-	props, err := p.parseObjectProperties(s, "", true)
-	if err != nil {
-		return err
-	}
-	return p.requireObjectProperties(props, "MIN_NODES", "MAX_NODES", "INSTANCE_FAMILY")
+	return p.parseObjectPropertiesAndTags(s)
 }
 
 // parseAlterComputePool reads what follows the name of
@@ -91,17 +59,23 @@ func parseAlterComputePool(p *Parser, s *ast.ObjectStmt) error {
 	case p.acceptWords("STOP", "ALL"):
 		c := p.addObjectKeywordsClause(s, "STOP ALL", start)
 		if p.acceptWords("OF", "TYPE") {
-			names, err := p.parseObjectSimpleNameList()
-			if err != nil {
-				return err
-			}
 			c.Keywords = "STOP ALL OF TYPE"
-			c.Names = names
-			c.Loc.End = p.prev.Loc.End
+			for {
+				name, err := p.parseObjectSimpleName()
+				if err != nil {
+					return err
+				}
+				c.Names = append(c.Names, name)
+				c.Loc.End = p.prev.Loc.End
+				if !p.curIs(',') {
+					return nil
+				}
+				p.advance() // consume ','
+			}
 		}
 		return nil
 	}
-	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset)
+	ok, err := p.parseObjectAlterCommon(s, actSet|actUnset|actTags)
 	if err != nil || ok {
 		return err
 	}

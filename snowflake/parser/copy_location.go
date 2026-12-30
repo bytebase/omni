@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -80,7 +81,7 @@ func (p *Parser) parseCopyLocationParams(cloud locationCloud) ([]*ast.CopyOption
 	var opts []*ast.CopyOption
 	switch {
 	case p.atCopyLocationParam("STORAGE_INTEGRATION"):
-		opt, err := p.parseObjectProperty()
+		opt, err := p.parseProperty()
 		if err != nil {
 			return nil, err
 		}
@@ -180,7 +181,7 @@ func (p *Parser) parseCopyLocationGroup() (*ast.CopyOption, error) {
 // checkCopyLocationGroup holds a group's keys to keys, each set once.
 func checkCopyLocationGroup(opt *ast.CopyOption, keys []string) error {
 	for i, e := range opt.Group {
-		if !containsString(keys, e.Name) {
+		if !slices.Contains(keys, e.Name) {
 			return copyLocationParamError(e, opt.Name+" takes "+strings.Join(keys, ", "))
 		}
 		if findLocationOption(opt.Group[:i], e.Name) != nil {
@@ -208,7 +209,7 @@ func checkCopyLocationEncryption(opt *ast.CopyOption, cloud locationCloud) error
 		default:
 			types = []string{"AZURE_CSE", "NONE"}
 		}
-		if !containsString(types, typ) {
+		if !slices.Contains(types, typ) {
 			return copyLocationParamError(t, "ENCRYPTION's TYPE is one of '"+strings.Join(types, "', '")+"'")
 		}
 	}
