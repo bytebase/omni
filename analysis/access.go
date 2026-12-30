@@ -18,7 +18,9 @@ type StatementAccess struct {
 	// whatever the view reads. A table function a statement reads rows from is
 	// named here like a view. A SelectInfoSchema statement's system tables may
 	// be left out. For a statement whose tables the catalog has, it is
-	// ResolvedSpan.SourceColumns.
+	// ResolvedSpan.SourceColumns. A file that a query reads by its path, and a
+	// source outside the instance, are named here in no database, on an engine
+	// whose queries read them, as Databricks' do.
 	Tables ColumnSet
 	// TablesBehindViews holds the tables and views that the views in Tables
 	// read, through nested views, and that Tables does not hold. It authorizes
@@ -49,8 +51,9 @@ type StatementAccess struct {
 }
 
 // AccessResolver reports what the statements of a script access. An engine's
-// analysis Engine implements it beside QuerySpanResolver; an engine without it
-// states a statement's access on its span alone.
+// analysis Engine implements it beside QuerySpanResolver, or alone where omni
+// does not resolve the engine's lineage; an engine without it states a
+// statement's access on its span alone.
 type AccessResolver interface {
 	// Accesses returns one StatementAccess for each statement, in order,
 	// following the session between them as QuerySpans does. A statement whose
@@ -59,7 +62,8 @@ type AccessResolver interface {
 	//   - ErrMixUserSystemTables, for one naming user and system tables, on an
 	//     engine whose QuerySpans returns it, which one naming a view over both
 	//     does not do;
-	//   - another error, for a query that reads another server, where
+	//   - another error, for one that computes the name of a table it reads, or
+	//     for a query that reads another server, where
 	//     QuerySpans refuses it too, as over a linked server of SQL Server, or
 	//     whose SELECT ... INTO sends its rows to a file or, unless it reads
 	//     system tables alone, to a variable, as QuerySpans has no lineage for

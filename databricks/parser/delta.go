@@ -391,7 +391,7 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 	if err := p.expectWords("COPY", "INTO"); err != nil {
 		return nil, err
 	}
-	target, err := p.parseMultipartIdentifier()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}
@@ -539,7 +539,11 @@ func (p *Parser) parseCopySelect() error {
 func (p *Parser) parseFileCommand() (Statement, error) {
 	start := p.cur().Start
 	verb := strings.ToUpper(p.advance().Text)
-	if err := p.parseStringLit(); err != nil {
+	parse := p.parseStringLit
+	if verb == "LIST" {
+		parse = p.parsePath
+	}
+	if err := parse(); err != nil {
 		return nil, err
 	}
 	switch verb {

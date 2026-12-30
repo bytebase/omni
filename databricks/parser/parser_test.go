@@ -1904,14 +1904,36 @@ func TestParseEveryAlternativeChecks(t *testing.T) {
 
 func TestNames(t *testing.T) {
 	for sql, want := range map[string][]string{
-		"SELECT f(a), CAST(b AS INT), s.g(h(1)) FROM t, tf(1) WHERE EXISTS (SELECT 1 FROM c.s.u)":   {"f()", "s.g()", "h()", "t", "tf()", "c.s.u"},
+		"SELECT f(a), CAST(b AS INT), s.g(h(1)) FROM t, tf(1) WHERE EXISTS (SELECT 1 FROM c.s.u)":   {"f()", "s.g()", "h()", "t", "ROWS tf", "c.s.u"},
 		"WITH q AS (SELECT 1) SELECT * FROM q JOIN `odd.name`":                                      {"odd.name"},
 		"BEGIN IF f() THEN INSERT INTO t SELECT * FROM u; END IF; CALL p(1); END":                   {"f()", "t", "u", "CALL p"},
 		"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE; DELETE FROM d":                 {"t", "s", "d"},
 		"WITH s AS (SELECT 1 AS a FROM u) MERGE INTO s USING s ON s.a = 1 WHEN MATCHED THEN DELETE": {"u", "s"},
 		"WITH s AS (SELECT 1 AS a) MERGE INTO t USING d.s ON s.a = 1 WHEN MATCHED THEN DELETE":      {"t", "d.s"},
-		"SELECT IDENTIFIER('f')(1) FROM IDENTIFIER('t')":                                            nil,
-		"CREATE TABLE t (a INT)": nil,
+		"SELECT IDENTIFIER('f')(1) FROM t":                                                          {"t"},
+		"CREATE TABLE t (a INT)":                                                                    nil,
+		// Names that IDENTIFIER writes out, and one it computes.
+		"SELECT * FROM IDENTIFIER('a' '.b'), IDENTIFIER('`c.d`').e, IDENTIFIER('f')(1)": {"a.b", "c.d.e", "ROWS f"},
+		"SELECT * FROM IDENTIFIER(:x)":                       {"? IDENTIFIER(:x)"},
+		"WITH c AS (SELECT 1) SELECT * FROM IDENTIFIER('c')": nil,
+		// What TABLE, STREAM and LATERAL read.
+		"SELECT * FROM a.f(TABLE(b))":           {"ROWS a.f", "b"},
+		"SELECT * FROM STREAM(a.t), STREAM b":   {"a.t", "b"},
+		"SELECT * FROM t LATERAL VIEW a.f(1) x": {"t", "ROWS a.f"},
+		"SELECT * FROM LATERAL(t)":              {"t"},
+		"SELECT * FROM LATERAL((c.s.t))":        {"c.s.t"},
+		"SELECT * FROM LATERAL(date)":           {"date"},
+		"SELECT * FROM LATERAL(f(1))":           {"ROWS f"},
+		"SELECT * FROM LATERAL(a, b)":           {"ROWS LATERAL"},
+		"SELECT * FROM LATERAL(cast(1 AS INT))": {"ROWS LATERAL"},
+		// The workspace reads a table called AS.
+		"SELECT * FROM stream AS s": {"AS"},
+		// Statements on a table.
+		"DESCRIBE HISTORY a.t":                     {"a.t"},
+		"SHOW COLUMNS IN a.t":                      {"a.t"},
+		"CREATE TABLE x CLONE a.t":                 {"a.t"},
+		"CREATE TABLE x LIKE a.t":                  {"a.t"},
+		"COPY INTO a.t FROM '/x' FILEFORMAT = CSV": {"a.t"},
 		// Read first as a call and then as a column and a list.
 		"SELECT a FROM t WHERE a IN (1)": {"t"},
 	} {
@@ -1923,15 +1945,20 @@ func TestNames(t *testing.T) {
 		var got []string
 		for _, ref := range res.Names {
 			name := strings.Join(ref.Parts, ".")
-			if text := strings.ReplaceAll(sql[ref.Loc.Start:ref.Loc.End], "`", ""); text != name {
+			text := sql[ref.Loc.Start:ref.Loc.End]
+			if unquoted := strings.ReplaceAll(text, "`", ""); unquoted != name && !strings.Contains(text, "IDENTIFIER(") {
 				t.Errorf("%s: %s is at %q", sql, name, text)
 			}
-			switch ref.Kind {
-			case NameFunction:
+			if ref.Parts == nil {
+				name = "? " + text
+			}
+			switch {
+			case ref.Rows:
+				name = "ROWS " + name
+			case ref.Kind == NameFunction:
 				name += "()"
-			case NameProcedure:
+			case ref.Kind == NameProcedure:
 				name = "CALL " + name
-			default:
 			}
 			got = append(got, name)
 		}

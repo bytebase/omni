@@ -879,7 +879,7 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 	if lateral {
 		inside = &place{kind: kindExpr, sources: slices.Clone(before)}
 	}
-	if s.is(i, "STREAM") && s.isName(i+1) {
+	if s.is(i, "STREAM") && (s.isName(i+1) || s.text(i+1) == "(") {
 		i++
 	}
 	end := i

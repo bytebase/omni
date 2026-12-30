@@ -23429,3 +23429,11 @@ accept	accept	engine	suite:databricks-probes	UNSET TAG ON SECRET a b
 accept	accept	engine	suite:databricks-probes	SELECT 1 FROM (SELECT ilike(a, 'x') FROM t)
 accept	accept	engine	suite:databricks-probes	SELECT (SELECT like(a, 'x') FROM t)
 accept	accept	engine	suite:databricks-probes	SELECT 1 FROM (SELECT rlike() FROM t)
+reject	reject	engine	suite:databricks-probes	SELECT * FROM a JOIN LATERAL(date)
+reject	reject	engine	suite:databricks-probes	SELECT * FROM a, LATERAL(null)
+accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(date)
+accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(table)
+accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(f(1))
+accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(cast(1 AS INT))
+accept	accept	engine	suite:databricks-probes	SELECT * FROM stream AS s
+accept	accept	engine	suite:databricks-probes	SELECT * FROM stream AS s JOIN a

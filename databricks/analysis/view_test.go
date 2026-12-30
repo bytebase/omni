@@ -59,9 +59,15 @@ func TestQualifyReads(t *testing.T) {
 		},
 		{
 			name:  "a version, and not files or a dynamic name",
-			query: "SELECT * FROM delta.`/mnt/t` JOIN h@v3 JOIN IDENTIFIER('t')",
-			want:  "SELECT * FROM delta.`/mnt/t` JOIN `cat`.`sch`.`h`@v3 JOIN IDENTIFIER('t')",
+			query: "SELECT * FROM delta.`/mnt/t` JOIN h@v3 JOIN IDENTIFIER('t' || x)",
+			want:  "SELECT * FROM delta.`/mnt/t` JOIN `cat`.`sch`.`h`@v3 JOIN IDENTIFIER('t' || x)",
 			reads: []string{"cat.sch.h"},
+		},
+		{
+			name:  "a name that IDENTIFIER writes out, and a table with its schema after it",
+			query: "BEGIN SELECT * FROM IDENTIFIER('t'), STREAM(u); SHOW COLUMNS IN t IN sch; END",
+			want:  "BEGIN SELECT * FROM `cat`.`sch`.`t`, STREAM(`cat`.`sch`.`u`); SHOW COLUMNS IN `cat`.`sch`.`t`; END",
+			reads: []string{"cat.sch.t", "cat.sch.u"},
 		},
 		{name: "a statement that names no table it reads", query: "DROP TABLE t"},
 		{

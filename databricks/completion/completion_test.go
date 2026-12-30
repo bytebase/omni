@@ -387,6 +387,9 @@ func TestPlacesMatchTheParser(t *testing.T) {
 			continue
 		}
 		for _, ref := range result.Names {
+			if ref.Kind == parser.NamePath {
+				continue
+			}
 			start := ref.Loc.Start
 			word, before, ok := caretWordAt(sql, start)
 			if !ok {
@@ -421,6 +424,23 @@ func TestPlacesMatchTheParser(t *testing.T) {
 	wrong = slices.Compact(wrong)
 	// The rest are keywords used as names and the sources of a streaming flow.
 	require.LessOrEqual(t, len(wrong), 20, strings.Join(wrong, "\n"))
+}
+
+// TestStatementsOnTables offers a table where a statement other than a query
+// takes one.
+func TestStatementsOnTables(t *testing.T) {
+	for _, sql := range []string{
+		"SELECT * FROM STREAM(‸)",
+		"CREATE STREAMING TABLE x FLOW AUTO CDC FROM STREAM(‸) KEYS (a) SEQUENCE BY a",
+		"DESCRIBE TABLE EXTENDED ‸",
+		"SHOW STATISTICS ‸",
+		"SHOW STATISTICS FROM ‸ AS JSON",
+	} {
+		candidates := completeAt(t, fixtureRequest(), sql)
+		require.True(t, slices.ContainsFunc(candidates, func(c analysis.Candidate) bool {
+			return c.Type == analysis.CandidateTable && c.Text == "t"
+		}), "%s: %v", sql, candidates)
+	}
 }
 
 // TestCandidatesParse puts each candidate at the caret of a statement that a

@@ -320,6 +320,7 @@ func (p *Parser) parseQueryTerm() error {
 	for {
 		switch p.cur().Kind {
 		case kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
+			p.hasConditions = p.hasConditions || p.cur().Kind != kwUNION
 			p.advance()
 			if p.queryDepth == 1 {
 				p.hasPipe = false
@@ -429,6 +430,7 @@ func (p *Parser) parseOperatorPipeRightSide() error {
 		}
 		return p.parseQueryOrganization(true, false)
 	case kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT:
+		p.hasConditions = p.hasConditions || p.cur().Kind != kwUNION
 		p.advance()
 		p.match(kwDISTINCT, kwALL)
 		return p.parseQueryPrimary()
@@ -520,14 +522,7 @@ func (p *Parser) parseQueryPrimary() error {
 		return p.parseFromStatement()
 	case kwTABLE:
 		p.advance()
-		_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
-		if err != nil {
-			return err
-		}
-		if !isDyn {
-			p.recordTableRef(parts, loc)
-		}
-		return nil
+		return p.parseTableRef()
 	case kwVALUES:
 		return p.parseInlineTable()
 	case tokLParen:
@@ -640,7 +635,7 @@ func (p *Parser) parseQuerySpecification() error {
 	qualified := p.atQualifyClause(0)
 	if qualified {
 		p.advance()
-		if err := p.parseBooleanExpression(); err != nil {
+		if err := p.parseCondition(); err != nil {
 			return err
 		}
 	}
@@ -651,7 +646,7 @@ func (p *Parser) parseQuerySpecification() error {
 	}
 	if !qualified && p.atQualifyClause(0) {
 		p.advance()
-		return p.parseBooleanExpression()
+		return p.parseCondition()
 	}
 	return nil
 }
@@ -910,7 +905,7 @@ func (p *Parser) parseRelation(isJoinedOrComma bool) error {
 	defer p.leaveNesting()
 
 	isLateral := false
-	if p.isLateralRelationModifier(isJoinedOrComma) {
+	if p.isLateralRelationModifier() {
 		isLateral = true
 		p.advance()
 	}
@@ -955,7 +950,7 @@ func (p *Parser) parseRelation(isJoinedOrComma bool) error {
 // relationPrimary acts as the LATERAL modifier (e.g. `FROM t, LATERAL (SELECT ...)`,
 // `JOIN LATERAL explode(arr)`, `JOIN LATERAL x`) rather than a table or schema
 // named `lateral` (e.g. `JOIN lateral ON ...`, `JOIN lateral.t ON ...`).
-func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
+func (p *Parser) isLateralRelationModifier() bool {
 	if p.cur().Kind != kwLATERAL {
 		return false
 	}
@@ -982,10 +977,9 @@ func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
 		p.restore(cpSample)
 		return err != nil
 	case kwAS:
-		// In Spark's joinRelation/comma relation, ANTLR parses `JOIN lateral AS l`
-		// as LATERAL + table `AS` + alias `l` (which AstBuilder then rejects as
-		// LATERAL_WITHOUT_SUBQUERY_OR_TABLE_VALUED_FUNC).
-		return inJoinOrComma && p.peek(2).Kind.isStrictIdentifier()
+		// `lateral AS l` is LATERAL + table `AS` + alias `l`, which a join then
+		// refuses as LATERAL_WITHOUT_SUBQUERY_OR_TABLE_VALUED_FUNC.
+		return p.peek(2).Kind.isStrictIdentifier()
 	case kwFOR:
 		return p.peek(2).Kind != kwSYSTEM_TIME && p.peek(2).Kind != kwSYSTEM_VERSION && p.peek(2).Kind != kwVERSION
 	case kwTIMESTAMP, kwVERSION, kwSYSTEM_TIME, kwSYSTEM_VERSION:
@@ -995,7 +989,7 @@ func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
 	case kwLATERAL:
 		return p.peek(2).Kind != kwVIEW
 	case tokLParen:
-		return p.isLateralParenRelation(inJoinOrComma)
+		return p.isLateralParenRelation()
 	case tokIdent:
 		if p.atQualifyClause(1) {
 			return false
@@ -1008,7 +1002,7 @@ func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
 // kwLATERAL and p.peek(1) at tokLParen) is the LATERAL modifier before a
 // parenthesized query or relation rather than a table-valued function call
 // named `lateral(...)`.
-func (p *Parser) isLateralParenRelation(inJoinOrComma bool) bool {
+func (p *Parser) isLateralParenRelation() bool {
 	if p.peek(2).Kind == tokRParen {
 		return false
 	}
@@ -1066,7 +1060,7 @@ func (p *Parser) isLateralParenRelation(inJoinOrComma bool) bool {
 		case tokComma, tokFatArrow:
 			return false
 		case kwTABLE:
-			if j == lo {
+			if j == lo && lo+1 < hi {
 				return false
 			}
 		case kwJOIN, kwINNER, kwCROSS, kwLEFT, kwRIGHT, kwFULL, kwSEMI, kwANTI, kwNATURAL,
@@ -1091,20 +1085,29 @@ func (p *Parser) isLateralParenRelation(inJoinOrComma bool) bool {
 		return k == tokIdent || k == tokBackquoted
 	}
 	pos := lo
-	if isPlainIdent(p.peek(pos).Kind) {
+	if p.peek(pos).Kind.isIdentifier() {
 		pos++
 		for p.peek(pos).Kind == tokDot && p.peek(pos+1).Kind.isIdentifier() {
 			pos += 2
 		}
-		if inJoinOrComma {
-			// A parenthesized table or function, which LATERAL cannot modify.
-			end := pos
-			if p.peek(pos).Kind == tokLParen {
-				end = p.matchingCloseOffset(pos) + 1
+		// A parenthesized table or function, not an argument of one called
+		// lateral. In a join, LATERAL cannot modify it.
+		end := pos
+		if p.peek(pos).Kind == tokLParen {
+			end = p.matchingCloseOffset(pos) + 1
+			for j := pos + 1; j < end-1; j++ {
+				switch p.peek(j).Kind {
+				case tokLParen, tokLBracket:
+					if c := p.matchingCloseOffset(j); c > j {
+						j = c
+					}
+				case kwAS, kwFROM, kwFOR, kwIN:
+					return false // CAST(a AS INT) and its like, which are expressions
+				}
 			}
-			if end == hi {
-				return true
-			}
+		}
+		if end == hi {
+			return true
 		}
 		if isPlainIdent(p.peek(pos).Kind) && pos+1 == hi {
 			return true
@@ -1160,13 +1163,14 @@ func (p *Parser) parseJoinRelation() error {
 		return err
 	}
 	isLateral := false
-	if p.isLateralRelationModifier(true) {
+	if p.isLateralRelationModifier() {
 		isLateral = true
 		p.advance()
 	}
 	if natural && isLateral {
 		return p.errorf("NATURAL JOIN cannot be combined with LATERAL")
 	}
+	p.hasConditions = p.hasConditions || natural
 	if isLateral && jt != joinInner && jt != joinCross && jt != joinLeftOuter {
 		return p.errorf("LATERAL join is only supported for INNER, CROSS, and LEFT OUTER joins")
 	}
@@ -1179,12 +1183,14 @@ func (p *Parser) parseJoinRelation() error {
 	}
 	if !natural {
 		if p.atNearest() {
+			p.hasConditions = true
 			return p.parseNearest(jt, isLateral)
 		}
 		if p.match(kwON) {
-			return p.parseBooleanExpression()
+			return p.parseCondition()
 		}
 		if p.match(kwUSING) {
+			p.hasConditions = true
 			if isLateral {
 				return p.errorf("LATERAL join with USING criteria is not supported")
 			}
@@ -1289,12 +1295,8 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 	}
 
 	// tableName: identifierReference temporalClause? optionsClause? sample? tableAlias
-	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
-	if err != nil {
+	if err := p.parseTableRef(); err != nil {
 		return false, err
-	}
-	if !isDyn {
-		p.recordTableRef(parts, loc)
 	}
 	return false, p.parseTableSuffix()
 }
@@ -1414,6 +1416,7 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 	// Single-pass handling for IDENTIFIER(expr)(tableArgs) vs IDENTIFIER(tableArgs)
 	// without reparsing nested IDENTIFIER(...) arguments.
 	// Spark v4.0.5 rejects empty `IDENTIFIER()` with PARSE_SYNTAX_ERROR.
+	start := p.pos
 	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && !p.atIdentifierClausePart() {
 		p.advance()
 		p.advance()
@@ -1436,7 +1439,10 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 			return false, err
 		}
 		singlePlainArg := !isTableOrNamed && argCount == 1
+		parts, loc := p.literalName(start, p.pos), Loc{Start: p.toks[start].Start, End: p.prevEnd()}
 		if singlePlainArg && p.cur().Kind == tokLParen {
+			p.recordRowsRef(parts, loc)
+			argPos := p.pos
 			p.advance()
 			if !p.match(tokRParen) {
 				for {
@@ -1451,8 +1457,10 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 					return false, err
 				}
 			}
+			p.condition(argPos)
 			return true, p.parseRelationAlias()
 		}
+		p.recordTableRef(parts, loc)
 		if singlePlainArg {
 			// IDENTIFIER(expr) without a second `(...)` is an identifierReference
 			// tableName, which accepts temporalClause?, optionsClause?, sample?, tableAlias.
@@ -1466,13 +1474,21 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if isDyn {
+		parts = p.literalName(start, p.pos)
+	}
 	if isDyn && p.cur().Kind != tokLParen {
+		p.recordTableRef(parts, loc)
 		return false, p.parseTableSuffix()
 	}
-	p.recordRoutineRef(NameFunction, parts, loc)
+	wraps := p.pos == start+1 && (p.toks[start].Kind == kwTABLE || p.toks[start].Kind == tokIdent && isWord(p.toks[start], "STREAM"))
+	if !wraps {
+		p.recordRowsRef(parts, loc)
+	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return false, err
 	}
+	argPos, nameCount := p.pos, len(p.names)
 	if !p.match(tokRParen) {
 		for {
 			if err := p.parseFunctionTableArgument(); err != nil {
@@ -1485,7 +1501,11 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 		if _, err := p.expect(tokRParen); err != nil {
 			return false, err
 		}
+		if wraps {
+			p.recordWrapped(argPos, p.pos-1, nameCount)
+		}
 	}
+	p.condition(argPos)
 	return true, p.parseRelationAlias()
 }
 
@@ -1780,12 +1800,8 @@ func (p *Parser) parseFunctionTableSubqueryArgument() error {
 		}
 		p.restore(cp)
 	}
-	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
-	if err != nil {
+	if err := p.parseTableRef(); err != nil {
 		return err
-	}
-	if !isDyn {
-		p.recordTableRef(parts, loc)
 	}
 	if _, err := p.expect(tokRParen); err != nil {
 		return err
@@ -2250,12 +2266,15 @@ func (p *Parser) parseLateralView() error {
 	if p.cur().Kind == kwOUTER && p.peek(1).Kind != tokLParen && p.peek(1).Kind != tokDot {
 		p.advance()
 	}
+	start := p.pos
 	if _, err := p.parseQualifiedName(); err != nil {
 		return err
 	}
+	p.recordRowsRef(p.literalName(start, p.pos), Loc{Start: p.toks[start].Start, End: p.prevEnd()})
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
+	start = p.pos
 	if !p.match(tokRParen) {
 		if err := p.parseExpressionSeq(); err != nil {
 			return err
@@ -2264,6 +2283,7 @@ func (p *Parser) parseLateralView() error {
 			return err
 		}
 	}
+	p.condition(start)
 	if _, err := p.parseIdentifier(); err != nil {
 		return err
 	}
@@ -2345,6 +2365,8 @@ func (p *Parser) parseUnpivotClause() error {
 	if _, err := p.expect(kwUNPIVOT); err != nil {
 		return err
 	}
+	// Without INCLUDE NULLS a NULL value has no row.
+	p.hasConditions = p.hasConditions || p.cur().Kind != kwINCLUDE
 	if p.cur().Kind == kwINCLUDE || p.cur().Kind == kwEXCLUDE {
 		p.advance()
 		if _, err := p.expect(kwNULLS); err != nil {
@@ -2464,14 +2486,22 @@ func (p *Parser) parseWhereClause() error {
 	if _, err := p.expect(kwWHERE); err != nil {
 		return err
 	}
-	return p.parseBooleanExpression()
+	return p.parseCondition()
 }
 
 func (p *Parser) parseHavingClause() error {
 	if _, err := p.expect(kwHAVING); err != nil {
 		return err
 	}
-	return p.parseBooleanExpression()
+	return p.parseCondition()
+}
+
+// parseCondition parses what a query keeps or drops rows by.
+func (p *Parser) parseCondition() error {
+	start := p.pos
+	err := p.parseBooleanExpression()
+	p.condition(start)
+	return err
 }
 
 func (p *Parser) parseAggregationClause(inPipeAggregate bool) error {
@@ -3052,7 +3082,7 @@ func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) error
 		if inPipe && hasOrdering {
 			return p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with LIMIT in the same pipe operator")
 		}
-		limStart := p.cur().Start
+		limStart, limPos := p.cur().Start, p.pos
 		if p.isStandaloneLimitAll() {
 			tok := p.advance()
 			if recordOutermost {
@@ -3063,6 +3093,7 @@ func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) error
 			if err := p.parseExpression(); err != nil {
 				return err
 			}
+			p.condition(limPos)
 			if recordOutermost {
 				p.limitLoc = Loc{Start: limStart, End: p.prevEnd()}
 				p.limitAll = false
@@ -3074,9 +3105,11 @@ func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) error
 		if inPipe && hasOrdering {
 			return p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with OFFSET in the same pipe operator")
 		}
+		offPos := p.pos
 		if err := p.parseExpression(); err != nil {
 			return err
 		}
+		p.condition(offPos)
 		if recordOutermost {
 			p.offsetLoc = Loc{Start: offTok.Start, End: offTok.End}
 		}
