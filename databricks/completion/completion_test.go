@@ -155,6 +155,18 @@ func TestNames(t *testing.T) {
 		{"BEGIN SELECT ‸ FROM v; END", want{ofColumn: "va vc"}},
 		{"BEGIN SELECT 1; INSERT INTO u (‸) SELECT 1; END", want{ofColumn: "`order` a c"}},
 		{"BEGIN IF true THEN DELETE FROM u WHERE ‸; END IF; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN IF CASE WHEN true THEN true ELSE false END THEN BEGIN SELECT ‸ FROM u; END; END IF; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN FOR r AS SELECT 1 AS k DO SELECT ‸ FROM u; END FOR; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN l: LOOP SELECT ‸ FROM u; END LOOP l; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN NOT ATOMIC SELECT ‸ FROM u; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN CASE WHEN true THEN SELECT 1; ELSE SELECT ‸ FROM u; END CASE; END", want{ofColumn: "`order` a c"}},
+		{"BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION BEGIN SELECT ‸ FROM u; END; END", want{ofColumn: "`order` a c"}},
+		{"CREATE PROCEDURE p() LANGUAGE SQL SQL SECURITY INVOKER AS BEGIN SELECT ‸ FROM u; END", want{ofColumn: "`order` a c"}},
+		{"SELECT ‸ FROM u /* unfinished", want{ofColumn: "`order` a c"}},
+		{"SELECT ‸ FROM u -- FROM v", want{ofColumn: "`order` a c"}},
+		{"SELECT ‸ FROM WORKSPACE.omni_completion.u", want{ofColumn: "`order` a c"}},
+		{"BEGIN SELECT do, begin FROM u ORDER BY ‸; END", want{ofColumn: "`order` a c"}},
+		{"CREATE VIEW x AS SELECT 1 AS begin FROM u ORDER BY ‸", want{ofColumn: "`order` a begin c"}},
 	} {
 		got := completeAt(t, fixtureRequest(), tc.sql)
 		for typ, names := range tc.want {
@@ -324,7 +336,7 @@ func TestBrokenStatements(t *testing.T) {
 	for _, sql := range statements {
 		words = append(words, strings.Fields(regexp.MustCompile(`[(),.]|\|>|->`).ReplaceAllString(sql, " $0 "))...)
 	}
-	marks := []string{".", ".", ",", "(", ")", "|>", "SELECT", "FROM", "AS", "BY", "WITH", "JOIN", "LATERAL", "PIVOT", "IN", "ON"}
+	marks := []string{".", ".", ",", "(", ")", "|>", "SELECT", "FROM", "AS", "BY", "WITH", "JOIN", "LATERAL", "PIVOT", "BIN BY (", "BEGIN", "IN", "ON"}
 	random := rand.New(rand.NewPCG(1, 2))
 	word := func() string {
 		if random.IntN(2) == 0 {

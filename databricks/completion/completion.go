@@ -9,6 +9,7 @@
 package completion
 
 import (
+	"errors"
 	"slices"
 	"strings"
 
@@ -31,12 +32,7 @@ func complete(stmt string, caret int, cat *catalog, readOnly bool) []analysis.Ca
 	if !ok {
 		return nil
 	}
-	after, err := parser.Tokenize(stmt[word.end:])
-	if err != nil {
-		after = nil // an open comment or string ends what can be read
-	} else {
-		after = after[:len(after)-1]
-	}
+	after := tokensAfter(stmt[word.end:])
 	o := newOutline(before, after)
 	s := newScope(o, cat)
 	c := &collector{scope: s, word: word, call: o.text(o.caret+1) != "("}
@@ -67,6 +63,18 @@ func complete(stmt string, caret int, cat *catalog, readOnly bool) []analysis.Ca
 		}
 	}
 	return c.out
+}
+
+// tokensAfter returns the tokens of rest, up to a comment that does not close.
+func tokensAfter(rest string) []parser.Token {
+	toks, err := parser.Tokenize(rest)
+	if open := (*parser.ParseError)(nil); errors.As(err, &open) {
+		toks, err = parser.Tokenize(rest[:open.Position])
+	}
+	if err != nil {
+		return nil
+	}
+	return toks[:len(toks)-1]
 }
 
 // caretWordAt finds the word at caret and the tokens before it. It fails where

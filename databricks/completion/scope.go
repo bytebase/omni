@@ -162,16 +162,6 @@ func (s *scope) lambdaParameters(whole span) []column {
 	return out
 }
 
-// blockWords open a list of statements in a script.
-var blockWords = map[string]bool{"BEGIN": true, "THEN": true, "ELSE": true, "DO": true, "LOOP": true, "REPEAT": true, "ATOMIC": true}
-
-// statementWords start a statement of a script that has names to complete.
-var statementWords = map[string]bool{
-	"SELECT": true, "WITH": true, "FROM": true, "VALUES": true, "INSERT": true, "UPDATE": true, "DELETE": true, "MERGE": true,
-	"SET": true, "CALL": true, "CREATE": true, "ALTER": true, "DROP": true, "TRUNCATE": true, "IF": true, "WHILE": true,
-	"DECLARE": true, "EXECUTE": true, "RETURN": true, "OPTIMIZE": true, "DESCRIBE": true, "SHOW": true, "USE": true, "COPY": true, "REFRESH": true, "ANALYZE": true,
-}
-
 // statement returns the tokens of the statement at the caret, which in a script
 // is one of a block's.
 func (s *scope) statement() span {
@@ -185,19 +175,55 @@ func (s *scope) statement() span {
 
 // scripted reports whether a block opens before the caret.
 func (s *scope) scripted() bool {
-	return slices.ContainsFunc(s.toks[:s.caret], func(t token) bool { return t.word == "BEGIN" })
+	_, script := s.opened()
+	return script
 }
 
 // statementStart returns where the statement at the caret starts: in a script,
 // after the last semicolon or the word that opens its block.
 func (s *scope) statementStart() int {
-	script := s.scripted()
-	for i := s.caret - 1; i >= 0; i-- {
-		if s.text(i) == ";" || script && s.oneOf(i, blockWords) && s.oneOf(i+1, statementWords) && !s.is(i, "THEN", "UPDATE", "SET") && !s.is(i, "THEN", "INSERT") {
-			return i + 1
+	start, _ := s.opened()
+	return start
+}
+
+// opened returns where the statement at the caret starts, and whether that is in
+// a block. The words that open a list of statements are names elsewhere, so each
+// counts only where a statement can go on with it.
+func (s *scope) opened() (start int, script bool) {
+	var procedure, handler bool // what the statement declares
+	cases := 0                  // the CASE expressions open in it
+	for i := 0; i < s.caret; i++ {
+		opens := false
+		switch s.toks[i].word {
+		case "PROCEDURE":
+			procedure = procedure || s.is(start, "CREATE")
+		case "HANDLER":
+			handler = handler || s.is(start, "DECLARE")
+		case "BEGIN":
+			opens = i == start || handler || procedure && s.is(i-1, "AS")
+			script = script || opens
+		case "NOT":
+			opens = i == start && s.is(i-1, "BEGIN", "NOT", "ATOMIC")
+		case "ATOMIC", "ELSE", "LOOP", "REPEAT":
+			opens = script && i == start
+		case "DO":
+			opens = script && (s.is(start, "WHILE") || s.is(start, "FOR")) && s.text(i-1) != "," && s.text(i-1) != "." && !s.oneOf(i-1, nameWords)
+		case "CASE":
+			if i > start {
+				cases++
+			}
+		case "END":
+			cases = max(cases-1, 0)
+		case "THEN":
+			opens = script && cases == 0 && (s.is(start, "IF") || s.is(start, "ELSEIF") || s.is(start, "CASE") || s.is(start, "WHEN"))
+		case "":
+			opens = s.text(i) == ";" || script && s.text(i) == ":" && i == start+1 // a label
+		}
+		if opens {
+			start, procedure, handler, cases = i+1, false, false, 0
 		}
 	}
-	return 0
+	return start, script
 }
 
 // relation returns the source a name in a FROM clause is: a CTE, or a table or
@@ -342,6 +368,8 @@ func (s *scope) piped(in []*source, stages []span, e *env) []*source {
 		case s.is(st.lo, "PIVOT"), s.is(st.lo, "UNPIVOT"):
 			before := in
 			in = []*source{s.pivoted(st.lo, &source{columns: func() []column { return columnsOf(before) }})}
+		case s.isBinBy(st.lo):
+			in, _ = s.aliased(s.next(st.lo+2), s.binned(st.lo, in))
 		case s.oneOf(st.lo, joinWords), s.is(st.lo, "LATERAL"):
 			in, _ = s.from(st, in, e)
 		}
@@ -663,6 +691,8 @@ func (s *scope) inStage(st span, x int, in []*source, e *env) place {
 			return *p
 		}
 		return place{}
+	case s.isBinBy(st.lo):
+		return s.inBinBy(st.lo, x, in)
 	case s.is(st.lo, "LIMIT"), s.is(st.lo, "OFFSET"):
 		return place{kind: kindConstant}
 	case s.is(st.lo, "TABLESAMPLE") && s.text(x) == "(":
@@ -832,6 +862,13 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 	var at *place
 	var items []*source
 	pivot := func(i int, in []*source) ([]*source, int) {
+		if s.isBinBy(i) {
+			if x == i+2 {
+				p := s.inBinBy(i, x, in)
+				at = &p
+			}
+			return s.binned(i, in), s.next(i + 2)
+		}
 		open := s.find(span{i, hi}, func(i int) bool { return s.text(i) == "(" })
 		if x == open && open < hi {
 			at = &place{kind: kindExpr, sources: in}
@@ -907,7 +944,7 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 				at = &p
 			}
 			end = s.next(end + 1)
-		case s.is(end, "PIVOT"), s.is(end, "UNPIVOT"), s.is(end, "MATCH_RECOGNIZE"):
+		case s.is(end, "PIVOT"), s.is(end, "UNPIVOT"), s.is(end, "MATCH_RECOGNIZE"), s.isBinBy(end):
 			items, end = pivot(end, items)
 		}
 		if end == start {
@@ -938,10 +975,72 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 		end = s.next(end)
 	}
 	out := []*source{{alias: alias, columns: func() []column { return renamed(columnsOf(items), names) }}}
-	for end < hi && (s.is(end, "PIVOT") || s.is(end, "UNPIVOT")) {
+	for end < hi && (s.is(end, "PIVOT") || s.is(end, "UNPIVOT") || s.isBinBy(end)) {
 		out, end = pivot(end, out)
+		if end != x {
+			out, end = s.aliased(end, out)
+		}
 	}
 	return out, at, end
+}
+
+// aliased returns in under the alias that may be at i, and what follows it.
+func (s *scope) aliased(i int, in []*source) ([]*source, int) {
+	explicit := s.is(i, "AS")
+	if explicit {
+		i++
+	}
+	if i == s.caret || !s.isName(i) || !explicit && (s.oneOf(i, notAliases) || s.oneOf(i, joinWords) || s.isBinBy(i)) {
+		return in, i
+	}
+	return []*source{{alias: s.toks[i].name, columns: func() []column { return columnsOf(in) }}}, i + 1
+}
+
+func (s *scope) isBinBy(i int) bool { return s.is(i, "BIN", "BY") && s.text(i+2) == "(" }
+
+// inBinBy returns the place at x in the BIN BY at i, which reads in.
+func (s *scope) inBinBy(i, x int, in []*source) place {
+	start, _ := s.caretChain()
+	switch {
+	case x != i+2 || s.is(start-1, "AS"):
+		return place{}
+	case s.is(start-1, "RANGE"), s.is(start-1, "TO") && !s.is(start-2, "ALIGN"), s.is(s.open[len(s.open)-1]-1, "UNIFORM"):
+		return place{kind: kindColumn, sources: in}
+	}
+	return place{kind: kindExpr, sources: in}
+}
+
+// binned returns the sources of the BIN BY at i over in. It adds the columns of
+// the bin, and those it distributes lose the name of their table.
+func (s *scope) binned(i int, in []*source) []*source {
+	group := span{i + 3, min(s.match[i+2], len(s.toks))}
+	distributed := map[string]bool{}
+	if d := s.find(group, func(i int) bool { return s.is(i, "DISTRIBUTE", "UNIFORM") }); s.text(d+2) == "(" {
+		for _, parts := range s.names(span{d + 3, min(s.match[d+2], group.hi)}) {
+			distributed[strings.ToLower(parts[len(parts)-1])] = true
+		}
+	}
+	var added []column
+	for _, word := range []string{"BIN_START", "BIN_END", "BIN_DISTRIBUTE_RATIO"} {
+		name := strings.ToLower(word)
+		if k := s.find(group, func(i int) bool { return s.is(i, word, "AS") }); k < group.hi && s.isName(k+2) {
+			name = s.toks[k+2].name
+		}
+		added = append(added, column{name: name, definition: "BIN BY"})
+	}
+	var out []*source
+	for _, src := range in {
+		out = append(out, &source{alias: src.alias, parts: src.parts, columns: func() []column { return without(src.columns(), distributed) }})
+	}
+	return append(out, &source{columns: func() []column {
+		var columns []column
+		for _, c := range columnsOf(in) {
+			if distributed[strings.ToLower(c.name)] {
+				columns = append(columns, c)
+			}
+		}
+		return append(columns, added...)
+	}})
 }
 
 // pastValue returns the token after the value at i, operands with arithmetic

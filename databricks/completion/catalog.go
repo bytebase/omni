@@ -62,7 +62,9 @@ func (c *catalog) metadata(name string) *metadatapb.DatabaseSchemaMetadata {
 	if meta, ok := c.loaded[key]; ok {
 		return meta
 	}
-	if !strings.EqualFold(name, c.request.DefaultDatabase) {
+	if strings.EqualFold(name, c.request.DefaultDatabase) {
+		name = c.request.DefaultDatabase
+	} else {
 		if c.others++; c.others > maxCatalogLoads {
 			return nil
 		}
