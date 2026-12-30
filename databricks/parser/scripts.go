@@ -77,7 +77,7 @@ func (p *Parser) parseDeclareCursor() error {
 	if err := p.expectWords("CURSOR", "FOR"); err != nil {
 		return err
 	}
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return err
 	}
 	if p.matchWords("FOR") {
@@ -139,7 +139,8 @@ func (p *Parser) parseOpen() error {
 	if !p.match(kwUSING) {
 		return nil
 	}
-	return p.parseNamedExpressionSeq()
+	_, err := p.parseNamedExpressionSeq()
+	return err
 }
 
 // parseFetch: control-flow/fetch-stmt.
@@ -161,7 +162,8 @@ func (p *Parser) parseFetch() error {
 		return err
 	}
 	p.advance() // INTO
-	return p.parseMultipartIdentifierList()
+	_, err := p.parseMultipartIdentifierList()
+	return err
 }
 
 func (p *Parser) beforeInto(err error) error {
@@ -206,7 +208,8 @@ func (p *Parser) parseSignal() error {
 	if _, err := p.expect(tokEq); err != nil {
 		return err
 	}
-	return p.parseExpression()
+	_, err := p.parseExpression()
+	return err
 }
 
 // parseGetDiagnostics: control-flow/get-diagnostics-stmt.

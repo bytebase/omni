@@ -1,16 +1,21 @@
 package parser
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 // parseQuery parses:
 //
 //	query : ctes? queryTerm queryOrganization ;
-func (p *Parser) parseQuery() error {
+func (p *Parser) parseQuery() (*ast.Query, error) {
 	if p.inWindowFrameBound {
-		return p.errorf("subqueries are not allowed in window frame bounds")
+		return nil, p.errorf("subqueries are not allowed in window frame bounds")
 	}
 	if err := p.enterNesting(); err != nil {
-		return err
+		return nil, err
 	}
 	defer p.leaveNesting()
 	prevWindowSeen := p.windowSpecSeen
@@ -26,25 +31,27 @@ func (p *Parser) parseQuery() error {
 		}
 	}()
 
+	q, start := &ast.Query{}, p.cur().Start
+	var err error
 	if p.cur().Kind == kwWITH {
-		if err := p.parseCTEs(); err != nil {
-			return err
+		if q.CTEs, q.Recursive, err = p.parseCTEs(); err != nil {
+			return nil, err
 		}
 	}
-	if err := p.parseQueryTerm(); err != nil {
-		return err
+	if q.Body, err = p.parseQueryTerm(); err != nil {
+		return nil, err
 	}
-	beforeOrg := p.pos
-	if err := p.parseQueryOrganization(false, p.queryDepth == 1); err != nil {
-		return err
+	if q.Tail, err = p.parseQueryOrganization(false, p.queryDepth == 1); err != nil {
+		return nil, err
 	}
-	if p.queryDepth == 1 && p.pos > beforeOrg {
+	if p.queryDepth == 1 && q.Tail != nil {
 		// An outer queryOrganization clause (ORDER BY, SORT BY, WINDOW, etc.)
 		// follows any pipe stages, so a trailing LIMIT must be a regular LIMIT
 		// rather than a `|> LIMIT` pipe stage.
 		p.hasPipe = false
 	}
-	return nil
+	q.Loc = p.from(start)
+	return q, nil
 }
 
 func (p *Parser) looksLikeQueryStart() bool {
@@ -223,9 +230,10 @@ func (p *Parser) hasKeywordAtDepthZero(startOffset int, target TokenKind) bool {
 	}
 }
 
-func (p *Parser) parseCTEs() error {
+// parseCTEs parses a WITH clause and reports whether it is RECURSIVE.
+func (p *Parser) parseCTEs() ([]*ast.CTE, bool, error) {
 	if _, err := p.expect(kwWITH); err != nil {
-		return err
+		return nil, false, err
 	}
 	// RECURSIVE is non-reserved, so `WITH recursive AS (...)` and
 	// `WITH recursive(x) AS (...)` name the CTE `recursive` rather than
@@ -238,46 +246,46 @@ func (p *Parser) parseCTEs() error {
 	scope := make(map[string]struct{})
 	p.cteScopes = append(p.cteScopes, scope)
 	seen := make(map[string]struct{})
-	name, err := p.parseNamedQuery(isRecursive, scope)
-	if err != nil {
-		return err
-	}
-	seen[normalizeIdentName(name)] = struct{}{}
-	for p.match(tokComma) {
-		name, err := p.parseNamedQuery(isRecursive, scope)
+	var ctes []*ast.CTE
+	for {
+		name, cte, err := p.parseNamedQuery(isRecursive, scope)
 		if err != nil {
-			return err
+			return nil, false, err
 		}
 		key := normalizeIdentName(name)
 		if _, dup := seen[key]; dup && name != dynamicIdentifier {
-			return p.errorf("duplicate CTE name %q in WITH clause", name)
+			return nil, false, p.errorf("duplicate CTE name %q in WITH clause", name)
 		}
 		seen[key] = struct{}{}
+		ctes = append(ctes, cte)
+		if !p.match(tokComma) {
+			return ctes, isRecursive, nil
+		}
 	}
-	return nil
 }
 
-func (p *Parser) parseNamedQuery(isRecursive bool, scope map[string]struct{}) (string, error) {
+// parseNamedQuery parses one CTE and returns its name as written, too.
+func (p *Parser) parseNamedQuery(isRecursive bool, scope map[string]struct{}) (string, *ast.CTE, error) {
 	isClause := p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen
+	start, first := p.cur().Start, p.pos
 	name, err := p.parseErrorCapturingIdentifier()
 	if err != nil {
-		return "", err
+		return "", nil, err
 	}
 	if isClause && name != dynamicIdentifier {
-		return "", p.errorf("IDENTIFIER needs a string here, got %q", p.peek(1).Text)
+		return "", nil, p.errorf("IDENTIFIER needs a string here, got %q", p.peek(1).Text)
 	}
+	cte := &ast.CTE{Name: p.nameFrom(first)}
 	if p.cur().Kind == tokLParen {
 		// Could be optional columnAliases=identifierList followed by AS? / MAX RECURSION LEVEL / (query), OR directly (query)!
 		cp := p.save()
-		if err := p.parseIdentifierList(); err == nil {
-			if p.cur().Kind == kwAS || p.cur().Kind == tokLParen || p.isMaxRecursionLevelStart() {
-				// Yes, it was columnAliases!
-				goto afterAliases
-			}
+		columns, err := p.parseIdentifierList()
+		if err == nil && (p.cur().Kind == kwAS || p.cur().Kind == tokLParen || p.isMaxRecursionLevelStart()) {
+			cte.Columns = columns
+		} else {
+			p.restore(cp)
 		}
-		p.restore(cp)
 	}
-afterAliases:
 	// Databricks Runtime 17.0+ MAX RECURSION LEVEL <n> clause.
 	if p.isMaxRecursionLevelStart() {
 		p.advance()
@@ -285,23 +293,23 @@ afterAliases:
 		p.advance()
 		p.advance()
 	}
-	if p.match(kwAS) {
-	}
+	p.match(kwAS)
 	if _, err := p.expect(tokLParen); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	normName := normalizeIdentName(name)
 	if isRecursive {
 		scope[normName] = struct{}{}
 	}
-	if err := p.parseQuery(); err != nil {
-		return "", err
+	if cte.Query, err = p.parseQuery(); err != nil {
+		return "", nil, err
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return "", err
+		return "", nil, err
 	}
 	scope[normName] = struct{}{}
-	return name, nil
+	cte.Loc = p.from(start)
+	return name, cte, nil
 }
 
 func (p *Parser) isMaxRecursionLevelStart() bool {
@@ -313,21 +321,36 @@ func (p *Parser) isMaxRecursionLevelStart() bool {
 
 // parseQueryTerm parses queryPrimary, set operations (UNION/INTERSECT/EXCEPT/MINUS),
 // and the Spark 4.0 / Databricks SQL pipe operator (|> / single-bar |).
-func (p *Parser) parseQueryTerm() error {
-	if err := p.parseQueryPrimary(); err != nil {
-		return err
+// INTERSECT binds tighter than the others.
+func (p *Parser) parseQueryTerm() (ast.Body, error) {
+	start := p.cur().Start
+	left, err := p.parseQueryPrimary()
+	if err != nil {
+		return nil, err
 	}
+	// loose is left while it is a UNION or EXCEPT, whose right side, from
+	// rightStart on, an INTERSECT after it takes.
+	var loose *ast.SetOperation
+	var rightStart int
 	for {
 		switch p.cur().Kind {
 		case kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
-			p.hasConditions = p.hasConditions || p.cur().Kind != kwUNION
-			p.advance()
 			if p.queryDepth == 1 {
 				p.hasPipe = false
 			}
-			p.match(kwDISTINCT, kwALL)
-			if err := p.parseQueryPrimary(); err != nil {
-				return err
+			set, setStart, err := p.parseSetOperation()
+			if err != nil {
+				return nil, err
+			}
+			if set.Op == "INTERSECT" && loose != nil {
+				set.Loc, set.Left = p.from(rightStart), loose.Right
+				loose.Loc, loose.Right = p.from(start), set
+				continue
+			}
+			set.Loc, set.Left = p.from(start), left
+			left, loose = set, nil
+			if set.Op != "INTERSECT" {
+				loose, rightStart = set, setStart
 			}
 		case tokOperatorPipe:
 			p.advance()
@@ -335,158 +358,235 @@ func (p *Parser) parseQueryTerm() error {
 				p.hasPipe = true
 			}
 			beforePos := p.pos
-			if err := p.parseOperatorPipeRightSide(); err != nil {
-				return err
+			if left, err = p.parseOperatorPipeRightSide(start, left); err != nil {
+				return nil, err
 			}
+			loose = nil
 			if p.pos == beforePos {
 				p.hasEmptyPipe = true
 			}
 		default:
-			return nil
+			return left, nil
 		}
 	}
 }
 
-func (p *Parser) parseOperatorPipeRightSide() error {
+// parseSetOperation parses a set operator and the query after it, and returns
+// where that query starts. The caller fills in the rest.
+func (p *Parser) parseSetOperation() (*ast.SetOperation, int, error) {
+	p.hasConditions = p.hasConditions || p.cur().Kind != kwUNION
+	set := &ast.SetOperation{Op: strings.ToUpper(p.advance().Text)}
+	if set.Op == "MINUS" {
+		set.Op = "EXCEPT"
+	}
+	set.All = p.cur().Kind == kwALL
+	p.match(kwDISTINCT, kwALL)
+	start := p.cur().Start
+	var err error
+	set.Right, err = p.parseQueryPrimary()
+	return set, start, err
+}
+
+// parseOperatorPipeRightSide parses what follows |> after input, which starts
+// at start, and returns the two as one.
+func (p *Parser) parseOperatorPipeRightSide(start int, input ast.Body) (ast.Body, error) {
+	switch p.cur().Kind {
+	case kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT:
+		set, _, err := p.parseSetOperation()
+		if err != nil {
+			return nil, err
+		}
+		set.Loc, set.Left = p.from(start), input
+		return set, nil
+	case kwTABLESAMPLE:
+		return input, p.parseSample()
+	}
+	stage, err := p.parsePipeStage()
+	if err != nil {
+		return nil, err
+	}
+	if stage == nil {
+		return input, nil
+	}
+	return &ast.Pipe{Loc: p.from(start), Input: input, Stage: stage}, nil
+}
+
+// parsePipeStage parses a stage of a pipe that the tree has a node for. The
+// stage is nil where the pipe has nothing after it.
+func (p *Parser) parsePipeStage() (ast.Stage, error) {
+	start := p.cur().Start
 	switch p.cur().Kind {
 	case kwSELECT:
-		if err := p.parseSelectClause(false); err != nil {
-			return err
+		sel, err := p.parseSelectClause()
+		if err != nil {
+			return nil, err
 		}
 		// sql-ref-syntax-qry-select-pipeop: the one stage beside AGGREGATE
 		// that groups.
 		if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
-			if err := p.parseAggregationClause(false); err != nil {
-				return err
+			if sel.GroupBy, err = p.parseAggregationClause(false); err != nil {
+				return nil, err
 			}
 		}
 		if p.cur().Kind == kwWINDOW {
-			return p.parseWindowClause()
+			if sel.Windows, err = p.parseWindowClause(); err != nil {
+				return nil, err
+			}
 		}
-		return nil
+		sel.Loc = p.from(start)
+		return sel, nil
 	case kwEXTEND:
 		p.advance()
-		return p.parseNamedExpressionSeq()
+		items, err := p.parseNamedExpressionSeq()
+		if err != nil {
+			return nil, err
+		}
+		return &ast.Extend{Loc: p.from(start), Items: items}, nil
 	case kwSET:
 		p.advance()
-		for {
-			// SqlBaseParser.g4:1579 notes dotted names in `|> SET` are invalid syntax
-			// captured only for diagnostics; strict Parse accepts simple identifiers only.
-			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
-			}
-			if _, err := p.expect(tokEq); err != nil {
-				return err
-			}
-			if err := p.parseExpression(); err != nil {
-				return err
-			}
-			if !p.match(tokComma) {
-				break
-			}
+		items, err := parseSeq(p, p.parsePipeAssignment)
+		if err != nil {
+			return nil, err
 		}
-		return nil
+		return &ast.Set{Loc: p.from(start), Items: items}, nil
 	case kwDROP:
 		p.advance()
-		return p.parseIdentifierSeq()
+		columns, err := p.parseIdentifierSeq()
+		if err != nil {
+			return nil, err
+		}
+		return &ast.Drop{Loc: p.from(start), Columns: columns}, nil
 	case kwAS:
 		p.advance()
-		_, err := p.parseErrorCapturingIdentifier()
-		return err
+		alias, err := p.nameOf(p.parseErrorCapturingIdentifier)
+		if err != nil {
+			return nil, err
+		}
+		return &ast.As{Loc: p.from(start), Alias: alias}, nil
 	case kwWHERE:
 		// SqlBaseParser.g4:1561 notes WINDOW is not allowed in `|> WHERE`
 		// (only captured in the grammar for diagnostics); strict Parse rejects it.
-		if err := p.parseWhereClause(); err != nil {
-			return err
+		cond, err := p.parseWhereClause()
+		if err != nil {
+			return nil, err
 		}
 		if p.cur().Kind == kwWINDOW {
-			return p.errorf("WINDOW clause is not allowed in WHERE pipe operator")
+			return nil, p.errorf("WINDOW clause is not allowed in WHERE pipe operator")
 		}
-		return nil
+		return &ast.Where{Loc: p.from(start), Cond: cond}, nil
 	case kwPIVOT:
 		// SqlBaseParser.g4:1565 notes combining PIVOT and UNPIVOT in one pipe operator
 		// is invalid syntax captured only for diagnostics; strict Parse rejects it.
-		if err := p.parsePivotClause(); err != nil {
-			return err
+		pivot, err := p.parsePivotClause(start, nil)
+		if err != nil {
+			return nil, err
 		}
 		if p.cur().Kind == kwUNPIVOT {
-			return p.errorf("UNPIVOT cannot follow PIVOT in the same pipe operator")
+			return nil, p.errorf("UNPIVOT cannot follow PIVOT in the same pipe operator")
 		}
-		return nil
+		return pivot, nil
 	case kwUNPIVOT:
-		if err := p.parseUnpivotClause(); err != nil {
-			return err
+		unpivot, err := p.parseUnpivotClause(start, nil)
+		if err != nil {
+			return nil, err
 		}
 		if p.cur().Kind == kwPIVOT {
-			return p.errorf("PIVOT cannot follow UNPIVOT in the same pipe operator")
+			return nil, p.errorf("PIVOT cannot follow UNPIVOT in the same pipe operator")
 		}
-		return nil
-	case kwTABLESAMPLE:
-		return p.parseSample()
-	case tokIdent:
-		// sql-ref-syntax-qry-pipeline: the one stage whose word has no token.
-		if p.atWords("BIN", "BY") {
-			return p.parseBinBy()
-		}
-		return p.parseQueryOrganization(true, false)
-	case kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT:
-		p.hasConditions = p.hasConditions || p.cur().Kind != kwUNION
-		p.advance()
-		p.match(kwDISTINCT, kwALL)
-		return p.parseQueryPrimary()
+		return unpivot, nil
 	case kwAGGREGATE:
-		p.advance()
-		prevWindowSeen := p.windowSpecSeen
-		defer func() { p.windowSpecSeen = prevWindowSeen }()
-		// Spark v4.0.5 requires at least one aggregate expression or a GROUP BY
-		// clause after |> AGGREGATE, and rejects window expressions in both the
-		// aggregate and grouping lists whenever GROUP BY is present.
-		if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
-			cpAgg := p.save()
-			p.windowSpecSeen = false
-			if err := p.parseAggregationClause(true); err == nil && (p.isStatementEnd() || p.cur().Kind == tokRParen || p.cur().Kind == tokOperatorPipe || p.isQueryOrgStart()) {
-				if p.windowSpecSeen {
-					return p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
-				}
-				return nil
-			}
-			p.restore(cpAgg)
-		}
-		hasAggExprs := false
-		aggHasWindow := false
-		if p.cur().Kind != tokEOF && p.cur().Kind != tokSemicolon &&
-			p.cur().Kind != tokRParen && p.cur().Kind != tokOperatorPipe && !p.isQueryOrgStart() {
-			p.windowSpecSeen = false
-			if err := p.parseNamedExpressionSeq(); err != nil {
-				return err
-			}
-			aggHasWindow = p.windowSpecSeen
-			hasAggExprs = true
-		}
-		if p.cur().Kind == kwGROUP {
-			if aggHasWindow {
-				return p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
-			}
-			p.windowSpecSeen = false
-			if err := p.parseAggregationClause(true); err != nil {
-				return err
-			}
-			if p.windowSpecSeen {
-				return p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
-			}
-			return nil
-		}
-		if !hasAggExprs {
-			return p.errorf("AGGREGATE pipe operator requires aggregate expressions or a GROUP BY clause")
-		}
-		return nil
+		return p.parsePipeAggregate()
 	case kwJOIN, kwINNER, kwCROSS, kwLEFT, kwRIGHT, kwFULL, kwSEMI, kwANTI, kwNATURAL:
-		return p.parseJoinRelation()
-	default:
-		// queryOrganization in a pipe operator forbids WINDOW and combining
-		// ORDER/CLUSTER/DISTRIBUTE/SORT BY with LIMIT/OFFSET in one pipe stage.
-		return p.parseQueryOrganization(true, false)
+		join, err := p.parseJoinRelation(start, nil)
+		if err != nil {
+			return nil, err
+		}
+		return join, nil
 	}
+	// sql-ref-syntax-qry-pipeline: the one stage whose word has no token.
+	if p.atWords("BIN", "BY") {
+		bin, err := p.parseBinBy(start, nil)
+		if err != nil {
+			return nil, err
+		}
+		return bin, nil
+	}
+	// queryOrganization in a pipe operator forbids WINDOW and combining
+	// ORDER/CLUSTER/DISTRIBUTE/SORT BY with LIMIT/OFFSET in one pipe stage.
+	tail, err := p.parseQueryOrganization(true, false)
+	if err != nil || tail == nil {
+		return nil, err
+	}
+	return tail, nil
+}
+
+// parsePipeAssignment parses column = expression.
+func (p *Parser) parsePipeAssignment() (*ast.NamedExpr, error) {
+	// SqlBaseParser.g4:1579 notes dotted names in `|> SET` are invalid syntax
+	// captured only for diagnostics; strict Parse accepts simple identifiers only.
+	start := p.cur().Start
+	name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(tokEq); err != nil {
+		return nil, err
+	}
+	value, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.NamedExpr{Loc: p.from(start), Expr: value, Alias: name}, nil
+}
+
+func (p *Parser) parsePipeAggregate() (ast.Stage, error) {
+	agg := &ast.Aggregate{}
+	start := p.advance().Start
+	prevWindowSeen := p.windowSpecSeen
+	defer func() { p.windowSpecSeen = prevWindowSeen }()
+	var err error
+	// Spark v4.0.5 requires at least one aggregate expression or a GROUP BY
+	// clause after |> AGGREGATE, and rejects window expressions in both the
+	// aggregate and grouping lists whenever GROUP BY is present.
+	if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
+		cpAgg := p.save()
+		p.windowSpecSeen = false
+		agg.GroupBy, err = p.parseAggregationClause(true)
+		if err == nil && (p.isStatementEnd() || p.cur().Kind == tokRParen || p.cur().Kind == tokOperatorPipe || p.isQueryOrgStart()) {
+			if p.windowSpecSeen {
+				return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
+			}
+			agg.Loc = p.from(start)
+			return agg, nil
+		}
+		p.restore(cpAgg)
+		agg.GroupBy = nil
+	}
+	aggHasWindow := false
+	if p.cur().Kind != tokEOF && p.cur().Kind != tokSemicolon &&
+		p.cur().Kind != tokRParen && p.cur().Kind != tokOperatorPipe && !p.isQueryOrgStart() {
+		p.windowSpecSeen = false
+		if agg.Items, err = p.parseNamedExpressionSeq(); err != nil {
+			return nil, err
+		}
+		aggHasWindow = p.windowSpecSeen
+	}
+	if p.cur().Kind == kwGROUP {
+		if aggHasWindow {
+			return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
+		}
+		p.windowSpecSeen = false
+		if agg.GroupBy, err = p.parseAggregationClause(true); err != nil {
+			return nil, err
+		}
+		if p.windowSpecSeen {
+			return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
+		}
+	} else if agg.Items == nil {
+		return nil, p.errorf("AGGREGATE pipe operator requires aggregate expressions or a GROUP BY clause")
+	}
+	agg.Loc = p.from(start)
+	return agg, nil
 }
 
 func (p *Parser) isQueryOrgStart() bool {
@@ -514,139 +614,175 @@ func (p *Parser) isQueryOrgStart() bool {
 	return false
 }
 
-func (p *Parser) parseQueryPrimary() error {
+func (p *Parser) parseQueryPrimary() (ast.Body, error) {
 	switch p.cur().Kind {
 	case kwSELECT, kwMAP, kwREDUCE:
-		return p.parseQuerySpecification()
+		sel, err := p.parseQuerySpecification()
+		if err != nil {
+			return nil, err
+		}
+		return sel, nil
 	case kwFROM:
-		return p.parseFromStatement()
+		from, err := p.parseFromStatement()
+		if err != nil {
+			return nil, err
+		}
+		return from, nil
 	case kwTABLE:
-		p.advance()
-		return p.parseTableRef()
+		start := p.advance().Start
+		table, err := p.parseTableRef()
+		if err != nil {
+			return nil, err
+		}
+		table.Loc = p.from(start)
+		return table, nil
 	case kwVALUES:
-		return p.parseInlineTable()
+		values, err := p.parseInlineTable()
+		if err != nil {
+			return nil, err
+		}
+		return values, nil
 	case tokLParen:
 		p.advance()
-		if err := p.parseQuery(); err != nil {
-			return err
+		q, err := p.parseQuery()
+		if err != nil {
+			return nil, err
 		}
-		_, err := p.expect(tokRParen)
-		return err
+		if _, err := p.expect(tokRParen); err != nil {
+			return nil, err
+		}
+		return q, nil
 	default:
-		return p.errorf("expected query, got %q", p.cur().Text)
+		return nil, p.errorf("expected query, got %q", p.cur().Text)
 	}
 }
 
-func (p *Parser) parseFromStatement() error {
+func (p *Parser) parseFromStatement() (*ast.FromQuery, error) {
+	start := p.cur().Start
 	prev := p.inFromStatement
 	p.inFromStatement = true
-	err := p.parseFromClause()
+	from, err := p.parseFromClause()
 	p.inFromStatement = prev
 	if err != nil {
-		return err
+		return nil, err
 	}
+	q := &ast.FromQuery{From: from}
 	for p.cur().Kind == kwSELECT || p.cur().Kind == kwMAP || p.cur().Kind == kwREDUCE {
-		if err := p.parseFromStatementBody(); err != nil {
-			return err
+		sel, err := p.parseFromStatementBody()
+		if err != nil {
+			return nil, err
 		}
+		q.Selects = append(q.Selects, sel)
 	}
-	return nil
+	q.Loc = p.from(start)
+	return q, nil
 }
 
-func (p *Parser) parseFromStatementBody() error {
-	if p.isTransformStart() {
-		if err := p.parseTransformClause(); err != nil {
-			return err
+func (p *Parser) parseFromStatementBody() (*ast.Select, error) {
+	start := p.cur().Start
+	sel, err := p.parseSelectList()
+	if err != nil {
+		return nil, err
+	}
+	if sel.Script == nil {
+		if sel.From, err = p.parseLateralViews(p.cur().Start, nil); err != nil {
+			return nil, err
 		}
-		if p.cur().Kind == kwWHERE {
-			if err := p.parseWhereClause(); err != nil {
-				return err
+	}
+	if p.cur().Kind == kwWHERE {
+		if sel.Where, err = p.parseWhereClause(); err != nil {
+			return nil, err
+		}
+	}
+	if sel.Script == nil {
+		if err := p.parseGrouping(sel); err != nil {
+			return nil, err
+		}
+		if p.cur().Kind == kwWINDOW {
+			if sel.Windows, err = p.parseWindowClause(); err != nil {
+				return nil, err
 			}
 		}
-		return p.parseQueryOrganization(false, false)
 	}
-	if err := p.parseSelectClause(false); err != nil {
-		return err
+	if sel.Tail, err = p.parseQueryOrganization(false, false); err != nil {
+		return nil, err
 	}
-	for p.cur().Kind == kwLATERAL && p.peek(1).Kind == kwVIEW {
-		if err := p.parseLateralView(); err != nil {
-			return err
-		}
-	}
-	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
-			return err
-		}
-	}
-	if p.cur().Kind == kwGROUP {
-		if err := p.parseAggregationClause(false); err != nil {
-			return err
-		}
-	}
-	if p.cur().Kind == kwHAVING {
-		if err := p.parseHavingClause(); err != nil {
-			return err
-		}
-	}
-	if p.cur().Kind == kwWINDOW {
-		if err := p.parseWindowClause(); err != nil {
-			return err
-		}
-	}
-	return p.parseQueryOrganization(false, false)
+	sel.Loc = p.from(start)
+	return sel, nil
 }
 
-func (p *Parser) parseQuerySpecification() error {
-	if p.isTransformStart() {
-		if err := p.parseTransformClause(); err != nil {
-			return err
+func (p *Parser) parseQuerySpecification() (*ast.Select, error) {
+	start := p.cur().Start
+	sel, err := p.parseSelectList()
+	if err != nil {
+		return nil, err
+	}
+	fromStart := p.peek(1).Start
+	if p.cur().Kind == kwFROM {
+		if sel.From, err = p.parseFromClause(); err != nil {
+			return nil, err
 		}
 	} else {
-		if err := p.parseSelectClause(true); err != nil {
-			return err
-		}
+		fromStart = p.cur().Start
 	}
-	if p.cur().Kind == kwFROM {
-		if err := p.parseFromClause(); err != nil {
-			return err
-		}
-	}
-	for p.cur().Kind == kwLATERAL && p.peek(1).Kind == kwVIEW {
-		if err := p.parseLateralView(); err != nil {
-			return err
-		}
+	if sel.From, err = p.parseLateralViews(fromStart, sel.From); err != nil {
+		return nil, err
 	}
 	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
-			return err
+		if sel.Where, err = p.parseWhereClause(); err != nil {
+			return nil, err
 		}
 	}
+	if err := p.parseGrouping(sel); err != nil {
+		return nil, err
+	}
+	// QUALIFY and WINDOW come in either order.
+	if p.atQualifyClause(0) {
+		p.advance()
+		if sel.Qualify, err = p.parseCondition(); err != nil {
+			return nil, err
+		}
+	}
+	if p.cur().Kind == kwWINDOW {
+		if sel.Windows, err = p.parseWindowClause(); err != nil {
+			return nil, err
+		}
+	}
+	if sel.Qualify == nil && p.atQualifyClause(0) {
+		p.advance()
+		if sel.Qualify, err = p.parseCondition(); err != nil {
+			return nil, err
+		}
+	}
+	sel.Loc = p.from(start)
+	return sel, nil
+}
+
+// parseSelectList parses SELECT and its items, or a script that transforms the
+// rows. The caller parses the clauses after them.
+func (p *Parser) parseSelectList() (*ast.Select, error) {
+	if !p.isTransformStart() {
+		return p.parseSelectClause()
+	}
+	script, err := p.parseTransformClause()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.Select{Script: script}, nil
+}
+
+// parseGrouping parses the GROUP BY and HAVING clauses of sel.
+func (p *Parser) parseGrouping(sel *ast.Select) error {
+	var err error
 	if p.cur().Kind == kwGROUP {
-		if err := p.parseAggregationClause(false); err != nil {
+		if sel.GroupBy, err = p.parseAggregationClause(false); err != nil {
 			return err
 		}
 	}
 	if p.cur().Kind == kwHAVING {
-		if err := p.parseHavingClause(); err != nil {
+		if sel.Having, err = p.parseHavingClause(); err != nil {
 			return err
 		}
-	}
-	// QUALIFY and WINDOW come in either order.
-	qualified := p.atQualifyClause(0)
-	if qualified {
-		p.advance()
-		if err := p.parseCondition(); err != nil {
-			return err
-		}
-	}
-	if p.cur().Kind == kwWINDOW {
-		if err := p.parseWindowClause(); err != nil {
-			return err
-		}
-	}
-	if !qualified && p.atQualifyClause(0) {
-		p.advance()
-		return p.parseCondition()
 	}
 	return nil
 }
@@ -677,82 +813,77 @@ func (p *Parser) hasTransformClauseAfterParens(lparenOffset int) bool {
 		after == kwRECORDWRITER
 }
 
-func (p *Parser) parseTransformClause() error {
+func (p *Parser) parseTransformClause() (*ast.Script, error) {
 	p.hasTransform = true
+	script, start := &ast.Script{}, p.cur().Start
+	var err error
 	if p.match(kwSELECT) {
 		if _, err := p.expect(kwTRANSFORM); err != nil {
-			return err
+			return nil, err
 		}
 		if _, err := p.expect(tokLParen); err != nil {
-			return err
+			return nil, err
 		}
 		if p.matchSetQuantifierIfFollowedByExpr() {
-			return p.errorf("TRANSFORM with DISTINCT/ALL is not supported")
+			return nil, p.errorf("TRANSFORM with DISTINCT/ALL is not supported")
 		}
-		if err := p.parseExpressionSeq(); err != nil {
-			return err
+		if script.Args, err = p.parseExpressionSeq(); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
 	} else if p.match(kwMAP, kwREDUCE) {
 		if p.matchSetQuantifierIfFollowedByExpr() {
-			return p.errorf("TRANSFORM with DISTINCT/ALL is not supported")
+			return nil, p.errorf("TRANSFORM with DISTINCT/ALL is not supported")
 		}
-		if err := p.parseExpressionSeq(); err != nil {
-			return err
+		if script.Args, err = p.parseExpressionSeq(); err != nil {
+			return nil, err
 		}
 	} else {
-		return p.errorf("expected TRANSFORM, MAP, or REDUCE")
+		return nil, p.errorf("expected TRANSFORM, MAP, or REDUCE")
 	}
 
 	if p.cur().Kind == kwROW && p.peek(1).Kind == kwFORMAT {
 		if _, err := p.parseRowFormatKind(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwRECORDWRITER {
-		return p.errorf("custom RECORDWRITER is not supported in TRANSFORM")
+		return nil, p.errorf("custom RECORDWRITER is not supported in TRANSFORM")
 	}
 	if _, err := p.expect(kwUSING); err != nil {
-		return err
+		return nil, err
 	}
 	if err := p.parseStringLit(); err != nil {
-		return err
+		return nil, err
 	}
 	if p.match(kwAS) {
-		if p.match(tokLParen) {
-			cp := p.save()
-			if err := p.parseColTypeList(); err == nil && p.cur().Kind == tokRParen {
-				p.advance()
-			} else {
-				p.restore(cp)
-				if err := p.parseIdentifierSeq(); err != nil {
-					return err
-				}
-				if _, err := p.expect(tokRParen); err != nil {
-					return err
-				}
+		inParens := p.match(tokLParen)
+		cp := p.save()
+		script.Columns, err = p.parseColTypeList()
+		if err != nil || inParens && p.cur().Kind != tokRParen {
+			p.restore(cp)
+			if script.Columns, err = p.parseIdentifierSeq(); err != nil {
+				return nil, err
 			}
-		} else {
-			cp := p.save()
-			if err := p.parseColTypeList(); err != nil {
-				p.restore(cp)
-				if err := p.parseIdentifierSeq(); err != nil {
-					return err
-				}
+		}
+		if inParens {
+			if _, err := p.expect(tokRParen); err != nil {
+				return nil, err
 			}
 		}
 	}
 	if p.cur().Kind == kwROW && p.peek(1).Kind == kwFORMAT {
 		if _, err := p.parseRowFormatKind(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwRECORDREADER {
-		return p.errorf("custom RECORDREADER is not supported in TRANSFORM")
+		return nil, p.errorf("custom RECORDREADER is not supported in TRANSFORM")
 	}
-	return nil
+	script.Loc = p.from(start)
+	return script, nil
 }
 
 func (p *Parser) matchSetQuantifierIfFollowedByExpr() bool {
@@ -806,18 +937,24 @@ func (p *Parser) matchSetQuantifierIfFollowedByExpr() bool {
 	return true
 }
 
-func (p *Parser) parseSelectClause(allowFrom bool) error {
-	if _, err := p.expect(kwSELECT); err != nil {
-		return err
+func (p *Parser) parseSelectClause() (*ast.Select, error) {
+	sel := &ast.Select{}
+	start, err := p.expect(kwSELECT)
+	if err != nil {
+		return nil, err
 	}
 	for p.cur().Kind == tokHintStart {
 		if err := p.parseHint(); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	p.matchSetQuantifierIfFollowedByExpr()
-	err := p.parseNamedExpressionSeq()
-	return err
+	isDistinct := p.cur().Kind == kwDISTINCT
+	sel.Distinct = p.matchSetQuantifierIfFollowedByExpr() && isDistinct
+	if sel.Items, err = p.parseNamedExpressionSeq(); err != nil {
+		return nil, err
+	}
+	sel.Loc = p.from(start.Start)
+	return sel, nil
 }
 
 func (p *Parser) parseHint() error {
@@ -845,13 +982,8 @@ func (p *Parser) parseHintStatement() error {
 		return err
 	}
 	if p.match(tokLParen) {
-		if err := p.parsePrimaryExpression(); err != nil {
+		if _, err := parseSeq(p, p.parsePrimaryExpression); err != nil {
 			return err
-		}
-		for p.match(tokComma) {
-			if err := p.parsePrimaryExpression(); err != nil {
-				return err
-			}
 		}
 		if _, err := p.expect(tokRParen); err != nil {
 			return err
@@ -860,47 +992,50 @@ func (p *Parser) parseHintStatement() error {
 	return nil
 }
 
-func (p *Parser) parseFromClause() error {
+func (p *Parser) parseFromClause() (ast.Relation, error) {
 	if _, err := p.expect(kwFROM); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseRelation(false); err != nil {
-		return err
+	start := p.cur().Start
+	rel, err := p.parseRelation(start, nil, false)
+	if err != nil {
+		return nil, err
 	}
 	for p.match(tokComma) {
-		if err := p.parseRelation(true); err != nil {
-			return err
+		if rel, err = p.parseRelation(start, rel, true); err != nil {
+			return nil, err
 		}
 	}
-	hasLateralView := false
-	for p.cur().Kind == kwLATERAL && p.peek(1).Kind == kwVIEW {
-		hasLateralView = true
-		if err := p.parseLateralView(); err != nil {
-			return err
-		}
+	beforeViews := p.pos
+	if rel, err = p.parseLateralViews(start, rel); err != nil {
+		return nil, err
 	}
+	hasLateralView := p.pos != beforeViews
 	if p.cur().Kind == kwPIVOT {
 		if hasLateralView {
-			return p.errorf("LATERAL VIEW together with PIVOT is not allowed in FROM clause")
+			return nil, p.errorf("LATERAL VIEW together with PIVOT is not allowed in FROM clause")
 		}
-		if err := p.parsePivotClause(); err != nil {
-			return err
+		if rel, err = p.parsePivotClause(start, rel); err != nil {
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwUNPIVOT {
 		if hasLateralView {
-			return p.errorf("LATERAL VIEW together with UNPIVOT is not allowed in FROM clause")
+			return nil, p.errorf("LATERAL VIEW together with UNPIVOT is not allowed in FROM clause")
 		}
-		if err := p.parseUnpivotClause(); err != nil {
-			return err
+		if rel, err = p.parseUnpivotClause(start, rel); err != nil {
+			return nil, err
 		}
 	}
-	return nil
+	return rel, nil
 }
 
-func (p *Parser) parseRelation(isJoinedOrComma bool) error {
+// parseRelation parses LATERAL? relationPrimary relationExtension*. After a
+// comma, left is what comes before it, from start on: the relation is joined to
+// it before its extensions apply, as Spark's AstBuilder.visitFromClause does.
+func (p *Parser) parseRelation(start int, left ast.Relation, isJoinedOrComma bool) (ast.Relation, error) {
 	if err := p.enterNesting(); err != nil {
-		return err
+		return nil, err
 	}
 	defer p.leaveNesting()
 
@@ -909,39 +1044,35 @@ func (p *Parser) parseRelation(isJoinedOrComma bool) error {
 		isLateral = true
 		p.advance()
 	}
-	isSubqueryOrTVF, err := p.parseRelationPrimary()
+	rel, isSubqueryOrTVF, err := p.parseRelationPrimary()
 	if err != nil {
-		return err
+		return nil, err
 	}
 	// Spark v4.0.5 AstBuilder only enforces LATERAL_WITHOUT_SUBQUERY_OR_TABLE_VALUED_FUNC
 	// when LATERAL joins onto a preceding relation (via `, LATERAL ...` or `JOIN LATERAL ...`).
 	if isJoinedOrComma && isLateral && !isSubqueryOrTVF {
-		return p.errorf("LATERAL can only be used with subqueries and table-valued functions")
+		return nil, p.errorf("LATERAL can only be used with subqueries and table-valued functions")
+	}
+	if left != nil {
+		rel = &ast.Join{Loc: p.from(start), Kind: ast.JoinCross, Lateral: isLateral, Left: left, Right: rel}
 	}
 	for {
 		switch {
 		case p.isJoinStart():
-			if err := p.parseJoinRelation(); err != nil {
-				return err
-			}
+			rel, err = p.parseJoinRelation(start, rel)
 		case p.cur().Kind == kwPIVOT:
-			if err := p.parsePivotClause(); err != nil {
-				return err
-			}
+			rel, err = p.parsePivotClause(start, rel)
 		case p.cur().Kind == kwUNPIVOT:
-			if err := p.parseUnpivotClause(); err != nil {
-				return err
-			}
+			rel, err = p.parseUnpivotClause(start, rel)
 		case p.atMatchRecognize():
-			if err := p.parseMatchRecognize(); err != nil {
-				return err
-			}
+			rel, err = p.parseMatchRecognize(start, rel)
 		case p.atWords("BIN", "BY"):
-			if err := p.parseBinBy(); err != nil {
-				return err
-			}
+			rel, err = p.parseBinBy(start, rel)
 		default:
-			return nil
+			return rel, nil
+		}
+		if err != nil {
+			return nil, err
 		}
 	}
 }
@@ -1132,122 +1263,119 @@ func (p *Parser) isJoinStart() bool {
 	return false
 }
 
-type joinKind int
-
-const (
-	joinInner joinKind = iota
-	joinCross
-	joinLeftOuter
-	joinRightOuter
-	joinFullOuter
-	joinSemi
-	joinAnti
-)
-
-func (p *Parser) parseJoinRelation() error {
-	natural := p.match(kwNATURAL)
-	jt, err := p.parseJoinType()
-	if err != nil {
-		return err
+// parseJoinRelation parses a join of left, which starts at start and is nil
+// after a pipe.
+func (p *Parser) parseJoinRelation(start int, left ast.Relation) (*ast.Join, error) {
+	join := &ast.Join{Left: left, Natural: p.match(kwNATURAL)}
+	var err error
+	if join.Kind, err = p.parseJoinType(); err != nil {
+		return nil, err
 	}
-	if natural && jt == joinCross {
-		return p.errorf("NATURAL cannot be combined with CROSS JOIN")
+	if join.Natural && join.Kind == ast.JoinCross {
+		return nil, p.errorf("NATURAL cannot be combined with CROSS JOIN")
 	}
 	// joinRelation's NATURAL joinType JOIN (SqlBaseParser.g4:915) admits
 	// every join type, but Spark's NaturalJoin requires an inner or outer
 	// one ("Unsupported natural join type LeftSemi").
-	if natural && (jt == joinSemi || jt == joinAnti) {
-		return p.errorf("NATURAL cannot be combined with SEMI or ANTI JOIN")
+	if join.Natural && (join.Kind == ast.JoinSemi || join.Kind == ast.JoinAnti) {
+		return nil, p.errorf("NATURAL cannot be combined with SEMI or ANTI JOIN")
 	}
 	if _, err := p.expect(kwJOIN); err != nil {
-		return err
+		return nil, err
 	}
-	isLateral := false
 	if p.isLateralRelationModifier() {
-		isLateral = true
+		join.Lateral = true
 		p.advance()
 	}
-	if natural && isLateral {
-		return p.errorf("NATURAL JOIN cannot be combined with LATERAL")
+	if join.Natural && join.Lateral {
+		return nil, p.errorf("NATURAL JOIN cannot be combined with LATERAL")
 	}
-	p.hasConditions = p.hasConditions || natural
-	if isLateral && jt != joinInner && jt != joinCross && jt != joinLeftOuter {
-		return p.errorf("LATERAL join is only supported for INNER, CROSS, and LEFT OUTER joins")
+	p.hasConditions = p.hasConditions || join.Natural
+	if join.Lateral && join.Kind != ast.JoinInner && join.Kind != ast.JoinCross && join.Kind != ast.JoinLeft {
+		return nil, p.errorf("LATERAL join is only supported for INNER, CROSS, and LEFT OUTER joins")
 	}
-	isSubqueryOrTVF, err := p.parseRelationPrimary()
-	if err != nil {
-		return err
+	var isSubqueryOrTVF bool
+	if join.Right, isSubqueryOrTVF, err = p.parseRelationPrimary(); err != nil {
+		return nil, err
 	}
-	if isLateral && !isSubqueryOrTVF {
-		return p.errorf("LATERAL can only be used with subqueries and table-valued functions")
+	if join.Lateral && !isSubqueryOrTVF {
+		return nil, p.errorf("LATERAL can only be used with subqueries and table-valued functions")
 	}
-	if !natural {
+	if !join.Natural {
 		if p.atNearest() {
 			p.hasConditions = true
-			return p.parseNearest(jt, isLateral)
-		}
-		if p.match(kwON) {
-			return p.parseCondition()
-		}
-		if p.match(kwUSING) {
-			p.hasConditions = true
-			if isLateral {
-				return p.errorf("LATERAL join with USING criteria is not supported")
+			if join.Nearest, err = p.parseNearest(join.Kind, join.Lateral); err != nil {
+				return nil, err
 			}
-			return p.parseIdentifierList()
+		} else if p.match(kwON) {
+			if join.On, err = p.parseCondition(); err != nil {
+				return nil, err
+			}
+		} else if p.match(kwUSING) {
+			p.hasConditions = true
+			if join.Lateral {
+				return nil, p.errorf("LATERAL join with USING criteria is not supported")
+			}
+			if join.Using, err = p.parseIdentifierList(); err != nil {
+				return nil, err
+			}
 		}
 	}
-	return nil
+	join.Loc = p.from(start)
+	return join, nil
 }
 
-func (p *Parser) parseJoinType() (joinKind, error) {
+func (p *Parser) parseJoinType() (ast.JoinKind, error) {
 	switch p.cur().Kind {
 	case kwINNER:
 		p.advance()
-		return joinInner, nil
+		return ast.JoinInner, nil
 	case kwCROSS:
 		p.advance()
-		return joinCross, nil
+		return ast.JoinCross, nil
 	case kwLEFT:
 		p.advance()
 		if p.match(kwSEMI) {
-			return joinSemi, nil
+			return ast.JoinSemi, nil
 		}
 		if p.match(kwANTI) {
-			return joinAnti, nil
+			return ast.JoinAnti, nil
 		}
 		p.match(kwOUTER)
-		return joinLeftOuter, nil
+		return ast.JoinLeft, nil
 	case kwRIGHT:
 		p.advance()
 		p.match(kwOUTER)
-		return joinRightOuter, nil
+		return ast.JoinRight, nil
 	case kwFULL:
 		p.advance()
 		p.match(kwOUTER)
-		return joinFullOuter, nil
+		return ast.JoinFull, nil
 	case kwSEMI:
 		p.advance()
-		return joinSemi, nil
+		return ast.JoinSemi, nil
 	case kwANTI:
 		p.advance()
-		return joinAnti, nil
+		return ast.JoinAnti, nil
 	}
-	return joinInner, nil
+	return ast.JoinInner, nil
 }
 
 // parseRelationPrimary parses a relationPrimary and reports whether it is a
 // subquery or table-valued function (the only forms Spark v4.0.5 allows after LATERAL).
-func (p *Parser) parseRelationPrimary() (bool, error) {
+func (p *Parser) parseRelationPrimary() (ast.Relation, bool, error) {
+	start := p.cur().Start
 	switch p.cur().Kind {
 	case kwVALUES:
 		if !p.isValuesFollowedByRelationClause() && p.isValuesQueryAt(0, false) {
-			if p.peek(1).Kind == tokLParen {
-				return false, p.parseInlineTable()
-			}
+			commit := p.peek(1).Kind == tokLParen
 			cp := p.save()
-			if err := p.parseInlineTable(); err == nil && p.isValidRelationPrimaryEnd() {
-				return false, nil
+			values, err := p.parseInlineTable()
+			if err == nil && (commit || p.isValidRelationPrimaryEnd()) {
+				return values, false, nil
+			}
+			if commit {
+				return nil, false, err
 			}
 			p.restore(cp)
 		}
@@ -1257,31 +1385,31 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 		// Commit directly to (query) once identified as a complete parenthesized query
 		// so nested malformed subqueries in FROM never reparse exponentially.
 		if p.startsWithCompleteParenQuery() {
-			if err := p.parseQuery(); err != nil {
-				return false, err
+			sub, err := p.parseSubqueryAfter(start)
+			if err != nil {
+				return nil, false, err
 			}
-			if _, err := p.expect(tokRParen); err != nil {
-				return false, err
+			if sub.Alias, err = p.parseSampleAndAlias(); err != nil {
+				return nil, false, err
 			}
-			if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
-				if err := p.parseSample(); err != nil {
-					return false, err
-				}
-			}
-			return true, p.parseRelationAlias()
+			sub.Loc = p.from(start)
+			return sub, true, nil
 		}
-		if err := p.parseRelation(true); err != nil {
-			return false, err
+		rel, err := p.parseRelation(p.cur().Start, nil, true)
+		if err != nil {
+			return nil, false, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return false, err
+			return nil, false, err
 		}
-		if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
-			if err := p.parseSample(); err != nil {
-				return false, err
-			}
+		alias, err := p.parseSampleAndAlias()
+		if err != nil {
+			return nil, false, err
 		}
-		return false, p.parseRelationAlias()
+		if alias != nil {
+			rel = &ast.Alias{Loc: p.from(start), Input: rel, Alias: alias}
+		}
+		return rel, false, nil
 	}
 
 	if p.atStream() {
@@ -1295,10 +1423,24 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 	}
 
 	// tableName: identifierReference temporalClause? optionsClause? sample? tableAlias
-	if err := p.parseTableRef(); err != nil {
-		return false, err
+	table, err := p.parseTableRef()
+	if err != nil {
+		return nil, false, err
 	}
-	return false, p.parseTableSuffix()
+	if err := p.parseTableSuffix(table); err != nil {
+		return nil, false, err
+	}
+	return table, false, nil
+}
+
+// parseSampleAndAlias parses what may follow a relation in parentheses.
+func (p *Parser) parseSampleAndAlias() (*ast.TableAlias, error) {
+	if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
+		if err := p.parseSample(); err != nil {
+			return nil, err
+		}
+	}
+	return p.parseRelationAlias()
 }
 
 func (p *Parser) isValuesFollowedByRelationClause() bool {
@@ -1383,7 +1525,7 @@ func (p *Parser) parseTemporalClause() error {
 		}
 		prevDisallow := p.disallowColumnRefs
 		p.disallowColumnRefs = true
-		err := p.parseValueExpression()
+		_, err := p.parseValueExpression()
 		p.disallowColumnRefs = prevDisallow
 		return err
 	}
@@ -1397,126 +1539,156 @@ func (p *Parser) parseOptionsClause() error {
 	return p.parsePropertyList()
 }
 
-func (p *Parser) parseInlineTable() error {
-	if _, err := p.expect(kwVALUES); err != nil {
-		return err
+func (p *Parser) parseInlineTable() (*ast.Values, error) {
+	start, err := p.expect(kwVALUES)
+	if err != nil {
+		return nil, err
 	}
-	if err := p.parseExpression(); err != nil {
-		return err
+	values := &ast.Values{}
+	if values.Rows, err = p.parseExpressionSeq(); err != nil {
+		return nil, err
 	}
-	for p.match(tokComma) {
-		if err := p.parseExpression(); err != nil {
-			return err
-		}
+	if values.Alias, err = p.parseRelationAlias(); err != nil {
+		return nil, err
 	}
-	return p.parseRelationAlias()
+	values.Loc = p.from(start.Start)
+	return values, nil
 }
 
-func (p *Parser) parseFunctionTable() (bool, error) {
+func (p *Parser) parseFunctionTable() (ast.Relation, bool, error) {
 	// Single-pass handling for IDENTIFIER(expr)(tableArgs) vs IDENTIFIER(tableArgs)
 	// without reparsing nested IDENTIFIER(...) arguments.
 	// Spark v4.0.5 rejects empty `IDENTIFIER()` with PARSE_SYNTAX_ERROR.
-	start := p.pos
+	start, first := p.cur().Start, p.pos
 	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && !p.atIdentifierClausePart() {
 		p.advance()
 		p.advance()
 		if p.cur().Kind == tokRParen {
-			return false, p.errorf("IDENTIFIER() requires an expression argument")
+			return nil, false, p.errorf("IDENTIFIER() requires an expression argument")
 		}
 		isTableOrNamed := p.isTableSubqueryArgAt(0) ||
 			(p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow)
-		if err := p.parseFunctionTableArgument(); err != nil {
-			return false, err
-		}
-		argCount := 1
-		for p.match(tokComma) {
-			if err := p.parseFunctionTableArgument(); err != nil {
-				return false, err
-			}
-			argCount++
+		args, err := parseSeq(p, p.parseFunctionTableArgument)
+		if err != nil {
+			return nil, false, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return false, err
+			return nil, false, err
 		}
-		singlePlainArg := !isTableOrNamed && argCount == 1
-		parts, loc := p.literalName(start, p.pos), Loc{Start: p.toks[start].Start, End: p.prevEnd()}
+		singlePlainArg := !isTableOrNamed && len(args) == 1
+		parts, loc := p.literalName(first, p.pos), p.from(start)
 		if singlePlainArg && p.cur().Kind == tokLParen {
 			p.recordRowsRef(parts, loc)
-			argPos := p.pos
-			p.advance()
-			if !p.match(tokRParen) {
-				for {
-					if err := p.parseFunctionTableArgument(); err != nil {
-						return false, err
-					}
-					if !p.match(tokComma) {
-						break
-					}
-				}
-				if _, err := p.expect(tokRParen); err != nil {
-					return false, err
-				}
-			}
-			p.condition(argPos)
-			return true, p.parseRelationAlias()
+			function := &ast.TableFunction{Name: parts}
+			return function, true, p.parseTableFunctionRest(start, function, false)
 		}
 		p.recordTableRef(parts, loc)
 		if singlePlainArg {
 			// IDENTIFIER(expr) without a second `(...)` is an identifierReference
 			// tableName, which accepts temporalClause?, optionsClause?, sample?, tableAlias.
-			return false, p.parseTableSuffix()
+			table := &ast.Table{Loc: loc, Name: parts}
+			return table, false, p.parseTableSuffix(table)
 		}
-		return true, p.parseRelationAlias()
+		function := &ast.TableFunction{Name: parts, Args: args}
+		if function.Alias, err = p.parseRelationAlias(); err != nil {
+			return nil, false, err
+		}
+		function.Loc = p.from(start)
+		return function, true, nil
 	}
 
 	// A table-valued function's name may be qualified (sql-ref-names-function-name).
 	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
 	if isDyn {
-		parts = p.literalName(start, p.pos)
+		parts = p.literalName(first, p.pos)
 	}
 	if isDyn && p.cur().Kind != tokLParen {
 		p.recordTableRef(parts, loc)
-		return false, p.parseTableSuffix()
+		table := &ast.Table{Loc: loc, Name: parts}
+		return table, false, p.parseTableSuffix(table)
 	}
-	wraps := p.pos == start+1 && (p.toks[start].Kind == kwTABLE || p.toks[start].Kind == tokIdent && isWord(p.toks[start], "STREAM"))
+	wraps := p.pos == first+1 && (p.toks[first].Kind == kwTABLE || p.toks[first].Kind == tokIdent && isWord(p.toks[first], "STREAM"))
 	if !wraps {
 		p.recordRowsRef(parts, loc)
 	}
+	function := &ast.TableFunction{Name: parts}
+	if err := p.parseTableFunctionRest(start, function, wraps); err != nil {
+		return nil, false, err
+	}
+	if wraps {
+		return unwrapped(function), true, nil
+	}
+	return function, true, nil
+}
+
+// unwrapped returns what TABLE(...) or STREAM(...) in FROM reads.
+func unwrapped(function *ast.TableFunction) ast.Relation {
+	if len(function.Args) != 1 {
+		return function
+	}
+	switch arg := function.Args[0].(type) {
+	case *ast.ColumnRef:
+		return &ast.Table{Loc: function.Loc, Name: arg.Parts, Alias: function.Alias}
+	case *ast.Call:
+		return &ast.TableFunction{Loc: function.Loc, Name: arg.Name, Args: arg.Args, Alias: function.Alias}
+	case *ast.TableArg:
+		switch input := arg.Input.(type) {
+		case *ast.Table:
+			input.Loc, input.Alias = function.Loc, function.Alias
+			return input
+		case *ast.Subquery:
+			input.Loc, input.Alias = function.Loc, function.Alias
+			return input
+		}
+	}
+	return function
+}
+
+// parseTableFunctionRest parses the arguments and the alias of a function, which
+// starts at start. It records what one that wraps reads.
+func (p *Parser) parseTableFunctionRest(start int, function *ast.TableFunction, wraps bool) error {
 	if _, err := p.expect(tokLParen); err != nil {
-		return false, err
+		return err
 	}
 	argPos, nameCount := p.pos, len(p.names)
 	if !p.match(tokRParen) {
-		for {
-			if err := p.parseFunctionTableArgument(); err != nil {
-				return false, err
-			}
-			if !p.match(tokComma) {
-				break
-			}
+		var err error
+		if function.Args, err = parseSeq(p, p.parseFunctionTableArgument); err != nil {
+			return err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return false, err
+			return err
 		}
 		if wraps {
 			p.recordWrapped(argPos, p.pos-1, nameCount)
 		}
 	}
 	p.condition(argPos)
-	return true, p.parseRelationAlias()
+	var err error
+	function.Alias, err = p.parseRelationAlias()
+	function.Loc = p.from(start)
+	return err
 }
 
-func (p *Parser) parseFunctionTableArgument() error {
+func (p *Parser) parseFunctionTableArgument() (ast.Expr, error) {
 	if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow && p.isTableSubqueryArgAt(2) {
+		name := p.advance()
 		p.advance()
-		p.advance()
-		return p.parseFunctionTableSubqueryArgument()
+		arg, err := p.parseFunctionTableSubqueryArgument()
+		if err != nil {
+			return nil, err
+		}
+		return &ast.NamedArg{Loc: p.from(name.Start), Name: unquoteIdentPart(name.Text), Value: arg}, nil
 	}
 	if p.isTableSubqueryArgAt(0) {
-		return p.parseFunctionTableSubqueryArgument()
+		arg, err := p.parseFunctionTableSubqueryArgument()
+		if err != nil {
+			return nil, err
+		}
+		return arg, nil
 	}
 	return p.parseFunctionArgument()
 }
@@ -1782,34 +1954,42 @@ func (p *Parser) isIdentRefSpan(startOffset, endOffset int) bool {
 	return true
 }
 
-func (p *Parser) parseFunctionTableSubqueryArgument() error {
-	if _, err := p.expect(kwTABLE); err != nil {
-		return err
+func (p *Parser) parseFunctionTableSubqueryArgument() (*ast.TableArg, error) {
+	start, err := p.expect(kwTABLE)
+	if err != nil {
+		return nil, err
 	}
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
+	paren, err := p.expect(tokLParen)
+	if err != nil {
+		return nil, err
 	}
+	arg := &ast.TableArg{}
 	if p.startsWithQueryKeywordAfterParens() {
 		cp := p.save()
-		if err := p.parseQuery(); err == nil && p.cur().Kind == tokRParen {
-			p.advance()
-			if p.isTableArgPartitioningStart() {
-				return p.parseTableArgumentPartitioning()
-			}
-			return nil
+		q, err := p.parseQuery()
+		if err == nil && p.match(tokRParen) {
+			arg.Input = &ast.Subquery{Loc: p.from(paren.Start), Query: q}
+		} else {
+			p.restore(cp)
 		}
-		p.restore(cp)
 	}
-	if err := p.parseTableRef(); err != nil {
-		return err
-	}
-	if _, err := p.expect(tokRParen); err != nil {
-		return err
+	if arg.Input == nil {
+		table, err := p.parseTableRef()
+		if err != nil {
+			return nil, err
+		}
+		arg.Input = table
+		if _, err := p.expect(tokRParen); err != nil {
+			return nil, err
+		}
 	}
 	if p.isTableArgPartitioningStart() {
-		return p.parseTableArgumentPartitioning()
+		if err := p.parseTableArgumentPartitioning(arg); err != nil {
+			return nil, err
+		}
 	}
-	return nil
+	arg.Loc = p.from(start.Start)
+	return arg, nil
 }
 
 func (p *Parser) isTableArgPartitioningStart() bool {
@@ -1822,7 +2002,7 @@ func (p *Parser) isTableArgPartitioningStart() bool {
 	return false
 }
 
-func (p *Parser) parseTableArgumentPartitioning() error {
+func (p *Parser) parseTableArgumentPartitioning(arg *ast.TableArg) error {
 	if p.match(kwWITH) {
 		if _, err := p.expect(kwSINGLE); err != nil {
 			return err
@@ -1837,33 +2017,39 @@ func (p *Parser) parseTableArgumentPartitioning() error {
 		if _, err := p.expect(kwBY); err != nil {
 			return err
 		}
+		var key ast.Expr
+		var err error
 		if p.cur().Kind == tokLParen && p.isParenthesizedPartitionList(true) {
-			if err := p.parseParenthesizedExprOrRow(false); err != nil {
-				return err
-			}
+			key, err = p.parseParenthesizedExprOrRow(false)
 		} else {
-			if err := p.parseExpression(); err != nil {
-				return err
-			}
+			key, err = p.parseExpression()
 			// Spark v4.0.5 rejects unparenthesized multi-expression PARTITION BY lists
 			// (invalidMultiPartitionExpression); only a subsequent named or TABLE(...)
 			// argument may follow a comma after an unparenthesized partition expression.
-			if p.cur().Kind == tokComma && !p.startsNextFunctionTableArgAfterComma() {
+			if err == nil && p.cur().Kind == tokComma && !p.startsNextFunctionTableArgAfterComma() {
 				return p.errorf("multiple PARTITION BY expressions in TABLE argument must be parenthesized")
 			}
 		}
+		if err != nil {
+			return err
+		}
+		arg.PartitionBy = []ast.Expr{key}
 	}
 	if (p.cur().Kind == kwORDER || p.cur().Kind == kwSORT) && p.peek(1).Kind == kwBY {
 		p.advance()
 		p.advance()
 		if p.cur().Kind == tokLParen && p.isParenthesizedPartitionList(false) {
-			if err := p.parseParenthesizedSortOrRow(); err != nil {
+			keys, err := p.parseParenthesizedSortOrRow()
+			if err != nil {
 				return err
 			}
+			arg.OrderBy = keys
 		} else {
-			if err := p.parseSortItem(); err != nil {
+			key, err := p.parseSortItem()
+			if err != nil {
 				return err
 			}
+			arg.OrderBy = []*ast.SortItem{key}
 			// Spark v4.0.5 rejects unparenthesized multi-item ORDER/SORT BY lists
 			// (invalidMultiSortItem); only a subsequent named or TABLE(...) argument
 			// may follow a comma after an unparenthesized sort item.
@@ -1951,72 +2137,63 @@ func (p *Parser) isAsImplicitTableAlias() bool {
 	return false
 }
 
-// parseTableAlias parses: (AS? strictIdentifier identifierList? | AS identifierList)?
-// The second form names the columns alone (sql-ref-names-table-alias).
-func (p *Parser) parseTableAlias() error {
-	if p.cur().Kind == kwAS {
+// parseTableAlias parses the alias of a relation, nil when it has none.
+func (p *Parser) parseTableAlias() (*ast.TableAlias, error) {
+	alias, start := &ast.TableAlias{}, p.cur().Start
+	explicit := p.cur().Kind == kwAS
+	if explicit {
 		// `AS` itself as an implicit table alias when followed by a delimiter
 		// or actual clause (e.g. `FROM t AS`, `FROM t AS WHERE a = 1`,
 		// `FROM t AS JOIN s ON ...`), while `FROM t AS limit` and
 		// `FROM t AS where WHERE a = 1` use the keyword as an explicit alias.
-		if p.isAsImplicitTableAlias() {
-			p.advance()
-			return nil
+		isAlias := p.isAsImplicitTableAlias()
+		word := p.advance().Text
+		if isAlias {
+			return &ast.TableAlias{Loc: p.from(start), Name: word}, nil
 		}
-		p.advance()
-		if p.cur().Kind == tokLParen {
-			return p.parseIdentifierList()
-		}
-		if _, err := p.parseStrictIdentifier(); err != nil {
-			return err
-		}
-		if p.cur().Kind == tokLParen {
-			return p.parseIdentifierList()
-		}
-		return nil
+	} else if !p.canBeImplicitTableAlias() {
+		return nil, nil
 	}
-	if !p.canBeImplicitTableAlias() {
-		return nil
-	}
-	if _, err := p.parseStrictIdentifier(); err != nil {
-		return err
+	var err error
+	if !explicit || p.cur().Kind != tokLParen {
+		if alias.Name, err = p.nameOf(p.parseStrictIdentifier); err != nil {
+			return nil, err
+		}
 	}
 	if p.cur().Kind == tokLParen {
 		cp := p.save()
-		if err := p.parseIdentifierList(); err != nil {
+		if alias.Columns, err = p.parseIdentifierList(); err != nil {
+			if explicit {
+				return nil, err
+			}
 			p.restore(cp)
 		}
 	}
-	return nil
+	alias.Loc = p.from(start)
+	return alias, nil
 }
 
 // parseDMLTableAlias parses: (AS? strictIdentifier)?
 // Spark v4.0.5 getTableAliasWithoutColumnAlias (used by DELETE, UPDATE, and
 // MERGE) forbids column alias lists on DML table aliases.
-func (p *Parser) parseDMLTableAlias() error {
+func (p *Parser) parseDMLTableAlias() (*ast.TableAlias, error) {
+	start := p.cur().Start
 	if p.cur().Kind == kwAS && p.isAsDMLTableAlias() {
-		p.advance()
-		return nil
+		word := p.advance().Text
+		return &ast.TableAlias{Loc: p.from(start), Name: word}, nil
 	}
-	if p.match(kwAS) {
-		if _, err := p.parseStrictIdentifier(); err != nil {
-			return err
-		}
-		if p.cur().Kind == tokLParen {
-			return p.errorf("column aliases are not allowed in DML table alias")
-		}
-		return nil
+	if !p.match(kwAS) && !p.canBeImplicitTableAlias() {
+		return nil, nil
 	}
-	if !p.canBeImplicitTableAlias() {
-		return nil
+	name, err := p.nameOf(p.parseStrictIdentifier)
+	if err != nil {
+		return nil, err
 	}
-	if _, err := p.parseStrictIdentifier(); err != nil {
-		return err
-	}
+	alias := &ast.TableAlias{Loc: p.from(start), Name: name}
 	if p.cur().Kind == tokLParen {
-		return p.errorf("column aliases are not allowed in DML table alias")
+		return nil, p.errorf("column aliases are not allowed in DML table alias")
 	}
-	return nil
+	return alias, nil
 }
 
 // isAsDMLTableAlias reports whether AS is the alias itself: DELETE FROM t AS
@@ -2247,7 +2424,7 @@ func (p *Parser) parseSampleMethod() error {
 	p.restore(cp)
 
 	// expression ROWS (Spark v4.0.5 rejects bare byte-length / unannotated expressions)
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwROWS); err != nil {
@@ -2256,325 +2433,298 @@ func (p *Parser) parseSampleMethod() error {
 	return nil
 }
 
-func (p *Parser) parseLateralView() error {
+// parseLateralViews parses the LATERAL VIEWs on rel, which starts at start and
+// is nil in a query whose FROM clause comes before it.
+func (p *Parser) parseLateralViews(start int, rel ast.Relation) (ast.Relation, error) {
+	for p.cur().Kind == kwLATERAL && p.peek(1).Kind == kwVIEW {
+		view, err := p.parseLateralView(start, rel)
+		if err != nil {
+			return nil, err
+		}
+		rel = view
+	}
+	return rel, nil
+}
+
+func (p *Parser) parseLateralView(start int, input ast.Relation) (*ast.LateralView, error) {
 	if _, err := p.expect(kwLATERAL); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect(kwVIEW); err != nil {
-		return err
+		return nil, err
 	}
 	if p.cur().Kind == kwOUTER && p.peek(1).Kind != tokLParen && p.peek(1).Kind != tokDot {
 		p.advance()
 	}
-	start := p.pos
+	name, first := p.cur().Start, p.pos
 	if _, err := p.parseQualifiedName(); err != nil {
-		return err
+		return nil, err
 	}
-	p.recordRowsRef(p.literalName(start, p.pos), Loc{Start: p.toks[start].Start, End: p.prevEnd()})
+	view := &ast.LateralView{Input: input, Function: p.literalName(first, p.pos)}
+	p.recordRowsRef(view.Function, p.from(name))
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	start = p.pos
+	argPos := p.pos
+	var err error
 	if !p.match(tokRParen) {
-		if err := p.parseExpressionSeq(); err != nil {
-			return err
+		if view.Args, err = p.parseExpressionSeq(); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	p.condition(start)
-	if _, err := p.parseIdentifier(); err != nil {
-		return err
+	p.condition(argPos)
+	identifier := func() (string, error) { return p.nameOf(p.parseIdentifier) }
+	if view.Alias, err = identifier(); err != nil {
+		return nil, err
 	}
-	if p.match(kwAS) {
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if _, err := p.parseIdentifier(); err != nil {
-				return err
-			}
-		}
-		return nil
-	}
-	// Optional colName without AS (careful not to steal clause keywords).
-	if p.canBeImplicitIdentifierAlias() {
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if _, err := p.parseIdentifier(); err != nil {
-				return err
-			}
+	// The column names may come without AS (careful not to steal clause keywords).
+	if p.match(kwAS) || p.canBeImplicitIdentifierAlias() {
+		if view.Columns, err = parseSeq(p, identifier); err != nil {
+			return nil, err
 		}
 	}
-	return nil
+	view.Loc = p.from(start)
+	return view, nil
 }
 
-func (p *Parser) parsePivotClause() error {
+func (p *Parser) parsePivotClause(start int, input ast.Relation) (*ast.Pivot, error) {
 	if _, err := p.expect(kwPIVOT); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseNamedExpressionSeq(); err != nil {
-		return err
+	pivot := &ast.Pivot{Input: input}
+	var err error
+	if pivot.Aggregates, err = p.parseNamedExpressionSeq(); err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(kwFOR); err != nil {
-		return err
+		return nil, err
 	}
+	column := func() (*ast.ColumnRef, error) { return p.columnOf(p.parseErrorCapturingIdentifier) }
 	if p.match(tokLParen) {
-		if err := p.parseIdentifierSeq(); err != nil {
-			return err
+		if pivot.For, err = parseSeq(p, column); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
 	} else {
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-			return err
+		ref, err := column()
+		if err != nil {
+			return nil, err
 		}
+		pivot.For = []*ast.ColumnRef{ref}
 	}
 	if _, err := p.expect(kwIN); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	for {
-		if err := p.parseExpression(); err != nil {
-			return err
-		}
-		if err := p.parseListedAlias(); err != nil {
-			return err
-		}
-		if !p.match(tokComma) {
-			break
-		}
+	if pivot.In, err = parseSeq(p, p.parsePivotValue); err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	pivot.Loc = p.from(start)
+	return pivot, nil
 }
 
-func (p *Parser) parseUnpivotClause() error {
+func (p *Parser) parsePivotValue() (*ast.NamedExpr, error) {
+	start := p.cur().Start
+	value, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+	alias, err := p.parseListedAlias()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.NamedExpr{Loc: p.from(start), Expr: value, Alias: alias}, nil
+}
+
+func (p *Parser) parseUnpivotClause(start int, input ast.Relation) (*ast.Unpivot, error) {
 	if _, err := p.expect(kwUNPIVOT); err != nil {
-		return err
+		return nil, err
 	}
 	// Without INCLUDE NULLS a NULL value has no row.
 	p.hasConditions = p.hasConditions || p.cur().Kind != kwINCLUDE
 	if p.cur().Kind == kwINCLUDE || p.cur().Kind == kwEXCLUDE {
 		p.advance()
 		if _, err := p.expect(kwNULLS); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	if p.match(tokLParen) {
-		// Multi-value column clause.
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if _, err := p.parseIdentifier(); err != nil {
-				return err
-			}
+	unpivot := &ast.Unpivot{Input: input}
+	identifier := func() (string, error) { return p.nameOf(p.parseIdentifier) }
+	multiValue := p.match(tokLParen)
+	var err error
+	if multiValue {
+		if unpivot.Values, err = parseSeq(p, identifier); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwFOR); err != nil {
-			return err
-		}
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwIN); err != nil {
-			return err
-		}
-		if _, err := p.expect(tokLParen); err != nil {
-			return err
-		}
-		for {
-			if _, err := p.expect(tokLParen); err != nil {
-				return err
-			}
-			if err := p.parseMultipartIdentifierList(); err != nil {
-				return err
-			}
-			if _, err := p.expect(tokRParen); err != nil {
-				return err
-			}
-			if err := p.parseListedAlias(); err != nil {
-				return err
-			}
-			if !p.match(tokComma) {
-				break
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
 	} else {
-		// Single-value column clause.
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
+		value, err := identifier()
+		if err != nil {
+			return nil, err
 		}
-		if _, err := p.expect(kwFOR); err != nil {
-			return err
-		}
-		if _, err := p.parseIdentifier(); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwIN); err != nil {
-			return err
-		}
-		if _, err := p.expect(tokLParen); err != nil {
-			return err
-		}
-		for {
-			if _, err := p.parseMultipartIdentifier(); err != nil {
-				return err
-			}
-			if err := p.parseListedAlias(); err != nil {
-				return err
-			}
-			if !p.match(tokComma) {
-				break
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
+		unpivot.Values = []string{value}
+	}
+	if _, err := p.expect(kwFOR); err != nil {
+		return nil, err
+	}
+	if unpivot.Name, err = identifier(); err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(kwIN); err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(tokLParen); err != nil {
+		return nil, err
+	}
+	unpivot.In, err = parseSeq(p, func() (*ast.UnpivotColumns, error) { return p.parseUnpivotColumns(multiValue) })
+	if err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
-	if p.match(kwAS) {
-		_, err := p.parseErrorCapturingIdentifier()
-		return err
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
 	}
-	if p.canBeImplicitIdentifierAlias() {
-		_, err := p.parseErrorCapturingIdentifier()
-		return err
+	if aliasStart := p.cur().Start; p.match(kwAS) || p.canBeImplicitIdentifierAlias() {
+		name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+		if err != nil {
+			return nil, err
+		}
+		unpivot.Alias = &ast.TableAlias{Loc: p.from(aliasStart), Name: name}
 	}
-	return nil
+	unpivot.Loc = p.from(start)
+	return unpivot, nil
+}
+
+// parseUnpivotColumns parses a column of the list of UNPIVOT, or (columns) where
+// a row has several values, with its alias.
+func (p *Parser) parseUnpivotColumns(multiValue bool) (*ast.UnpivotColumns, error) {
+	columns, start := &ast.UnpivotColumns{}, p.cur().Start
+	var err error
+	if multiValue {
+		columns.Columns, err = p.parseMultipartIdentifierParenList()
+	} else {
+		var column *ast.ColumnRef
+		column, err = p.columnOf(p.parseMultipartIdentifier)
+		columns.Columns = []*ast.ColumnRef{column}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if columns.Alias, err = p.parseListedAlias(); err != nil {
+		return nil, err
+	}
+	columns.Loc = p.from(start)
+	return columns, nil
 }
 
 // parseListedAlias parses the optional alias of a value in the list of PIVOT or
 // UNPIVOT. AS with no name after it is the alias itself.
-func (p *Parser) parseListedAlias() error {
+func (p *Parser) parseListedAlias() (string, error) {
 	if p.cur().Kind == kwAS && p.peek(1).Kind != tokComma && p.peek(1).Kind != tokRParen {
 		p.advance()
-		_, err := p.parseErrorCapturingIdentifier()
-		return err
+		return p.nameOf(p.parseErrorCapturingIdentifier)
 	}
 	if p.cur().Kind != tokComma && p.cur().Kind != tokRParen && p.cur().Kind.isIdentifier() {
-		_, err := p.parseErrorCapturingIdentifier()
-		return err
+		return p.nameOf(p.parseErrorCapturingIdentifier)
 	}
-	return nil
+	return "", nil
 }
 
-func (p *Parser) parseWhereClause() error {
+func (p *Parser) parseWhereClause() (ast.Expr, error) {
 	if _, err := p.expect(kwWHERE); err != nil {
-		return err
+		return nil, err
 	}
 	return p.parseCondition()
 }
 
-func (p *Parser) parseHavingClause() error {
+func (p *Parser) parseHavingClause() (ast.Expr, error) {
 	if _, err := p.expect(kwHAVING); err != nil {
-		return err
+		return nil, err
 	}
 	return p.parseCondition()
 }
 
 // parseCondition parses what a query keeps or drops rows by.
-func (p *Parser) parseCondition() error {
+func (p *Parser) parseCondition() (ast.Expr, error) {
 	start := p.pos
-	err := p.parseBooleanExpression()
+	cond, err := p.parseBooleanExpression()
 	p.condition(start)
-	return err
+	return cond, err
 }
 
-func (p *Parser) parseAggregationClause(inPipeAggregate bool) error {
+func (p *Parser) parseAggregationClause(inPipeAggregate bool) ([]ast.Expr, error) {
 	if _, err := p.expect(kwGROUP); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect(kwBY); err != nil {
-		return err
+		return nil, err
 	}
 	if inPipeAggregate && p.cur().Kind == kwALL {
 		next := p.peek(1).Kind
 		if next == tokEOF || next == tokSemicolon || next == tokRParen || next == tokOperatorPipe || p.isQueryOrgStart() {
-			return p.errorf("GROUP BY ALL is not supported in AGGREGATE pipe operator")
+			return nil, p.errorf("GROUP BY ALL is not supported in AGGREGATE pipe operator")
 		}
 	}
 	// Spark v4.0.5 parses regular GROUP BY via groupByClause (no aliases allowed),
 	// whereas pipe `|> AGGREGATE ... GROUP BY` allows named expressions (aliases)
 	// while forbidding GROUP BY ALL, ROLLUP, CUBE, and GROUPING SETS.
 	hasGroupingAnalytics := false
-	for {
+	start := p.cur().Start
+	keys, err := parseSeq(p, func() (ast.Expr, error) {
 		if p.isGroupingAnalyticsStart() {
 			if inPipeAggregate {
-				return p.errorf("ROLLUP, CUBE, and GROUPING SETS are not supported in AGGREGATE pipe operator")
-			}
-			if _, err := p.parseGroupingAnalytics(); err != nil {
-				return err
+				return nil, p.errorf("ROLLUP, CUBE, and GROUPING SETS are not supported in AGGREGATE pipe operator")
 			}
 			hasGroupingAnalytics = true
-		} else if inPipeAggregate {
-			if err := p.parseNamedExpression(); err != nil {
-				return err
-			}
-		} else {
-			if err := p.parseExpression(); err != nil {
-				return err
-			}
+			return p.parseGroupingAnalytics()
 		}
-		if !p.match(tokComma) {
-			break
+		if inPipeAggregate {
+			return p.parseNamedExpression()
 		}
-	}
-	if hasGroupingAnalytics {
-		return nil
+		return p.parseExpression()
+	})
+	if err != nil || hasGroupingAnalytics {
+		return keys, err
 	}
 	// Optional WITH ROLLUP | WITH CUBE | GROUPING SETS (...).
 	if p.cur().Kind == kwWITH && (p.peek(1).Kind == kwROLLUP || p.peek(1).Kind == kwCUBE) {
 		if inPipeAggregate {
-			return p.errorf("WITH ROLLUP/CUBE is not supported in AGGREGATE pipe operator")
+			return nil, p.errorf("WITH ROLLUP/CUBE is not supported in AGGREGATE pipe operator")
 		}
 		p.advance()
-		p.advance()
+		kind := strings.ToUpper(p.advance().Text)
+		return []ast.Expr{&ast.GroupingSet{Loc: p.from(start), Kind: kind, Sets: keys}}, nil
 	} else if p.cur().Kind == kwGROUPING && p.peek(1).Kind == kwSETS {
 		if inPipeAggregate {
-			return p.errorf("GROUPING SETS is not supported in AGGREGATE pipe operator")
+			return nil, p.errorf("GROUPING SETS is not supported in AGGREGATE pipe operator")
 		}
-		p.advance()
-		p.advance()
-		if _, err := p.expect(tokLParen); err != nil {
-			return err
-		}
-		if _, err := p.parseGroupingSet(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if _, err := p.parseGroupingSet(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
+		sets, err := p.parseGroupingSets(p.parseGroupingSetItem)
+		return append(keys, sets), err
 	}
-	return nil
+	return keys, nil
 }
 
 func (p *Parser) isGroupingAnalyticsStart() bool {
@@ -2631,212 +2781,200 @@ func (p *Parser) isGroupingAnalyticsStart() bool {
 	return false
 }
 
-func (p *Parser) parseGroupingAnalytics() (bool, error) {
+func (p *Parser) parseGroupingAnalytics() (ast.Expr, error) {
 	if err := p.enterNesting(); err != nil {
-		return false, err
+		return nil, err
 	}
 	defer p.leaveNesting()
 
-	if p.match(kwROLLUP, kwCUBE) {
-		if _, err := p.expect(tokLParen); err != nil {
-			return false, err
-		}
-		hasEmpty, err := p.parseGroupingSet()
-		if err != nil {
-			return false, err
-		}
-		if hasEmpty {
-			return true, p.errorf("empty set () in ROLLUP/CUBE is not supported")
-		}
-		for p.match(tokComma) {
-			empty, err := p.parseGroupingSet()
-			if err != nil {
-				return false, err
-			}
-			if empty {
-				return true, p.errorf("empty set () in ROLLUP/CUBE is not supported")
-			}
-		}
-		_, err = p.expect(tokRParen)
-		return false, err
+	if p.cur().Kind != kwROLLUP && p.cur().Kind != kwCUBE {
+		return p.parseGroupingSets(p.parseGroupingElement)
 	}
-	if _, err := p.expect(kwGROUPING); err != nil {
-		return true, err
+	kind := p.advance()
+	if _, err := p.expect(tokLParen); err != nil {
+		return nil, err
+	}
+	sets, err := parseSeq(p, func() (ast.Expr, error) {
+		set, isEmpty, err := p.parseGroupingSet()
+		if isEmpty {
+			return nil, p.errorf("empty set () in ROLLUP/CUBE is not supported")
+		}
+		return set, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	return &ast.GroupingSet{Loc: p.from(kind.Start), Kind: strings.ToUpper(kind.Text), Sets: sets}, nil
+}
+
+// parseGroupingSets parses GROUPING SETS (element, ...).
+func (p *Parser) parseGroupingSets(element func() (ast.Expr, error)) (ast.Expr, error) {
+	start, err := p.expect(kwGROUPING)
+	if err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(kwSETS); err != nil {
-		return true, err
+		return nil, err
 	}
 	if _, err := p.expect(tokLParen); err != nil {
-		return true, err
+		return nil, err
 	}
-	if err := p.parseGroupingElement(); err != nil {
-		return true, err
+	sets, err := parseSeq(p, element)
+	if err != nil {
+		return nil, err
 	}
-	for p.match(tokComma) {
-		if err := p.parseGroupingElement(); err != nil {
-			return true, err
-		}
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
 	}
-	_, err := p.expect(tokRParen)
-	return true, err
+	return &ast.GroupingSet{Loc: p.from(start.Start), Kind: "GROUPING SETS", Sets: sets}, nil
 }
 
-func (p *Parser) parseGroupingElement() error {
+func (p *Parser) parseGroupingElement() (ast.Expr, error) {
 	if p.isGroupingAnalyticsStart() {
-		_, err := p.parseGroupingAnalytics()
-		return err
+		return p.parseGroupingAnalytics()
 	}
-	_, err := p.parseGroupingSet()
-	return err
+	return p.parseGroupingSetItem()
 }
 
-func (p *Parser) parseGroupingSet() (bool, error) {
+func (p *Parser) parseGroupingSetItem() (ast.Expr, error) {
+	set, _, err := p.parseGroupingSet()
+	return set, err
+}
+
+// parseGroupingSet parses a set of keys and reports whether it is the empty ().
+func (p *Parser) parseGroupingSet() (ast.Expr, bool, error) {
 	if p.cur().Kind == tokLParen && p.isParenthesizedGroupingSet() {
 		if p.peek(1).Kind == tokRParen {
+			start := p.advance().Start
 			p.advance()
-			p.advance()
-			return true, nil
+			return &ast.Row{Loc: p.from(start)}, true, nil
 		}
-		return false, p.parseParenthesizedExprOrRow(true)
+		set, err := p.parseParenthesizedExprOrRow(true)
+		return set, false, err
 	}
-	return false, p.parseExpression()
+	set, err := p.parseExpression()
+	return set, false, err
 }
 
 // parseParenthesizedExprOrRow parses `()` (when allowEmpty), `(query)`,
 // `(expr)`, `(expr, expr+)`, or a multi-element row constructor
 // `(namedExpr, namedExpr+)` in a single pass without ever reparsing the first
 // element.
-func (p *Parser) parseParenthesizedExprOrRow(allowEmpty bool) error {
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
+func (p *Parser) parseParenthesizedExprOrRow(allowEmpty bool) (ast.Expr, error) {
+	paren, err := p.expect(tokLParen)
+	if err != nil {
+		return nil, err
 	}
 	if allowEmpty && p.match(tokRParen) {
-		return nil
+		return &ast.Row{Loc: p.from(paren.Start)}, nil
 	}
 	if p.startsWithCompleteParenQuery() {
-		if err := p.parseQuery(); err != nil {
-			return err
+		sub, err := p.parseSubqueryAfter(paren.Start)
+		if err != nil {
+			return nil, err
 		}
-		_, err := p.expect(tokRParen)
-		return err
+		return sub, nil
 	}
-	if err := p.parseExpression(); err != nil {
-		return err
+	start := p.cur().Start
+	first, err := p.parseExpression()
+	if err != nil {
+		return nil, err
 	}
 	if p.match(tokRParen) {
-		return nil
+		return first, nil
 	}
 	if p.cur().Kind != tokComma {
-		before := p.pos
-		if err := p.parseOptionalNamedExprAlias(); err != nil {
-			return err
+		var named bool
+		if first, named, err = p.parseItemAlias(start, first); err != nil {
+			return nil, err
 		}
-		if p.pos == before {
-			return p.errorf("expected ')' or ',', got %q", p.cur().Text)
+		if !named {
+			return nil, p.errorf("expected ')' or ',', got %q", p.cur().Text)
 		}
 		if !p.match(tokComma) {
-			return p.errorf("expected ',' after aliased row constructor element")
+			return nil, p.errorf("expected ',' after aliased row constructor element")
 		}
 	} else {
 		p.advance() // ','
 	}
-	for {
-		if err := p.parseNamedExpression(); err != nil {
-			return err
-		}
-		if !p.match(tokComma) {
-			break
-		}
-	}
-	_, err := p.expect(tokRParen)
-	return err
+	return p.parseRowRest(paren.Start, first)
 }
 
 // parseParenthesizedSortOrRow parses `(sortItem, sortItem*)` or a row
 // constructor `(namedExpr, namedExpr+)` inside `ORDER BY (...)` in a single
-// pass without reparsing the first element.
-func (p *Parser) parseParenthesizedSortOrRow() error {
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
+// pass without reparsing the first element. The fields of a row are as many
+// keys.
+func (p *Parser) parseParenthesizedSortOrRow() ([]*ast.SortItem, error) {
+	paren, err := p.expect(tokLParen)
+	if err != nil {
+		return nil, err
 	}
 	if p.startsWithCompleteParenQuery() {
-		if err := p.parseQuery(); err != nil {
-			return err
+		sub, err := p.parseSubqueryAfter(paren.Start)
+		if err != nil {
+			return nil, err
 		}
-		_, err := p.expect(tokRParen)
-		return err
+		return []*ast.SortItem{{Loc: sub.Loc, Expr: sub}}, nil
 	}
-	if err := p.parseExpression(); err != nil {
-		return err
-	}
+	var items []*ast.SortItem
 	hasSortDir := false
 	hasAlias := false
-	parseSortDir := func() (bool, error) {
-		matched := false
-		if p.match(kwASC, kwDESC) {
-			matched = true
-		}
-		if p.match(kwNULLS) {
-			if !p.match(kwFIRST, kwLAST) {
-				return false, p.errorf("expected FIRST or LAST after NULLS")
-			}
-			matched = true
-		}
-		return matched, nil
-	}
-	var err error
-	if hasSortDir, err = parseSortDir(); err != nil {
-		return err
-	}
-	if p.match(tokRParen) {
-		return nil
-	}
-	if !hasSortDir && p.cur().Kind != tokComma {
-		before := p.pos
-		if err := p.parseOptionalNamedExprAlias(); err != nil {
-			return err
-		}
-		if p.pos == before {
-			return p.errorf("expected ')' or ',', got %q", p.cur().Text)
-		}
-		hasAlias = true
-		if !p.match(tokComma) {
-			return p.errorf("expected ',' after aliased row constructor element")
-		}
-	} else if !p.match(tokComma) {
-		return p.errorf("expected ')' or ',', got %q", p.cur().Text)
-	}
 	for {
-		if err := p.parseExpression(); err != nil {
-			return err
+		item := &ast.SortItem{}
+		start := p.cur().Start
+		if item.Expr, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 		if !hasAlias {
-			sd, err := parseSortDir()
+			sorted, err := p.matchSortDirection()
 			if err != nil {
-				return err
+				return nil, err
 			}
-			if sd {
-				hasSortDir = true
-			} else if !hasSortDir && p.cur().Kind != tokComma && p.cur().Kind != tokRParen {
-				before := p.pos
-				if err := p.parseOptionalNamedExprAlias(); err != nil {
-					return err
-				}
-				if p.pos > before {
-					hasAlias = true
-				}
-			}
-		} else if p.cur().Kind != tokComma && p.cur().Kind != tokRParen {
-			if err := p.parseOptionalNamedExprAlias(); err != nil {
-				return err
-			}
+			hasSortDir = hasSortDir || sorted
 		}
-		if !p.match(tokComma) {
-			break
+		isFirst := items == nil
+		if isFirst && p.cur().Kind == tokRParen {
+			p.advance()
+			item.Loc = ast.NodeLoc(item.Expr)
+			return []*ast.SortItem{item}, nil
 		}
+		if !hasSortDir && p.cur().Kind != tokComma && p.cur().Kind != tokRParen {
+			var named bool
+			if item.Expr, named, err = p.parseItemAlias(start, item.Expr); err != nil {
+				return nil, err
+			}
+			hasAlias = hasAlias || named
+		}
+		item.Loc = p.from(start)
+		items = append(items, item)
+		if p.match(tokComma) {
+			continue
+		}
+		if isFirst {
+			if hasAlias {
+				return nil, p.errorf("expected ',' after aliased row constructor element")
+			}
+			return nil, p.errorf("expected ')' or ',', got %q", p.cur().Text)
+		}
+		_, err = p.expect(tokRParen)
+		return items, err
 	}
-	_, err = p.expect(tokRParen)
-	return err
+}
+
+// matchSortDirection parses (ASC | DESC)? (NULLS (FIRST | LAST))? and reports
+// whether it is there.
+func (p *Parser) matchSortDirection() (bool, error) {
+	matched := p.match(kwASC, kwDESC)
+	if p.match(kwNULLS) {
+		if !p.match(kwFIRST, kwLAST) {
+			return false, p.errorf("expected FIRST or LAST after NULLS")
+		}
+		matched = true
+	}
+	return matched, nil
 }
 
 // isParenthesizedGroupingSet reports whether '(' at p.cur() closes directly
@@ -2855,9 +2993,9 @@ func (p *Parser) isParenthesizedGroupingSet() bool {
 	return after == tokRParen || after == tokComma
 }
 
-func (p *Parser) parseWindowClause() error {
+func (p *Parser) parseWindowClause() ([]*ast.NamedWindow, error) {
 	if _, err := p.expect(kwWINDOW); err != nil {
-		return err
+		return nil, err
 	}
 	// Map normalized window name -> true if defined with a concrete windowDef,
 	// false if defined as a reference to another named window (`WINDOW w2 AS (w1)`).
@@ -2866,93 +3004,105 @@ func (p *Parser) parseWindowClause() error {
 	// and reference chains).
 	concrete := make(map[string]bool)
 	var refs []string
-	for {
+	windows, err := parseSeq(p, func() (*ast.NamedWindow, error) {
+		start, first := p.cur().Start, p.pos
 		name, err := p.parseErrorCapturingIdentifier()
 		if err != nil {
-			return err
+			return nil, err
 		}
+		window := &ast.NamedWindow{Name: p.nameFrom(first)}
 		key := exactIdentName(name)
 		if _, dup := concrete[key]; dup {
-			return p.errorf("repetitive window definition %q", name)
+			return nil, p.errorf("repetitive window definition %q", name)
 		}
 		if _, err := p.expect(kwAS); err != nil {
-			return err
+			return nil, err
 		}
 		// Spark v4.0.5 AstBuilder.withWindows requires parenthesized windowSpec
 		// (`WINDOW w AS (...)`) and rejects bare window references (`WINDOW w AS w2`).
 		if p.cur().Kind != tokLParen {
-			return p.errorf("window specification in WINDOW clause must be parenthesized")
+			return nil, p.errorf("window specification in WINDOW clause must be parenthesized")
 		}
-		ref, err := p.parseWindowSpecRef()
+		spec, ref, err := p.parseWindowSpec()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		concrete[key] = ref == ""
 		if ref != "" {
 			refs = append(refs, ref)
 		}
-		if !p.match(tokComma) {
-			break
-		}
+		window.Loc, window.Spec = p.from(start), spec
+		return window, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	for _, ref := range refs {
 		if !concrete[exactIdentName(ref)] {
-			return p.errorf("window reference %q does not target a concrete window specification", ref)
+			return nil, p.errorf("window reference %q does not target a concrete window specification", ref)
 		}
 	}
-	return nil
+	return windows, nil
 }
 
-func (p *Parser) parseWindowSpec() error {
-	_, err := p.parseWindowSpecRef()
-	return err
-}
-
-func (p *Parser) parseWindowSpecRef() (string, error) {
+// parseWindowSpec parses the name of a window or (...). It returns the name that
+// parentheses hold as written, too.
+func (p *Parser) parseWindowSpec() (*ast.WindowSpec, string, error) {
+	spec, start, first := &ast.WindowSpec{}, p.cur().Start, p.pos
+	var err error
 	if !p.match(tokLParen) {
-		_, err := p.parseErrorCapturingIdentifier()
-		return "", err
+		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+			return nil, "", err
+		}
+		spec.Loc, spec.Ref = p.from(start), p.nameFrom(first)
+		return spec, "", nil
 	}
 	if p.match(tokRParen) {
-		return "", nil
+		spec.Loc = p.from(start)
+		return spec, "", nil
 	}
 	// Could be windowRef: (name) or windowDef: (CLUSTER BY ... | (PARTITION|DISTRIBUTE BY ...)? (ORDER|SORT BY ...)? windowFrame?)
 	cp := p.save()
 	if ref, err := p.parseErrorCapturingIdentifier(); err == nil && p.cur().Kind == tokRParen {
+		spec.Ref = p.nameFrom(cp.pos)
 		p.advance()
-		return ref, nil
+		spec.Loc = p.from(start)
+		return spec, ref, nil
 	}
 	p.restore(cp)
 
 	if p.cur().Kind == kwCLUSTER && p.peek(1).Kind == kwBY {
 		p.advance()
 		p.advance()
-		if err := p.parseExpressionSeq(); err != nil {
-			return "", err
+		if spec.PartitionBy, err = p.parseExpressionSeq(); err != nil {
+			return nil, "", err
 		}
 	} else {
 		if (p.cur().Kind == kwPARTITION || p.cur().Kind == kwDISTRIBUTE) && p.peek(1).Kind == kwBY {
 			p.advance()
 			p.advance()
-			if err := p.parseExpressionSeq(); err != nil {
-				return "", err
+			if spec.PartitionBy, err = p.parseExpressionSeq(); err != nil {
+				return nil, "", err
 			}
 		}
 		if (p.cur().Kind == kwORDER || p.cur().Kind == kwSORT) && p.peek(1).Kind == kwBY {
 			p.advance()
 			p.advance()
-			if err := p.parseSortItemList(); err != nil {
-				return "", err
+			if spec.OrderBy, err = p.parseSortItemList(); err != nil {
+				return nil, "", err
 			}
 		}
 	}
 	if p.cur().Kind == kwRANGE || p.cur().Kind == kwROWS {
 		if err := p.parseWindowFrame(); err != nil {
-			return "", err
+			return nil, "", err
 		}
 	}
-	_, err := p.expect(tokRParen)
-	return "", err
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, "", err
+	}
+	spec.Loc = p.from(start)
+	return spec, "", nil
 }
 
 func (p *Parser) parseWindowFrame() error {
@@ -2987,7 +3137,7 @@ func (p *Parser) parseFrameBound() error {
 	prevFrameBound := p.inWindowFrameBound
 	p.disallowColumnRefs = true
 	p.inWindowFrameBound = true
-	err := p.parseExpression()
+	_, err := p.parseExpression()
 	p.disallowColumnRefs = prevDisallow
 	p.inWindowFrameBound = prevFrameBound
 	if err != nil {
@@ -2999,103 +3149,98 @@ func (p *Parser) parseFrameBound() error {
 	return nil
 }
 
-func (p *Parser) parseSortItemList() error {
-	if err := p.parseSortItem(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseSortItem(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseSortItemList() ([]*ast.SortItem, error) {
+	return parseSeq(p, p.parseSortItem)
 }
 
-func (p *Parser) parseSortItem() error {
-	if err := p.parseExpression(); err != nil {
-		return err
+func (p *Parser) parseSortItem() (*ast.SortItem, error) {
+	start := p.cur().Start
+	key, err := p.parseExpression()
+	if err != nil {
+		return nil, err
 	}
-	p.match(kwASC, kwDESC)
-	if p.match(kwNULLS) {
-		if !p.match(kwLAST, kwFIRST) {
-			return p.errorf("expected FIRST or LAST after NULLS")
-		}
+	if _, err := p.matchSortDirection(); err != nil {
+		return nil, err
 	}
-	return nil
+	return &ast.SortItem{Loc: p.from(start), Expr: key}, nil
 }
 
-func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) error {
+// parseQueryOrganization parses what orders and limits the rows of a query. The
+// result is nil where none of it is there.
+func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) (*ast.Tail, error) {
+	tail, start, first := &ast.Tail{}, p.cur().Start, p.pos
 	hasOrder := false
 	hasCluster := false
 	hasDistributeOrSort := false
+	var err error
 	if p.cur().Kind == kwORDER && p.peek(1).Kind == kwBY {
 		hasOrder = true
 		p.advance()
 		p.advance()
-		if err := p.parseSortItemList(); err != nil {
-			return err
+		if tail.OrderBy, err = p.parseSortItemList(); err != nil {
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwCLUSTER && p.peek(1).Kind == kwBY {
 		if hasOrder {
-			return p.errorf("CLUSTER BY cannot be combined with ORDER BY")
+			return nil, p.errorf("CLUSTER BY cannot be combined with ORDER BY")
 		}
 		hasCluster = true
 		p.advance()
 		p.advance()
-		if err := p.parseExpressionSeq(); err != nil {
-			return err
+		if tail.DistributeBy, err = p.parseExpressionSeq(); err != nil {
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwDISTRIBUTE && p.peek(1).Kind == kwBY {
 		if hasOrder || hasCluster {
-			return p.errorf("DISTRIBUTE BY cannot be combined with ORDER BY or CLUSTER BY")
+			return nil, p.errorf("DISTRIBUTE BY cannot be combined with ORDER BY or CLUSTER BY")
 		}
 		hasDistributeOrSort = true
 		p.advance()
 		p.advance()
-		if err := p.parseExpressionSeq(); err != nil {
-			return err
+		if tail.DistributeBy, err = p.parseExpressionSeq(); err != nil {
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwSORT && p.peek(1).Kind == kwBY {
 		if hasOrder || hasCluster {
-			return p.errorf("SORT BY cannot be combined with ORDER BY or CLUSTER BY")
+			return nil, p.errorf("SORT BY cannot be combined with ORDER BY or CLUSTER BY")
 		}
 		hasDistributeOrSort = true
 		p.advance()
 		p.advance()
-		if err := p.parseSortItemList(); err != nil {
-			return err
+		if tail.OrderBy, err = p.parseSortItemList(); err != nil {
+			return nil, err
 		}
 	}
 	if p.cur().Kind == kwWINDOW {
 		if inPipe {
-			return p.errorf("WINDOW clause is not supported directly after pipe operator")
+			return nil, p.errorf("WINDOW clause is not supported directly after pipe operator")
 		}
-		if err := p.parseWindowClause(); err != nil {
-			return err
+		if tail.Windows, err = p.parseWindowClause(); err != nil {
+			return nil, err
 		}
 	}
 	hasOrdering := hasOrder || hasCluster || hasDistributeOrSort
 	if p.match(kwLIMIT) {
 		if inPipe && hasOrdering {
-			return p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with LIMIT in the same pipe operator")
+			return nil, p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with LIMIT in the same pipe operator")
 		}
 		limStart, limPos := p.cur().Start, p.pos
 		if p.isStandaloneLimitAll() {
 			tok := p.advance()
 			if recordOutermost {
-				p.limitLoc = Loc{Start: tok.Start, End: tok.End}
+				p.limitLoc = ast.Loc{Start: tok.Start, End: tok.End}
 				p.limitAll = true
 			}
 		} else {
-			if err := p.parseExpression(); err != nil {
-				return err
+			if tail.Limit, err = p.parseExpression(); err != nil {
+				return nil, err
 			}
 			p.condition(limPos)
 			if recordOutermost {
-				p.limitLoc = Loc{Start: limStart, End: p.prevEnd()}
+				p.limitLoc = p.from(limStart)
 				p.limitAll = false
 			}
 		}
@@ -3103,18 +3248,22 @@ func (p *Parser) parseQueryOrganization(inPipe bool, recordOutermost bool) error
 	if p.cur().Kind == kwOFFSET {
 		offTok := p.advance()
 		if inPipe && hasOrdering {
-			return p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with OFFSET in the same pipe operator")
+			return nil, p.errorf("cannot combine ORDER/CLUSTER/DISTRIBUTE/SORT BY with OFFSET in the same pipe operator")
 		}
 		offPos := p.pos
-		if err := p.parseExpression(); err != nil {
-			return err
+		if tail.Offset, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 		p.condition(offPos)
 		if recordOutermost {
-			p.offsetLoc = Loc{Start: offTok.Start, End: offTok.End}
+			p.offsetLoc = ast.Loc{Start: offTok.Start, End: offTok.End}
 		}
 	}
-	return nil
+	if p.pos == first {
+		return nil, nil
+	}
+	tail.Loc = p.from(start)
+	return tail, nil
 }
 
 // isStandaloneLimitAll reports whether `ALL` after `LIMIT` is the standalone

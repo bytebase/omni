@@ -73,7 +73,7 @@ func TestQualifyReads(t *testing.T) {
 		{
 			name:  "functions, which are not read",
 			query: "SELECT f(a, s.g(b)), abs(c), `odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM t, tf(1, TABLE(u)) x WHERE f(1) > 0",
-			want:  "SELECT `cat`.`fn`.`f`(a, `cat`.`s`.`g`(b)), abs(c), `cat`.`fn`.`odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM `cat`.`sch`.`t`, `cat`.`fn`.`tf`(1, TABLE(`cat`.`sch`.`u`)) x WHERE `cat`.`fn`.`f`(1) > 0",
+			want:  "SELECT `cat`.`fn`.`f`(a, `cat`.`s`.`g`(b)), abs(c), `cat`.`fn`.`odd name`(1), c.d.e(2), `cat`.`fn`.`f`(1) FROM `cat`.`sch`.`t`, `cat`.`fn`.`tf`(1, TABLE(`cat`.`sch`.`u`)) x WHERE `cat`.`fn`.`f`(1) > 0",
 			reads: []string{"cat.sch.t", "cat.sch.u"},
 		},
 		{
