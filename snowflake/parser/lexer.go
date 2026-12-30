@@ -172,9 +172,10 @@ func isIdentStart(ch byte) bool {
 }
 
 // isIdentCont reports whether ch may continue an unquoted identifier.
-// Snowflake's ID rule allows letters, digits, underscore, @, and $.
+//
+// https://docs.snowflake.com/en/sql-reference/identifiers-syntax
 func isIdentCont(ch byte) bool {
-	return isIdentStart(ch) || (ch >= '0' && ch <= '9') || ch == '@' || ch == '$'
+	return isIdentStart(ch) || (ch >= '0' && ch <= '9') || ch == '$'
 }
 
 // skipWhitespaceAndComments advances l.pos past any whitespace, line

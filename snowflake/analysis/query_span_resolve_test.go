@@ -76,8 +76,8 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT * FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
 		{"SELECT * FROM OTHER.T1", []string{"Z<-DB.OTHER.T1.Z plain"}},
 		{`SELECT "a" FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain"}},
-		// Star transforms apply in the order ILIKE, EXCLUDE, REPLACE, RENAME.
-		{"SELECT * ILIKE '_' EXCLUDE (B) REPLACE (E AS A) RENAME (C AS X) FROM T1, T3", []string{"A<-DB.PUBLIC.T3.E", "X<-DB.PUBLIC.T1.C plain", "D<-DB.PUBLIC.T1.D plain", "E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
+		// Star transforms apply in the order ILIKE or EXCLUDE, REPLACE, RENAME.
+		{"SELECT * EXCLUDE (B) REPLACE (E AS A) RENAME (C AS X) FROM T1, T3", []string{"A<-DB.PUBLIC.T3.E", "X<-DB.PUBLIC.T1.C plain", "D<-DB.PUBLIC.T1.D plain", "E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
 		// CASE branches and window clauses contribute lineage.
 		{"SELECT CASE WHEN A > 0 THEN B END AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT ROW_NUMBER() OVER (PARTITION BY A ORDER BY B) AS N FROM T1", []string{"N<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
@@ -98,6 +98,7 @@ func TestQuerySpanResults(t *testing.T) {
 		{`SELECT "a" FROM "lower" UNION BY NAME SELECT "A" FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain", "A<-DB.PUBLIC.lower.A plain"}},
 		// CTEs, column lists, shadowing and recursion.
 		{"WITH C (X) AS (SELECT A FROM T1) SELECT * FROM C", []string{"X<-DB.PUBLIC.T1.A plain"}},
+		{"WITH T1 AS (SELECT E FROM T3) TABLE T1", []string{"E<-DB.PUBLIC.T3.E plain"}},
 		{"WITH T1 AS (SELECT E FROM T3) SELECT * FROM T1", []string{"E<-DB.PUBLIC.T3.E plain"}},
 		{"WITH RECURSIVE R (X, Y) AS (SELECT A, B FROM T1 UNION ALL SELECT Y, X FROM R) SELECT * FROM R", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain", "Y<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain"}},
 		// A derived column list renames the relation's columns in order.
@@ -169,9 +170,6 @@ func TestQuerySpanIdentifierColumns(t *testing.T) {
 		{sql: "SELECT (IDENTIFIER($C)) AS X FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT UPPER(IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT IDENTIFIER($C):x FROM T1", column: "IDENTIFIER($C)"},
-		{sql: "SELECT IDENTIFIER('A' || '') FROM T1", column: "IDENTIFIER('A' || '')"},
-		{sql: "SELECT IDENTIFIER(A) FROM T1", column: "IDENTIFIER(A)"},
-		{sql: "SELECT IDENTIFIER() FROM T1", column: "IDENTIFIER()"},
 		{sql: "SELECT ROW_NUMBER() OVER (ORDER BY IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT * REPLACE (IDENTIFIER($C) AS A) FROM T1", column: "IDENTIFIER($C)"},
 		// The string is a name and nothing else.

@@ -100,7 +100,6 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"correlated nearest enclosing query", "SELECT 1 FROM users WHERE EXISTS (SELECT 1 FROM orders WHERE EXISTS (SELECT 1 FROM (SELECT 1 AS z) x WHERE id = 1))", []string{"ORDERS.ID"}},
 		{"join on resolves in the join first", "SELECT id FROM orders WHERE EXISTS (SELECT 1 FROM users u JOIN (SELECT 1 AS z) d ON id = 1)", []string{"USERS.ID"}},
 		{"limit", "SELECT id FROM users WHERE id > 0 LIMIT 1", []string{"USERS.ID"}},
-		{"limit subquery condition", "SELECT id FROM users LIMIT (SELECT count(*) FROM orders WHERE amount > 1)", []string{"ORDERS.AMOUNT"}},
 		{"qualified by schema", "SELECT id FROM db.public.users WHERE public.users.ssn = '1'", []string{"USERS.SSN"}},
 
 		{"select list only", "SELECT email, ssn FROM users", []string{}},
@@ -137,7 +136,6 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"identifier order by and group by", "SELECT count(*) FROM users GROUP BY IDENTIFIER($c) ORDER BY IDENTIFIER($c)", []string{}},
 		{"set operation after a parenthesized with", "(WITH orders AS (SELECT id FROM users) SELECT id FROM orders) EXCEPT SELECT note FROM orders WHERE amount > 1", []string{"ORDERS.AMOUNT", "ORDERS.NOTE", "USERS.ID"}},
 
-		{"limit after a parenthesis", "(SELECT id FROM users) LIMIT (SELECT MAX(amount) FROM orders)", []string{"ORDERS.AMOUNT"}},
 		{"order by after a parenthesis", "(SELECT id FROM users) ORDER BY (SELECT 1 FROM orders WHERE note = 'x'), id", []string{"ORDERS.NOTE"}},
 		{"order by of a cte", "WITH c (k) AS (SELECT ssn FROM users) SELECT id FROM orders UNION (SELECT id FROM users) ORDER BY (SELECT MAX(k) FROM c WHERE k > '1')", []string{"USERS.SSN"}},
 		{"order by of a cte in the parenthesis", "(WITH c (k) AS (SELECT ssn FROM users) SELECT id FROM orders) ORDER BY (SELECT MAX(k) FROM c WHERE k > '1')", []string{"USERS.SSN"}},

@@ -398,25 +398,3 @@ func parseAlterApplicationRole(p *Parser, s *ast.ObjectStmt) error {
 	}
 	return p.syntaxErrorAtCur()
 }
-
-// startsShowApplicationPackageScope reports whether cur, after a SHOW's
-// IN APPLICATION, is PACKAGE followed by the package's name. It consumes
-// nothing.
-func (p *Parser) startsShowApplicationPackageScope() bool {
-	return p.curIsWord("PACKAGE") && p.nextStartsShowScopeName()
-}
-
-// startsShowListingScope reports whether cur, after a SHOW's IN, is LISTING
-// followed by the listing's name. It consumes nothing.
-func (p *Parser) startsShowListingScope() bool {
-	return p.curIsWord("LISTING") && p.nextStartsShowScopeName()
-}
-
-// nextStartsShowScopeName reports whether the token after cur can begin a
-// SHOW scope's name. It consumes nothing.
-func (p *Parser) nextStartsShowScopeName() bool {
-	snap := p.snapshot()
-	defer p.restore(snap)
-	p.advance()
-	return p.startsScopeName()
-}

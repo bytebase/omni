@@ -161,6 +161,11 @@ func (p *Parser) acceptPhrase(next func() bool, sets ...map[string]bool) string 
 	end, found := start, ""
 	phrase := ""
 	for range maxPhraseWords {
+		if p.collecting(p.cur) {
+			for _, set := range sets {
+				p.wantPhrases(phrase, set)
+			}
+		}
 		if p.curIs(tokQuotedIdent) || !p.isObjectTypeWord(p.cur.Type) {
 			break
 		}
@@ -175,8 +180,23 @@ func (p *Parser) acceptPhrase(next func() bool, sets ...map[string]bool) string 
 	return found
 }
 
-// maxPhraseWords is the length of the longest phrase, CORTEX EXTENSION SECURITY SCAN.
-const maxPhraseWords = 4
+// wantPhrases records the word after start in each phrase of set that begins
+// with it.
+func (p *Parser) wantPhrases(start string, set map[string]bool) {
+	if start != "" {
+		start += " "
+	}
+	for phrase := range set {
+		if rest, ok := strings.CutPrefix(phrase, start); ok {
+			word, _, _ := strings.Cut(rest, " ")
+			p.wantWords(word)
+		}
+	}
+}
+
+// maxPhraseWords is the length of the longest phrase, SHOW's
+// USER WORKLOAD IDENTITY AUTHENTICATION METHODS.
+const maxPhraseWords = 5
 
 // startsName reports whether cur can begin a name.
 func (p *Parser) startsName() bool {
@@ -203,5 +223,6 @@ func (p *Parser) parseTypedName(classes bool, types ...map[string]bool) (string,
 // names one unless quoted or qualified.
 func isClassName(name *ast.ObjectName) bool {
 	word := strings.ToUpper(name.Name.Name)
-	return name.Name.Quoted || !name.Schema.IsEmpty() || !(IsReservedKeyword(word) || notClasses[word] || notTypes[word] || noConstantTypes[word])
+	return name.Name.Quoted || !name.Schema.IsEmpty() ||
+		!(IsReservedKeyword(word) || notClasses[word] || notTypes[word] || noConstantTypes[word] || objectTypes[word])
 }

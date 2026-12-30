@@ -1324,9 +1324,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NameLiteral != nil {
-			Walk(v, n.NameLiteral)
+		if n.Application != nil {
+			Walk(v, n.Application)
 		}
+		Walk(v, n.Result)
 		for _, item := range n.Signature {
 			if item != nil {
 				Walk(v, item)

@@ -208,12 +208,7 @@ func (p *Parser) parseExecuteJobService(start ast.Loc) (ast.Node, error) {
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}
-		var q ast.Node
-		if p.curIs(kwWITH) {
-			q, err = p.parseWithQueryExpr()
-		} else {
-			q, err = p.parseQueryExpr()
-		}
+		q, err := p.parseQueryExpr()
 		if err != nil {
 			return nil, err
 		}

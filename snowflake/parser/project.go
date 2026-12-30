@@ -1,8 +1,6 @@
 package parser
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
@@ -682,71 +680,4 @@ func (p *Parser) parseNamedArgList() ([]*ast.CallArg, error) {
 		return nil, err
 	}
 	return args, nil
-}
-
-// showProjectScopes are the SHOW classes a project's scope serves:
-// IN DBT PROJECT and IN DCM PROJECT.
-var showProjectScopes = map[string][]string{
-	"DBT PROJECT": {"VERSIONS"},
-	"DCM PROJECT": {"DEPLOYMENTS", "ENTITIES", "GRANTS"},
-}
-
-// startsShowProjectScope reports whether cur, after SHOW <class> IN, is DBT
-// PROJECT or DCM PROJECT for a class it serves, and returns the keywords. It
-// consumes nothing.
-func (p *Parser) startsShowProjectScope(class string) []string {
-	for _, words := range [][]string{{"DBT", "PROJECT"}, {"DCM", "PROJECT"}} {
-		if !p.atWords(words...) {
-			continue
-		}
-		for _, c := range showProjectScopes[strings.Join(words, " ")] {
-			if c == class {
-				return words
-			}
-		}
-	}
-	return nil
-}
-
-// checkShowProjectScope fails a SHOW in a project's scope that carries a
-// filter its page does not write: only SHOW ENTITIES filters by LIKE,
-// STARTS WITH and LIMIT ... FROM.
-func checkShowProjectScope(stmt *ast.ShowStmt) error {
-	if stmt.Scope != ast.ShowScopeOther || showProjectScopes[stmt.ScopeText] == nil {
-		return nil
-	}
-	entities := stmt.ObjectClass == "ENTITIES"
-	if stmt.Terse || stmt.History || stmt.Privileges != nil ||
-		(!entities && (stmt.HasLike || stmt.HasStarts || stmt.LimitFrom != "")) {
-		return &ParseError{
-			Position: stmt.Loc.Start, End: stmt.Loc.End,
-			Message: "syntax error: SHOW " + stmt.ObjectClass + " IN " + stmt.ScopeText + " takes no such filter",
-		}
-	}
-	return nil
-}
-
-// parseShowProjectScope reads the { DBT | DCM } PROJECT <name> after IN of
-//
-//	SHOW VERSIONS IN DBT PROJECT <name> [ LIMIT <rows> ]
-//	SHOW DEPLOYMENTS IN DCM PROJECT <name> [ LIMIT <rows> ]
-//	SHOW ENTITIES [ LIKE '<pattern>' ] IN DCM PROJECT <name> [ STARTS WITH '<s>' ] [ LIMIT <rows> [ FROM '<s>' ] ]
-//	SHOW [ FUTURE ] GRANTS IN DCM PROJECT <name> [ LIMIT <rows> ]
-//
-// as a ShowScopeOther. words is what startsShowProjectScope matched.
-//
-// https://docs.snowflake.com/en/sql-reference/sql/show-versions-in-dbt-project
-// https://docs.snowflake.com/en/sql-reference/sql/show-deployments-in-dcm-project
-// https://docs.snowflake.com/en/sql-reference/sql/show-entities-in-dcm-project
-// https://docs.snowflake.com/en/sql-reference/sql/show-grants-in-dcm-project
-func (p *Parser) parseShowProjectScope(stmt *ast.ShowStmt, words []string) error {
-	p.acceptWords(words...)
-	stmt.Scope = ast.ShowScopeOther
-	stmt.ScopeText = strings.Join(words, " ")
-	name, err := p.parseObjectName()
-	if err != nil {
-		return err
-	}
-	stmt.ScopeName = name
-	return nil
 }

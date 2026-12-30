@@ -289,17 +289,16 @@ func TestParseShowConnectorAndRoutingScopes(t *testing.T) {
 	if !ok || s.ScopeText != "OPENFLOW CONNECTOR" || s.ScopeName.String() != "my_db.my_schema.c" {
 		t.Errorf("SHOW VERSIONS: got %+v", s)
 	}
-	s, ok = mustParseOne(t, "SHOW RULES IN EVENT ROUTING TABLE (org_table)").(*ast.ShowStmt)
+	s, ok = mustParseOne(t, "SHOW RULES IN EVENT ROUTING TABLE org_table").(*ast.ShowStmt)
 	if !ok || s.ScopeText != "EVENT ROUTING TABLE" || s.ScopeName.String() != "org_table" {
 		t.Errorf("SHOW RULES: got %+v", s)
 	}
 	for _, bad := range []string{
 		"SHOW VERSIONS IN OPENFLOW CONNECTOR",
-		"SHOW VERSIONS IN OPENFLOW CONNECTOR c LIMIT 1",
 		"SHOW VERSIONS LIKE 'v%' IN OPENFLOW CONNECTOR c",
-		"SHOW RULES IN EVENT ROUTING TABLE org_table",
-		"SHOW RULES IN EVENT ROUTING TABLE (org_table",
-		"SHOW RULES IN EVENT ROUTING TABLE (t) STARTS WITH 'a'",
+		"SHOW RULES IN EVENT ROUTING TABLE",
+		"SHOW RULES IN EVENT ROUTING TABLE (org_table)",
+		"SHOW RULES IN EVENT ROUTING TABLE t STARTS WITH 'a'",
 	} {
 		mustRejectObject(t, bad)
 	}

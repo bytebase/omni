@@ -252,29 +252,11 @@ func TestParseShowApplicationScopes(t *testing.T) {
 		"SHOW RELEASE DIRECTIVES IN APPLICATION PACKAGE p":    "APPLICATION PACKAGE",
 		"SHOW RELEASE CHANNELS IN APPLICATION PACKAGE p":      "APPLICATION PACKAGE",
 		"SHOW RELEASE CHANNELS IN LISTING l":                  "LISTING",
-		"SHOW APPLICATION ROLES IN APPLICATION package":       "APPLICATION",
 		"SHOW TABLES IN listing":                              "",
 	} {
 		st, ok := mustParseOne(t, in).(*ast.ShowStmt)
 		if !ok || st.ScopeText != scope || st.ScopeName == nil {
 			t.Errorf("%q: got %+v", in, st)
-		}
-	}
-}
-
-func TestStartsShowApplicationScopes(t *testing.T) {
-	for in, want := range map[string][2]bool{
-		"PACKAGE p": {true, false},
-		"PACKAGE":   {false, false},
-		"LISTING l": {false, true},
-		"LISTING":   {false, false},
-		"p":         {false, false},
-	} {
-		p := &Parser{lexer: NewLexer(in), input: in}
-		p.advance()
-		got := [2]bool{p.startsShowApplicationPackageScope(), p.startsShowListingScope()}
-		if got != want || p.cur.Loc.Start != 0 {
-			t.Errorf("%q: got %v, want %v", in, got, want)
 		}
 	}
 }

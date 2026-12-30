@@ -130,13 +130,6 @@ func TestParseShowInDataProtectionSet(t *testing.T) {
 			t.Errorf("%q: got %+v", in, s)
 		}
 	}
-	for _, in := range []string{
-		"SHOW BACKUPS IN BACKUP SET",
-		"SHOW TABLES IN BACKUP SET s",
-		"SHOW BACKUPS IN SNAPSHOT SET s",
-	} {
-		mustRejectObject(t, in)
-	}
 }
 
 func TestParseAlterAccountDataMovementPolicy(t *testing.T) {

@@ -1,6 +1,8 @@
 package parser
 
 import (
+	"slices"
+
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
@@ -178,9 +180,6 @@ func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.
 	if err := p.parseLimitOffsetFetch(&query.Limit, &query.Offset, &query.Fetch); err != nil {
 		return nil, err
 	}
-	if query.Offset != nil && query.Limit == nil && query.Fetch == nil {
-		return nil, p.syntaxErrorAtCur()
-	}
 	query.Loc.End = p.prev.Loc.End
 	return query, nil
 }
@@ -282,6 +281,9 @@ func (p *Parser) tryParseSetOp() (ast.SetOp, bool, bool, bool) {
 //	  [LIMIT n [OFFSET n]]
 //	  [FETCH [FIRST|NEXT] n [ROW|ROWS] [ONLY]]
 func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
+	if p.startsTableQuery() {
+		return p.parseTableQuery()
+	}
 	selectTok, err := p.expect(kwSELECT)
 	if err != nil {
 		return nil, err
@@ -400,6 +402,68 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 	return stmt, nil
 }
 
+// startsQuery reports whether cur starts a query that is not in parentheses.
+func (p *Parser) startsQuery() bool {
+	return p.curIs(kwSELECT) || p.curIs(kwWITH) || p.startsTableQuery()
+}
+
+// startsParenQuery reports whether cur is a ( directly before a query.
+func (p *Parser) startsParenQuery() bool {
+	if !p.curIs('(') {
+		return false
+	}
+	if !p.nextIs(kwTABLE) {
+		return p.nextIs(kwSELECT) || p.nextIs(kwWITH)
+	}
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume (
+	return p.startsTableQuery()
+}
+
+// startsTableQuery reports whether cur starts TABLE <name>. TABLE( calls a table
+// function.
+func (p *Parser) startsTableQuery() bool {
+	return p.curIs(kwTABLE) && !p.nextIs('(')
+}
+
+// parseTableQuery parses the query that reads the whole of a table:
+//
+//	TABLE <name> [ { AT | BEFORE } ( ... ) ] [ ORDER BY ... ] [ LIMIT ... ]
+//
+// No page describes it: a real account runs it as SELECT * FROM <name>.
+func (p *Parser) parseTableQuery() (*ast.SelectStmt, error) {
+	table := p.advance() // consume TABLE
+	if keywordReserved[p.cur.Type] && !reservedTableNames[p.cur.Type] {
+		return nil, p.syntaxErrorAtCur()
+	}
+	name, err := p.parseObjectName()
+	if err != nil {
+		return nil, err
+	}
+	ref := &ast.TableRef{Name: name, Loc: name.Loc}
+	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
+		if ref.TimeTravel, err = p.parseTimeTravelClause(); err != nil {
+			return nil, err
+		}
+		ref.Loc.End = p.prev.Loc.End
+	}
+	stmt := &ast.SelectStmt{
+		Table:   true,
+		Targets: []*ast.SelectTarget{{Star: true, Loc: table.Loc}},
+		From:    []ast.Node{ref},
+		Loc:     ast.Loc{Start: table.Loc.Start},
+	}
+	if stmt.OrderBy, err = p.parseOrderByClause(); err != nil {
+		return nil, err
+	}
+	if err := p.parseLimitOffsetFetch(&stmt.Limit, &stmt.Offset, &stmt.Fetch); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
+}
+
 // parseIntoVariables parses INTO [ : ] <variable> [ , ... ]. cur is INTO.
 func (p *Parser) parseIntoVariables() ([]ast.Ident, error) {
 	p.advance() // consume INTO
@@ -432,34 +496,22 @@ func (p *Parser) parseOrderByClause() ([]*ast.OrderItem, error) {
 	return p.parseOrderByList()
 }
 
-// startsTopCount reports whether the TOP at cur begins the TOP clause rather
-// than a select item named top. TOP <n> takes a non-negative integer constant
-// (https://docs.snowflake.com/en/sql-reference/constructs/top_n), so only a
-// number or a variable begins it; a name, a comma, a clause keyword or
-// `(` leaves TOP to the identifier and function-call parser.
+// startsTopCount reports whether the TOP at cur begins TOP <n> rather than a
+// SELECT item named top. The count is an integer or a scripting variable.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/top_n
 func (p *Parser) startsTopCount() bool {
-	switch {
-	case p.nextIs(tokInt), p.nextIs(tokFloat), p.nextIs(tokReal), p.nextIs(tokVariable), p.nextIs(':'):
-		return true
-	}
-	return false
+	return p.nextIs(tokInt) || p.nextIs(':')
 }
 
-// parseTopCount parses the count following TOP. Snowflake documents TOP <n>
-// as taking an integer constant, so this deliberately parses a single primary
-// expression (number literal or $variable) rather than a full expression: in
-// `SELECT TOP 125 * FROM t` the `*` is the star select target, not a
-// multiplication operator applied to 125.
+// parseTopCount parses the count after TOP. It is no expression: the star of
+// SELECT TOP 125 * is the SELECT list.
 func (p *Parser) parseTopCount() (ast.Node, error) {
-	switch {
-	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.curIs(tokVariable), p.curIs(':'):
-		return p.parsePrimaryExpr()
-	default:
-		return nil, &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "expected a number after TOP",
-		}
+	if p.curIs(':') && p.nextIs(tokInt) {
+		p.advance() // consume ':'
+		return nil, p.syntaxErrorAtCur()
 	}
+	return p.parsePrimaryExpr()
 }
 
 // ---------------------------------------------------------------------------
@@ -682,14 +734,10 @@ func (p *Parser) selectListTerminator() bool {
 // parseSelectTarget parses one item in the SELECT list:
 //   - * [ILIKE 'pattern'] [EXCLUDE (col, ...)] [REPLACE (expr AS col, ...)] [RENAME (col AS alias, ...)]
 //   - expr [AS alias]
-//
-// The expression parser already handles * (StarExpr) and qualifier.*
-// (StarExpr with Qualifier), so we parse an expression first and then
-// check the result type.
 func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 	startLoc := p.cur.Loc
 
-	expr, err := p.parseExpr()
+	expr, err := p.parseExprOrStar()
 	if err != nil {
 		return nil, err
 	}
@@ -698,36 +746,20 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 		Loc: ast.Loc{Start: startLoc.Start},
 	}
 
-	// Star ILIKE transform: ILIKE is an infix operator, so for
-	// `* ILIKE '<pattern>'` (and `tbl.* ILIKE ...`) the expression parser has
-	// already bound the star into LikeExpr(StarExpr, pattern) before this
-	// function can see it. A star is not a scalar operand, so in a SELECT
-	// list that shape is unambiguously Snowflake's star ILIKE
-	// column-transform, not a boolean expression — unwrap it here, at the
-	// select-target boundary, so other expression contexts are untouched.
-	// The unwrap keys on the exact documented shape (plain ILIKE with a
-	// string-literal pattern); NOT/ANY/ESCAPE variants and non-literal
-	// patterns are not transforms and stay expressions.
-	if star, pattern := starIlike(expr); star != nil {
-		expr = star
-		target.Ilike = pattern
-	}
-
 	// Check if the expression is a star (* or qualifier.*)
 	if _, ok := expr.(*ast.StarExpr); ok {
 		target.Star = true
 		target.Expr = expr
+		if target.Ilike, err = p.parseStarIlike(); err != nil {
+			return nil, err
+		}
 
-		// Star column-transforms, in Snowflake's documented order: ILIKE
-		// (unwrapped above), then EXCLUDE, then REPLACE, then RENAME (any
-		// subset may be present; the docs forbid combining ILIKE with
-		// EXCLUDE, which the parser over-accepts — the combination is
-		// positionally in order and parses soundly).
+		// Then EXCLUDE where there is no ILIKE, REPLACE and RENAME, in that order.
 		//   ILIKE '<pattern>'
 		//   EXCLUDE <col> | EXCLUDE (<col>, ...)
 		//   REPLACE (<expr> AS <col>, ...)
 		//   RENAME <col> AS <alias> | RENAME (<col> AS <alias>, ...)
-		if p.curIs(kwEXCLUDE) {
+		if target.Ilike == nil && p.curIs(kwEXCLUDE) {
 			p.advance() // consume EXCLUDE
 			if target.Exclude, err = p.parseStarExclude(); err != nil {
 				return nil, err
@@ -745,18 +777,13 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 				return nil, err
 			}
 		}
-		// A transform keyword still pending here is out of documented order
-		// (e.g. `* RENAME (...) REPLACE (...)`, or ILIKE after any other
-		// transform — ILIKE must come first, and in first position it was
-		// already consumed by the expression parse and unwrapped above).
-		// parseSingle ignores tokens after a completed statement, so without
-		// this check the rest of the statement — including FROM — would be
-		// dropped silently. Fail loudly instead.
+		// ParseBestEffort drops what follows a statement, so a transform out of
+		// order is an error here.
 		switch {
 		case p.curIs(kwILIKE), p.curIs(kwEXCLUDE), p.curIs(kwREPLACE), p.curIs(kwRENAME):
 			return nil, &ParseError{
 				Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-				Message: "star column-transforms must appear in ILIKE/EXCLUDE, REPLACE, RENAME order",
+				Message: "star column-transforms must appear in ILIKE or EXCLUDE, REPLACE, RENAME order",
 			}
 		}
 	} else {
@@ -943,7 +970,7 @@ func (p *Parser) parseFromItem() (ast.Node, error) {
 // parsePrimarySource dispatches on the current token to parse a single
 // FROM source:
 //   - ( → subquery or parenthesized from-item
-//   - LATERAL → consume, recurse, set Lateral=true
+//   - LATERAL → a source in parentheses or a table function, with Lateral=true
 //   - TABLE → TABLE(func(...)) or TABLE('<name>')
 //   - @ or a string → staged files
 //   - SEMANTIC_VIEW( → a query of a semantic view
@@ -963,15 +990,14 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 	// LATERAL prefix
 	if p.curIs(kwLATERAL) {
 		p.advance() // consume LATERAL
-		// LATERAL can be followed by a subquery, TABLE(func), FLATTEN(...) or
-		// another table function
+		// A subquery, other sources in parentheses or a table function follows
 		// (https://docs.snowflake.com/en/sql-reference/constructs/join-lateral).
 		var source ast.Node
 		var err error
-		if p.isIdentToken() && !p.curIs(kwLATERAL) {
-			source, err = p.parseLateralFunction()
+		if p.curIs('(') {
+			source, err = p.parseParenSource()
 		} else {
-			source, err = p.parsePrimarySource()
+			source, err = p.parseLateralFunction()
 		}
 		if err != nil {
 			return nil, err
@@ -1011,7 +1037,7 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 // list, or another source or join. cur is '('.
 func (p *Parser) parseParenSource() (ast.Node, error) {
 	start := p.cur.Loc.Start
-	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) || p.nextIs(kwVALUES) {
+	if p.nextIs(kwVALUES) || p.startsParenQuery() {
 		// Derived table in FROM: ( SELECT … ) | ( VALUES … ) [AS] alias
 		var query ast.Node
 		if p.nextIs(kwVALUES) {
@@ -1128,8 +1154,9 @@ func (p *Parser) parseTableCall(ref *ast.TableRef) error {
 }
 
 // parseLateralFunction parses what follows LATERAL by name: the call of a table
-// function, or a table.
+// function, or IDENTIFIER( ... ).
 func (p *Parser) parseLateralFunction() (*ast.TableRef, error) {
+	literal := p.curIs(kwIDENTIFIER)
 	name, err := p.parseObjectName()
 	if err != nil {
 		return nil, err
@@ -1140,6 +1167,8 @@ func (p *Parser) parseLateralFunction() (*ast.TableRef, error) {
 		if ref.FuncCall, err = p.parseFuncCall(*name, name.Loc); err != nil {
 			return nil, err
 		}
+	} else if !literal {
+		return nil, p.syntaxErrorAtCur()
 	}
 	if err := p.parseTableSuffix(ref); err != nil {
 		return nil, err
@@ -1174,9 +1203,12 @@ var reservedTableNames = map[int]bool{
 // result, or a table by name.
 func (p *Parser) parseNamedSource() (ast.Node, error) {
 	startLoc := p.cur.Loc
+	if (p.curIs(kwASOF) || p.curIs(kwMATCH_CONDITION)) && !p.nextIs('.') {
+		return nil, p.syntaxErrorAtCur() // reserved for ASOF JOIN here
+	}
 
 	// FLATTEN(...) as a bare function in FROM (common Snowflake pattern)
-	if p.curIs(kwFLATTEN) {
+	if p.curIs(kwFLATTEN) && p.nextIs('(') {
 		call, err := p.parseSourceCall()
 		if err != nil {
 			return nil, err
@@ -1239,267 +1271,151 @@ func (p *Parser) parseNamedSource() (ast.Node, error) {
 	return p.parseTableRef()
 }
 
-// parseJoinChain builds a left-associative JoinExpr tree from any
-// JOIN keywords following the left source.
+// parseJoinChain builds a left-associative JoinExpr tree from the joins after
+// left. A join may leave its condition out, and where one more condition comes
+// after a later join, it is that join's: a JOIN b JOIN c ON 1 ON 2 joins a to
+// (b JOIN c ON 1). MATCH_CONDITION is the last waiting ASOF join's.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/join
 func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
+	// waiting holds the joins without a condition, each with the join whose left
+	// side it is.
+	type waitingJoin struct{ join, parent *ast.JoinExpr }
+	var waiting []waitingJoin
 	for {
-		joinType, natural, directed, ok := p.parseJoinKeywords()
+		for p.curIs(kwMATCH_CONDITION) && len(waiting) > 0 && waiting[len(waiting)-1].join.Type != ast.JoinAsof {
+			waiting = waiting[:len(waiting)-1] // it stays without a condition
+		}
+		n := len(waiting)
+		if n > 0 && waiting[n-1].parent != nil && p.startsJoinCondition() {
+			w := waiting[n-1]
+			waiting = waiting[:n-1]
+			// left becomes the right side of w.join, which it held.
+			w.parent.Left = w.join.Right
+			for node := left; node != w.parent.Left; node = node.(*ast.JoinExpr).Left {
+				node.(*ast.JoinExpr).Loc.Start = ast.NodeLoc(w.join.Right).Start
+			}
+			w.join.Right = left
+			if has, err := p.parseJoinCondition(w.join); err != nil {
+				return nil, err
+			} else if !has {
+				return nil, p.syntaxErrorAtCur() // the other kind of join's condition
+			}
+			left = w.join
+			continue
+		}
+
+		join, ok := p.parseJoinKeywords()
 		if !ok {
 			break
 		}
-
-		right, err := p.parsePrimarySource()
-		if err != nil {
+		var err error
+		if join.Right, err = p.parsePrimarySource(); err != nil {
 			return nil, err
 		}
-
-		join := &ast.JoinExpr{
-			Type:     joinType,
-			Left:     left,
-			Right:    right,
-			Natural:  natural,
-			Directed: directed,
-			Loc:      ast.Loc{Start: ast.NodeLoc(left).Start},
+		join.Left = left
+		join.Loc = ast.Loc{Start: ast.NodeLoc(left).Start, End: p.prev.Loc.End}
+		if n > 0 && waiting[n-1].parent == nil {
+			waiting[n-1].parent = join
 		}
-
-		// Parse join condition
-		switch {
-		case joinType == ast.JoinAsof:
-			// ASOF JOIN: expect MATCH_CONDITION(expr)
-			if p.curIs(kwMATCH_CONDITION) ||
-				(p.curIsUnquotedWord("MATCH_CONDITION")) {
-				p.advance() // consume MATCH_CONDITION
-				if _, err := p.expect('('); err != nil {
-					return nil, err
-				}
-				cond, err := p.parseExpr()
-				if err != nil {
-					return nil, err
-				}
-				if _, err := p.expect(')'); err != nil {
-					return nil, err
-				}
-				join.MatchCondition = cond
-			}
-			// ASOF may also have ON or USING
-			if join.MatchCondition != nil && p.curIs(kwUSING) {
-				p.advance() // consume USING
-				if join.Using, err = p.parseColumnNames(); err != nil {
-					return nil, err
-				}
-			}
-			if p.curIs(kwON) {
-				p.advance() // consume ON
-				onExpr, err := p.parseExpr()
-				if err != nil {
-					return nil, err
-				}
-				join.On = onExpr
-			}
-
-		case joinType == ast.JoinCross || natural:
-			// CROSS JOIN and NATURAL JOIN: no condition required
-
-		case p.curIs(kwON):
-			p.advance() // consume ON
-			onExpr, err := p.parseExpr()
-			if err != nil {
-				return nil, err
-			}
-			join.On = onExpr
-
-		case p.curIs(kwUSING):
-			p.advance() // consume USING
-			if join.Using, err = p.parseColumnNames(); err != nil {
-				return nil, err
-			}
-		}
-
-		join.Loc.End = p.prev.Loc.End
 		left = join
+		if join.Natural || join.Type == ast.JoinCross {
+			continue
+		}
+		if has, err := p.parseJoinCondition(join); err != nil {
+			return nil, err
+		} else if !has {
+			waiting = append(waiting, waitingJoin{join: join})
+		}
+	}
+	for _, w := range waiting {
+		if w.join.Type == ast.JoinAsof {
+			return nil, p.syntaxErrorAtCur() // MATCH_CONDITION is required
+		}
 	}
 	return left, nil
 }
 
-// parseJoinKeywords checks whether the current token position starts a
-// JOIN keyword sequence. If so, it consumes the tokens and returns
-// (joinType, natural, directed, true). If not, returns (0, false, false, false)
-// without consuming any tokens.
-func (p *Parser) parseJoinKeywords() (ast.JoinType, bool, bool, bool) {
-	// NATURAL [INNER | {LEFT|RIGHT|FULL} [OUTER]] JOIN
-	if p.curIs(kwNATURAL) {
-		// NATURAL JOIN
-		if p.nextIs(kwJOIN) {
-			p.advance() // consume NATURAL
-			p.advance() // consume JOIN
-			return ast.JoinInner, true, false, true
-		}
-		// NATURAL INNER JOIN
-		if p.nextIs(kwINNER) {
-			p.advance() // consume NATURAL
-			p.advance() // consume INNER
-			if p.curIs(kwJOIN) {
-				p.advance() // consume JOIN
-				return ast.JoinInner, true, false, true
-			}
-			return 0, false, false, false
-		}
-		// NATURAL LEFT/RIGHT/FULL [OUTER] JOIN
-		if p.nextIs(kwLEFT) || p.nextIs(kwRIGHT) || p.nextIs(kwFULL) {
-			p.advance() // consume NATURAL
-			jt, _ := p.consumeDirectionAndJoin()
-			return jt, true, false, true
-		}
-		return 0, false, false, false
-	}
-
-	// DIRECTED [INNER|LEFT|RIGHT|FULL|CROSS] JOIN
-	if p.curIs(kwDIRECTED) {
-		switch {
-		case p.nextIs(kwJOIN):
-			p.advance() // consume DIRECTED
-			p.advance() // consume JOIN
-			return ast.JoinInner, false, true, true
-		case p.nextIs(kwINNER):
-			p.advance() // consume DIRECTED
-			p.advance() // consume INNER
-			if _, err := p.expect(kwJOIN); err == nil {
-				return ast.JoinInner, false, true, true
-			}
-			return 0, false, false, false
-		case p.nextIs(kwLEFT), p.nextIs(kwRIGHT), p.nextIs(kwFULL):
-			p.advance() // consume DIRECTED
-			jt, _ := p.consumeDirectionAndJoin()
-			return jt, false, true, true
-		case p.nextIs(kwCROSS):
-			p.advance() // consume DIRECTED
-			p.advance() // consume CROSS
-			if _, err := p.expect(kwJOIN); err == nil {
-				return ast.JoinCross, false, true, true
-			}
-			return 0, false, false, false
-		}
-		return 0, false, false, false
-	}
-
-	// ASOF JOIN
-	if p.curIs(kwASOF) {
-		if p.nextIs(kwJOIN) {
-			p.advance() // consume ASOF
-			p.advance() // consume JOIN
-			return ast.JoinAsof, false, false, true
-		}
-		return 0, false, false, false
-	}
-
-	// INNER [DIRECTED] JOIN — Snowflake's documented placement of DIRECTED is
-	// between the join-type keyword and JOIN (t1 INNER DIRECTED JOIN t2).
-	if p.curIs(kwINNER) {
-		if p.nextIs(kwJOIN) {
-			p.advance() // consume INNER
-			p.advance() // consume JOIN
-			return ast.JoinInner, false, false, true
-		}
-		if p.nextIs(kwDIRECTED) {
-			saved := p.snapshot()
-			p.advance() // consume INNER
-			p.advance() // consume DIRECTED
-			if p.curIs(kwJOIN) {
-				p.advance() // consume JOIN
-				return ast.JoinInner, false, true, true
-			}
-			p.restore(saved) // the caller refuses the word
-			return 0, false, false, false
-		}
-		return 0, false, false, false
-	}
-
-	// LEFT [OUTER] [DIRECTED] JOIN
-	if p.curIs(kwLEFT) {
-		jt, directed := p.consumeDirectionAndJoin()
-		if jt == ast.JoinLeft {
-			return jt, false, directed, true
-		}
-		return 0, false, false, false
-	}
-
-	// RIGHT [OUTER] [DIRECTED] JOIN
-	if p.curIs(kwRIGHT) {
-		jt, directed := p.consumeDirectionAndJoin()
-		if jt == ast.JoinRight {
-			return jt, false, directed, true
-		}
-		return 0, false, false, false
-	}
-
-	// FULL [OUTER] [DIRECTED] JOIN
-	if p.curIs(kwFULL) {
-		jt, directed := p.consumeDirectionAndJoin()
-		if jt == ast.JoinFull {
-			return jt, false, directed, true
-		}
-		return 0, false, false, false
-	}
-
-	// CROSS JOIN
-	if p.curIs(kwCROSS) {
-		if p.nextIs(kwJOIN) {
-			p.advance() // consume CROSS
-			p.advance() // consume JOIN
-			return ast.JoinCross, false, false, true
-		}
-		return 0, false, false, false
-	}
-
-	// Bare JOIN (= INNER)
-	if p.curIs(kwJOIN) {
-		p.advance() // consume JOIN
-		return ast.JoinInner, false, false, true
-	}
-
-	return 0, false, false, false
+func (p *Parser) startsJoinCondition() bool {
+	return p.curIs(kwON) || p.curIs(kwUSING) || p.curIs(kwMATCH_CONDITION)
 }
 
-// consumeDirectionAndJoin consumes LEFT/RIGHT/FULL [OUTER] [DIRECTED] JOIN
-// and returns the corresponding JoinType plus whether the DIRECTED keyword
-// was present. The caller must have already checked that p.cur.Type is
-// kwLEFT, kwRIGHT, or kwFULL.
-// If the sequence does not end with JOIN, it consumes nothing and returns JoinInner
-// as a sentinel (the caller checks the return value).
-func (p *Parser) consumeDirectionAndJoin() (ast.JoinType, bool) {
-	saved := p.snapshot()
-	dir := p.cur.Type
-	p.advance() // consume LEFT/RIGHT/FULL
-
-	// Optional OUTER
-	if p.curIs(kwOUTER) {
-		p.advance() // consume OUTER
+// parseJoinCondition reads the condition of join, or returns false when there is
+// none:
+//
+//	[ MATCH_CONDITION ( <expr> ) ] [ ON <expr> | USING ( <column> [ , ... ] ) ]
+//
+// Only an ASOF join takes MATCH_CONDITION, without which it takes no other.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/asof-join
+func (p *Parser) parseJoinCondition(join *ast.JoinExpr) (bool, error) {
+	var err error
+	asof := join.Type == ast.JoinAsof
+	if asof && !p.curIs(kwMATCH_CONDITION) || !asof && !p.curIs(kwON) && !p.curIs(kwUSING) {
+		return false, nil
 	}
-
-	// Optional DIRECTED (Snowflake places it directly before JOIN).
-	directed := false
-	if p.curIs(kwDIRECTED) {
-		p.advance() // consume DIRECTED
-		directed = true
+	if asof {
+		p.advance() // consume MATCH_CONDITION
+		if join.MatchCondition, err = p.parseParenCondition(); err != nil {
+			return false, err
+		}
 	}
+	switch {
+	case p.curIs(kwON):
+		p.advance() // consume ON
+		join.On, err = p.parseExpr()
+	case p.curIs(kwUSING):
+		p.advance() // consume USING
+		join.Using, err = p.parseColumnNames()
+	}
+	join.Loc.End = p.prev.Loc.End
+	return true, err
+}
 
-	// Expect JOIN
+// parseJoinKeywords reads the words of a join into a new JoinExpr, or reads
+// nothing and returns false:
+//
+//	[ NATURAL ] [ { INNER | { LEFT | RIGHT | FULL } [ OUTER ] } [ DIRECTED ] ] JOIN
+//	CROSS [ DIRECTED ] JOIN
+//	ASOF JOIN
+func (p *Parser) parseJoinKeywords() (*ast.JoinExpr, bool) {
+	if !p.curIs(kwJOIN) && !p.curIs(kwNATURAL) && !p.curIs(kwINNER) && !p.curIs(kwLEFT) && !p.curIs(kwRIGHT) &&
+		!p.curIs(kwFULL) && !p.curIs(kwCROSS) && !p.curIs(kwASOF) {
+		return nil, false
+	}
+	snap := p.snapshot()
+	join := &ast.JoinExpr{Type: ast.JoinInner}
+	_, join.Natural = p.match(kwNATURAL)
+	kind := p.cur.Type
+	switch {
+	case p.curIs(kwLEFT):
+		join.Type = ast.JoinLeft
+	case p.curIs(kwRIGHT):
+		join.Type = ast.JoinRight
+	case p.curIs(kwFULL):
+		join.Type = ast.JoinFull
+	case p.curIs(kwCROSS) && !join.Natural:
+		join.Type = ast.JoinCross
+	case p.curIs(kwASOF) && !join.Natural:
+		join.Type = ast.JoinAsof
+	case !p.curIs(kwINNER):
+		kind = kwJOIN
+	}
+	if kind != kwJOIN {
+		p.advance() // consume the kind
+		if kind == kwLEFT || kind == kwRIGHT || kind == kwFULL {
+			p.match(kwOUTER)
+		}
+		if kind != kwASOF {
+			_, join.Directed = p.match(kwDIRECTED)
+		}
+	}
 	if !p.curIs(kwJOIN) {
-		p.restore(saved) // the caller refuses the word
-		return ast.JoinInner, false
+		p.restore(snap) // the caller refuses the word
+		return nil, false
 	}
 	p.advance() // consume JOIN
-
-	switch dir {
-	case kwLEFT:
-		return ast.JoinLeft, directed
-	case kwRIGHT:
-		return ast.JoinRight, directed
-	case kwFULL:
-		return ast.JoinFull, directed
-	default:
-		return ast.JoinInner, directed
-	}
+	return join, true
 }
 
 // parseTableRef parses one simple table reference: object_name followed by
@@ -1514,7 +1430,7 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 	ref := &ast.TableRef{Name: name, Loc: name.Loc}
 
 	// AT | BEFORE ( … )
-	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
+	if (p.curIs(kwAT) || p.curIs(kwBEFORE)) && !p.clauseWordIsAlias(tableAliasWords) {
 		tt, err := p.parseTimeTravelClause()
 		if err != nil {
 			return nil, err
@@ -1524,7 +1440,7 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 	}
 
 	// CHANGES ( … ) AT|BEFORE ( … ) [END ( … )]
-	if p.curIs(kwCHANGES) {
+	if p.curIs(kwCHANGES) && !p.clauseWordIsAlias(tableAliasWords) {
 		ch, err := p.parseChangesClause()
 		if err != nil {
 			return nil, err
@@ -1635,7 +1551,7 @@ func (p *Parser) parseAliasColumns(ref *ast.TableRef) error {
 // startsSourceTransform reports whether cur starts a MATCH_RECOGNIZE, a PIVOT or
 // an UNPIVOT.
 func (p *Parser) startsSourceTransform() bool {
-	return p.curIs(kwMATCH_RECOGNIZE) || p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT)
+	return (p.curIs(kwMATCH_RECOGNIZE) || p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT)) && !p.clauseWordIsAlias(tableAliasWords)
 }
 
 // parseColumnNames parses a parenthesized list of column names:
@@ -1860,79 +1776,65 @@ func (p *Parser) parseParenExprList() ([]ast.Node, error) {
 // LIMIT / OFFSET / FETCH
 // ---------------------------------------------------------------------------
 
-// parseLimitOffsetFetch fills limit, offset, and fetch
-// by consuming any LIMIT, OFFSET, and FETCH clauses in any valid order.
+// parseLimitOffsetFetch reads the row limit of a query, if there is one:
+//
+//	LIMIT <count> [ OFFSET <start> ]
+//	[ OFFSET <start> [ ROW | ROWS ] ] FETCH [ FIRST | NEXT ] <count> [ ROW | ROWS ] [ ONLY ]
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/limit
 func (p *Parser) parseLimitOffsetFetch(limit, offset *ast.Node, fetch **ast.FetchClause) error {
-	// LIMIT n [OFFSET n]
+	var err error
 	if p.curIs(kwLIMIT) {
 		p.advance() // consume LIMIT
-		limitExpr, err := p.parseExpr()
-		if err != nil {
-			return err
-		}
-		*limit = limitExpr
-
-		if p.curIs(kwOFFSET) {
+		if *limit, err = p.parseRowCount(); err == nil && p.curIs(kwOFFSET) {
 			p.advance() // consume OFFSET
-			offsetExpr, err := p.parseExpr()
-			if err != nil {
-				return err
-			}
-			*offset = offsetExpr
+			*offset, err = p.parseRowCount()
 		}
-		return nil
+		return err
 	}
 
-	// OFFSET n [[ROW|ROWS] FETCH ...]
 	if p.curIs(kwOFFSET) {
 		p.advance() // consume OFFSET
-		offsetExpr, err := p.parseExpr()
-		if err != nil {
+		if *offset, err = p.parseRowCount(); err != nil {
 			return err
 		}
-		*offset = offsetExpr
-		if (p.curIs(kwROWS) || p.curIs(kwROW)) && p.nextIs(kwFETCH) {
-			p.advance() // consume ROWS or ROW
-		}
-	}
-
-	// FETCH [FIRST|NEXT] n [ROW|ROWS] [ONLY]
-	//
-	// FIRST/NEXT, ROW/ROWS, and ONLY are all optional noise words in
-	// Snowflake: `FETCH 123` is equivalent to `FETCH FIRST 123 ROWS ONLY`.
-	if p.curIs(kwFETCH) {
-		fetchTok := p.advance() // consume FETCH
-
-		// Optional FIRST or NEXT
-		if p.curIs(kwFIRST) || p.curIs(kwNEXT) {
-			p.advance() // consume FIRST or NEXT
-		}
-
-		// Parse count expression
-		countExpr, err := p.parseExpr()
-		if err != nil {
-			return err
-		}
-
-		// Optional ROWS or ROW
 		if p.curIs(kwROWS) || p.curIs(kwROW) {
 			p.advance() // consume ROWS or ROW
 		}
-
-		// Optional ONLY
-		if p.curIs(kwONLY) {
-			p.advance() // consume ONLY
-		}
-
-		*fetch = &ast.FetchClause{
-			Count: countExpr,
-			// p.prev is the last token consumed: ONLY, ROW/ROWS, or the
-			// end of the count expression.
-			Loc: ast.Loc{Start: fetchTok.Loc.Start, End: p.prev.Loc.End},
+		if !p.curIs(kwFETCH) {
+			return p.syntaxErrorAtCur()
 		}
 	}
 
+	if p.curIs(kwFETCH) {
+		start := p.advance().Loc.Start // consume FETCH
+		if p.curIs(kwFIRST) || p.curIs(kwNEXT) {
+			p.advance() // consume FIRST or NEXT
+		}
+		count, err := p.parseRowCount()
+		if err != nil {
+			return err
+		}
+		if p.curIs(kwROWS) || p.curIs(kwROW) {
+			p.advance() // consume ROWS or ROW
+		}
+		if p.curIs(kwONLY) {
+			p.advance() // consume ONLY
+		}
+		*fetch = &ast.FetchClause{Count: count, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}}
+	}
 	return nil
+}
+
+// parseRowCount parses the count of LIMIT, OFFSET or FETCH: a number, a string,
+// NULL, $<variable> or a bind. The server reads no other expression.
+func (p *Parser) parseRowCount() (ast.Node, error) {
+	switch {
+	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.atString(), p.curIs(kwNULL),
+		p.curIs(':'), p.curIs('?'), p.curIs(tokVariable) && !isAllDigits(p.cur.Str):
+		return p.parsePrimaryExpr()
+	}
+	return nil, p.syntaxErrorAtCur()
 }
 
 // ---------------------------------------------------------------------------
@@ -1942,13 +1844,13 @@ func (p *Parser) parseLimitOffsetFetch(limit, offset *ast.Node, fetch **ast.Fetc
 // parseOptionalAlias parses the alias of a table, if there is one: AS <alias>,
 // or a name that does not start the next clause.
 func (p *Parser) parseOptionalAlias() (ast.Ident, bool) {
-	return p.parseAlias(func(t int) bool { return !isClauseKeyword(t) })
+	return p.parseAlias(func(t int) bool { return !isClauseKeyword(t) || p.clauseWordIsAlias(tableAliasWords) })
 }
 
 // parseColumnAlias is parseOptionalAlias for a column. No join follows a
 // column, so the words of one are names there: SELECT 1 left.
 func (p *Parser) parseColumnAlias() (ast.Ident, bool) {
-	return p.parseAlias(isColumnAlias)
+	return p.parseAlias(func(t int) bool { return isColumnAlias(t) || p.clauseWordIsAlias(columnAliasWords) })
 }
 
 func isColumnAlias(t int) bool {
@@ -1959,7 +1861,40 @@ func isColumnAlias(t int) bool {
 // parseTargetAlias is parseOptionalAlias for the table that UPDATE, DELETE or
 // MERGE changes. No join follows it either, but USING does.
 func (p *Parser) parseTargetAlias() (ast.Ident, bool) {
-	return p.parseAlias(func(t int) bool { return t != kwUSING && isColumnAlias(t) })
+	return p.parseAlias(func(t int) bool {
+		return t != kwUSING && isColumnAlias(t) || p.clauseWordIsAlias(tableAliasWords) ||
+			(t == kwASOF || t == kwMATCH_CONDITION) && p.clauseWordIsAlias(columnAliasWords)
+	})
+}
+
+// The words of clauses that name a column or a table where their clause cannot
+// follow: SELECT 1 FROM b LIMIT.
+var (
+	columnAliasWords = map[int]bool{
+		kwASOF: true, kwCOLLATE: true, kwDIRECTED: true, kwEXCEPT: true, kwFETCH: true, kwGROUPS: true,
+		kwLIMIT: true, kwMATCH_CONDITION: true, kwOFFSET: true, kwOUTER: true,
+	}
+	tableAliasWords = map[int]bool{
+		kwAT: true, kwBEFORE: true, kwCHANGES: true, kwDIRECTED: true, kwEXCEPT: true, kwFETCH: true,
+		kwGROUPS: true, kwLIMIT: true, kwMATCH_RECOGNIZE: true, kwOFFSET: true, kwOUTER: true,
+		kwOVER: true, kwPIVOT: true, kwUNPIVOT: true,
+	}
+)
+
+// afterAlias are the tokens that end an item of a SELECT list or a source of
+// FROM, or start what follows one.
+var afterAlias = []int{
+	tokEOF, ';', ',', ')', tokFlow,
+	kwFROM, kwWHERE, kwGROUP, kwHAVING, kwQUALIFY, kwORDER, kwLIMIT, kwFETCH, kwSTART, kwCONNECT,
+	kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT, kwINTO, kwON, kwUSING, kwSET,
+	kwJOIN, kwINNER, kwLEFT, kwRIGHT, kwFULL, kwCROSS, kwNATURAL, kwASOF,
+	kwSAMPLE, kwTABLESAMPLE, kwPIVOT, kwUNPIVOT,
+}
+
+// clauseWordIsAlias reports whether cur is one of words and names the item
+// before it, by the token after it.
+func (p *Parser) clauseWordIsAlias(words map[int]bool) bool {
+	return words[p.cur.Type] && slices.ContainsFunc(afterAlias, func(t int) bool { return p.nextIs(t) })
 }
 
 // parseAlias parses an optional alias. Without AS, only a name for which

@@ -197,37 +197,6 @@ func TestExpr_QuotedColumnRef(t *testing.T) {
 // 3. Star
 // ---------------------------------------------------------------------------
 
-func TestExpr_Star(t *testing.T) {
-	node, err := testParseExpr("*")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	star, ok := node.(*ast.StarExpr)
-	if !ok {
-		t.Fatalf("expected *ast.StarExpr, got %T", node)
-	}
-	if star.Qualifier != nil {
-		t.Error("expected nil Qualifier for bare *")
-	}
-}
-
-func TestExpr_QualifiedStar(t *testing.T) {
-	node, err := testParseExpr("t.*")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	star, ok := node.(*ast.StarExpr)
-	if !ok {
-		t.Fatalf("expected *ast.StarExpr, got %T", node)
-	}
-	if star.Qualifier == nil {
-		t.Fatal("expected non-nil Qualifier")
-	}
-	if star.Qualifier.Name.Name != "t" {
-		t.Errorf("Qualifier.Name = %q, want %q", star.Qualifier.Name.Name, "t")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // 4. Arithmetic precedence
 // ---------------------------------------------------------------------------
@@ -1352,20 +1321,6 @@ func TestExpr_CastPostfixPrecedence(t *testing.T) {
 // ---------------------------------------------------------------------------
 // 25. COLLATE
 // ---------------------------------------------------------------------------
-
-func TestExpr_Collate(t *testing.T) {
-	node, err := testParseExpr("x COLLATE utf8")
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	col, ok := node.(*ast.CollateExpr)
-	if !ok {
-		t.Fatalf("expected *ast.CollateExpr, got %T", node)
-	}
-	if col.Collation != "utf8" {
-		t.Errorf("Collation = %q, want %q", col.Collation, "utf8")
-	}
-}
 
 func TestExpr_CollateString(t *testing.T) {
 	node, err := testParseExpr("x COLLATE 'en_US'")

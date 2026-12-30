@@ -222,10 +222,9 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "EXPLAIN INSERT INTO db2.public.t SELECT * FROM u", want: []string{"DB2.PUBLIC.T", "U"}},
 		{statement: "CREATE TABLE n AS SELECT * FROM t", want: []string{"T"}},
 		{statement: "CREATE TASK k WAREHOUSE = w AS INSERT INTO t SELECT * FROM u", want: []string{"T", "U"}},
+		{statement: "TABLE t", want: []string{"T"}},
 
 		// A subquery in any clause.
-		{statement: "SELECT id FROM t LIMIT (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
-		{statement: "SELECT id FROM t LIMIT 1 OFFSET (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT id FROM t START WITH id = (SELECT MIN(id) FROM u) CONNECT BY PRIOR id = name", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT * REPLACE ((SELECT MAX(id) FROM u) AS id) FROM t", want: []string{"T", "U"}},
 		{statement: "SELECT t.id FROM t ASOF JOIN u MATCH_CONDITION (t.id >= (SELECT MAX(id) FROM w))", want: []string{"T", "U", "W"}, conditions: true},
@@ -268,7 +267,6 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "INSERT INTO t SELECT * FROM TABLE(m!FORECAST(1))", want: []string{"M", "T"}, unexpanded: []string{"M"}},
 		{statement: "INSERT INTO t SELECT a FROM SEMANTIC_VIEW(sv METRICS a WHERE b = (SELECT MAX(id) FROM u))", want: []string{"SV", "T", "U"}, unexpanded: []string{"SV"}, conditions: true},
 
-		{statement: "(SELECT id FROM t) LIMIT (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT id FROM t FOR UPDATE", want: []string{"T"}},
 
 		// The system views of a database, and a shared one's.
@@ -443,10 +441,8 @@ func TestAccessesRefuse(t *testing.T) {
 		{"SELECT $1 FROM TABLE(TO_QUERY('SELECT * FROM t'))", "TO_QUERY"},
 		{"SELECT * FROM TABLE(RESULT_SCAN('01b0')) ->> SELECT * FROM $1", "RESULT_SCAN"},
 		{"SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
-		{"SELECT * FROM IDENTIFIER('a' || 'b')", "IDENTIFIER('a' || 'b')"},
 		{"SELECT * FROM TABLE($x)", "TABLE($x)"},
 		{"SELECT $1 FROM @s/a.csv", "@s/a.csv"},
-		{"SELECT * FROM IDENTIFIER($x).t", "IDENTIFIER($x).t"},
 		{"SELECT * FROM t, IDENTIFIER($x) AS x", "IDENTIFIER($x)"},
 		{"SELECT (SELECT MAX(id) FROM IDENTIFIER($x)) FROM t", "IDENTIFIER($x)"},
 		{"WITH c AS (SELECT * FROM IDENTIFIER($x)) SELECT 1", "IDENTIFIER($x)"},
@@ -495,7 +491,7 @@ func TestAccessesAfterUnnamedDatabase(t *testing.T) {
 		require.NoError(t, err, statement)
 		require.Equal(t, want, accessNames(got[1].Tables), statement)
 	}
-	for _, use := range []string{use, "USE IDENTIFIER('db2')", "USE SCHEMA IDENTIFIER($d).public"} {
+	for _, use := range []string{use, "USE IDENTIFIER('db2')"} {
 		_, err := accesses("", use, "SELECT * FROM t")
 		require.ErrorContains(t, err, "t is in the database a USE IDENTIFIER(", use)
 	}

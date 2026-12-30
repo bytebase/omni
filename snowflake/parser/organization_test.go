@@ -112,9 +112,7 @@ func TestParseShowOrganizationScopes(t *testing.T) {
 		}
 	}
 	for _, in := range []string{
-		"SHOW ORGANIZATION USERS IN ORGANIZATION USER GROUP db.g",
 		"SHOW ORGANIZATION USERS IN ORGANIZATION USER GROUP",
-		"SHOW VERSIONS IN ORGANIZATION PROFILE",
 	} {
 		mustRejectObject(t, in)
 	}

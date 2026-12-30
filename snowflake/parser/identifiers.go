@@ -54,7 +54,7 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	var first ast.Ident
 	var err error
 	if p.curIs(kwIDENTIFIER) && p.nextIs('(') {
-		first, err = p.parseIdentifierFuncPart()
+		first, err = p.parseIdentifierFuncPart(true)
 	} else {
 		first, err = p.parseIdent()
 	}
@@ -62,8 +62,8 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 		return nil, err
 	}
 
-	if !p.curIs('.') {
-		// 1-part name.
+	if !p.curIs('.') || isIdentifierCall(first) {
+		// 1-part name. No other follows IDENTIFIER(...).
 		return &ast.ObjectName{
 			Name: first,
 			Loc:  first.Loc,
@@ -102,31 +102,6 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	}, nil
 }
 
-// parseLooseTypedName reads <type> <name> where the type may be any words: the last of
-// the space-separated names is the name, and the ones before it are the type,
-// which is "" when there is none. more reports whether cur begins another. A
-// reserved word is only ever part of the type.
-func (p *Parser) parseLooseTypedName(more func() bool) (string, *ast.ObjectName, error) {
-	var words []string
-	for {
-		if p.cur.Type >= 700 && !isNameToken(p.cur.Type) {
-			words = append(words, strings.ToUpper(p.advance().Str))
-			if !more() {
-				return "", nil, p.syntaxErrorAtCur()
-			}
-			continue
-		}
-		name, err := p.parseObjectName()
-		if err != nil {
-			return "", nil, err
-		}
-		if !more() {
-			return strings.Join(words, " "), name, nil
-		}
-		words = append(words, strings.ToUpper(name.String()))
-	}
-}
-
 // parseIdentifierFuncPart parses Snowflake's IDENTIFIER(<expr>) name form,
 // used wherever an object name is expected with the name supplied as a
 // string / session variable / bind / object id:
@@ -137,15 +112,38 @@ func (p *Parser) parseLooseTypedName(more func() bool) (string, *ast.ObjectName,
 //
 // The whole construct is captured VERBATIM (source text, including the
 // IDENTIFIER keyword and parentheses) as one unquoted Ident part, so
-// consumers and deparse round-trip it unchanged; the argument's structure is
-// validated by parsing it as an expression but not retained.
+// consumers and deparse round-trip it unchanged.
+//
+// The argument is a string, a whole number, a variable or a bind, never an
+// expression. Where names, it may be a name or $1 too, which an account reads
+// in statements such as DROP TABLE.
+//
+// https://docs.snowflake.com/en/sql-reference/identifier-literal
 //
 // The caller must have checked cur == kwIDENTIFIER and peekNext == '('.
-func (p *Parser) parseIdentifierFuncPart() (ast.Ident, error) {
+func (p *Parser) parseIdentifierFuncPart(names bool) (ast.Ident, error) {
 	startTok := p.advance() // consume IDENTIFIER
 	p.advance()             // consume '('
-	if _, err := p.parseExpr(); err != nil {
-		return ast.Ident{}, err
+	switch {
+	case p.curIs(tokString) && !p.cur.XPrefix, p.curIs(tokInt),
+		p.curIs(tokVariable) && (names || !isAllDigits(p.cur.Str)):
+		p.advance() // consume the constant or variable
+	case p.curIs('?'), p.curIs(':'):
+		if _, err := p.parseBind(); err != nil {
+			return ast.Ident{}, err
+		}
+	case names:
+		for parts := 1; ; parts++ {
+			if _, err := p.parseIdent(); err != nil {
+				return ast.Ident{}, err
+			}
+			if !p.curIs('.') || parts == 3 {
+				break
+			}
+			p.advance() // consume '.'
+		}
+	default:
+		return ast.Ident{}, p.syntaxErrorAtCur()
 	}
 	closeTok, err := p.expect(')')
 	if err != nil {
@@ -192,6 +190,26 @@ func ParseObjectName(input string) (*ast.ObjectName, []ParseError) {
 	}
 
 	return obj, nil
+}
+
+// checkIdentifierCall refuses a call of IDENTIFIER in an expression whose
+// argument, which starts with arg, is not one parseIdentifierFuncPart reads.
+func checkIdentifierCall(call *ast.FuncCallExpr, arg Token) error {
+	if len(call.Args) == 1 && !arg.XPrefix && !call.Distinct && call.OrderBy == nil {
+		switch n := call.Args[0].(type) {
+		case *ast.Literal:
+			if n.Kind == ast.LitString || n.Kind == ast.LitInt {
+				return nil
+			}
+		case *ast.DollarRef:
+			if !n.Positional {
+				return nil
+			}
+		case *ast.BindVariable:
+			return nil
+		}
+	}
+	return &ParseError{Position: arg.Loc.Start, End: arg.Loc.End, Message: "syntax error: IDENTIFIER takes one string, number or variable"}
 }
 
 // isIdentifierCall reports whether the parser read part from IDENTIFIER(...)

@@ -32,10 +32,7 @@ func TestParseShow_Basic(t *testing.T) {
 		{"warehouses", "SHOW WAREHOUSES", "WAREHOUSES", false},
 		{"streams", "SHOW STREAMS", "STREAMS", false},
 		{"tasks", "SHOW TASKS", "TASKS", false},
-		// Open-ended class: a class the lexer emits as a bare identifier (not a
-		// keyword) must still parse — proving no fixed class vocabulary.
-		{"unknown future class", "SHOW WIDGETS", "WIDGETS", false},
-		{"unknown two-word class", "SHOW CORTEX SERVICES", "CORTEX SERVICES", false},
+		{"class of instances", "SHOW snowflake.core.budget", "SNOWFLAKE.CORE.BUDGET", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -507,8 +504,8 @@ func TestParseDescribe_Special(t *testing.T) {
 		if stmt.ObjectType != "RESULT" {
 			t.Errorf("ObjectType = %q, want RESULT", stmt.ObjectType)
 		}
-		if stmt.NameLiteral == nil || stmt.NameLiteral.Kind != ast.LitString {
-			t.Errorf("NameLiteral = %+v, want a string literal", stmt.NameLiteral)
+		if lit, ok := stmt.Result.(*ast.Literal); !ok || lit.Kind != ast.LitString {
+			t.Errorf("Result = %+v, want a string literal", stmt.Result)
 		}
 	})
 
@@ -518,8 +515,8 @@ func TestParseDescribe_Special(t *testing.T) {
 		if stmt.ObjectType != "TRANSACTION" {
 			t.Errorf("ObjectType = %q, want TRANSACTION", stmt.ObjectType)
 		}
-		if stmt.NameLiteral == nil || stmt.NameLiteral.Kind != ast.LitInt {
-			t.Errorf("NameLiteral = %+v, want an int literal", stmt.NameLiteral)
+		if lit, ok := stmt.Result.(*ast.Literal); !ok || lit.Kind != ast.LitInt {
+			t.Errorf("Result = %+v, want an int literal", stmt.Result)
 		}
 	})
 }

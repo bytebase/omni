@@ -722,14 +722,8 @@ func (p *Parser) parseAlertCondition() (ast.Node, string, error) {
 	condStartAbs := p.cur.Loc.Start
 
 	switch {
-	case p.curIs(kwSELECT), p.curIs('('):
+	case p.startsQuery(), p.curIs('('):
 		node, err := p.parseQueryExpr()
-		if err != nil {
-			return nil, "", err
-		}
-		return node, p.srcSlice(condStartAbs, p.prev.Loc.End), nil
-	case p.curIs(kwWITH):
-		node, err := p.parseWithQueryExpr()
 		if err != nil {
 			return nil, "", err
 		}

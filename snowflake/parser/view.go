@@ -68,17 +68,8 @@ func (p *Parser) parseViewBody(allowed tableClause, kind columnKind, c *tableCla
 	if _, err := p.expect(kwAS); err != nil {
 		return nil, nil, nil, err
 	}
-	query, err = p.parseViewQuery()
+	query, err = p.parseQueryExpr()
 	return cols, cons, query, err
-}
-
-// parseViewQuery parses the query body after AS in CREATE VIEW / CREATE MATERIALIZED VIEW.
-// Handles both plain SELECT and WITH ... SELECT (CTE) forms.
-func (p *Parser) parseViewQuery() (ast.Node, error) {
-	if p.curIs(kwWITH) {
-		return p.parseWithQueryExpr()
-	}
-	return p.parseQueryExpr()
 }
 
 // ---------------------------------------------------------------------------

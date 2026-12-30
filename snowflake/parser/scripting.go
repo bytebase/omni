@@ -206,7 +206,7 @@ func (p *Parser) parseScriptDeclaration() (*ast.ScriptDeclaration, error) {
 			return nil, err
 		}
 		switch {
-		case p.curIs(kwSELECT), p.curIs(kwWITH), p.curIs('('):
+		case p.startsQuery(), p.curIs('('):
 			decl.Query, err = p.parseQueryStmt()
 		case p.curIs(kwCALL) && !p.nextIs(';'):
 			decl.Query, err = p.parseCallStmt()

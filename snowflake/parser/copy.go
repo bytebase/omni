@@ -169,18 +169,11 @@ func (p *Parser) parseCopyFiles(start ast.Loc) (ast.Node, error) {
 		return nil, err
 	}
 	if p.curIs('(') {
-		p.advance() // consume '('
-		if !p.curIs(kwSELECT) {
-			return nil, p.syntaxErrorAtCur()
-		}
-		q, err := p.parseQueryExpr()
+		sub, err := p.parseSubquery()
 		if err != nil {
 			return nil, err
 		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		stmt.FromQuery = q
+		stmt.FromQuery = sub.Query
 	} else {
 		from, err := p.parseStageLocation()
 		if err != nil {
@@ -220,7 +213,7 @@ func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 		}
 		return loc, nil
 	case p.curIs(kwIDENTIFIER) && p.nextIs('('):
-		name, err := p.parseIdentifierFuncPart()
+		name, err := p.parseIdentifierFuncPart(false)
 		if err != nil {
 			return nil, err
 		}

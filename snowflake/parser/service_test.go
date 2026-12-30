@@ -199,7 +199,7 @@ func TestParseServiceRejects(t *testing.T) {
 
 func TestParseShowServiceScopes(t *testing.T) {
 	for in, want := range map[string]string{
-		"SHOW NODES IN COMPUTE POOL p LIKE 'n%' LIMIT 1":  "COMPUTE POOL",
+		"SHOW NODES LIKE 'n%' IN COMPUTE POOL p LIMIT 1":  "COMPUTE POOL",
 		"SHOW SERVICES IN COMPUTE POOL p":                 "COMPUTE POOL",
 		"SHOW ENDPOINTS IN SERVICE db.s.svc":              "SERVICE",
 		"SHOW SERVICE CONTAINERS IN SERVICE svc":          "SERVICE",
@@ -211,7 +211,7 @@ func TestParseShowServiceScopes(t *testing.T) {
 			t.Errorf("%q: got %+v", in, s)
 		}
 	}
-	s := mustParseOne(t, "SHOW NODES IN COMPUTE POOL p LIKE 'n%'").(*ast.ShowStmt)
+	s := mustParseOne(t, "SHOW NODES LIKE 'n%' IN COMPUTE POOL p").(*ast.ShowStmt)
 	if !s.HasLike || s.Like != "n%" {
 		t.Errorf("LIKE = %q", s.Like)
 	}

@@ -78,7 +78,7 @@ func (p *Parser) parseInsertSingleBody(startLoc int, overwrite bool) (*ast.Inser
 		stmt.Values = values
 	} else {
 		// SELECT / WITH SELECT
-		query, err := p.parseInsertQuery()
+		query, err := p.parseQueryExpr()
 		if err != nil {
 			return nil, err
 		}
@@ -156,7 +156,7 @@ func (p *Parser) parseInsertMultiBody(startLoc int, overwrite bool) (*ast.Insert
 	}
 
 	// Driving SELECT
-	query, err := p.parseInsertQuery()
+	query, err := p.parseQueryExpr()
 	if err != nil {
 		return nil, err
 	}
@@ -267,15 +267,6 @@ func (p *Parser) parseValueRow() ([]ast.Node, error) {
 	return vals, nil
 }
 
-// parseInsertQuery parses the driving SELECT for an INSERT statement.
-// Supports both SELECT and WITH ... SELECT.
-func (p *Parser) parseInsertQuery() (ast.Node, error) {
-	if p.curIs(kwWITH) {
-		return p.parseWithQueryExpr()
-	}
-	return p.parseQueryExpr()
-}
-
 // parseIdentList parses a comma-separated list of identifiers.
 // Used for column lists in INSERT.
 func (p *Parser) parseIdentList() ([]ast.Ident, error) {
@@ -301,9 +292,6 @@ func (p *Parser) parseIdentList() ([]ast.Ident, error) {
 
 // isColumnList looks ahead to determine whether the current '(' starts a
 // column list (identifiers separated by commas) as opposed to a subquery.
-// It peeks at the next token: if it's a SELECT or WITH keyword, it's a
-// subquery, not a column list.
 func (p *Parser) isColumnList() bool {
-	// If the first token inside '(' is SELECT or WITH, it's a subquery.
-	return !p.nextIs(kwSELECT) && !p.nextIs(kwWITH)
+	return !p.startsParenQuery()
 }

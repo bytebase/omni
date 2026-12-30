@@ -455,7 +455,7 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 		if err != nil {
 			return nil, err
 		}
-		q.collectTailPredicates(n.OrderBy, n.Limit, n.Offset, n.Fetch)
+		q.collectOrderPredicates(n.OrderBy)
 		return table, nil
 	case *ast.ResultScanStmt:
 		// FAIL CLOSED: a result-pipe (->>) query reads the previous statement's
@@ -638,7 +638,7 @@ func (q *querySpanExtractor) extractRecursiveCTE(cteName string, cte *ast.CTE) e
 	// The merged columns hold both branches' output lineage.
 	q.recordSetOperationOutputs(setOp.Op, q.ctes[len(q.ctes)-1])
 	for query, ok := cte.Query.(*ast.QueryExpr); ok; query, ok = query.Query.(*ast.QueryExpr) {
-		q.collectTailPredicates(query.OrderBy, query.Limit, query.Offset, query.Fetch)
+		q.collectOrderPredicates(query.OrderBy)
 	}
 	return nil
 }

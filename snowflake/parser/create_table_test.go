@@ -117,6 +117,7 @@ func TestCreateTable_OrAlterOrReplaceRejected(t *testing.T) {
 	for _, input := range []string{
 		"CREATE OR ALTER OR REPLACE TABLE t (id INT)",
 		"CREATE OR REPLACE OR ALTER TABLE t (id INT)",
+		"CREATE OR ALTER TRANSIENT TABLE IF NOT EXISTS t (id INT)",
 	} {
 		result := ParseBestEffort(input)
 		if len(result.Errors) == 0 {

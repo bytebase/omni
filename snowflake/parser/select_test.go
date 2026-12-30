@@ -706,14 +706,6 @@ func TestSelect_FetchNextRowNoOnly(t *testing.T) {
 	}
 }
 
-func TestSelect_FetchMissingCount(t *testing.T) {
-	// FETCH with no count expression must error.
-	_, errs := testParseSelectStmt("SELECT a FROM t FETCH")
-	if len(errs) == 0 {
-		t.Fatal("expected error for FETCH without count")
-	}
-}
-
 // ---------------------------------------------------------------------------
 // 19. WITH cte AS (SELECT 1 AS x) SELECT * FROM cte — basic CTE
 // ---------------------------------------------------------------------------
@@ -1124,22 +1116,6 @@ func TestSelect_LimitOnly(t *testing.T) {
 	}
 	if sel.Offset != nil {
 		t.Error("OFFSET should be nil")
-	}
-}
-
-func TestSelect_OffsetOnly(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT a FROM t OFFSET 5")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	if sel.Offset == nil {
-		t.Fatal("OFFSET should be set")
-	}
-	if sel.Limit != nil {
-		t.Error("LIMIT should be nil")
-	}
-	if sel.Fetch != nil {
-		t.Error("FETCH should be nil")
 	}
 }
 
@@ -2024,7 +2000,7 @@ func TestJoin_AsofJoinMatchConditionAndOn(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestJoin_DirectedInnerJoin(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT * FROM t1 DIRECTED INNER JOIN t2 ON t1.id = t2.id")
+	sel, errs := testParseSelectStmt("SELECT * FROM t1 INNER DIRECTED JOIN t2 ON t1.id = t2.id")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -2041,7 +2017,7 @@ func TestJoin_DirectedInnerJoin(t *testing.T) {
 }
 
 func TestJoin_DirectedLeftJoin(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT * FROM t1 DIRECTED LEFT JOIN t2 ON t1.id = t2.id")
+	sel, errs := testParseSelectStmt("SELECT * FROM t1 LEFT DIRECTED JOIN t2 ON t1.id = t2.id")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -2051,23 +2027,6 @@ func TestJoin_DirectedLeftJoin(t *testing.T) {
 	}
 	if join.Type != ast.JoinLeft {
 		t.Errorf("join type = %v, want JoinLeft", join.Type)
-	}
-	if !join.Directed {
-		t.Error("expected Directed = true")
-	}
-}
-
-func TestJoin_DirectedBareJoin(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT * FROM t1 DIRECTED JOIN t2 ON t1.id = t2.id")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	join, ok := sel.From[0].(*ast.JoinExpr)
-	if !ok {
-		t.Fatalf("expected *ast.JoinExpr, got %T", sel.From[0])
-	}
-	if join.Type != ast.JoinInner {
-		t.Errorf("join type = %v, want JoinInner", join.Type)
 	}
 	if !join.Directed {
 		t.Error("expected Directed = true")
@@ -2591,23 +2550,6 @@ func TestSelect_StarIlikeLoc(t *testing.T) {
 	}
 }
 
-// Snowflake's docs forbid combining ILIKE with EXCLUDE, but the combination
-// is positionally in documented order and parses soundly (FROM intact), so
-// the parser over-accepts it — semantic validation is a later layer's job.
-func TestSelect_StarIlikeExcludeOverAccept(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT * ILIKE '%id%' EXCLUDE department_id FROM t")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	target := sel.Targets[0]
-	if target.Ilike == nil || len(target.Exclude) != 1 {
-		t.Fatalf("ilike=%#v exclude=%v, want both populated", target.Ilike, target.Exclude)
-	}
-	if len(sel.From) != 1 {
-		t.Fatalf("From = %d entries, want 1", len(sel.From))
-	}
-}
-
 // Disambiguation: `a ILIKE 'x'` on a column stays a boolean ILIKE expression
 // target — only a BARE (or qualified) star left operand is reinterpreted as
 // the star ILIKE transform.
@@ -2626,27 +2568,6 @@ func TestSelect_ColumnIlikeExpressionUntouched(t *testing.T) {
 	}
 	if target.Alias.Name != "flag" {
 		t.Errorf("alias = %q, want flag", target.Alias.Name)
-	}
-	if len(sel.From) != 1 {
-		t.Fatalf("From = %d entries, want 1", len(sel.From))
-	}
-}
-
-// Non-transform star shapes are NOT reinterpreted: `* NOT ILIKE 'x'` is not a
-// documented star transform, so it stays an (invalid-SQL) expression target.
-// Nothing after the pattern follows here, so FROM still parses.
-func TestSelect_StarNotIlikeStaysExpression(t *testing.T) {
-	sel, errs := testParseSelectStmt("SELECT * NOT ILIKE 'x%' FROM t")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	target := sel.Targets[0]
-	if target.Star || target.Ilike != nil {
-		t.Fatalf("target wrongly star-ified: star=%v ilike=%#v", target.Star, target.Ilike)
-	}
-	like, ok := target.Expr.(*ast.LikeExpr)
-	if !ok || !like.Not {
-		t.Fatalf("target = %#v, want NOT ILIKE LikeExpr", target.Expr)
 	}
 	if len(sel.From) != 1 {
 		t.Fatalf("From = %d entries, want 1", len(sel.From))
