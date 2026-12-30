@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -1936,6 +1937,39 @@ func TestNames(t *testing.T) {
 		}
 		if !slices.Equal(got, want) {
 			t.Errorf("%s: names = %q, want %q", sql, got, want)
+		}
+	}
+}
+
+// TestErrorPosition pins the token an error is at, marked ‸, on statements where
+// the pinned workspace's PARSE_SYNTAX_ERROR names the same one (read on
+// 2026-12-30 by the first probe of enginetest/compat/databricks.go).
+func TestErrorPosition(t *testing.T) {
+	for _, tc := range []struct{ sql, message string }{
+		{"SELECT a IS ‸FETCH", `expected NULL, TRUE, FALSE, UNKNOWN or DISTINCT FROM after IS, got "FETCH"`},
+		{"USE SCHEMA mySchema ‸mySchema", `unexpected trailing token "mySchema"`},
+		{"SELECT m['red'] FROM VALUES(map('red' ‸1, 'green', 2)) AS T(m)", `unexpected token "1"`},
+		{"SELECT collation('Salut' COLLATE FR || ‸) FROM words", `unexpected token ")" in expression`},
+		{"SELECT f(a ‸ORDER BY b) FROM t", `unexpected token "ORDER"`},
+		{"SELECT collation('Ciao'‸", "unexpected end of input"},
+		{"WITH c (DELETE ‸FROM t) SELECT * FROM c", `unexpected token "FROM"`},
+		{"CREATE ‸AGGREGATE FUNCTION f(a INT) RETURNS INT LANGUAGE JAVA HANDLER 'x'", `unexpected token "AGGREGATE" after CREATE`},
+		{"CREATE OR REPLACE ‸CATALOG sales", `unexpected token "CATALOG" after CREATE`},
+		{"CREATE TABLE a LIKE b STORED AS a‸.b", `unexpected trailing token "."`},
+		{"DESCRIBE HISTORY a ‸b", `unexpected token "b"`},
+		{"DESC students EXTENDED ‸name", `unexpected trailing token "name"`},
+		{"SHOW GRANTS ON TABLE a ‸TO b", `unexpected trailing token "TO"`},
+		{"BEGIN SET VAR ‸x = 1; END", `unexpected token "x"`},
+	} {
+		before, after, _ := strings.Cut(tc.sql, "‸")
+		_, err := Parse(before + after)
+		var parseErr *ParseError
+		if !errors.As(err, &parseErr) {
+			t.Errorf("Parse(%q) = %v, want a ParseError", before+after, err)
+			continue
+		}
+		if parseErr.Position != len(before) || parseErr.Message != tc.message {
+			t.Errorf("Parse(%q) = %d %s, want %d %s", before+after, parseErr.Position, parseErr.Message, len(before), tc.message)
 		}
 	}
 }

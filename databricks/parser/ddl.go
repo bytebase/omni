@@ -109,7 +109,7 @@ func (p *Parser) parseCreateStatement() (Statement, error) {
 		return p.parseCreateFunction()
 	}
 
-	return nil, &ParseError{Message: "unexpected CREATE statement", Position: start}
+	return nil, p.errorAt(p.peek(i), "unexpected token %q after CREATE", p.peek(i).Text)
 }
 
 func (p *Parser) matchIfNotExists() bool {
