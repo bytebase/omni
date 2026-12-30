@@ -20,9 +20,10 @@ func (w warehouse) ask(t *testing.T) func(string) (DatabricksAnswer, error) {
 		switch {
 		case strings.Contains(sql, "DATE'omni sentinel'"):
 			answer, probe = w.script, "script"
-		case strings.HasPrefix(sql, "EXPLAIN "):
+		case strings.HasSuffix(sql, "\n)"):
+		case databricksWord(sql) == "EXPLAIN":
 			answer, probe = w.explain, "EXPLAIN"
-		case !strings.HasSuffix(sql, "\n)"):
+		default:
 			t.Errorf("a statement was sent as it is: %q", sql)
 		}
 		if answer == nil {
@@ -60,6 +61,7 @@ func TestDatabricksVerdictReadsTheProbes(t *testing.T) {
 		"EXPLAIN SET":           {"EXPLAIN FORMATTED SET a", warehouse{explain: planned}, Accept},
 		"SET with a marker":     {"SET QUERY_TAGS['a'] = ?", warehouse{explain: said("\n[UNBOUND_SQL_PARAMETER] Found the unbound parameter: _30.")}, Accept},
 		"a feature turned off":  {"SET TAG ON SECRET a b", warehouse{explain: said("\n[UC_SECRETS_NOT_ENABLED] Support for Unity Catalog Secrets is not enabled.")}, Accept},
+		"EXPLAIN in comments":   {"/* a */ EXPLAIN -- b\n/* c */ FORMATTED/* d */SET a = 1", warehouse{explain: planned}, Accept},
 		"a bad SET":             {"SET a b", warehouse{explain: said("\n[INVALID_SET_SYNTAX] Expected format is 'SET'")}, Reject},
 	} {
 		got, err := DatabricksVerdict(c.sql, c.w.ask(t))
