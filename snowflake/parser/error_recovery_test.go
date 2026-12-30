@@ -44,7 +44,7 @@ func TestRecovery_MultilineStringAndUnterminated(t *testing.T) {
 
 func TestRecovery_KeywordBetweenErrors(t *testing.T) {
 	// SELECT preserved between two invalid bytes.
-	input := "| SELECT |"
+	input := "& SELECT &"
 	tokens, errs := Tokenize(input)
 	if len(errs) != 2 {
 		t.Errorf("expected 2 errors, got %d: %+v", len(errs), errs)

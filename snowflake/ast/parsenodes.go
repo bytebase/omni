@@ -2197,8 +2197,6 @@ const (
 // MergeWhen represents one WHEN clause in a MERGE statement.
 type MergeWhen struct {
 	Matched       bool // true = WHEN MATCHED, false = WHEN NOT MATCHED
-	BySource      bool // WHEN NOT MATCHED BY SOURCE (Snowflake extension)
-	ByTarget      bool // WHEN NOT MATCHED BY TARGET (or plain NOT MATCHED)
 	AndCond       Node // optional AND condition; nil if absent
 	Action        MergeAction
 	Sets          []*UpdateSet // for MergeActionUpdate
@@ -3215,20 +3213,17 @@ type CommentStmt struct {
 //
 //	TRUNCATE [TABLE] [IF EXISTS] <name>
 //	TRUNCATE [TABLE] [IF EXISTS] ERROR_TABLE( <base_table_name> )
-//	TRUNCATE MATERIALIZED VIEW <name>
 //
-// MaterializedView is true for the TRUNCATE MATERIALIZED VIEW form (which has
-// no IF EXISTS in the legacy grammar). ErrorTable is true for the
+// ErrorTable is true for the
 // ERROR_TABLE(<base>) form (an iceberg/error-table truncate documented by
 // Snowflake but absent from the legacy grammar); Name then holds the base table
 // name. Otherwise it is a plain table truncate; the TABLE keyword is optional.
 //
 // TruncateStmt is a Node; the walker descends into Name (an *ObjectName).
 type TruncateStmt struct {
-	MaterializedView bool        // TRUNCATE MATERIALIZED VIEW <name>
-	ErrorTable       bool        // TRUNCATE [TABLE] [IF EXISTS] ERROR_TABLE(<name>)
-	IfExists         bool        // TRUNCATE [TABLE] IF EXISTS <name>
-	Name             *ObjectName // the target name (or ERROR_TABLE base table name)
+	ErrorTable bool        // TRUNCATE [TABLE] [IF EXISTS] ERROR_TABLE(<name>)
+	IfExists   bool        // TRUNCATE [TABLE] IF EXISTS <name>
+	Name       *ObjectName // the target name (or ERROR_TABLE base table name)
 	Loc
 }
 
@@ -5913,6 +5908,13 @@ type ScriptCancelStmt struct {
 	Loc
 }
 
+// ScriptCallStmt represents a function called for its effect, as
+// SYSTEM$LOG('info', 'done').
+type ScriptCallStmt struct {
+	Call *FuncCallExpr
+	Loc
+}
+
 // Compile-time assertions for Snowflake Scripting nodes (T7.1).
 var (
 	_ Node = (*ScriptDeclaration)(nil)
@@ -5920,6 +5922,7 @@ var (
 	_ Node = (*ScriptIfBranch)(nil)
 	_ Node = (*ScriptCaseWhen)(nil)
 	_ Node = (*ScriptBlockStmt)(nil)
+	_ Node = (*ScriptCallStmt)(nil)
 	_ Node = (*ScriptAssignStmt)(nil)
 	_ Node = (*ScriptLetStmt)(nil)
 	_ Node = (*ScriptIfStmt)(nil)

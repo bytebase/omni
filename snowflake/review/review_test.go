@@ -375,13 +375,12 @@ func TestDisallowTruncate(t *testing.T) {
 		{name: "a statement under EXPLAIN, which does not run it", sql: "EXPLAIN TRUNCATE TABLE t;"},
 		{
 			name: "every form",
-			sql:  "TRUNCATE TABLE t;\nTRUNCATE IF EXISTS public.p;\nTRUNCATE MATERIALIZED VIEW mv;\nTRUNCATE ERROR_TABLE(t);\nBEGIN\n  TRUNCATE t;\nEND",
+			sql:  "TRUNCATE TABLE t;\nTRUNCATE IF EXISTS public.p;\nTRUNCATE ERROR_TABLE(t);\nBEGIN\n  TRUNCATE t;\nEND",
 			want: []finding{
 				{0, "TRUNCATE TABLE t", "Truncates `t`.", []int{0}},
 				{1, "TRUNCATE IF EXISTS public.p", "Truncates `public.p`.", []int{0}},
-				{2, "TRUNCATE MATERIALIZED VIEW mv", "Truncates materialized view `mv`.", []int{0}},
-				{3, "TRUNCATE ERROR_TABLE(t)", "Truncates the error table of `t`.", []int{0}},
-				{4, "TRUNCATE t", "Truncates `t`.", []int{0}},
+				{2, "TRUNCATE ERROR_TABLE(t)", "Truncates the error table of `t`.", []int{0}},
+				{3, "TRUNCATE t", "Truncates `t`.", []int{0}},
 			},
 		},
 		{name: "DELETE is not TRUNCATE", sql: "DELETE FROM t WHERE id = 1;"},

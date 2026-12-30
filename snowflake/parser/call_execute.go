@@ -610,6 +610,13 @@ func (p *Parser) parseExplainStmt() (ast.Node, error) {
 		p.advance() // consume the format keyword
 	}
 
+	// The account also reads Oracle's EXPLAIN PLAN FOR.
+	if p.curWord("PLAN") {
+		if err := p.expectWords("PLAN", "FOR"); err != nil {
+			return nil, err
+		}
+	}
+
 	// The inner statement, parsed via the top-level statement dispatcher.
 	inner, err := p.parseStmt()
 	if err != nil {

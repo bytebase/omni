@@ -64,7 +64,6 @@ func TestQueryTypeOf(t *testing.T) {
 		{"DELETE FROM T1 ->> SELECT * FROM $1;", omnianalysis.DML},
 		{"DROP TABLE T1 ->> SELECT * FROM $1;", omnianalysis.DDL},
 		{"TRUNCATE TABLE T1;", omnianalysis.DML},
-		{"TRUNCATE MATERIALIZED VIEW MV1;", omnianalysis.DML},
 		{"COPY INTO @S FROM T1;", omnianalysis.DML},
 		{"COPY FILES INTO @S FROM @T;", omnianalysis.DML},
 		{"PUT file:///tmp/a @S;", omnianalysis.DML},

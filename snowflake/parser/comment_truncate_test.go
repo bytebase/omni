@@ -110,14 +110,12 @@ func TestParseTruncate(t *testing.T) {
 		input        string
 		wantName     string
 		wantIfExists bool
-		wantMatView  bool
 	}{
-		{"table keyword", "TRUNCATE TABLE t", "t", false, false},
-		{"bare", "TRUNCATE t", "t", false, false},
-		{"if exists", "TRUNCATE TABLE IF EXISTS t", "t", true, false},
-		{"bare if exists", "TRUNCATE IF EXISTS t", "t", true, false},
-		{"qualified", "TRUNCATE TABLE db.sch.t", "db.sch.t", false, false},
-		{"materialized view", "TRUNCATE MATERIALIZED VIEW mv", "mv", false, true},
+		{"table keyword", "TRUNCATE TABLE t", "t", false},
+		{"bare", "TRUNCATE t", "t", false},
+		{"if exists", "TRUNCATE TABLE IF EXISTS t", "t", true},
+		{"bare if exists", "TRUNCATE IF EXISTS t", "t", true},
+		{"qualified", "TRUNCATE TABLE db.sch.t", "db.sch.t", false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -125,9 +123,6 @@ func TestParseTruncate(t *testing.T) {
 			stmt, ok := node.(*ast.TruncateStmt)
 			if !ok {
 				t.Fatalf("got %T, want *ast.TruncateStmt", node)
-			}
-			if stmt.MaterializedView != tt.wantMatView {
-				t.Errorf("MaterializedView = %v, want %v", stmt.MaterializedView, tt.wantMatView)
 			}
 			if stmt.IfExists != tt.wantIfExists {
 				t.Errorf("IfExists = %v, want %v", stmt.IfExists, tt.wantIfExists)
@@ -186,8 +181,6 @@ func TestParseCommentTruncate_Errors(t *testing.T) {
 		"COMMENT ON COLUMN a.b.c.d.e IS 'x'", // 5-part column name (max is 4)
 		"TRUNCATE",                           // nothing
 		"TRUNCATE TABLE",                     // missing name
-		"TRUNCATE MATERIALIZED VIEW",         // missing name
-		"TRUNCATE MATERIALIZED t",            // MATERIALIZED without VIEW
 		"TRUNCATE TABLE ERROR_TABLE(",        // ERROR_TABLE missing arg + close paren
 	}
 	for _, c := range cases {

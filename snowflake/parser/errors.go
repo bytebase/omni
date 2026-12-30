@@ -20,6 +20,7 @@ const (
 	errUnterminatedString  = "unterminated string literal"
 	errUnterminatedDollar  = "unterminated $$ string literal"
 	errUnterminatedComment = "unterminated block comment"
+	errInvalidNumber       = "invalid number"
 	errUnterminatedQuoted  = "unterminated quoted identifier"
 	errInvalidByte         = "invalid byte"
 )

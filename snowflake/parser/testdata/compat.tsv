@@ -5611,7 +5611,7 @@ accept	accept	engine	statement/showWorkspaces	SHOW WORKSPACES
 reject	reject	engine	statement/showWorkspaces!drop-1	WORKSPACES
 reject	reject	engine	statement/showWorkspaces!insert	SHOW WORKSPACES zzz
 reject	reject	engine	statement/showWorkspaces!swap	SHOW_INITIAL_ROWS WORKSPACES
-accept	reject	engine	statement/truncateMaterializedView	TRUNCATE MATERIALIZED VIEW a
+reject	reject	engine	statement/truncateMaterializedView	TRUNCATE MATERIALIZED VIEW a
 reject	reject	engine	statement/truncateMaterializedView!drop-2	TRUNCATE VIEW a
 reject	reject	engine	statement/truncateMaterializedView!drop-3	TRUNCATE MATERIALIZED a
 reject	reject	engine	statement/truncateMaterializedView!drop-4	TRUNCATE MATERIALIZED VIEW
@@ -75679,7 +75679,7 @@ reject	reject	engine	showWorkspaces(ACCOUNT|DATABASE|DATABASE_ID|SCHEMA|~406c4b4
 reject	reject	engine	showWorkspaces(ACCOUNT|DATABASE|DATABASE_ID|SCHEMA|~406c4b4c)/SCHEMA_QNAME2!swap	SHOW WORKSPACES IN SCHEMAS a
 accept	accept	engine	showWorkspaces(ACCOUNT|DATABASE|DATABASE_ID|SCHEMA|~406c4b4c)/QNAME2	SHOW WORKSPACES IN a
 accept	accept	engine	showWorkspaces(ACCOUNT|DATABASE|DATABASE_ID|SCHEMA|~406c4b4c)/QNAME2!insert	SHOW WORKSPACES IN a zzz
-accept	reject	engine	truncateMaterializedView/TRUNCATE_MATERIALIZED_VIEW_QNAME	TRUNCATE MATERIALIZED VIEW a
+reject	reject	engine	truncateMaterializedView/TRUNCATE_MATERIALIZED_VIEW_QNAME	TRUNCATE MATERIALIZED VIEW a
 accept	accept	engine	truncateTable/TRUNCATE_(TABLE)?_(IF_EXISTS)?_QNAME	TRUNCATE a
 accept	accept	engine	truncateTable/TRUNCATE_(TABLE)?_(IF_EXISTS)?_ERROR_TABLE_(_QNAME_)	TRUNCATE ERROR_TABLE(a)
 reject	reject	engine	truncateTable/TRUNCATE_(TABLE)?_(IF_EXISTS)?_ERROR_TABLE_(_QNAME_)!drop-1	ERROR_TABLE(a)

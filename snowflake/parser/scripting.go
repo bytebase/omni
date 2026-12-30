@@ -2,6 +2,7 @@ package parser
 
 import (
 	"slices"
+	"strings"
 
 	"github.com/bytebase/omni/snowflake/ast"
 )
@@ -423,6 +424,7 @@ func (p *Parser) expectScriptSeparator() error {
 //	ASYNC / AWAIT / CANCEL ............ child jobs
 //	NULL .............................. nothing
 //	<var> := <expr> ................... assignment
+//	<function>( <args> ) .............. a function called for its effect
 //	<sql> ............................. any SQL statement (reuses parseTopStmt)
 func (p *Parser) parseScriptStatement() (ast.Node, error) {
 	if !p.enterScript() {
@@ -430,7 +432,7 @@ func (p *Parser) parseScriptStatement() (ast.Node, error) {
 	}
 	defer p.leaveScript()
 
-	if p.isScriptName() && !p.curIs(kwDECLARE) && p.nextIs(':') {
+	if p.isScriptName() && !p.curIs(kwDECLARE) && p.isAssign(p.peekNext()) {
 		return p.parseScriptAssign()
 	}
 	switch {
@@ -479,6 +481,8 @@ func (p *Parser) parseScriptStatement() (ast.Node, error) {
 		return p.parseScriptAwait()
 	case p.curWord("CANCEL"):
 		return p.parseScriptCancel()
+	case p.curIs(tokIdent) && p.nextIs('('):
+		return p.parseScriptCallStmt()
 	default:
 		return p.parseTopStmt()
 	}
@@ -527,6 +531,40 @@ func (p *Parser) parseScriptCancel() (ast.Node, error) {
 	stmt.Name = name
 	stmt.Loc.End = name.Loc.End
 	return stmt, nil
+}
+
+// parseScriptCallStmt parses <function>( [ <expr> [ , ... ] ] ). The server
+// refuses a quoted or qualified name here, and named arguments.
+//
+// https://docs.snowflake.com/en/developer-guide/logging-tracing/logging-snowflake-scripting
+func (p *Parser) parseScriptCallStmt() (ast.Node, error) {
+	name, err := p.parseIdent()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	call := &ast.FuncCallExpr{Name: ast.ObjectName{Name: name, Loc: name.Loc}, Loc: name.Loc}
+	for !p.curIs(')') {
+		arg, err := p.parseExpr()
+		if err != nil {
+			return nil, err
+		}
+		call.Args = append(call.Args, arg)
+		if !p.curIs(',') {
+			break
+		}
+		if p.advance(); p.curIs(')') {
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	closeTok, err := p.expect(')')
+	if err != nil {
+		return nil, err
+	}
+	call.Loc.End = closeTok.Loc.End
+	return &ast.ScriptCallStmt{Call: call, Loc: call.Loc}, nil
 }
 
 // parseScriptAssign parses an assignment. cur is the variable.
@@ -1100,7 +1138,12 @@ func (p *Parser) startsAssignOp() bool {
 	if p.curIs(kwDEFAULT) {
 		return true
 	}
-	return p.curIs(':') && p.nextIs('=')
+	return p.isAssign(p.cur)
+}
+
+// isAssign reports whether tok starts :=, which holds no space.
+func (p *Parser) isAssign(tok Token) bool {
+	return tok.Type == ':' && strings.HasPrefix(p.input[tok.Loc.End-p.base:], "=")
 }
 
 // tryParseAssignOp consumes an assignment operator — `:=` or the DEFAULT keyword
@@ -1110,7 +1153,7 @@ func (p *Parser) tryParseAssignOp() bool {
 		p.advance() // consume DEFAULT
 		return true
 	}
-	if p.curIs(':') && p.nextIs('=') {
+	if p.isAssign(p.cur) {
 		p.advance() // consume ':'
 		p.advance() // consume '='
 		return true

@@ -174,12 +174,12 @@ func TestEdge_BareDollar(t *testing.T) {
 }
 
 func TestEdge_BarePipe(t *testing.T) {
-	// Bare | is invalid in Snowflake (only || is a token).
+	// The PATTERN of a MATCH_RECOGNIZE takes a bare |.
 	tokens, errs := Tokenize("|")
-	if len(errs) != 1 {
-		t.Fatalf("expected 1 error, got %d: %+v", len(errs), errs)
+	if len(errs) != 0 {
+		t.Fatalf("expected no error, got %+v", errs)
 	}
-	if tokens[0].Type != tokInvalid {
-		t.Errorf("got %+v, want tokInvalid", tokens[0])
+	if tokens[0].Type != int('|') {
+		t.Errorf("got %+v, want int('|')", tokens[0])
 	}
 }
