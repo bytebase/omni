@@ -109,11 +109,21 @@ func (s *scope) call(n *ast.Call, into analysis.ColumnSet) {
 	if builtin && (name == "grouping" || name == "grouping_id") {
 		return // it says which columns the row is grouped by
 	}
-	for _, arg := range n.Args {
-		if _, ok := arg.(*ast.Star); ok && builtin && name == "count" && !n.Distinct {
-			continue // it counts rows
+	var f *tracedFunction
+	if !builtin && n.Name != nil {
+		f = s.u.functionOf(n.Name, s.u.in)
+	}
+	if f != nil && f.err == nil {
+		for _, sources := range args.bind(f, n.Args) {
+			addTo(into, sources)
 		}
-		args.collect(arg, into)
+	} else {
+		for _, arg := range n.Args {
+			if _, ok := arg.(*ast.Star); ok && builtin && name == "count" && !n.Distinct {
+				continue // it counts rows
+			}
+			args.collect(arg, into)
+		}
 	}
 	for _, item := range n.WithinGroup {
 		args.collect(item.Expr, into)
@@ -126,9 +136,8 @@ func (s *scope) call(n *ast.Call, into analysis.ColumnSet) {
 		s.u.fail(&analysis.FunctionNotSupportedError{Function: s.u.textAt(n), Err: errComputedName})
 		return
 	}
-	f := s.u.functionOf(n.Name, s.u.in)
 	switch {
-	case f == nil && !builtin && !(len(n.Name) == 2 && strings.EqualFold(n.Name[0], "ai")):
+	case f == nil && !builtin:
 		s.u.fail(&analysis.FunctionNotSupportedError{Function: strings.Join(n.Name, "."), Err: errUnknownDefinition})
 	case f == nil:
 	case f.err != nil:
@@ -186,8 +195,10 @@ func (s *scope) typeOf(e ast.Expr) *dataType {
 	case *ast.Row:
 		return s.structOf(n.Items)
 	case *ast.Subquery:
-		if out := s.u.subqueries[n]; out != nil && len(out.columns) > 0 {
-			return out.columns[0].typ
+		if out := s.u.subqueries[n]; out != nil {
+			if columns := out.shown(); len(columns) > 0 {
+				return columns[0].typ
+			}
 		}
 	case *ast.Call:
 		return s.typeOfCall(n)

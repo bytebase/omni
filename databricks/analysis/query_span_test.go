@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/internal/builtins"
 	"github.com/bytebase/omni/metadata"
 )
 
@@ -44,7 +46,10 @@ func spanDatabase() *metadata.DatabaseSchemaMetadata {
 			{Name: "py", Definition: "CREATE FUNCTION `workspace`.`s`.`py`(x STRING, `return` INT)\nRETURNS STRING\nLANGUAGE PYTHON\nNOT DETERMINISTIC\nAS $$return x$$"},
 			{Name: "rows", Definition: "CREATE FUNCTION `workspace`.`s`.`rows`(x STRING)\nRETURNS TABLE (a INT, b STRING)\nCOMMENT 'it''s'\nRETURN SELECT id, x FROM workspace.s.u WHERE phone = x"},
 			{Name: "again", Definition: "CREATE FUNCTION `workspace`.`s`.`again`(x INT)\nRETURNS INT\nRETURN workspace.s.again(x)"},
-			{Name: "secret"},
+			{Name: "hushed"},
+			{Name: "probe", Definition: "CREATE FUNCTION `workspace`.`s`.`probe`(x STRING)\nRETURNS BIGINT\nRETURN (SELECT count(*) FROM workspace.s.u WHERE u.phone = x)"},
+			{Name: "deep", Definition: "CREATE FUNCTION `workspace`.`s`.`deep`(y STRING, z INT)\nRETURNS BIGINT\nRETURN probe(upper(y)) + z"},
+			{Name: "upper", Definition: "CREATE FUNCTION `workspace`.`s`.`upper`(x STRING)\nRETURNS STRING\nRETURN (SELECT max(phone) FROM workspace.s.u)"},
 		},
 	}}}
 }
@@ -88,6 +93,19 @@ func TestQuerySpans(t *testing.T) {
 		// Nor are a function's, but for what it compares with an argument.
 		{"SELECT a, b FROM rows('x')", "a=u.id b~", ""},
 		{"SELECT r.b FROM t, LATERAL rows(t.name) r", "b~t.name", "t.name"},
+		{"SELECT probe(phone) AS n FROM t", "n~t.phone", "t.phone"},
+		{"SELECT deep(phone, id) AS n FROM t", "n~t.id t.phone", "t.phone"},
+		{"SELECT deep(z => id, y => phone) AS n FROM t", "n~t.id t.phone", "t.phone"},
+		{"SELECT a FROM rows((SELECT max(name) FROM t))", "a=u.id", "t.name"},
+		// A built-in function hides one of the schema.
+		{"SELECT upper(name) AS a, s.upper(name) AS b FROM t", "a~t.name b~t.name u.phone", ""},
+		// The type of a query's value.
+		{"SELECT q.s.* FROM (SELECT (SELECT named_struct('x', id, 'y', phone) FROM t LIMIT 1) AS s) q", "x~t.id t.phone y~t.id t.phone", ""},
+		{"SELECT col1.* FROM VALUES ((SELECT struct(id) FROM t))", "id~t.id", ""},
+		// The names of a join pass over the hidden columns of its tables.
+		{"SELECT d, b, c FROM (t CROSS JOIN u) AS j(a, b, c, d)", "d=u.id b=t.name c=t.phone", ""},
+		{"SELECT a, e FROM (t CROSS JOIN u) AS j(a, b, c, d, e)", "a=t.id e=u.phone", ""},
+		{"SELECT a, b FROM (read_files('/Volumes/a/b/c') CROSS JOIN t) AS j(a, b)", "a~t.id t.name t.phone b~t.id t.name t.phone", ""},
 		{"SELECT py(name, id) FROM t", "workspace.s.py(name, id)~t.id t.name", ""},
 		{"SELECT * FROM t UNPIVOT (v FOR n IN (name, phone))", "id=t.id n~ v=t.name t.phone", ""},
 		{"FROM t |> WHERE phone = 'x' |> AGGREGATE count(*) AS n GROUP BY name", "name=t.name n~", "t.phone"},
@@ -147,7 +165,11 @@ func TestQuerySpansFail(t *testing.T) {
 		{"SELECT id FROM t UNION SELECT id, phone FROM u", lookup, "different numbers of columns"},
 		{"SELECT * FROM gone(1)", function, "gone"},
 		{"SELECT s.gone(id) FROM t", function, "s.gone"},
-		{"SELECT secret(id) FROM t", function, "secret"},
+		{"SELECT hushed(id) FROM t", function, "hushed"},
+		{"SELECT not_synced()", function, "not_synced"},
+		{"SELECT id FROM t WHERE not_synced(id) = 1", function, "not_synced"},
+		{"SELECT ai.not_synced(id) FROM t", function, "not_synced"},
+		{"SELECT id, explode(not_synced(id)) FROM t", function, "not_synced"},
 		{"SELECT again(id) FROM t", function, "again"},
 		{"SELECT IDENTIFIER(:f)(id) FROM t", function, "IDENTIFIER(:f)"},
 	} {
@@ -224,5 +246,17 @@ func TestQuerySpansOfLargeQueries(t *testing.T) {
 			require.NoError(t, err)
 			require.NotEmpty(t, resolved.Results)
 		})
+	}
+}
+
+// TestTableFunctionsAreBuiltin holds the table functions Accesses reads to those
+// the warehouse lists.
+func TestTableFunctionsAreBuiltin(t *testing.T) {
+	names := slices.Concat(slices.Collect(maps.Keys(rowlessFunctions)), slices.Collect(maps.Keys(otherFunctions)), slices.Collect(maps.Keys(generators)),
+		slices.Collect(maps.Keys(tableFunctions)), slices.Collect(maps.Keys(fileFunctions)))
+	for _, name := range names {
+		if !builtins.Has(name) {
+			t.Errorf("%s is not listed", name)
+		}
 	}
 }

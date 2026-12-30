@@ -385,21 +385,29 @@ func (r *relation) named(alias *ast.TableAlias) *relation {
 		return r
 	}
 	out := &relation{columns: make([]column, 0, len(r.columns))}
-	for _, c := range r.columns {
+	named := 0
+	for i, c := range r.columns {
 		if alias.Name != "" {
 			if c.qualified {
 				continue
 			}
 			c.qualifier = []string{alias.Name}
 		}
-		if n := len(out.columns); !c.hidden && n < len(alias.Columns) {
-			c.name = alias.Columns[n]
+		if !c.hidden && named < len(alias.Columns) {
+			c.name = alias.Columns[named]
+			named++
 			if c.open {
-				// Its other names are not known, and stay behind it.
+				// How many columns it stands for is not known, so the names from
+				// here may be those of the columns after it too. Its own stay
+				// behind them.
+				if after := (&relation{r.columns[i+1:]}).shown(); len(after) > 0 {
+					c.value = value{sources: union(c.sources, sourcesOf(after))}
+				}
 				out.columns = append(out.columns, column{value: c.value, name: c.name, qualifier: c.qualifier})
-				for _, name := range alias.Columns[n+1:] {
+				for _, name := range alias.Columns[named:] {
 					out.columns = append(out.columns, column{value: c.value, name: name, qualifier: c.qualifier})
 				}
+				named = len(alias.Columns)
 				continue
 			}
 		}

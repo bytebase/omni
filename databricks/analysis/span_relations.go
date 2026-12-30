@@ -11,6 +11,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/databricks/ast"
+	"github.com/bytebase/omni/databricks/internal/builtins"
 	"github.com/bytebase/omni/databricks/parser"
 	"github.com/bytebase/omni/metadata"
 )
@@ -476,14 +477,14 @@ func (r *relations) traceView(resource analysis.ColumnResource, qualifier []stri
 var generators = wordSet(`explode explode_outer inline inline_outer json_tuple posexplode posexplode_outer stack
 	variant_explode variant_explode_outer`)
 
-// isBuiltin reports whether parts can name a built-in function, and returns its
-// name.
+// isBuiltin reports whether parts name a built-in function, which hides one of
+// the same name in the current schema, and returns the name.
 func isBuiltin(parts []string) (string, bool) {
 	if len(parts) == 0 {
 		return "", false
 	}
 	name, qualifier := strings.ToLower(parts[len(parts)-1]), strings.ToLower(strings.Join(parts[:len(parts)-1], "."))
-	return name, qualifier == "" || qualifier == "builtin" || qualifier == "system.builtin"
+	return name, (qualifier == "" || qualifier == "builtin" || qualifier == "system.builtin") && builtins.Has(name)
 }
 
 func isGenerator(parts []string) bool {
@@ -731,29 +732,38 @@ func (s *scope) called(parts []string, args []ast.Expr) *relation {
 		s.u.fail(f.err)
 		return &relation{}
 	}
-	standIns := map[analysis.ColumnResource]analysis.ColumnSet{}
+	given := s.bind(f, args)
+	out := &relation{columns: slices.Clone(f.columns)}
+	for i := range out.columns {
+		c := &out.columns[i]
+		c.sources = replaced(c.sources, given)
+	}
+	return out
+}
+
+// bind returns what the arguments of a call read, by the parameters that they
+// are given for. What the body compares with one decides something as a condition
+// of the statement does.
+func (s *scope) bind(f *tracedFunction, args []ast.Expr) map[analysis.ColumnResource]analysis.ColumnSet {
+	given := map[analysis.ColumnResource]analysis.ColumnSet{}
+	parameter := func(i int) analysis.ColumnResource {
+		return analysis.ColumnResource{Server: parameterServer, Column: strconv.Itoa(i)}
+	}
 	for i := range f.parameters {
-		standIns[analysis.ColumnResource{Server: parameterServer, Column: strconv.Itoa(i)}] = analysis.ColumnSet{}
+		given[parameter(i)] = analysis.ColumnSet{}
 	}
 	for i, arg := range args {
 		if named, ok := arg.(*ast.NamedArg); ok {
 			i = slices.IndexFunc(f.parameters, func(p typedName) bool { return strings.EqualFold(p.name, named.Name) })
 		}
-		if into, ok := standIns[analysis.ColumnResource{Server: parameterServer, Column: strconv.Itoa(i)}]; ok {
+		if into, ok := given[parameter(i)]; ok {
 			s.collect(arg, into)
 		}
 	}
-	out := &relation{columns: slices.Clone(f.columns)}
-	for i := range out.columns {
-		c := &out.columns[i]
-		c.sources = replaced(c.sources, standIns)
-	}
-	// What an argument is compared with decides the rows as a condition of the
-	// statement does.
-	for standIn, sources := range standIns {
-		if f.conditions[standIn] {
+	for p, sources := range given {
+		if f.conditions[p] {
 			addTo(s.u.conditions, sources)
 		}
 	}
-	return out
+	return given
 }

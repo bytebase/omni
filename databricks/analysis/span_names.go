@@ -362,7 +362,9 @@ func (w *nameWriter) call(n *ast.Call) {
 		return
 	}
 	s, args := w.s, n.Args
-	if f := s.u.functionOf(n.Name, s.u.in); f != nil {
+	if builtin {
+		// below
+	} else if f := s.u.functionOf(n.Name, s.u.in); f != nil {
 		ordered := make([]ast.Expr, 0, len(args))
 		for _, p := range f.parameters {
 			for _, arg := range args {
@@ -376,8 +378,7 @@ func (w *nameWriter) call(n *ast.Call) {
 		}
 		w.all(strings.Join(f.name, ".")+"(", ordered, ", ", ")")
 		return
-	}
-	if !builtin {
+	} else {
 		w.unknown = true
 		return
 	}

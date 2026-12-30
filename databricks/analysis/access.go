@@ -96,7 +96,7 @@ func (r *relations) access(text string, in namespace) (*analysis.StatementAccess
 	if inner, ok := statement.Inner.(*parser.ParsedStmt); ok {
 		read = inner
 	}
-	access.HasConditions = read.Kind == parser.StmtQuery && read.HasConditions
+	access.HasConditions = read.Kind == parser.StmtQuery && (read.HasConditions || callsFunction(read.Query))
 
 	reads, err := readsOf(text, result.Names)
 	if err != nil {
@@ -104,6 +104,31 @@ func (r *relations) access(text string, in namespace) (*analysis.StatementAccess
 	}
 	r.resolve(reads, in, access)
 	return access, query{tree: statement.Query, text: text}, nil
+}
+
+// callsFunction reports whether a query calls a function that is not built in,
+// whose body may compare what it is given.
+func callsFunction(q *ast.Query) bool {
+	if q == nil {
+		return false
+	}
+	found := false
+	ast.Inspect(q, func(n ast.Node) bool {
+		var name []string
+		switch n := n.(type) {
+		case *ast.Call:
+			name = n.Name
+		case *ast.TableFunction:
+			name = n.Name
+		default:
+			return !found
+		}
+		if _, builtin := isBuiltin(name); !builtin {
+			found = true
+		}
+		return !found
+	})
+	return found
 }
 
 // queryTypeOf classifies a statement. A session's own state, which USE, SET and

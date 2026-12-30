@@ -40,7 +40,7 @@ Databricks SQL support in `omni`:
   held to the workspace's plans ([`analysis/testdata`](analysis/testdata/README.md)).
 - `databricks/completion`: SQL completion. Keywords come from the parser
   (`parser.ExpectedAt`), names from the synced metadata and the statement, and
-  built-in functions from `functions.tsv`, recorded from the workspace. What each
+  built-in functions from `internal/builtins/functions.tsv`, recorded from the workspace. What each
   clause sees is held to the workspace by `TestScopeMatchesTheServer`.
 - `databricks/driver`: Databricks SDK driver syncing Unity Catalog into
   `omni/metadata`, running statements on a SQL warehouse, and dumping the synced

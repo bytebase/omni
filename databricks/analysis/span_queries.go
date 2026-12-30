@@ -332,8 +332,9 @@ func (s *scope) item(item *ast.NamedExpr) []column {
 		}
 	default:
 	}
-	c := column{name: item.Alias, value: value{sources: analysis.ColumnSet{}, typ: s.typeOf(item.Expr)}}
+	c := column{name: item.Alias, value: value{sources: analysis.ColumnSet{}}}
 	s.collect(item.Expr, c.sources)
+	c.typ = s.typeOf(item.Expr) // of a query, once it is resolved
 	if c.name == "" {
 		c.name = s.name(item.Expr)
 	}
@@ -417,9 +418,13 @@ func (u *unit) values(values *ast.Values, at place) *relation {
 		}
 		for i, cell := range cells {
 			if i == len(out.columns) {
-				out.columns = append(out.columns, column{name: "col" + strconv.Itoa(i+1), value: value{sources: analysis.ColumnSet{}, typ: s.typeOf(cell)}})
+				out.columns = append(out.columns, column{name: "col" + strconv.Itoa(i+1), value: value{sources: analysis.ColumnSet{}}})
 			}
-			s.collect(cell, out.columns[i].sources)
+			c := &out.columns[i]
+			s.collect(cell, c.sources)
+			if c.typ == nil {
+				c.typ = s.typeOf(cell)
+			}
 		}
 	}
 	return out.named(values.Alias)

@@ -5,7 +5,8 @@
 //   - Names come from the synced metadata and the statement itself: the tokens
 //     around the caret say what the word there names and which tables, aliases
 //     and CTEs are in scope (outline.go, scope.go, statement.go).
-//   - Built-in functions come from functions.tsv, recorded from a SQL warehouse.
+//   - Built-in functions come from databricks/internal/builtins, recorded from a
+//     SQL warehouse.
 package completion
 
 import (
@@ -14,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/internal/builtins"
 	"github.com/bytebase/omni/databricks/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -377,9 +379,9 @@ func (c *collector) columns(columns []column) {
 // clause calls when table is set, those an expression calls otherwise.
 func (c *collector) functions(schema *metadatapb.SchemaMetadata, builtin, table bool) {
 	if builtin {
-		for _, f := range builtins() {
-			if table && f.table || !table && f.scalar {
-				c.function(f.name, f.name, analysis.CandidateFunction, "", "")
+		for _, f := range builtins.Functions() {
+			if table && f.Table || !table && f.Scalar {
+				c.function(f.Name, f.Name, analysis.CandidateFunction, "", "")
 			}
 		}
 	}

@@ -228,8 +228,13 @@ func TestAccessesTypes(t *testing.T) {
 
 func TestAccessesConditions(t *testing.T) {
 	for sql, want := range map[string]bool{
-		"SELECT a FROM t":                                            false,
-		"SELECT a FROM t LIMIT 10":                                   false,
+		"SELECT a FROM t":                  false,
+		"SELECT a FROM t LIMIT 10":         false,
+		"SELECT upper(b), count(*) FROM t": false,
+		// The body of a function that is not built in may have conditions.
+		"SELECT f(b) FROM t":                                         true,
+		"SELECT * FROM s.f(1)":                                       true,
+		"SELECT * FROM range(1)":                                     false,
 		"SELECT a FROM t WHERE true":                                 false,
 		"SELECT a FROM t ORDER BY a":                                 false,
 		"SELECT a FROM t UNION SELECT a FROM u":                      false,
