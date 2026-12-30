@@ -7,20 +7,25 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// callsElsewhere reports whether node, a query run in the resolver's database,
-// calls a function that may return what the query names no table for: any that
-// is not in valueFunctions, and one of a name the database defines a function
-// of too, since a call takes that one where its arguments fit it better.
+// readsElsewhere reports whether node, a query run in the resolver's database,
+// has a parameter, or calls a function that may return what the query names no
+// table for: any that is not in valueFunctions, and one of a name the database
+// defines a function of too, since a call takes that one where its arguments
+// fit it better.
 //
 // https://docs.aws.amazon.com/redshift/latest/dg/udf-naming-udfs.html
-func (q *querySpanResolver) callsElsewhere(node ast.Node) (bool, error) {
+func (q *querySpanResolver) readsElsewhere(node ast.Node) (bool, error) {
 	calls := map[string]bool{}
 	found := false
 	ast.Inspect(node, func(n ast.Node) bool {
-		if call, ok := n.(*ast.FuncCall); ok {
-			schema, name := functionCallName(call.Funcname)
+		switch n := n.(type) {
+		case *ast.FuncCall:
+			schema, name := functionCallName(n.Funcname)
 			found = found || schema != "" && schema != "pg_catalog" || !valueFunctions()[name]
 			calls[name] = calls[name] || schema == ""
+		case *ast.ParamRef:
+			found = true
+		default:
 		}
 		return !found
 	})

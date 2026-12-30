@@ -381,6 +381,7 @@ func TestAccessesReadsKnown(t *testing.T) {
 		{redshift, "SELECT INITCAP(name) FROM t", false},
 		{redshift, "SELECT id, f(id) FROM t", false},
 		{redshift, "SELECT id, current_setting('app.x') FROM t", false},
+		{redshift, "SELECT id, $1 FROM t", false},
 		{redshift, "SELECT id INTO w FROM t", false},
 		{redshift, "WITH d AS (DELETE FROM t RETURNING id) SELECT * FROM d", false},
 		{redshift, "SELECT t.id FROM t, pg_get_late_binding_view_cols() AS c", false},

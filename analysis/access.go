@@ -35,8 +35,10 @@ type StatementAccess struct {
 	// Tables and TablesBehindViews: Unexpanded is empty, and neither the query
 	// nor a view behind it reads the system's tables, another server, a file, a
 	// variable or a temporary table, or calls a function that is not built in,
-	// itself or through a column of a table that computes one. It is never set
-	// for a statement that is not a query, nor by an engine that does not tell.
+	// itself or through a column of a table that computes one. What a policy of
+	// the server makes of a table's rows, as a masking policy does, counts as the
+	// table's. It is never set for a statement that is not a query, nor by an
+	// engine that does not tell.
 	ReadsKnown bool
 	// HasConditions is set when a query has a clause whose columns
 	// ResolvedSpan.PredicateColumns holds, unless the clause holds constants

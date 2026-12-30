@@ -63,7 +63,7 @@ func (q *querySpanResolver) resolveAccess(statement string) (*analysis.Statement
 	}
 	// SET and FETCH have the type of a query too.
 	if _, ok := root.(*ast.SelectStmt); ok && known && access.Type == analysis.Select && len(access.Unexpanded) == 0 {
-		elsewhere, err := q.callsElsewhere(query)
+		elsewhere, err := q.readsElsewhere(query)
 		if err != nil {
 			return nil, err
 		}
@@ -209,7 +209,7 @@ func isBuiltinFunction(schema, name string) bool {
 // those whose own reads it cannot tell. A definition is read in its view's
 // database, with an unqualified name looked up in the view's schema first.
 // known is false when tables return what the user tables among them all do not
-// hold: a system table's rows, or what callsElsewhere reports of a view.
+// hold: a system table's rows, or what readsElsewhere reports of a view.
 func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (behind analysis.ColumnSet, known bool, err error) {
 	behind, known = analysis.ColumnSet{}, true
 	queue := make([]analysis.ColumnResource, 0, len(tables))
@@ -239,7 +239,7 @@ func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (
 			return nil, false, err
 		}
 		if known {
-			elsewhere, err := inView.callsElsewhere(query)
+			elsewhere, err := inView.readsElsewhere(query)
 			if err != nil {
 				return nil, false, err
 			}
