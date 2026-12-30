@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strconv"
 	"strings"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	pganalysis "github.com/bytebase/omni/pg/analysis"
+	"github.com/bytebase/omni/pg/catalog"
 )
 
 // SyncInstance reads the server version, its databases other than the
@@ -1599,51 +1601,19 @@ func getAllViewDependencies(txn *sql.Tx) (map[tableKey][]*metadatapb.DependencyC
 func getRules(txn *sql.Tx) (map[tableKey][]*metadatapb.RuleMetadata, error) {
 	ruleMap := make(map[tableKey][]*metadatapb.RuleMetadata)
 
-	// Use CTE to avoid calling pg_get_ruledef multiple times per row.
-	// Extract condition from definition using string functions instead of pg_get_expr,
-	// because pg_get_expr fails with "expression contains variables of more than one relation"
-	// when the rule condition references both the table and NEW/OLD pseudo-relations.
 	query := `
-		WITH rule_data AS (
-			SELECT
-				n.nspname AS schema_name,
-				c.relname AS table_name,
-				r.rulename AS rule_name,
-				r.ev_type,
-				r.is_instead,
-				r.ev_enabled,
-				pg_get_ruledef(r.oid, true) AS definition
-			FROM pg_rewrite r
-			JOIN pg_class c ON c.oid = r.ev_class
-			JOIN pg_namespace n ON n.oid = c.relnamespace
-			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-		)
 		SELECT
-			schema_name,
-			table_name,
-			rule_name,
-			CASE ev_type
-				WHEN '1' THEN 'SELECT'
-				WHEN '2' THEN 'UPDATE'
-				WHEN '3' THEN 'INSERT'
-				WHEN '4' THEN 'DELETE'
-			END AS event,
-			is_instead,
-			ev_enabled != 'D' AS is_enabled,
-			CASE
-				WHEN position(' WHERE ' IN definition) > 0
-					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-					trim(substring(
-						definition
-						FROM position(' WHERE ' IN definition) + 7
-						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-					))
-				ELSE NULL
-			END AS condition,
-			definition
-		FROM rule_data
-		ORDER BY schema_name, table_name, rule_name;`
+			n.nspname,
+			c.relname,
+			r.rulename,
+			r.ev_enabled != 'D',
+			pg_get_ruledef(r.oid, true)
+		FROM pg_rewrite r
+		JOIN pg_class c ON c.oid = r.ev_class
+		JOIN pg_namespace n ON n.oid = c.relnamespace
+		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+		ORDER BY n.nspname, c.relname, r.rulename;`
 
 	rows, err := txn.Query(query)
 	if err != nil {
@@ -1652,31 +1622,17 @@ func getRules(txn *sql.Tx) (map[tableKey][]*metadatapb.RuleMetadata, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		rule := &metadatapb.RuleMetadata{}
-		var schemaName, tableName string
-		var condition sql.NullString
-
-		if err := rows.Scan(
-			&schemaName,
-			&tableName,
-			&rule.Name,
-			&rule.Event,
-			&rule.IsInstead,
-			&rule.IsEnabled,
-			&condition,
-			&rule.Definition,
-		); err != nil {
+		var schemaName, tableName, name, statement string
+		var enabled bool
+		if err := rows.Scan(&schemaName, &tableName, &name, &enabled, &statement); err != nil {
 			return nil, err
 		}
-
-		if condition.Valid {
-			rule.Condition = condition.String
+		rule, ok := catalog.RuleParts(statement)
+		if !ok {
+			slog.Warn("cannot read the statement of a rule, no dump can write it", slog.String("schema", schemaName), slog.String("table", tableName), slog.String("rule", name))
+			rule = &metadatapb.RuleMetadata{}
 		}
-
-		// Extract the action from the definition
-		// The definition looks like: CREATE RULE rule_name AS ON event TO table WHERE condition DO action
-		// We'll store the full definition and parse the action if needed
-		rule.Action = rule.Definition
+		rule.Name, rule.IsEnabled = name, enabled
 
 		key := tableKey{Schema: schemaName, Table: tableName}
 		ruleMap[key] = append(ruleMap[key], rule)
@@ -2355,10 +2311,6 @@ func getEventTriggers(txn *sql.Tx, extensionDepend map[int]bool) ([]*metadatapb.
 			Enabled:        enabled != "D", // D = disabled
 		}
 
-		// Build the CREATE EVENT TRIGGER definition manually
-		// PostgreSQL doesn't have pg_get_event_trigger_def() function
-		eventTrigger.Definition = buildEventTriggerDefinition(eventTrigger)
-
 		if comment.Valid {
 			eventTrigger.Comment = comment.String
 		}
@@ -2374,38 +2326,6 @@ func getEventTriggers(txn *sql.Tx, extensionDepend map[int]bool) ([]*metadatapb.
 	}
 
 	return eventTriggers, nil
-}
-
-// buildEventTriggerDefinition constructs the CREATE EVENT TRIGGER statement from metadata.
-func buildEventTriggerDefinition(et *metadatapb.EventTriggerMetadata) string {
-	var buf strings.Builder
-	buf.WriteString("CREATE EVENT TRIGGER ")
-	buf.WriteString(quoteIdent(et.Name))
-	buf.WriteString(" ON ")
-	buf.WriteString(et.Event)
-
-	if len(et.Tags) > 0 {
-		buf.WriteString("\n  WHEN TAG IN (")
-		for i, tag := range et.Tags {
-			if i > 0 {
-				buf.WriteString(", ")
-			}
-			buf.WriteString("'")
-			buf.WriteString(tag)
-			buf.WriteString("'")
-		}
-		buf.WriteString(")")
-	}
-
-	buf.WriteString("\n  EXECUTE FUNCTION ")
-	if et.FunctionSchema != "" {
-		buf.WriteString(quoteIdent(et.FunctionSchema))
-		buf.WriteString(".")
-	}
-	buf.WriteString(quoteIdent(et.FunctionName))
-	buf.WriteString("()")
-
-	return buf.String()
 }
 
 // getUniqueConstraints is no longer needed - we get constraint info directly from pg_constraint in the main query

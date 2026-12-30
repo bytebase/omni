@@ -897,79 +897,8 @@ func writeTriggerComment(out io.Writer, schema string, table string, trigger *me
 }
 
 func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetadata) error {
-	// Use the stored definition if available
-	if eventTrigger.Definition != "" {
-		if _, err := io.WriteString(out, eventTrigger.Definition); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, ";\n\n"); err != nil {
-			return err
-		}
-	} else {
-		// Build the CREATE EVENT TRIGGER statement
-		if _, err := io.WriteString(out, `CREATE EVENT TRIGGER "`); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.Name)); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, `" ON `); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, eventTrigger.Event); err != nil {
-			return err
-		}
-
-		// Add WHEN TAG IN clause if tags are specified
-		if len(eventTrigger.Tags) > 0 {
-			if _, err := io.WriteString(out, "\n  WHEN TAG IN ("); err != nil {
-				return err
-			}
-			for i, tag := range eventTrigger.Tags {
-				if i > 0 {
-					if _, err := io.WriteString(out, ", "); err != nil {
-						return err
-					}
-				}
-				if _, err := io.WriteString(out, "'"); err != nil {
-					return err
-				}
-				if _, err := io.WriteString(out, tag); err != nil {
-					return err
-				}
-				if _, err := io.WriteString(out, "'"); err != nil {
-					return err
-				}
-			}
-			if _, err := io.WriteString(out, ")"); err != nil {
-				return err
-			}
-		}
-
-		// Add EXECUTE FUNCTION clause
-		if _, err := io.WriteString(out, "\n  EXECUTE FUNCTION "); err != nil {
-			return err
-		}
-		if eventTrigger.FunctionSchema != "" {
-			if _, err := io.WriteString(out, `"`); err != nil {
-				return err
-			}
-			if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.FunctionSchema)); err != nil {
-				return err
-			}
-			if _, err := io.WriteString(out, `".`); err != nil {
-				return err
-			}
-		}
-		if _, err := io.WriteString(out, `"`); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, escapeIdentifier(eventTrigger.FunctionName)); err != nil {
-			return err
-		}
-		if _, err := io.WriteString(out, `"();\n\n`); err != nil {
-			return err
-		}
+	if _, err := io.WriteString(out, eventTriggerStatement(eventTrigger)+";\n\n"); err != nil {
+		return err
 	}
 
 	// A disabled event trigger is created enabled; restore its disabled state.
@@ -2364,14 +2293,20 @@ func writeViewComment(out io.Writer, schema string, view *metadatapb.ViewMetadat
 	return err
 }
 
-func writeRules(out io.Writer, _ string, _ string, rules []*metadatapb.RuleMetadata) error {
+func writeRules(out io.Writer, schema, relation string, rules []*metadatapb.RuleMetadata) error {
 	for _, rule := range rules {
-		// Write the full rule definition
-		if _, err := io.WriteString(out, rule.Definition); err != nil {
+		statement := ruleStatement(schema, relation, rule)
+		if statement == "" {
+			continue
+		}
+		if _, err := io.WriteString(out, statement+"\n\n"); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(out, "\n\n"); err != nil {
-			return err
+		// A disabled rule is created enabled. Only a table's can be disabled.
+		if !rule.IsEnabled {
+			if _, err := fmt.Fprintf(out, "ALTER TABLE %s DISABLE RULE %s;\n\n", quoteQualified(schema, relation), quoteIdentAlways(rule.Name)); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

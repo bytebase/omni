@@ -79,11 +79,7 @@ func (d *describer) add(kind, schema, name string, definition func() string) *Ob
 func (d *describer) addDatabase() {
 	for _, trigger := range d.database.GetEventTriggers() {
 		d.add("event trigger", "", trigger.GetName(), func() string {
-			definition := trigger.GetDefinition()
-			if !trigger.GetEnabled() {
-				definition += "\nDISABLED"
-			}
-			return join(definition, extensionMember(trigger.GetSkipDump()), plainFact("COMMENT", trigger.GetComment()))
+			return join(plainEventTrigger(trigger), extensionMember(trigger.GetSkipDump()), plainFact("COMMENT", trigger.GetComment()))
 		})
 	}
 	for _, link := range d.database.GetLinkedDatabases() {

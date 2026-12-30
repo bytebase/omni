@@ -281,15 +281,15 @@ func TestHoldsTheObjectsOfTheDatabase(t *testing.T) {
 	text := definitions(engine.Postgres, &metadata.DatabaseSchemaMetadata{
 		Schemas: []*metadata.SchemaMetadata{{Name: "public"}},
 		EventTriggers: []*metadata.EventTriggerMetadata{
-			{Name: "block_drop", Event: "sql_drop", Enabled: true, Definition: "CREATE EVENT TRIGGER block_drop ON sql_drop EXECUTE FUNCTION public.refuse_drop()"},
-			{Name: "log_ddl", Event: "ddl_command_end", Definition: "CREATE EVENT TRIGGER log_ddl ON ddl_command_end EXECUTE FUNCTION public.log_ddl()"},
+			{Name: "block_drop", Event: "sql_drop", Enabled: true, FunctionSchema: "public", FunctionName: "refuse_drop"},
+			{Name: "log_ddl", Event: "ddl_command_end", Tags: []string{"CREATE TABLE", "DROP TABLE"}, FunctionSchema: "public", FunctionName: "log_ddl"},
 		},
 		Extensions: []*metadata.ExtensionMetadata{{Name: "pg_partman", Schema: "partman", Version: "5.0.1", Description: "Manage partitioned tables by time or ID"}},
 	})
 
 	require.Equal(t, map[string]string{
-		".block_drop":        "CREATE EVENT TRIGGER block_drop ON sql_drop EXECUTE FUNCTION public.refuse_drop()",
-		".log_ddl":           "CREATE EVENT TRIGGER log_ddl ON ddl_command_end EXECUTE FUNCTION public.log_ddl()\nDISABLED",
+		".block_drop":        "EVENT TRIGGER block_drop ON sql_drop EXECUTE FUNCTION public.refuse_drop()",
+		".log_ddl":           "EVENT TRIGGER log_ddl ON ddl_command_end WHEN TAG IN (CREATE TABLE, DROP TABLE) EXECUTE FUNCTION public.log_ddl()\nDISABLED",
 		"partman.pg_partman": "EXTENSION partman.pg_partman VERSION 5.0.1\n\nCOMMENT: Manage partitioned tables by time or ID",
 	}, text)
 }
@@ -495,19 +495,20 @@ func TestNamesTheDisabledRules(t *testing.T) {
 
 	rules := func() []*metadata.RuleMetadata {
 		return []*metadata.RuleMetadata{
-			{Name: "keep", Event: "DELETE", Action: "NOTHING", IsInstead: true, IsEnabled: true, Definition: "CREATE RULE keep AS ON DELETE TO public.t DO INSTEAD NOTHING"},
-			{Name: "paused", Event: "UPDATE", Action: "NOTHING", IsInstead: true, Definition: "CREATE RULE paused AS ON UPDATE TO public.t DO INSTEAD NOTHING"},
+			{Name: "keep", Event: "DELETE", Action: "NOTHING", IsInstead: true, IsEnabled: true},
+			{Name: "paused", Event: "UPDATE", Action: "NOTHING", IsInstead: true},
 		}
 	}
-	for _, e := range []engine.Kind{engine.Postgres, engine.Snowflake} {
+	for e, disabled := range map[engine.Kind]string{engine.Postgres: `DISABLE RULE "paused";`, engine.Snowflake: "RULE paused DISABLED"} {
 		text := definitions(e, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:   "public",
 			Tables: []*metadata.TableMetadata{{Name: "t", Columns: []*metadata.ColumnMetadata{{Name: "id", Type: "integer"}}, Rules: rules()}},
 			Views:  []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1 AS one", Rules: rules()}},
 		}}})
 		for _, name := range []string{"public.t", "public.v"} {
-			require.Equal(t, 1, strings.Count(text[name], "RULE paused DISABLED"), "%s on %s:\n%s", name, e, text[name])
+			require.Equal(t, 1, strings.Count(text[name], disabled), "%s on %s:\n%s", name, e, text[name])
 			require.NotContains(t, text[name], "RULE keep DISABLED", "%s on %s", name, e)
+			require.NotContains(t, text[name], `DISABLE RULE "keep"`, "%s on %s", name, e)
 		}
 	}
 }
