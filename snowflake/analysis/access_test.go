@@ -71,19 +71,19 @@ func accessCatalog() analysis.Catalog {
 				Name: "EXT",
 			}},
 			Views: []*metadata.ViewMetadata{
-				{Name: "V", Definition: "CREATE VIEW V AS SELECT ID, NAME FROM T"},
-				{Name: "OUTERV", Definition: "CREATE VIEW OUTERV AS SELECT V.ID FROM V JOIN GONE ON V.ID = GONE.ID"},
+				{Name: "V", Definition: "SELECT ID, NAME FROM T"},
+				{Name: "OUTERV", Definition: "SELECT V.ID FROM V JOIN GONE ON V.ID = GONE.ID"},
 				{Name: "SECURE"},
-				{Name: "CTEV", Definition: "CREATE VIEW CTEV AS WITH C AS (SELECT * FROM T) SELECT C.ID FROM C, PUBLIC.C AS X"},
-				{Name: "FNV", Definition: "CREATE VIEW FNV AS SELECT F.X FROM T, TABLE(MY_UDTF(T.ID)) F"},
-				{Name: "DYNV", Definition: "CREATE VIEW DYNV AS SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))"},
+				{Name: "CTEV", Definition: "WITH C AS (SELECT * FROM T) SELECT C.ID FROM C, PUBLIC.C AS X"},
+				{Name: "FNV", Definition: "SELECT F.X FROM T, TABLE(MY_UDTF(T.ID)) F"},
+				{Name: "DYNV", Definition: "SELECT * FROM TABLE(RESULT_SCAN(LAST_QUERY_ID()))"},
 			},
-			MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "MV", Definition: "CREATE MATERIALIZED VIEW MV AS SELECT ID FROM T"}},
+			MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "MV", Definition: "SELECT ID FROM T"}},
 			Streams:           []*metadata.StreamMetadata{{Name: "ST", TableName: "DB.PUBLIC.T"}, {Name: "SGONE", TableName: "DB.PUBLIC.GONE"}},
 		}, {
 			Name:   "APP",
 			Tables: tables("LOCAL"),
-			Views:  []*metadata.ViewMetadata{{Name: "V", Definition: "CREATE VIEW V AS SELECT ID FROM LOCAL"}, {Name: "FAR", Definition: "CREATE VIEW FAR AS SELECT ID FROM T"}},
+			Views:  []*metadata.ViewMetadata{{Name: "V", Definition: "SELECT ID FROM LOCAL"}, {Name: "FAR", Definition: "SELECT ID FROM T"}},
 		}}},
 		"DB2": {Name: "DB2", Schemas: []*metadata.SchemaMetadata{{Name: "PUBLIC", Tables: tables("T", "U", "W")}}},
 	}
@@ -366,7 +366,7 @@ func TestAccessesSearchPath(t *testing.T) {
 func TestAccessesMatchTheCatalogsSpellingExactly(t *testing.T) {
 	database := &analysis.Database{Name: "DB", Metadata: &metadata.DatabaseSchemaMetadata{Name: "DB", Schemas: []*metadata.SchemaMetadata{
 		{Name: "APP", Tables: []*metadata.TableMetadata{{Name: "t"}}},
-		{Name: "PUBLIC", Tables: []*metadata.TableMetadata{{Name: "T"}}, Views: []*metadata.ViewMetadata{{Name: "t", Definition: `CREATE VIEW "t" AS SELECT * FROM T`}}},
+		{Name: "PUBLIC", Tables: []*metadata.TableMetadata{{Name: "T"}}, Views: []*metadata.ViewMetadata{{Name: "t", Definition: `SELECT * FROM T`}}},
 	}}}
 	catalog := analysis.Catalog{
 		ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"DB"}, nil },

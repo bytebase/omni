@@ -20,67 +20,69 @@ func TestDatabaseDefinition(t *testing.T) {
 	read := func(schema, table string) *metadatapb.DependencyColumn {
 		return &metadatapb.DependencyColumn{Schema: schema, Table: table}
 	}
+	columns := func(names ...string) []*metadatapb.ColumnMetadata {
+		var columns []*metadatapb.ColumnMetadata
+		for _, name := range names {
+			columns = append(columns, &metadatapb.ColumnMetadata{Name: name, Type: "int"})
+		}
+		return columns
+	}
+	hive := func(constraints ...*metadatapb.HiveConstraintMetadata) *metadatapb.HiveTableMetadata {
+		return &metadatapb.HiveTableMetadata{Constraints: constraints}
+	}
+	partition := &metadatapb.TablePartitionMetadata{Name: "dt=1", Hive: &metadatapb.HivePartitionMetadata{Location: "l"}}
 	got, err := DatabaseDefinition(database(&metadatapb.SchemaMetadata{
 		Tables: []*metadatapb.TableMetadata{{
-			Name:          "m",
-			CreateOptions: "CREATE TABLE m\nALTER TABLE m ADD CONSTRAINT pk PRIMARY KEY (id)",
-			Partitions:    []*metadatapb.TablePartitionMetadata{{Name: "dt=1", Definition: "ADD 1"}, {Name: "dt=__HIVE_DEFAULT_PARTITION__"}},
+			Name: "m", Columns: columns("id"),
+			Hive:       hive(&metadatapb.HiveConstraintMetadata{Kind: "PRIMARY KEY", Name: "pk", Columns: []string{"id"}, Options: disabledRely}),
+			Partitions: []*metadatapb.TablePartitionMetadata{partition, {Name: "dt=__HIVE_DEFAULT_PARTITION__"}},
 		}},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
-			{Name: "z", CreateOptions: "CREATE EXTERNAL TABLE z", Partitions: []*metadatapb.TablePartitionMetadata{{Name: "dt=2", Definition: "ADD 2"}}},
-			{Name: "a", CreateOptions: "CREATE EXTERNAL TABLE a\nALTER TABLE a ADD CONSTRAINT fk FOREIGN KEY (id) REFERENCES m(id)"},
+			{Name: "z", Columns: columns("id"), Hive: hive()},
+			{Name: "a", Columns: columns("id"), Hive: hive(&metadatapb.HiveConstraintMetadata{
+				Kind: "FOREIGN KEY", Name: "fk", Columns: []string{"id"},
+				ReferencedDatabase: "db", ReferencedTable: "m", ReferencedColumns: []string{"id"}, Options: disabledRely,
+			})},
 			{Name: "skipped", SkipDump: true},
 		},
 		Views: []*metadatapb.ViewMetadata{
 			// It reads a view of another database named like one here.
-			{Name: "a_view", Definition: "VIEW a_view", DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
-			{Name: "b_view", Definition: "VIEW b_view"},
-			{Name: "z_view", Definition: "VIEW z_view"},
+			{Name: "a_view", Definition: "SELECT 1", Hive: hive(), DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
+			{Name: "b_view", Definition: "SELECT 2", Hive: hive()},
+			{Name: "z_view", Definition: "SELECT 3", Hive: hive()},
 		},
-		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "MATERIALIZED VIEW a_mv"}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "SELECT 4", Hive: hive()}},
 	}))
 	require.NoError(t, err)
-	require.Equal(t, `CREATE EXTERNAL TABLE a;
-
-CREATE TABLE m;
-
-ALTER TABLE `+"`db`.`m`"+` SET TBLPROPERTIES('EXTERNAL'='FALSE');
-
-ADD 1;
-
-ALTER TABLE m ADD CONSTRAINT pk PRIMARY KEY (id);
-
-CREATE EXTERNAL TABLE z;
-
-ADD 2;
-
-ALTER TABLE a ADD CONSTRAINT fk FOREIGN KEY (id) REFERENCES m(id);
-
-VIEW b_view;
-
-VIEW z_view;
-
-VIEW a_view;
-
-MATERIALIZED VIEW a_mv;
-
-`, regexp.MustCompile(`(?m)^--.*\n`).ReplaceAllString(got, ""))
+	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`a` (\n  `id` int);\n\n"+
+		"CREATE TABLE `db`.`m` (\n  `id` int);\n\n"+
+		"ALTER TABLE `db`.`m` SET TBLPROPERTIES('EXTERNAL'='FALSE');\n\n"+
+		"ALTER TABLE `db`.`m` ADD PARTITION (`dt`='1') LOCATION 'l';\n\n"+
+		"ALTER TABLE `db`.`m` ADD CONSTRAINT `pk` PRIMARY KEY (`id`) DISABLE NOVALIDATE RELY;\n\n"+
+		"CREATE EXTERNAL TABLE `db`.`z` (\n  `id` int);\n\n"+
+		"ALTER TABLE `db`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `db`.`m`(`id`) DISABLE NOVALIDATE RELY;\n\n"+
+		"CREATE VIEW `db`.`b_view` AS SELECT 2;\n\n"+
+		"CREATE VIEW `db`.`z_view` AS SELECT 3;\n\n"+
+		"CREATE VIEW `db`.`a_view` AS SELECT 1;\n\n"+
+		"CREATE MATERIALIZED VIEW `db`.`a_mv` DISABLE REWRITE\nAS SELECT 4;\n\n",
+		regexp.MustCompile(`(?m)^--.*\n`).ReplaceAllString(got, ""))
 }
 
-// TestDatabaseDefinitionMissingStatement holds an object the metadata has no
-// statement for to an error that names it, rather than to a script without it.
-func TestDatabaseDefinitionMissingStatement(t *testing.T) {
+// TestDatabaseDefinitionNotStated holds an object whose metadata does not state
+// its definition to an error that names it, rather than to a script without it.
+// An earlier release synced each as the whole statement.
+func TestDatabaseDefinitionNotStated(t *testing.T) {
 	for want, schema := range map[string]*metadatapb.SchemaMetadata{
-		`table "t"`:              {Tables: []*metadatapb.TableMetadata{{Name: "t"}}},
-		`table "e"`:              {ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "e"}}},
-		`view "v"`:               {Views: []*metadatapb.ViewMetadata{{Name: "v"}}},
-		`materialized view "mv"`: {MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv"}}},
+		`table "t"`:              {Tables: []*metadatapb.TableMetadata{{Name: "t", CreateOptions: "CREATE TABLE t"}}},
+		`table "e"`:              {ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "e", CreateOptions: "CREATE EXTERNAL TABLE e"}}},
+		`view "v"`:               {Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW v"}}},
+		`materialized view "mv"`: {MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv", Definition: "CREATE MATERIALIZED VIEW mv"}}},
 		`partition "dt=1" of table "t"`: {Tables: []*metadatapb.TableMetadata{{
-			Name: "t", CreateOptions: "CREATE TABLE t", Partitions: []*metadatapb.TablePartitionMetadata{{Name: "dt=1"}},
+			Name: "t", Hive: &metadatapb.HiveTableMetadata{}, Partitions: []*metadatapb.TablePartitionMetadata{{Name: "dt=1"}},
 		}}},
 	} {
 		_, err := DatabaseDefinition(database(schema))
-		require.EqualError(t, err, want+": its statement is not in the metadata")
+		require.EqualError(t, err, want+": the metadata does not state how Hive defines it")
 	}
 }
 

@@ -158,6 +158,8 @@ func TestDatabaseDefinitionMissingStatement(t *testing.T) {
 		{schema: &metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, want: `table "t"`},
 		{schema: &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "v"}}}, want: `view "v"`},
 		{schema: &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv"}}}, want: `materialized view "mv"`},
+		// An earlier release synced a view as its whole statement.
+		{schema: &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW `v` AS SELECT 1"}}}, want: `view "v"`},
 	}
 	for _, test := range tests {
 		script, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{test.schema}})

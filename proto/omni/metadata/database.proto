@@ -313,6 +313,30 @@ message SnowflakeMetadata {
   // writes it after the object's name: SET TAG S.T='v', or ADD ROW ACCESS POLICY
   // S.P ON (A).
   repeated string attachments = 3;
+
+  // The query a dynamic table or an interactive table refreshes from, as its
+  // CREATE states it after AS. Its CREATE names the columns, and states the types
+  // of the typed_columns only.
+  string query = 4;
+
+  enum Missing {
+    MISSING_UNSPECIFIED = 0;
+    // Snowflake does not state the object's CREATE to the role that read it.
+    MISSING_NOT_VISIBLE = 1;
+    // The CREATE has a clause the sync does not read.
+    MISSING_NOT_READ = 2;
+  }
+  // Why the metadata does not hold the whole object. Unspecified for an object
+  // it holds.
+  Missing missing = 5;
+
+  // Whether the object's CREATE states no columns: they are those of an external
+  // catalog.
+  bool columns_omitted = 6;
+
+  // The columns whose types the CREATE of a table with a query states, by name.
+  // The other columns have the types the query gives them.
+  repeated string typed_columns = 7;
 }
 
 // ObjectMetadata is an object of a kind that has no message of its own
@@ -951,7 +975,9 @@ message TableMetadata {
   // The data_free is the estimated free data size of a table.
   int64 data_free = 9;
 
-  // The create_options is the create option of a table.
+  // The options of the table that no other field states, as the engine writes
+  // them after the columns, such as ROW_FORMAT=DYNAMIC of MySQL. It never holds
+  // the whole CREATE TABLE: a clause that has no field gets one.
   string create_options = 10;
 
   // The comment is the comment of a table.
@@ -1083,6 +1109,346 @@ message TableMetadata {
 
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 56;
+
+  // How the engine lays the table out (StarRocks and Doris).
+  TableLayoutMetadata layout = 57;
+
+  // What only ClickHouse states of the table, dictionary or materialized view.
+  // Unset when the sync could not read the object's statement.
+  ClickHouseTableMetadata clickhouse = 58;
+
+  // What only Hive states of the table. Unset when the sync could not read the
+  // table's statement.
+  HiveTableMetadata hive = 59;
+
+  // What only Databricks states of the table. Unset when the sync could not read
+  // it, and for a table nothing creates.
+  DatabricksTableMetadata databricks = 60;
+}
+
+// TableLayoutMetadata is how an engine lays out a table or a materialized view:
+// what follows the columns in the statement that creates it. A renderer writes
+// the statement from these parts; no field holds the statement.
+message TableLayoutMetadata {
+  // The key model of a StarRocks or Doris table: DUPLICATE, UNIQUE, AGGREGATE or
+  // PRIMARY.
+  string key_model = 1;
+
+  // The names of the key columns.
+  repeated string key_columns = 2;
+
+  // What PARTITION BY partitions by, as the clause writes it without the words
+  // and without its partitions, such as RANGE(`d`) or date_trunc('month', d).
+  // The partitions are in TableMetadata.partitions. Empty for a table that is
+  // not partitioned.
+  string partition_by = 3;
+
+  // How rows spread over buckets. Unset when the engine states nothing.
+  DistributionMetadata distribution = 4;
+
+  // The columns ORDER BY (StarRocks) or CLUSTER BY (Doris) sorts by, when they
+  // are not the key columns.
+  repeated string sort_columns = 5;
+
+  // The table's PROPERTIES, by name.
+  map<string, string> properties = 6;
+
+  // Whether the engine makes a partition for the rows that need one (Doris's
+  // AUTO PARTITION BY).
+  bool auto_partition = 7;
+}
+
+// ClickHouseTableMetadata is what only ClickHouse states of a table, of a
+// dictionary, or of a materialized or window view, which it lists as tables.
+// Each string is SQL as ClickHouse states it, without the clause's keywords.
+message ClickHouseTableMetadata {
+  // The arguments of the engine TableMetadata.engine names, such as sign for
+  // CollapsingMergeTree(sign). ClickHouse states a password in one as
+  // '[HIDDEN]'.
+  string engine_arguments = 1;
+
+  string partition_by = 2;
+  string primary_key = 3;
+
+  // The sorting key, with the direction TableMetadata.sorting_keys leaves out.
+  string order_by = 4;
+
+  string sample_by = 5;
+  string ttl = 6;
+
+  // SETTINGS, by name. A value is SQL: 8192 or 'default'.
+  map<string, string> settings = 7;
+
+  repeated ClickHouseProjectionMetadata projections = 8;
+
+  // The ASSUME constraints. The CHECK constraints are in
+  // TableMetadata.check_constraints.
+  repeated CheckConstraintMetadata assumptions = 9;
+
+  // The table function of a table created AS one, such as numbers(10), which
+  // then has no engine clause.
+  string table_function = 10;
+
+  // The clauses that state the inner tables of a TimeSeries table or a window
+  // view, keywords included, such as SAMPLES INNER ENGINE = MergeTree.
+  string inner_storage = 11;
+
+  // Set for a dictionary, whose primary key and settings are above.
+  ClickHouseDictionaryMetadata dictionary = 12;
+
+  // Set for a materialized or window view.
+  ClickHouseMaterializedViewMetadata materialized_view = 13;
+}
+
+message ClickHouseProjectionMetadata {
+  string name = 1;
+
+  // What follows the name, such as (SELECT a ORDER BY b).
+  string definition = 2;
+}
+
+// ClickHouseDictionaryMetadata holds a dictionary's clauses, each as the
+// parentheses after its keyword hold it.
+message ClickHouseDictionaryMetadata {
+  // Such as CLICKHOUSE(TABLE 'src').
+  string source = 1;
+
+  // Such as HASHED(SHARDS 2).
+  string layout = 2;
+
+  // Such as MIN 0 MAX 300.
+  string lifetime = 3;
+
+  // Such as MIN start MAX end.
+  string range = 4;
+}
+
+message ClickHouseMaterializedViewMetadata {
+  // The query the view materializes.
+  string query = 1;
+
+  // The table the view writes to (TO). Empty for a view with its own engine.
+  string target = 2;
+
+  // The engine of the table the view keeps its own rows in. Its arguments, keys
+  // and settings are in ClickHouseTableMetadata.
+  string engine = 3;
+
+  // When the view is refreshed, such as EVERY 1 DAY APPEND.
+  string refresh = 4;
+
+  // The user the view runs its query as, and what decides it: DEFINER, INVOKER
+  // or NONE.
+  string definer = 5;
+  string sql_security = 6;
+
+  // When a window view fires, and how late a row it still counts.
+  string watermark = 7;
+  string allowed_lateness = 8;
+}
+
+message ClickHouseColumnMetadata {
+  // Whether the column is EPHEMERAL: an INSERT can name it and the table does
+  // not store it. ColumnMetadata.default holds its default, if it states one.
+  bool ephemeral = 1;
+
+  // Such as Delta(8), ZSTD(3).
+  string codec = 2;
+
+  string ttl = 3;
+
+  // The statistics the column states, such as tdigest, uniq.
+  string statistics = 4;
+
+  // SETTINGS, by name. A value is SQL.
+  map<string, string> settings = 5;
+
+  // The expression that computes a dictionary's attribute (EXPRESSION).
+  string dictionary_expression = 6;
+
+  // A dictionary attribute's options, such as HIERARCHICAL or INJECTIVE.
+  repeated string dictionary_options = 7;
+}
+
+// DatabricksTableMetadata is what only Databricks states of a table, a view, a
+// materialized view or a streaming table. Names are unquoted unless a field says
+// it holds SQL.
+message DatabricksTableMetadata {
+  // The format a table is stored in (USING), such as DELTA, ICEBERG or PARQUET.
+  // Empty for a view, and where the server states none.
+  string format = 1;
+
+  // The options of the format's reader (OPTIONS), by name.
+  map<string, string> options = 2;
+
+  // The names of the columns the table is partitioned by.
+  repeated string partition_columns = 3;
+
+  // What the table is clustered by: a column or a field in one, as SQL, such as
+  // `a` or `s`.`x`.
+  repeated string cluster_columns = 4;
+
+  // Whether the service chooses what the table is clustered by (CLUSTER BY
+  // AUTO).
+  bool cluster_by_auto = 5;
+
+  // Where an external table's files are.
+  string location = 6;
+
+  // The collation of the columns that state none (DEFAULT COLLATION).
+  string collation = 7;
+
+  // The function that decides which rows a user sees (WITH ROW FILTER).
+  DatabricksPolicyMetadata row_filter = 8;
+
+  // TBLPROPERTIES, by name, without the ones the service keeps for itself.
+  map<string, string> properties = 9;
+
+  // The primary key, the foreign keys, and a streaming table's expectations. A
+  // CHECK constraint is a property, delta.constraints.<name>.
+  repeated DatabricksConstraintMetadata constraints = 10;
+
+  // How a view follows the schema of what it reads (WITH SCHEMA), such as
+  // BINDING or EVOLUTION.
+  string schema_mode = 11;
+
+  // Whether the view is a metric view, whose definition is YAML.
+  bool metric_view = 12;
+
+  // Whether the materialized view is a streaming table.
+  bool streaming_table = 13;
+
+  // Whether a materialized view is refreshed from what changed (REFRESH POLICY),
+  // such as INCREMENTAL STRICT. When it is refreshed is in
+  // MaterializedViewMetadata.refresh.
+  string refresh_policy = 14;
+}
+
+// DatabricksPolicyMetadata is a function that masks a column or filters rows.
+message DatabricksPolicyMetadata {
+  // The function's full name: its catalog, schema and name, with a dot between.
+  // Unity Catalog allows no dot in one.
+  string function = 1;
+
+  // What the function reads, as SQL: a column, such as `a`, or a literal. A mask
+  // reads the column it is on before these.
+  repeated string arguments = 2;
+}
+
+message DatabricksConstraintMetadata {
+  // Empty for a constraint the server states no name of.
+  string name = 1;
+
+  // The constraint as SQL, without its name, such as PRIMARY KEY (`id`) RELY.
+  string definition = 2;
+}
+
+message DatabricksColumnMetadata {
+  // The column's type as SQL. It holds what ColumnMetadata.type leaves out: the
+  // collation of every string, and the comments and NOT NULL of nested fields.
+  string type = 1;
+
+  // The function that hides the column's values (MASK).
+  DatabricksPolicyMetadata mask = 2;
+}
+
+// HiveTableMetadata is what only Hive states of a table, a view or a
+// materialized view.
+message HiveTableMetadata {
+  // The names of the partition columns, which are the last of the columns.
+  repeated string partition_columns = 1;
+
+  // What an Iceberg table partitions by, as the parentheses after PARTITIONED BY
+  // SPEC hold it, such as YEAR(`ts`), BUCKET(4, `id`).
+  string partition_spec = 2;
+
+  // CLUSTERED BY, SORTED BY and INTO n BUCKETS.
+  repeated string bucket_columns = 3;
+  repeated HiveSortColumnMetadata sort_columns = 4;
+  int32 buckets = 5;
+
+  // SKEWED BY, the values it lists, and STORED AS DIRECTORIES.
+  repeated string skewed_columns = 6;
+  repeated HiveSkewedValuesMetadata skewed_values = 7;
+  bool skewed_as_directories = 8;
+
+  // The classes that read and write the files, and the SerDe's properties.
+  string serde = 9;
+  map<string, string> serde_properties = 10;
+  string input_format = 11;
+  string output_format = 12;
+
+  // The class a table is STORED BY, which then has no file formats.
+  string storage_handler = 13;
+
+  string location = 14;
+
+  // TBLPROPERTIES, without the statistics Hive keeps among them.
+  map<string, string> properties = 15;
+
+  repeated HiveConstraintMetadata constraints = 16;
+}
+
+message HiveSortColumnMetadata {
+  string name = 1;
+  bool descending = 2;
+}
+
+message HiveSkewedValuesMetadata {
+  // One value for each skewed column.
+  repeated string values = 1;
+}
+
+message HiveConstraintMetadata {
+  // PRIMARY KEY, UNIQUE, FOREIGN KEY, NOT NULL, DEFAULT or CHECK.
+  string kind = 1;
+
+  string name = 2;
+
+  // Empty for a CHECK of the table.
+  repeated string columns = 3;
+
+  // The SQL of a DEFAULT's value or a CHECK's condition.
+  string expression = 4;
+
+  // What a FOREIGN KEY references.
+  string referenced_database = 5;
+  string referenced_table = 6;
+  repeated string referenced_columns = 7;
+
+  // Whether Hive enforces the constraint and plans queries by it, such as
+  // DISABLE NOVALIDATE RELY.
+  string options = 8;
+}
+
+message HivePartitionMetadata {
+  string location = 1;
+
+  // The partition's classes, when they are not its table's.
+  string serde = 2;
+  string input_format = 3;
+  string output_format = 4;
+
+  // The SerDe properties the partition states otherwise than its table, and the
+  // table's that it leaves out.
+  map<string, string> serde_properties = 5;
+  repeated string unset_serde_properties = 6;
+
+  // The buckets or skew the partition states otherwise than its table, which no
+  // statement can give it, such as Num Buckets 8.
+  string own_layout = 7;
+}
+
+// DistributionMetadata is DISTRIBUTED BY.
+message DistributionMetadata {
+  // HASH or RANDOM.
+  string type = 1;
+
+  // The names of the columns HASH reads.
+  repeated string columns = 2;
+
+  // The number of buckets, or 0 when the engine chooses it.
+  int32 buckets = 3;
 }
 
 // InterleaveMetadata is a Spanner table's INTERLEAVE clause.
@@ -1275,10 +1641,8 @@ message ExternalTableMetadata {
   // The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
   string comment = 13;
 
-  // The statement the engine states for the table (Hive's SHOW CREATE TABLE,
-  // with the constraints it states after it, and Databricks'), as
-  // TableMetadata.create_options holds a managed table's. Empty for an engine whose other fields state the
-  // table.
+  // The options of the table that no other field states, as
+  // TableMetadata.create_options holds them.
   string create_options = 14;
 
   // The partitions of the table (Hive).
@@ -1286,6 +1650,21 @@ message ExternalTableMetadata {
 
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 16;
+
+  // What only Hive states of the table. Unset when the sync could not read the
+  // table's statement.
+  HiveTableMetadata hive = 17;
+
+  // What only Databricks states of the table, as TableMetadata.databricks.
+  DatabricksTableMetadata databricks = 18;
+
+  // The primary and unique keys the engine states on the table (Snowflake,
+  // which does not enforce them).
+  repeated IndexMetadata indexes = 19;
+
+  // The foreign keys the engine states on the table (Snowflake, which does not
+  // enforce them).
+  repeated ForeignKeyMetadata foreign_keys = 20;
 }
 
 // TablePartitionMetadata is the metadata for table partitions.
@@ -1407,13 +1786,12 @@ message TablePartitionMetadata {
   // it does not know.
   repeated NotNullConstraintMetadata not_null_constraints = 20;
 
-  // The statements that give the table this partition, for an engine whose
-  // table statement does not state its partitions (Hive): the ALTER TABLE that
-  // adds it at its location, and those that set the file format and SerDe
-  // properties it does not share with its table. A semicolon and a blank line
-  // separate them. Empty for a partition Hive has no statement for, the one a
-  // null value lives in.
-  string definition = 21;
+  // Hive's statements for the partition, as releases before HivePartitionMetadata
+  // synced them. No sync writes it now.
+  string definition = 21 [deprecated = true];
+
+  // Where a Hive partition lives, and how its files differ from the table's.
+  HivePartitionMetadata hive = 22;
 }
 
 // ColumnMetadata is the metadata for columns.
@@ -1466,7 +1844,8 @@ message ColumnMetadata {
   // The identity_generation is for identity columns, PG only.
   IdentityGeneration identity_generation = 15;
 
-  // The identity_seed is for identity columns, MSSQL only.
+  // The identity_seed is for identity columns (MSSQL), and the first value of an
+  // AUTO_INCREMENT column (Doris).
   int64 identity_seed = 18;
 
   // The identity_increment is for identity columns, MSSQL only.
@@ -1590,6 +1969,16 @@ message ColumnMetadata {
 
   // Whether a Snowflake identity column hands out its values in order (ORDER).
   bool identity_order = 41;
+
+  // How a StarRocks or Doris AGGREGATE KEY table merges the column, such as SUM
+  // or REPLACE_IF_NOT_NULL. Empty for a key column and in any other table.
+  string aggregation = 42;
+
+  // What only ClickHouse states of the column. Unset when it states nothing.
+  ClickHouseColumnMetadata clickhouse = 43;
+
+  // What only Databricks states of the column.
+  DatabricksColumnMetadata databricks = 45;
 }
 
 // NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL 18
@@ -1666,6 +2055,15 @@ message ViewMetadata {
 
   // What only Snowflake states of the view.
   SnowflakeMetadata snowflake = 13;
+
+  // The user a ClickHouse view runs its query as.
+  string definer = 14;
+
+  // What only Hive states of the view.
+  HiveTableMetadata hive = 15;
+
+  // What only Databricks states of the view, as TableMetadata.databricks.
+  DatabricksTableMetadata databricks = 16;
 }
 
 // DependencyColumn is the metadata for dependency columns.
@@ -1704,8 +2102,8 @@ message MaterializedViewMetadata {
 
   bool skip_dump = 7;
 
-  // The ordered list of columns in the materialized view (Oracle and
-  // PostgreSQL), with their types as the engine derived them.
+  // The ordered list of columns in the materialized view (Oracle, PostgreSQL,
+  // StarRocks and Doris), with their types as the engine derived them.
   repeated ColumnMetadata columns = 8;
 
   // The tablespace of the materialized view's container (Oracle), which
@@ -1720,6 +2118,22 @@ message MaterializedViewMetadata {
 
   // What only Snowflake states of the view.
   SnowflakeMetadata snowflake = 12;
+
+  // How the engine lays the view's rows out (StarRocks and Doris).
+  TableLayoutMetadata layout = 13;
+
+  // When the view is built and refreshed, as the statement writes it, such as
+  // REFRESH ASYNC START("2030-01-01 00:00:00") EVERY(INTERVAL 1 DAY) of
+  // StarRocks, BUILD DEFERRED REFRESH COMPLETE ON MANUAL of Doris, or SCHEDULE
+  // EVERY 1 WEEKS of Databricks.
+  string refresh = 14;
+
+  // What only Hive states of the view.
+  HiveTableMetadata hive = 15;
+
+  // What only Databricks states of the materialized view or streaming table, as
+  // TableMetadata.databricks.
+  DatabricksTableMetadata databricks = 16;
 }
 
 message DependencyTable {
@@ -1977,6 +2391,10 @@ message IndexMetadata {
 
   // Whether Snowflake's optimizer relies on the key the index backs (RELY).
   bool rely = 38;
+
+  // What the index type takes, by name, such as gram_num of an NGRAMBF index
+  // (StarRocks and Doris).
+  map<string, string> properties = 39;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

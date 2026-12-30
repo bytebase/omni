@@ -22,8 +22,8 @@ func TestMain(m *testing.M) {
 // TestDatabaseDefinitionExecutesOnClickHouse renders synced-shape ClickHouse
 // metadata — including quoted literal defaults, non-nullable columns carrying
 // sync's "NULL" sentinel, Nullable columns, special identifiers, escaped
-// comments, MergeTree tables with and without ORDER BY, a full CREATE VIEW
-// definition, and a bare SELECT view definition — and executes every emitted
+// comments, MergeTree tables with and without a sorting key, and views with
+// and without a column list — and executes every emitted
 // statement on the pinned ClickHouse 26.8.38.9 server.
 func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 	ctx := context.Background()
@@ -36,10 +36,10 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
 				{
-					Name:        "events",
-					Engine:      "MergeTree",
-					SortingKeys: []string{"id", "name"},
-					Comment:     "events' log\\v1",
+					Name:       "events",
+					Engine:     "MergeTree",
+					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "(id, name)", PrimaryKey: "id"},
+					Comment:    "events' log\\v1",
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UInt64", Default: "NULL"},
 						{Name: "name", Type: "String", Default: "NULL", Comment: "the 'event'\\name"},
@@ -58,16 +58,18 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 					},
 				},
 				{
-					Name:   "scratch",
-					Engine: "ReplacingMergeTree",
+					Name:       "scratch",
+					Engine:     "ReplacingMergeTree",
+					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "tuple()"},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "k", Type: "Int32", Default: "NULL"},
 					},
 				},
 				{
-					Name:    "odd-table name",
-					Engine:  "Memory",
-					Comment: "line1\nline2",
+					Name:       "odd-table name",
+					Engine:     "Memory",
+					Clickhouse: &metadatapb.ClickHouseTableMetadata{},
+					Comment:    "line1\nline2",
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "select", Type: "Int32", Default: "0"},
 						{Name: "col with space", Type: "Nullable(String)", Nullable: true, Default: "NULL"},
@@ -81,7 +83,8 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 				},
 				{
 					Name:       "synced_view",
-					Definition: "CREATE VIEW " + database + ".synced_view (`id` UInt64, `name` String) AS SELECT id, name FROM " + database + ".events",
+					Definition: "SELECT id, name FROM " + database + ".events",
+					Columns:    []*metadatapb.ColumnMetadata{{Name: "id", Type: "UInt64"}, {Name: "name", Type: "String"}},
 				},
 				{
 					Name:       "query view",

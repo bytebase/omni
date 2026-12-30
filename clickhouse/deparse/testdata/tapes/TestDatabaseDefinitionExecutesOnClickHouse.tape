@@ -5,30 +5,32 @@
 | --
 | -- Table structure for `events`
 | --
-| CREATE TABLE `events` (
-|   `id` UInt64,
-|   `name` String COMMENT 'the \'event\'\\name',
-|   `at` DateTime64(3, 'UTC'),
-|   `amount` Nullable(Decimal(12, 2)) DEFAULT NULL,
-|   `tags` Array(String),
-|   `attrs` Map(String, String),
-|   `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|   `seen` Date DEFAULT '2026-01-02',
-|   `retries` UInt32 DEFAULT 3,
-|   `created_at` DateTime DEFAULT now(),
-|   INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
+| CREATE TABLE `omni_testdatabasedefinitionexecutesonclickhouse`.`events`
+| (
+|     `id` UInt64,
+|     `name` String COMMENT 'the \'event\'\\name',
+|     `at` DateTime64(3, 'UTC'),
+|     `amount` Nullable(Decimal(12, 2)),
+|     `tags` Array(String),
+|     `attrs` Map(String, String),
+|     `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
+|     `seen` Date DEFAULT '2026-01-02',
+|     `retries` UInt32 DEFAULT 3,
+|     `created_at` DateTime DEFAULT now(),
+|     INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
 | )
 | ENGINE = MergeTree
-| ORDER BY (id, name)
 | PRIMARY KEY id
+| ORDER BY (id, name)
 | COMMENT 'events\' log\\v1'
 < ok 0 -
 > exec
 | --
 | -- Table structure for `scratch`
 | --
-| CREATE TABLE `scratch` (
-|   `k` Int32
+| CREATE TABLE `omni_testdatabasedefinitionexecutesonclickhouse`.`scratch`
+| (
+|     `k` Int32
 | )
 | ENGINE = ReplacingMergeTree
 | ORDER BY tuple()
@@ -37,9 +39,10 @@
 | --
 | -- Table structure for `odd-table name`
 | --
-| CREATE TABLE `odd-table name` (
-|   `select` Int32 DEFAULT 0,
-|   `col with space` Nullable(String) DEFAULT NULL
+| CREATE TABLE `omni_testdatabasedefinitionexecutesonclickhouse`.`odd-table name`
+| (
+|     `select` Int32 DEFAULT 0,
+|     `col with space` Nullable(String)
 | )
 | ENGINE = Memory
 | COMMENT 'line1\nline2'
@@ -48,19 +51,27 @@
 | --
 | -- View structure for `synced_view`
 | --
-| CREATE VIEW omni_testdatabasedefinitionexecutesonclickhouse.synced_view (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdatabasedefinitionexecutesonclickhouse.events
+| CREATE VIEW `omni_testdatabasedefinitionexecutesonclickhouse`.`synced_view`
+| (
+|     `id` UInt64,
+|     `name` String
+| )
+| AS SELECT id, name FROM omni_testdatabasedefinitionexecutesonclickhouse.events
 < ok 0 -
 > exec
 | --
 | -- View structure for `query view`
 | --
-| CREATE OR REPLACE VIEW `query view` AS SELECT id, seen FROM events WHERE retries > 0 COMMENT 'filtered \'events\''
+| CREATE VIEW `omni_testdatabasedefinitionexecutesonclickhouse`.`query view`
+| COMMENT 'filtered \'events\''
+| AS SELECT id, seen FROM events WHERE retries > 0
 < ok 0 -
 > exec
 | --
 | -- View structure for `a_derived`
 | --
-| CREATE OR REPLACE VIEW `a_derived` AS SELECT id FROM `query view`
+| CREATE VIEW `omni_testdatabasedefinitionexecutesonclickhouse`.`a_derived`
+| AS SELECT id FROM `query view`
 < ok 0 -
 > query
 | SELECT count() FROM system.tables WHERE database = $1

@@ -24,14 +24,14 @@ var (
 		"information_schema": true,
 		"INFORMATION_SCHEMA": true,
 	}
-	// storageTable matches the tables the server keeps for an object in the
-	// ".inner_id." namespace: a materialized view with its own engine has
-	// ".inner_id.<uuid>", and a TimeSeries table has one per role,
-	// ".inner_id.<role>.<uuid>". They are the object's storage, so a dump that
-	// wrote them would make a second one beside the object's own. The shape is
-	// matched as the server writes it rather than by a prefix a user's own name
-	// could take.
-	storageTable = regexp.MustCompile(`^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
+	// storageTable matches the tables the server keeps for an object: a
+	// materialized view with its own engine has ".inner_id.<uuid>", a TimeSeries
+	// table has one per role, ".inner_id.<role>.<uuid>", and a window view has
+	// ".inner.<uuid>" and, with its own engine, ".inner.target.<uuid>". They are
+	// the object's storage, so a dump that wrote them would make a second one
+	// beside the object's own. The shape is matched as the server writes it
+	// rather than by a prefix a user's own name could take.
+	storageTable = regexp.MustCompile(`^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	// unknownDatabase is ClickHouse's UNKNOWN_DATABASE.
 	unknownDatabase int32 = 81
 	// systemDatabaseClause is built in sorted order so a recording's query
@@ -99,10 +99,10 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 }
 
 // SyncDatabase syncs the database's schema: one schema holding its tables and
-// views, each with its columns, data-skipping indexes, sorting keys and the
-// server's CREATE statement, and its row policies. A secret in a statement is
-// the server's [HIDDEN] placeholder, on a release that hides one. A database that is not there is
-// driver.ErrNotFound.
+// views, each with its columns, data-skipping indexes, sorting keys and what
+// else its CREATE states, and its row policies. A secret in an engine's or a
+// source's arguments is the server's [HIDDEN] placeholder, on a release that
+// hides one. A database that is not there is driver.ErrNotFound.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	metadata, err := d.syncDatabase(ctx)
 	if err != nil {
@@ -199,15 +199,18 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	// read it into a field the metadata never held, and its value would make a
 	// recording differ from the next.
 	//
-	// create_table_query is SHOW CREATE TABLE's statement on one line, and
-	// formatting it gives that statement. One the server cannot format stays on
-	// its line, and so does every one on a release without formatQueryOrNull.
+	// create_table_query is SHOW CREATE TABLE's statement on one line, whose
+	// clauses readLayout reads. as_select is a view's query on one line, and
+	// formatting it gives the one SHOW CREATE TABLE writes. A query the server
+	// cannot format stays on its line, and so does every one on a release
+	// without formatQueryOrNull.
 	const tableQueryFormat = `
 		SELECT
 			name,
 			engine,
 			ifNull(total_rows, 0),
 			ifNull(total_bytes, 0),
+			create_table_query,
 			%s,
 			comment,
 			sorting_key,
@@ -215,14 +218,14 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		FROM system.tables
 		WHERE database = $1
 		ORDER BY name`
-	tableQuery := fmt.Sprintf(tableQueryFormat, "ifNull(formatQueryOrNull(create_table_query), create_table_query)")
+	tableQuery := fmt.Sprintf(tableQueryFormat, "if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select))")
 	type tableRow struct {
-		name, engine, definition, comment, sortingKey, primaryKey string
-		rowCount, totalBytes                                      int64
+		name, engine, statement, query, comment, sortingKey, primaryKey string
+		rowCount, totalBytes                                            int64
 	}
 	tableRows, err := d.db.QueryContext(ctx, tableQuery, databaseName)
 	if isEngineError(err, unknownFunction) {
-		tableQuery = fmt.Sprintf(tableQueryFormat, "create_table_query")
+		tableQuery = fmt.Sprintf(tableQueryFormat, "as_select")
 		tableRows, err = d.db.QueryContext(ctx, tableQuery, databaseName)
 	}
 	if err != nil {
@@ -236,7 +239,8 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			&row.engine,
 			&row.rowCount,
 			&row.totalBytes,
-			&row.definition,
+			&row.statement,
+			&row.query,
 			&row.comment,
 			&row.sortingKey,
 			&row.primaryKey,
@@ -264,30 +268,35 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		}
 	}
 	for _, row := range tableList {
+		// An object whose statement does not read keeps what the system tables
+		// state, so the rest of the database syncs. A dump then names it.
+		layout, err := readLayout(row.statement)
+		if err != nil {
+			slog.Warn("cannot read the statement of an object", slog.String("database", databaseName), slog.String("object", row.name), slog.String("error", err.Error()))
+		}
 		// For a view, the engine is "View".
 		if row.engine == "View" {
-			schemaMetadata.Views = append(schemaMetadata.Views, &metadatapb.ViewMetadata{
-				Name:       row.name,
-				Columns:    columnMap[row.name],
-				Definition: row.definition,
-				Comment:    row.comment,
-			})
+			view := &metadatapb.ViewMetadata{
+				Name:    row.name,
+				Columns: columnMap[row.name],
+				Comment: row.comment,
+			}
+			if layout != nil {
+				view.Definition = row.query
+				view.Definer, view.SqlSecurity = layout.view.GetDefiner(), layout.view.GetSqlSecurity()
+			}
+			schemaMetadata.Views = append(schemaMetadata.Views, view)
 			continue
 		}
-		// CreateOptions holds the server's CREATE statement, as a view's
-		// Definition does: engine arguments, PARTITION BY, SAMPLE BY, TTL,
-		// SETTINGS, codecs, a materialized view's query and a dictionary's
-		// source have no other field.
 		table := &metadatapb.TableMetadata{
-			Name:          row.name,
-			Columns:       columnMap[row.name],
-			Engine:        row.engine,
-			RowCount:      row.rowCount,
-			DataSize:      row.totalBytes,
-			CreateOptions: row.definition,
-			Comment:       row.comment,
-			SkipDump:      storageTable.MatchString(row.name),
-			Indexes:       indexMap[row.name],
+			Name:     row.name,
+			Columns:  columnMap[row.name],
+			Engine:   row.engine,
+			RowCount: row.rowCount,
+			DataSize: row.totalBytes,
+			Comment:  row.comment,
+			SkipDump: storageTable.MatchString(row.name),
+			Indexes:  indexMap[row.name],
 		}
 		if row.primaryKey != "" {
 			primaryKeys := splitKeyExpressions(row.primaryKey)
@@ -300,6 +309,12 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		}
 		if row.sortingKey != "" {
 			table.SortingKeys = splitKeyExpressions(row.sortingKey)
+		}
+		if layout != nil {
+			layout.setTable(table)
+			if view := table.Clickhouse.MaterializedView; view != nil {
+				view.Query = row.query
+			}
 		}
 		schemaMetadata.Tables = append(schemaMetadata.Tables, table)
 	}

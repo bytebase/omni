@@ -267,7 +267,7 @@ func functionDefinition(info *catalogapi.FunctionInfo, list *parameterList, prop
 			clause, ok := strings.CutPrefix(name, "environment.")
 			switch {
 			case ok && (clause == "dependencies" || clause == "environment_version"):
-				environment = append(environment, clause+" = "+quoteString(properties[name]))
+				environment = append(environment, clause+" = "+deparse.QuoteString(properties[name]))
 			case ok && clause != "internal_environment_version", strings.Contains(name, "redential"), strings.Contains(name, "ecret"):
 				return ""
 			default:
@@ -278,7 +278,7 @@ func functionDefinition(info *catalogapi.FunctionInfo, list *parameterList, prop
 			b.WriteString("\nPARAMETER STYLE PANDAS")
 		}
 		if handler := properties["pythonUDF.handler"]; handler != "" {
-			fmt.Fprintf(&b, "\nHANDLER %s", quoteString(handler))
+			fmt.Fprintf(&b, "\nHANDLER %s", deparse.QuoteString(handler))
 		}
 	}
 	// Always written: without it the service decides by the body.
@@ -293,7 +293,7 @@ func functionDefinition(info *catalogapi.FunctionInfo, list *parameterList, prop
 	}
 	switch {
 	case external:
-		quote := dollarQuote(info.RoutineDefinition)
+		quote := deparse.DollarQuote(info.RoutineDefinition)
 		fmt.Fprintf(&b, "\nAS %s%s%s", quote, info.RoutineDefinition, quote)
 	default:
 		body, isQuery := info.RoutineDefinition, isTable
@@ -330,7 +330,7 @@ func procedureDefinition(info *catalogapi.FunctionInfo, list *parameterList, pro
 
 func writeRoutineClauses(b *strings.Builder, info *catalogapi.FunctionInfo, properties map[string]string) {
 	if info.Comment != "" {
-		fmt.Fprintf(b, "\nCOMMENT %s", quoteString(info.Comment))
+		fmt.Fprintf(b, "\nCOMMENT %s", deparse.QuoteString(info.Comment))
 	}
 	if collation := properties["collation"]; collation != "" {
 		fmt.Fprintf(b, "\nDEFAULT COLLATION %s", collation)
@@ -351,7 +351,7 @@ func parameterText(parameters []parameter, resolve resolver) string {
 			text += " DEFAULT " + dbxanalysis.QualifyExpression(p.defaultValue, resolve)
 		}
 		if p.comment != "" {
-			text += " COMMENT " + quoteString(p.comment)
+			text += " COMMENT " + deparse.QuoteString(p.comment)
 		}
 		texts[i] = text
 	}
@@ -368,15 +368,4 @@ func scalarBody(definition string) (body string, isQuery bool) {
 		return inner, true
 	}
 	return definition, false
-}
-
-// dollarQuote returns the first of $$, $body$, $bodyy$ and so on that ends a body
-// where the body does: not in it, nor with the last of it, as $body does before
-// $body$. The tag takes letters only.
-func dollarQuote(body string) string {
-	quote := "$$"
-	for next := "$body$"; strings.Index(body+quote, quote) < len(body); next = next[:len(next)-1] + "y$" {
-		quote = next
-	}
-	return quote
 }

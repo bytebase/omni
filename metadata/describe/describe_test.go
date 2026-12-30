@@ -342,6 +342,9 @@ func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
 
 	require.Equal(t, map[string]string{
 		"APP.LOG":  "TABLE APP.LOG (\n  ID NUMBER(38,0)\n)\n\nKIND: TRANSIENT\n\nCHANGE_TRACKING=TRUE\n\nSET TAG APP.T='v'",
+		"APP.EXT":  "EXTERNAL TABLE APP.EXT (\n  C VARCHAR\n)\n\nLOCATION=@S/\n\nINCOMPLETE: the sync could not read the definition",
+		"APP.DYN":  "TABLE APP.DYN (\n)\n\nKIND: DYNAMIC\n\nQUERY: select 1",
+		"APP.CHG":  "STREAM APP.CHG ON EXTERNAL TABLE D.APP.EXT INSERT_ONLY",
 		"APP.CSV":  "FILE FORMAT APP.CSV\nTYPE='CSV'",
 		"APP.MASK": "create or replace masking policy D.APP.MASK as ()",
 	}, definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
@@ -350,7 +353,14 @@ func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
 			Name:      "LOG",
 			Columns:   []*metadata.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}},
 			Snowflake: &metadata.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG APP.T='v'"}},
+		}, {
+			Name: "DYN", Snowflake: &metadata.SnowflakeMetadata{Kind: "DYNAMIC", Query: "select 1"},
 		}},
+		ExternalTables: []*metadata.ExternalTableMetadata{{
+			Name: "EXT", Columns: []*metadata.ColumnMetadata{{Name: "C", Type: "VARCHAR", Nullable: true}},
+			Snowflake: &metadata.SnowflakeMetadata{Options: []string{"LOCATION=@S/"}, Missing: metadata.SnowflakeMetadata_MISSING_NOT_READ},
+		}},
+		Streams: []*metadata.StreamMetadata{{Name: "CHG", TableName: "D.APP.EXT", SourceType: "External Table", Mode: metadata.StreamMetadata_MODE_INSERT_ONLY}},
 		OtherObjects: []*metadata.ObjectMetadata{
 			{Type: "FILE FORMAT", Name: "CSV", Clauses: []string{"TYPE='CSV'"}},
 			{Type: "MASKING POLICY", Name: "MASK", Definition: "create or replace masking policy D.APP.MASK as ()"},
@@ -513,15 +523,34 @@ func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 			Partitions: []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 		ExternalTables: []*metadata.ExternalTableMetadata{{
-			Name:          "raw_events",
-			Columns:       []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
-			CreateOptions: "CREATE EXTERNAL TABLE `raw_events`(`payload` string)",
-			Partitions:    []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
+			Name:       "raw_events",
+			Columns:    []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
+			Hive:       &metadata.HiveTableMetadata{Location: "file:/raw", SerdeProperties: map[string]string{"b": "2", "a": "1"}, SkewedAsDirectories: true, SortColumns: []*metadata.HiveSortColumnMetadata{{Name: "payload", Descending: true}}},
+			Partitions: []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 	}}})
 
 	require.Equal(t, "TABLE events (\n  id bigint\n)\n\nPARTITION \"day=2026-10-15\"", text[".events"])
-	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n) CREATE EXTERNAL TABLE `raw_events`(`payload` string)\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
+	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nSORT COLUMNS: (NAME: payload, DESCENDING)\nSKEWED AS DIRECTORIES\nSERDE PROPERTIES: 'a'='1', 'b'='2'\nLOCATION: file:/raw\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
+}
+
+func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {
+	t.Parallel()
+
+	text := definitions(engine.StarRocks, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{
+			Name:    "totals",
+			Columns: []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Aggregation: "SUM"}},
+			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Properties: map[string]string{"gram_num": "4"}}},
+			Layout:  &metadata.TableLayoutMetadata{KeyModel: "AGGREGATE", KeyColumns: []string{"k"}},
+		}},
+		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER"}},
+		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT 1", Refresh: "ASYNC"}},
+	}}})
+
+	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) PROPERTIES: 'gram_num'='4'", text[".totals"])
+	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER", text[".v"])
+	require.Equal(t, "MATERIALIZED VIEW mv AS\nSELECT 1\n\nREFRESH: ASYNC", text[".mv"])
 }
 
 func TestReadsHowEachSyncStoresAFact(t *testing.T) {

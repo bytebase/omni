@@ -111,6 +111,23 @@
 | CREATE TABLE omni_dump.a_child (id INT, parent_id INT, CONSTRAINT fk_a_child_parent FOREIGN KEY (parent_id) REFERENCES omni_dump.z_parent(id) DISABLE NOVALIDATE RELY) STORED AS PARQUET
 < ok - -
 > exec
+| -- Constraints of every kind and with every option: Hive enforces only what a
+| -- CREATE TABLE states, and leaves out of SHOW CREATE TABLE a key that is not
+| -- RELY and a DEFAULT or a CHECK that is not enabled.
+| CREATE TABLE omni_dump.constrained (id INT CONSTRAINT nn_id NOT NULL ENABLE NOVALIDATE RELY COMMENT 'the id', b INT CONSTRAINT nn_b NOT NULL DISABLE NOVALIDATE NORELY, c INT CONSTRAINT df_c DEFAULT 5 ENABLE NOVALIDATE RELY, d STRING CONSTRAINT df_d DEFAULT 'it\'s' DISABLE NOVALIDATE NORELY, e INT CONSTRAINT ck_e CHECK (e > 1) ENABLE NOVALIDATE NORELY, CONSTRAINT pk_constrained PRIMARY KEY (id, b) DISABLE NOVALIDATE NORELY, CONSTRAINT uq_constrained UNIQUE (d, c) DISABLE NOVALIDATE RELY, CONSTRAINT ck_constrained CHECK (b > 0 AND d != 'a, b') ENABLE NOVALIDATE RELY) STORED AS PARQUET
+< ok - -
+> exec
+| -- Buckets, their order, and skew, with names and values that hold the commas
+| -- DESCRIBE FORMATTED joins them with.
+| CREATE TABLE omni_dump.laid_out (`a, b` INT, b STRING, s STRING) CLUSTERED BY (`a, b`, b) SORTED BY (`a, b` DESC, b ASC) INTO 4 BUCKETS SKEWED BY (s, b) ON (('x', '1'), ('y, z', 'it\'s')) STORED AS DIRECTORIES STORED AS ORC
+< ok - -
+> exec
+| -- Field names that need quotes, comments with every escape, a delimiter that is
+| -- a space, one that is a control character, and properties whose key or value
+| -- holds a quote, a line break or a space at its end.
+| CREATE TABLE omni_dump.escaped (s STRUCT<`date`:STRING,`a b`:INT,n:ARRAY<STRUCT<`order`:DECIMAL(10,2)>>> COMMENT 'line 1\nline 2', `c``d` MAP<STRING,INT> COMMENT 'it\'s \\ é') COMMENT 'tab\there' PARTITIONED BY (`d t` STRING COMMENT 'a day', n INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ' ' COLLECTION ITEMS TERMINATED BY '\001' STORED AS TEXTFILE TBLPROPERTIES ('it\'s'='a \\ b', 'lines'='a\nb', 'padded'='x ')
+< ok - -
+> exec
 | -- A view with column comments, a view comment, and custom TBLPROPERTIES, all of
 | -- which SHOW CREATE TABLE omits.
 | CREATE VIEW omni_dump.v_docs (id COMMENT 'the id', label COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT id, name FROM omni_dump.ext_users
@@ -153,6 +170,12 @@
 | a_users_mv
 < row
 : string
+| constrained
+< row
+: string
+| escaped
+< row
+: string
 | events
 < row
 : string
@@ -163,6 +186,9 @@
 < row
 : string
 | ext_users
+< row
+: string
+| laid_out
 < row
 : string
 | orders
@@ -972,6 +998,939 @@
 < row
 : string
 |   'transient_lastDdlTime'='1000000000')
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`constrained`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| id
+: string
+| int
+: string
+| the id
+< row
+: string
+| b
+: string
+| int
+: string
+|
+< row
+: string
+| c
+: string
+| int
+: string
+|
+< row
+: string
+| d
+: string
+| string
+: string
+|
+< row
+: string
+| e
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/constrained
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"b\":\"true\",\"c\":\"true\",\"d\":\"true\",\"e\":\"true\",\"id\":\"true\"}}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 1                   
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Constraints
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Primary Key
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| pk_constrained      
+: null
+< row
+: string
+| Column Name:        
+: string
+| id                  
+: null
+< row
+: string
+| Column Name:        
+: string
+| b                   
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Unique Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| uq_constrained      
+: null
+< row
+: string
+| Column Name:d       
+: string
+| Key Sequence:1      
+: null
+< row
+: string
+| Column Name:c       
+: string
+| Key Sequence:2      
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Not Null Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| nn_b                
+: null
+< row
+: string
+| Column Name:        
+: string
+| b                   
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| nn_id               
+: null
+< row
+: string
+| Column Name:        
+: string
+| id                  
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Default Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| df_c                
+: null
+< row
+: string
+| Column Name:c       
+: string
+| Default Value:5     
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| df_d                
+: null
+< row
+: string
+| Column Name:d       
+: string
+| Default Value:'it\'s'
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Check Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| ck_constrained      
+: null
+< row
+: string
+| Column Name:null    
+: string
+| Check Value:`b` > 0 AND `d` != 'a, b'
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| ck_e                
+: null
+< row
+: string
+| Column Name:e       
+: string
+| Check Value:`e` > 1 
+: null
+< row
+: string
+|
+: null
+: null
+> query
+| SHOW CREATE TABLE `omni_dump`.`constrained`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`constrained`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `b` int, 
+< row
+: string
+|   `c` int, 
+< row
+: string
+|   `d` string, 
+< row
+: string
+|   `e` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/constrained'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `uq_constrained` UNIQUE (`d`,`c`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `constrained`.`constrained` CHANGE COLUMN `c` `c` int CONSTRAINT  DEFAULT 5 ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` CHANGE COLUMN `id` `id` int CONSTRAINT `nn_id` NOT NULL ENABLE NOVALIDATE RELY;
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`escaped`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| s
+: string
+| struct<date:string,a b:int,n:array<struct<order:decimal(10,2)>>>
+: string
+| line 1\nline 2
+< row
+: string
+| c`d
+: string
+| map<string,int>
+: string
+| it's \\ é
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| d t
+: string
+| string
+: string
+| a day
+< row
+: string
+| n
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/escaped
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| comment             
+: string
+| tab\there           
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| it's                
+: string
+| a \\ b              
+< row
+: string
+|
+: string
+| lines               
+: string
+| a\nb                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| padded              
+: string
+| x                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| collection.delim    
+: string
+| \u0001              
+< row
+: string
+|
+: string
+| field.delim         
+: string
+|                     
+< row
+: string
+|
+: string
+| serialization.format
+: string
+|                     
+> query
+| SHOW CREATE TABLE `omni_dump`.`escaped`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`escaped`(
+< row
+: string
+|   `s` struct<`date`:string, `a b`:int, `n`:array<struct<`order`:decimal(10,2)>>> COMMENT 'line 1\nline 2', 
+< row
+: string
+|   `c``d` map<string,int> COMMENT 'it\'s \\ é')
+< row
+: string
+| COMMENT 'tab\there'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `d t` string COMMENT 'a day', 
+< row
+: string
+|   `n` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'collection.delim'='\u0001', 
+< row
+: string
+|   'field.delim'=' ', 
+< row
+: string
+|   'serialization.format'=' ') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/escaped'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'it's'='a \\ b', 
+< row
+: string
+|   'lines'='a\nb', 
+< row
+: string
+|   'padded'='x ', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW PARTITIONS `omni_dump`.`escaped`
+< result
+< column "partition" "STRING"
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`events`
 < result
@@ -3097,6 +4056,340 @@
 < row
 : string
 |   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`laid_out`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| a, b
+: string
+| int
+: string
+|
+< row
+: string
+| b
+: string
+| string
+: string
+|
+< row
+: string
+| s
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/laid_out
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"a, b\":\"true\",\"b\":\"true\",\"s\":\"true\"}}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| SORTBUCKETCOLSPREFIX
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcSerde
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| 4                   
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| [a, b, b]           
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| [Order(col:a, b, order:0), Order(col:b, order:1)]
+: null
+< row
+: string
+| Stored As SubDirectories:
+: string
+| Yes                 
+: null
+< row
+: string
+| Skewed Columns:     
+: string
+| [b, s]              
+: null
+< row
+: string
+| Skewed Values:      
+: string
+| [[x, 1], [y, z, it\'s]]
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 1                   
+> query
+| SHOW CREATE TABLE `omni_dump`.`laid_out`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`laid_out`(
+< row
+: string
+|   `a, b` int, 
+< row
+: string
+|   `b` string, 
+< row
+: string
+|   `s` string)
+< row
+: string
+| CLUSTERED BY (
+< row
+: string
+|   `a, b`,
+< row
+: string
+|   `b`)
+< row
+: string
+| SORTED BY ( 
+< row
+: string
+|   `a, b` DESC, 
+< row
+: string
+|   `b` ASC) 
+< row
+: string
+| INTO 4 BUCKETS
+< row
+: string
+| SKEWED BY (`s`,`b`)
+< row
+: string
+|   ON (('x','1'),('y, z','it\'s'))
+< row
+: string
+|   STORED AS DIRECTORIES
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/laid_out'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
 < row
 : string
 |   'transient_lastDdlTime'='1000000000')
@@ -4878,6 +6171,840 @@
 < row
 : string
 | {"input_tables":[{"tablename":"omni_dump@z_users","tabletype":"VIRTUAL_VIEW"},{"tablename":"omni_dump@ext_users","tabletype":"EXTERNAL_TABLE","tableParents":"[omni_dump@z_users]"}],"input_partitions":[]}
+> query
+| SHOW TABLES FROM `omni_dump`
+< result
+< column "tab_name" "STRING"
+< row
+: string
+| a_child
+< row
+: string
+| a_top
+< row
+: string
+| a_users_mv
+< row
+: string
+| constrained
+< row
+: string
+| escaped
+< row
+: string
+| events
+< row
+: string
+| events__
+< row
+: string
+| ext_events
+< row
+: string
+| ext_users
+< row
+: string
+| laid_out
+< row
+: string
+| orders
+< row
+: string
+| p_events_mv
+< row
+: string
+| v_docs
+< row
+: string
+| v_partitioned
+< row
+: string
+| z_base
+< row
+: string
+| z_parent
+< row
+: string
+| z_users
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_child`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`a_child`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `parent_id` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/a_child'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`a_child` ADD CONSTRAINT `fk_a_child_parent` FOREIGN KEY (`parent_id`) REFERENCES `omni_dump`.`z_parent`(`id`) DISABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_top`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`a_top` AS SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_users_mv`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`a_users_mv`(
+< row
+: string
+|   `1bad` int)
+< row
+: string
+| COMMENT 'the users materialized'
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`constrained`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`constrained`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `b` int, 
+< row
+: string
+|   `c` int, 
+< row
+: string
+|   `d` string, 
+< row
+: string
+|   `e` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/constrained'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `uq_constrained` UNIQUE (`d`,`c`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `constrained`.`constrained` CHANGE COLUMN `c` `c` int CONSTRAINT  DEFAULT 5 ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` CHANGE COLUMN `id` `id` int CONSTRAINT `nn_id` NOT NULL ENABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`escaped`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`escaped`(
+< row
+: string
+|   `s` struct<`date`:string, `a b`:int, `n`:array<struct<`order`:decimal(10,2)>>> COMMENT 'line 1\nline 2', 
+< row
+: string
+|   `c``d` map<string,int> COMMENT 'it\'s \\ é')
+< row
+: string
+| COMMENT 'tab\there'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `d t` string COMMENT 'a day', 
+< row
+: string
+|   `n` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'collection.delim'='\u0001', 
+< row
+: string
+|   'field.delim'=' ', 
+< row
+: string
+|   'serialization.format'=' ') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/escaped'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'it's'='a \\ b', 
+< row
+: string
+|   'lines'='a\nb', 
+< row
+: string
+|   'padded'='x ', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`events`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`events`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `body` string)
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/events'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'last_modified_by'='hive', 
+< row
+: string
+|   'last_modified_time'='1000000000', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`events__`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`events__`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/events__'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`ext_events`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_events`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'field.delim'='|', 
+< row
+: string
+|   'serialization.format'='|') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/tmp/omni/dump_ext_events'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`ext_users`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_users`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `name` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'field.delim'=',', 
+< row
+: string
+|   'serialization.format'=',') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/tmp/omni/dump_ext_users'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`laid_out`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`laid_out`(
+< row
+: string
+|   `a, b` int, 
+< row
+: string
+|   `b` string, 
+< row
+: string
+|   `s` string)
+< row
+: string
+| CLUSTERED BY (
+< row
+: string
+|   `a, b`,
+< row
+: string
+|   `b`)
+< row
+: string
+| SORTED BY ( 
+< row
+: string
+|   `a, b` DESC, 
+< row
+: string
+|   `b` ASC) 
+< row
+: string
+| INTO 4 BUCKETS
+< row
+: string
+| SKEWED BY (`s`,`b`)
+< row
+: string
+|   ON (('x','1'),('y, z','it\'s'))
+< row
+: string
+|   STORED AS DIRECTORIES
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/laid_out'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`orders`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`orders`(
+< row
+: string
+|   `id` bigint, 
+< row
+: string
+|   `amount` decimal(10,2), 
+< row
+: string
+|   `note` string COMMENT 'a note')
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/orders'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'last_modified_by'='hive', 
+< row
+: string
+|   'last_modified_time'='1000000000', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`p_events_mv`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`p_events_mv`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| COMMENT 'says PARTITIONED BY (old)'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_docs`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_docs` AS SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_partitioned`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_partitioned` PARTITIONED ON (`dt`) AS SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_base`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_parent`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`z_parent`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `code` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/z_parent'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`z_parent` ADD CONSTRAINT `pk_z_parent` PRIMARY KEY (`id`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`z_parent` ADD CONSTRAINT `uq_z_parent` UNIQUE (`code`) DISABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_users`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 > exec
 | DROP DATABASE IF EXISTS `OMNI_DUMP` CASCADE
 < ok - -
@@ -4891,22 +7018,67 @@
 | --
 | -- Table structure for `a_child`
 | --
-| CREATE EXTERNAL TABLE `omni_dump`.`a_child`(
-|   `id` int, 
+| CREATE EXTERNAL TABLE `omni_dump`.`a_child` (
+|   `id` int,
 |   `parent_id` int)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/a_child'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/a_child'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
+< ok - -
+> exec
+|
+|
+| --
+| -- Table structure for `constrained`
+| --
+| CREATE TABLE `omni_dump`.`constrained` (
+|   `id` int CONSTRAINT `nn_id` NOT NULL ENABLE NOVALIDATE RELY COMMENT 'the id',
+|   `b` int CONSTRAINT `nn_b` NOT NULL DISABLE NOVALIDATE NORELY,
+|   `c` int CONSTRAINT `df_c` DEFAULT 5 ENABLE NOVALIDATE RELY,
+|   `d` string CONSTRAINT `df_d` DEFAULT 'it\'s' DISABLE NOVALIDATE NORELY,
+|   `e` int CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY)
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/constrained'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
+< ok - -
+> exec
+|
+|
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `pk_constrained` PRIMARY KEY (`id`, `b`) DISABLE NOVALIDATE NORELY
+< ok - -
+> exec
+|
+|
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `uq_constrained` UNIQUE (`d`, `c`) DISABLE NOVALIDATE RELY
+< ok - -
+> exec
+|
+|
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY
+< ok - -
+> exec
+|
+|
+| --
+| -- Table structure for `escaped`
+| --
+| CREATE EXTERNAL TABLE `omni_dump`.`escaped` (
+|   `s` struct<`date`:string,`a b`:int,`n`:array<struct<`order`:decimal(10,2)>>> COMMENT 'line 1\nline 2',
+|   `c``d` map<string,int> COMMENT 'it\'s \\ é')
+| COMMENT 'tab\there'
+| PARTITIONED BY (
+|   `d t` string COMMENT 'a day',
+|   `n` int)
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+| WITH SERDEPROPERTIES ('collection.delim'='\u0001', 'field.delim'=' ', 'serialization.format'=' ')
+| STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/escaped'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'it\'s'='a \\ b', 'lines'='a\nb', 'padded'='x ', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -4914,26 +7086,16 @@
 | --
 | -- Table structure for `events`
 | --
-| CREATE TABLE `omni_dump`.`events`(
-|   `id` int, 
+| CREATE TABLE `omni_dump`.`events` (
+|   `id` int,
 |   `body` string)
-| PARTITIONED BY ( 
+| PARTITIONED BY (
 |   `dt` string)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/events'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'last_modified_by'='hive', 
-|   'last_modified_time'='1000000000', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/events'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -4971,21 +7133,13 @@
 | --
 | -- Table structure for `events__`
 | --
-| CREATE EXTERNAL TABLE `omni_dump`.`events__`(
+| CREATE EXTERNAL TABLE `omni_dump`.`events__` (
 |   `id` int)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/events__'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/events__'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -4993,24 +7147,16 @@
 | --
 | -- Table structure for `ext_events`
 | --
-| CREATE EXTERNAL TABLE `omni_dump`.`ext_events`(
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_events` (
 |   `id` int)
-| PARTITIONED BY ( 
+| PARTITIONED BY (
 |   `dt` string)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
-| WITH SERDEPROPERTIES ( 
-|   'field.delim'='|', 
-|   'serialization.format'='|') 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.mapred.TextInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
-| LOCATION
-|   'file:/tmp/omni/dump_ext_events'
-| TBLPROPERTIES (
-|   'bucketing_version'='2', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+| WITH SERDEPROPERTIES ('field.delim'='|', 'serialization.format'='|')
+| STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+| LOCATION 'file:/tmp/omni/dump_ext_events'
+| TBLPROPERTIES ('bucketing_version'='2', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -5033,23 +7179,33 @@
 | --
 | -- Table structure for `ext_users`
 | --
-| CREATE EXTERNAL TABLE `omni_dump`.`ext_users`(
-|   `id` int COMMENT 'the id', 
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_users` (
+|   `id` int COMMENT 'the id',
 |   `name` string)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
-| WITH SERDEPROPERTIES ( 
-|   'field.delim'=',', 
-|   'serialization.format'=',') 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.mapred.TextInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
-| LOCATION
-|   'file:/tmp/omni/dump_ext_users'
-| TBLPROPERTIES (
-|   'bucketing_version'='2', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'
+| WITH SERDEPROPERTIES ('field.delim'=',', 'serialization.format'=',')
+| STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+| LOCATION 'file:/tmp/omni/dump_ext_users'
+| TBLPROPERTIES ('bucketing_version'='2', 'transient_lastDdlTime'='1000000000')
+< ok - -
+> exec
+|
+|
+| --
+| -- Table structure for `laid_out`
+| --
+| CREATE EXTERNAL TABLE `omni_dump`.`laid_out` (
+|   `a, b` int,
+|   `b` string,
+|   `s` string)
+| CLUSTERED BY (`a, b`, `b`) SORTED BY (`a, b` DESC, `b` ASC) INTO 4 BUCKETS
+| SKEWED BY (`s`, `b`) ON (('x', '1'), ('y, z', 'it\'s')) STORED AS DIRECTORIES
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.orc.OrcSerde'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/laid_out'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -5057,25 +7213,15 @@
 | --
 | -- Table structure for `orders`
 | --
-| CREATE TABLE `omni_dump`.`orders`(
-|   `id` bigint, 
-|   `amount` decimal(10,2), 
+| CREATE TABLE `omni_dump`.`orders` (
+|   `id` bigint,
+|   `amount` decimal(10,2),
 |   `note` string COMMENT 'a note')
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/orders'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'last_modified_by'='hive', 
-|   'last_modified_time'='1000000000', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/orders'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -5088,22 +7234,14 @@
 | --
 | -- Table structure for `z_parent`
 | --
-| CREATE EXTERNAL TABLE `omni_dump`.`z_parent`(
-|   `id` int, 
+| CREATE EXTERNAL TABLE `omni_dump`.`z_parent` (
+|   `id` int,
 |   `code` string)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/z_parent'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/z_parent'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -5171,17 +7309,11 @@
 | --
 | CREATE MATERIALIZED VIEW `omni_dump`.`a_users_mv` DISABLE REWRITE
 | COMMENT 'the users materialized'
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv'
-| TBLPROPERTIES (
-|   'bucketing_version'='2', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.orc.OrcSerde'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv'
+| TBLPROPERTIES ('bucketing_version'='2', 'transient_lastDdlTime'='1000000000')
 | AS SELECT `z_users`.`1bad`
 | FROM `omni_dump`.`z_users`
 < ok - -
@@ -5194,19 +7326,847 @@
 | CREATE MATERIALIZED VIEW `omni_dump`.`p_events_mv` DISABLE REWRITE
 | COMMENT 'says PARTITIONED BY (old)'
 | PARTITIONED ON (`dt`)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv'
-| TBLPROPERTIES (
-|   'bucketing_version'='2', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.orc.OrcSerde'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv'
+| TBLPROPERTIES ('bucketing_version'='2', 'transient_lastDdlTime'='1000000000')
 | AS SELECT id, dt FROM omni_dump.events
 < ok - -
+> query
+| SHOW TABLES FROM `omni_dump`
+< result
+< column "tab_name" "STRING"
+< row
+: string
+| a_child
+< row
+: string
+| a_top
+< row
+: string
+| a_users_mv
+< row
+: string
+| constrained
+< row
+: string
+| escaped
+< row
+: string
+| events
+< row
+: string
+| events__
+< row
+: string
+| ext_events
+< row
+: string
+| ext_users
+< row
+: string
+| laid_out
+< row
+: string
+| orders
+< row
+: string
+| p_events_mv
+< row
+: string
+| v_docs
+< row
+: string
+| v_partitioned
+< row
+: string
+| z_base
+< row
+: string
+| z_parent
+< row
+: string
+| z_users
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_child`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`a_child`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `parent_id` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/a_child'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`a_child` ADD CONSTRAINT `fk_a_child_parent` FOREIGN KEY (`parent_id`) REFERENCES `omni_dump`.`z_parent`(`id`) DISABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_top`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`a_top` AS SELECT `middle`.`id` AS `it's` FROM `omni_other`.`middle`
+> query
+| SHOW CREATE TABLE `omni_dump`.`a_users_mv`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`a_users_mv`(
+< row
+: string
+|   `1bad` int)
+< row
+: string
+| COMMENT 'the users materialized'
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/a_users_mv'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`constrained`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`constrained`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `b` int, 
+< row
+: string
+|   `c` int, 
+< row
+: string
+|   `d` string, 
+< row
+: string
+|   `e` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/constrained'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `uq_constrained` UNIQUE (`d`,`c`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `constrained`.`constrained` CHANGE COLUMN `c` `c` int CONSTRAINT  DEFAULT 5 ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` CHANGE COLUMN `id` `id` int CONSTRAINT `nn_id` NOT NULL ENABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`escaped`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`escaped`(
+< row
+: string
+|   `s` struct<`date`:string, `a b`:int, `n`:array<struct<`order`:decimal(10,2)>>> COMMENT 'line 1\nline 2', 
+< row
+: string
+|   `c``d` map<string,int> COMMENT 'it\'s \\ é')
+< row
+: string
+| COMMENT 'tab\there'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `d t` string COMMENT 'a day', 
+< row
+: string
+|   `n` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'collection.delim'='\u0001', 
+< row
+: string
+|   'field.delim'=' ', 
+< row
+: string
+|   'serialization.format'=' ') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/escaped'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'it's'='a \\ b', 
+< row
+: string
+|   'lines'='a\nb', 
+< row
+: string
+|   'padded'='x ', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`events`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`events`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `body` string)
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/events'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'last_modified_by'='hive', 
+< row
+: string
+|   'last_modified_time'='1000000000', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`events__`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`events__`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/events__'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`ext_events`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_events`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'field.delim'='|', 
+< row
+: string
+|   'serialization.format'='|') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/tmp/omni/dump_ext_events'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`ext_users`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`ext_users`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `name` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'field.delim'=',', 
+< row
+: string
+|   'serialization.format'=',') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/tmp/omni/dump_ext_users'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`laid_out`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`laid_out`(
+< row
+: string
+|   `a, b` int, 
+< row
+: string
+|   `b` string, 
+< row
+: string
+|   `s` string)
+< row
+: string
+| CLUSTERED BY (
+< row
+: string
+|   `a, b`,
+< row
+: string
+|   `b`)
+< row
+: string
+| SORTED BY ( 
+< row
+: string
+|   `a, b` DESC, 
+< row
+: string
+|   `b` ASC) 
+< row
+: string
+| INTO 4 BUCKETS
+< row
+: string
+| SKEWED BY (`s`,`b`)
+< row
+: string
+|   ON (('x','1'),('y, z','it\'s'))
+< row
+: string
+|   STORED AS DIRECTORIES
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/laid_out'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`orders`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`orders`(
+< row
+: string
+|   `id` bigint, 
+< row
+: string
+|   `amount` decimal(10,2), 
+< row
+: string
+|   `note` string COMMENT 'a note')
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/orders'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'last_modified_by'='hive', 
+< row
+: string
+|   'last_modified_time'='1000000000', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`p_events_mv`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE TABLE `omni_dump`.`p_events_mv`(
+< row
+: string
+|   `id` int)
+< row
+: string
+| COMMENT 'says PARTITIONED BY (old)'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `dt` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/p_events_mv'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_docs`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_docs` AS SELECT `id` AS `id`, `name` AS `label` FROM (SELECT `ext_users`.`id`, `ext_users`.`name` FROM `omni_dump`.`ext_users`) `v_docs`
+> query
+| SHOW CREATE TABLE `omni_dump`.`v_partitioned`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`v_partitioned` PARTITIONED ON (`dt`) AS SELECT `id` AS `id`, `dt` AS `dt` FROM (SELECT `events`.`id`, `events`.`dt` FROM `omni_dump`.`events`) `v_partitioned`
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_base`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`z_base` AS SELECT `a_top`.`id`, '`omni_dump`.`a_top`' AS `tag` FROM `omni_other`.`a_top`
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_parent`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`z_parent`(
+< row
+: string
+|   `id` int, 
+< row
+: string
+|   `code` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/z_parent'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`z_parent` ADD CONSTRAINT `pk_z_parent` PRIMARY KEY (`id`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`z_parent` ADD CONSTRAINT `uq_z_parent` UNIQUE (`code`) DISABLE NOVALIDATE RELY;
+> query
+| SHOW CREATE TABLE `omni_dump`.`z_users`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE VIEW `omni_dump`.`z_users` AS SELECT `ext_users`.`id` AS `1bad`, `ext_users`.`name` FROM `omni_dump`.`ext_users`
 > query
 | SHOW TABLES FROM `OMNI_DUMP`
 < result
@@ -5222,6 +8182,12 @@
 | a_users_mv
 < row
 : string
+| constrained
+< row
+: string
+| escaped
+< row
+: string
 | events
 < row
 : string
@@ -5232,6 +8198,9 @@
 < row
 : string
 | ext_users
+< row
+: string
+| laid_out
 < row
 : string
 | orders
@@ -6041,6 +9010,939 @@
 < row
 : string
 |   'transient_lastDdlTime'='1000000000')
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`constrained`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| id
+: string
+| int
+: string
+| the id
+< row
+: string
+| b
+: string
+| int
+: string
+|
+< row
+: string
+| c
+: string
+| int
+: string
+|
+< row
+: string
+| d
+: string
+| string
+: string
+|
+< row
+: string
+| e
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/constrained
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"b\":\"true\",\"c\":\"true\",\"d\":\"true\",\"e\":\"true\",\"id\":\"true\"}}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 1                   
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Constraints
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Primary Key
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| pk_constrained      
+: null
+< row
+: string
+| Column Name:        
+: string
+| id                  
+: null
+< row
+: string
+| Column Name:        
+: string
+| b                   
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Unique Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| uq_constrained      
+: null
+< row
+: string
+| Column Name:d       
+: string
+| Key Sequence:1      
+: null
+< row
+: string
+| Column Name:c       
+: string
+| Key Sequence:2      
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Not Null Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| nn_b                
+: null
+< row
+: string
+| Column Name:        
+: string
+| b                   
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| nn_id               
+: null
+< row
+: string
+| Column Name:        
+: string
+| id                  
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Default Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| df_c                
+: null
+< row
+: string
+| Column Name:c       
+: string
+| Default Value:5     
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| df_d                
+: null
+< row
+: string
+| Column Name:d       
+: string
+| Default Value:'it\'s'
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Check Constraints
+: null
+: null
+< row
+: string
+| Table:              
+: string
+| omni_dump.constrained
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| ck_constrained      
+: null
+< row
+: string
+| Column Name:null    
+: string
+| Check Value:`b` > 0 AND `d` != 'a, b'
+: null
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| Constraint Name:    
+: string
+| ck_e                
+: null
+< row
+: string
+| Column Name:e       
+: string
+| Check Value:`e` > 1 
+: null
+< row
+: string
+|
+: null
+: null
+> query
+| SHOW CREATE TABLE `omni_dump`.`constrained`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`constrained`(
+< row
+: string
+|   `id` int COMMENT 'the id', 
+< row
+: string
+|   `b` int, 
+< row
+: string
+|   `c` int, 
+< row
+: string
+|   `d` string, 
+< row
+: string
+|   `e` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/constrained'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `uq_constrained` UNIQUE (`d`,`c`) DISABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `constrained`.`constrained` CHANGE COLUMN `c` `c` int CONSTRAINT  DEFAULT 5 ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY;
+< row
+: string
+| ALTER TABLE `omni_dump`.`constrained` CHANGE COLUMN `id` `id` int CONSTRAINT `nn_id` NOT NULL ENABLE NOVALIDATE RELY;
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`escaped`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| s
+: string
+| struct<date:string,a b:int,n:array<struct<order:decimal(10,2)>>>
+: string
+| line 1\nline 2
+< row
+: string
+| c`d
+: string
+| map<string,int>
+: string
+| it's \\ é
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| d t
+: string
+| string
+: string
+| a day
+< row
+: string
+| n
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/escaped
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| comment             
+: string
+| tab\there           
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| it's                
+: string
+| a \\ b              
+< row
+: string
+|
+: string
+| lines               
+: string
+| a\nb                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| padded              
+: string
+| x                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| collection.delim    
+: string
+| \u0001              
+< row
+: string
+|
+: string
+| field.delim         
+: string
+|                     
+< row
+: string
+|
+: string
+| serialization.format
+: string
+|                     
+> query
+| SHOW CREATE TABLE `omni_dump`.`escaped`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`escaped`(
+< row
+: string
+|   `s` struct<`date`:string, `a b`:int, `n`:array<struct<`order`:decimal(10,2)>>> COMMENT 'line 1\nline 2', 
+< row
+: string
+|   `c``d` map<string,int> COMMENT 'it\'s \\ é')
+< row
+: string
+| COMMENT 'tab\there'
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `d t` string COMMENT 'a day', 
+< row
+: string
+|   `n` int)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'collection.delim'='\u0001', 
+< row
+: string
+|   'field.delim'=' ', 
+< row
+: string
+|   'serialization.format'=' ') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.mapred.TextInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/escaped'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
+< row
+: string
+|   'it's'='a \\ b', 
+< row
+: string
+|   'lines'='a\nb', 
+< row
+: string
+|   'padded'='x ', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW PARTITIONS `omni_dump`.`escaped`
+< result
+< column "partition" "STRING"
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`events`
 < result
@@ -8075,6 +11977,340 @@
 < row
 : string
 |   'bucketing_version'='2', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`laid_out`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| a, b
+: string
+| int
+: string
+|
+< row
+: string
+| b
+: string
+| string
+: string
+|
+< row
+: string
+| s
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/opt/hive/data/warehouse/omni_dump.db/laid_out
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"a, b\":\"true\",\"b\":\"true\",\"s\":\"true\"}}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| SORTBUCKETCOLSPREFIX
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| TRANSLATED_TO_EXTERNAL
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| external.table.purge
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcSerde
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| 4                   
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| [a, b, b]           
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| [Order(col:a, b, order:0), Order(col:b, order:1)]
+: null
+< row
+: string
+| Stored As SubDirectories:
+: string
+| Yes                 
+: null
+< row
+: string
+| Skewed Columns:     
+: string
+| [b, s]              
+: null
+< row
+: string
+| Skewed Values:      
+: string
+| [[x, 1], [y, z, it\'s]]
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 1                   
+> query
+| SHOW CREATE TABLE `omni_dump`.`laid_out`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`laid_out`(
+< row
+: string
+|   `a, b` int, 
+< row
+: string
+|   `b` string, 
+< row
+: string
+|   `s` string)
+< row
+: string
+| CLUSTERED BY (
+< row
+: string
+|   `a, b`,
+< row
+: string
+|   `b`)
+< row
+: string
+| SORTED BY ( 
+< row
+: string
+|   `a, b` DESC, 
+< row
+: string
+|   `b` ASC) 
+< row
+: string
+| INTO 4 BUCKETS
+< row
+: string
+| SKEWED BY (`s`,`b`)
+< row
+: string
+|   ON (('x','1'),('y, z','it\'s'))
+< row
+: string
+|   STORED AS DIRECTORIES
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/opt/hive/data/warehouse/omni_dump.db/laid_out'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'external.table.purge'='TRUE', 
 < row
 : string
 |   'transient_lastDdlTime'='1000000000')

@@ -613,7 +613,7 @@ func (p *Parser) parseCreateTableClauses(stmt *ast.CreateTableStmt) error {
 				return err
 			}
 			stmt.KeyDesc = keyDesc
-			// Optional CLUSTER BY (cols) -- skip for now
+			// Optional CLUSTER BY (cols)
 			if p.cur.Kind == kwCLUSTER {
 				p.advance()
 				if _, err := p.expect(kwBY); err != nil {
@@ -622,12 +622,13 @@ func (p *Parser) parseCreateTableClauses(stmt *ast.CreateTableStmt) error {
 				if _, err := p.expect(int('(')); err != nil {
 					return err
 				}
-				if _, err := p.parseIdentifierList(); err != nil {
+				if keyDesc.ClusterBy, err = p.parseIdentifierList(); err != nil {
 					return err
 				}
 				if _, err := p.expect(int(')')); err != nil {
 					return err
 				}
+				keyDesc.Loc.End = p.prev.Loc.End
 			}
 			continue
 

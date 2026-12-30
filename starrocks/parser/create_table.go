@@ -960,6 +960,7 @@ func (p *Parser) parsePartitionBy() (*ast.PartitionDesc, error) {
 		}
 		pd.Columns = cols
 		pd.FuncExprs = funcs
+		pd.Loc.End = p.prev.Loc.End
 		if !explicitType && !pd.Auto {
 			// A keywordless identifier list is the grammar's LIST alternative.
 			pd.Type = "LIST"

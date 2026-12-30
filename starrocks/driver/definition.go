@@ -7,37 +7,55 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"slices"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// syncDefinitions fills in the statement of every table, view and materialized
-// view of schema. information_schema holds no table's key model, DISTRIBUTED BY
-// with its buckets, PROPERTIES, partitions or inline indexes, and states no
-// view's SECURITY, so each object is synced with the statement its SHOW CREATE
-// form states, which is what starrocks/deparse writes a dump from.
+// syncDefinitions fills in what information_schema does not state of schema's
+// tables, views and materialized views, from what the server's SHOW CREATE
+// statements say. A statement is read and dropped: what it states goes into
+// fields of its own, which starrocks/deparse writes a dump from. An object whose
+// statement cannot be read keeps what information_schema states of
+// it: the dump names it as one it cannot write, and the rest of the database
+// syncs.
 func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaMetadata) error {
+	layouts, err := d.getLayouts(ctx)
+	if err != nil {
+		return err
+	}
 	var queries []string
-	var definitions []*string
-	show := func(form, name string, definition *string) {
+	var reads []func(text string) error
+	show := func(form, name string, read func(text string) error) {
 		queries = append(queries, "SHOW CREATE "+form+" "+quoteBacktick(d.databaseName)+"."+quoteBacktick(name))
-		definitions = append(definitions, definition)
+		reads = append(reads, read)
 	}
 	for _, table := range schema.Tables {
-		show("TABLE", table.Name, &table.CreateOptions)
+		show("TABLE", table.Name, func(text string) error {
+			err := setTableParts(table, layouts[table.Name], text)
+			if err != nil {
+				table.Layout = nil
+			}
+			return err
+		})
 	}
 	for _, view := range schema.Views {
-		show("VIEW", view.Name, &view.Definition)
+		show("VIEW", view.Name, func(text string) error { return setViewParts(view, text) })
 	}
 	for _, view := range schema.MaterializedViews {
-		show("MATERIALIZED VIEW", view.Name, &view.Definition)
+		show("MATERIALIZED VIEW", view.Name, func(text string) error { return setMaterializedViewParts(view, text) })
 	}
 	return d.queryEach(ctx, queries, func(i int, rows *sql.Rows) error {
-		stmt, err := readStatement(rows)
-		*definitions[i] = stmt
-		return err
+		text, err := readStatement(rows)
+		if err != nil {
+			return err
+		}
+		if err := reads[i](text); err != nil {
+			slog.Warn("cannot read the statement of an object, no dump can write it", slog.String("query", queries[i]), slog.String("error", err.Error()))
+		}
+		return nil
 	})
 }
 

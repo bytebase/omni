@@ -353,25 +353,15 @@
 | --
 | -- Table structure for `p`
 | --
-| CREATE TABLE `omni_gap_null_partition`.`p`(
+| CREATE TABLE `omni_gap_null_partition`.`p` (
 |   `id` int)
-| PARTITIONED BY ( 
+| PARTITIONED BY (
 |   `dt` string)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_gap_null_partition.db/p'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'last_modified_by'='hive', 
-|   'last_modified_time'='1000000000', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_gap_null_partition.db/p'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > exec
 |
@@ -1212,21 +1202,13 @@
 | --
 | -- Table structure for `t`
 | --
-| CREATE EXTERNAL TABLE `omni_gap_database`.`t`(
+| CREATE EXTERNAL TABLE `omni_gap_database`.`t` (
 |   `id` int)
-| ROW FORMAT SERDE 
-|   'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe' 
-| STORED AS INPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat' 
-| OUTPUTFORMAT 
-|   'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
-| LOCATION
-|   'file:/opt/hive/data/warehouse/omni_gap_database.db/t'
-| TBLPROPERTIES (
-|   'TRANSLATED_TO_EXTERNAL'='TRUE', 
-|   'bucketing_version'='2', 
-|   'external.table.purge'='TRUE', 
-|   'transient_lastDdlTime'='1000000000')
+| ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
+| STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
+| OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
+| LOCATION 'file:/opt/hive/data/warehouse/omni_gap_database.db/t'
+| TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000')
 < ok - -
 > query
 | SHOW TABLES FROM `omni_gap_database`
