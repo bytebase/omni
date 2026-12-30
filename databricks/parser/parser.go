@@ -92,7 +92,9 @@ type Parser struct {
 	body []*ParsedStmt
 	// schemaEvolution says that the DML statement being read may add columns.
 	schemaEvolution bool
-	cteScopes       []map[string]struct{}
+	// insert is what the INSERT read last writes.
+	insert    insertRows
+	cteScopes []map[string]struct{}
 
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.

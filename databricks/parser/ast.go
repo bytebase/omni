@@ -140,7 +140,8 @@ type ParsedStmt struct {
 	Kind StmtKind
 	// ObjectType is the kind of object the statement is on, in the words of the
 	// statement (CATALOG, EXTERNAL LOCATION, STREAMING TABLE), where Kind does
-	// not say it.
+	// not say it. It is TEMPORARY TABLE for one of the session, and CATALOG for
+	// USE CATALOG.
 	ObjectType string
 	Target     string
 	// TargetLoc records the source byte span of Target when applicable (e.g.
@@ -159,8 +160,24 @@ type ParsedStmt struct {
 	Inner Statement
 	// Body holds, in order, the statements inside a compound statement, those of
 	// its blocks, branches, loops and handlers too. It leaves out the ones that
-	// only a script has, and declarations and assignments.
+	// only a script has, and declarations and assignments. For a multi-insert it
+	// holds each INSERT.
 	Body []*ParsedStmt
+	// Source is what an INSERT or a MERGE takes its rows from: a query, or a
+	// table or a query in parentheses. It is empty for a multi-insert and for
+	// COPY INTO.
+	Source ast.Loc
+	// ValueRows counts the rows of INSERT ... VALUES.
+	ValueRows int
+	// Replaced is the target, with its alias, of a statement that changes or
+	// removes rows the table has: UPDATE, DELETE, MERGE WHEN NOT MATCHED BY
+	// SOURCE, INSERT OVERWRITE of a whole table, and INSERT ... REPLACE WHERE.
+	Replaced ast.Loc
+	// Where is the condition of the rows of Replaced, from its WHERE on. It is
+	// empty when the statement takes them all, or names them in clauses of MERGE.
+	Where ast.Loc
+	// With is the WITH clause before a DML statement.
+	With ast.Loc
 	// SchemaEvolution is true for INSERT and MERGE WITH SCHEMA EVOLUTION and for
 	// COPY INTO with the option mergeSchema, which may add columns to the table.
 	SchemaEvolution bool

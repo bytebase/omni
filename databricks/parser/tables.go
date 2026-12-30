@@ -543,7 +543,7 @@ func (p *Parser) parseCreateTempTable(start int, kind StmtKind) (Statement, erro
 			return nil, err
 		}
 	}
-	return p.stmtFrom(start, kind, "", target), nil
+	return p.stmtFrom(start, kind, "TEMPORARY TABLE", target), nil
 }
 
 // refreshedObject is one of the objects a pipeline refreshes.

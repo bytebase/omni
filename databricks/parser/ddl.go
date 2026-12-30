@@ -1649,8 +1649,13 @@ func (p *Parser) parseDropStatement() (Statement, error) {
 			return nil, err
 		}
 		objectType := ""
-		if d.kind == StmtDropObject {
-			objectType = d.words
+		switch d.words {
+		case "TEMPORARY TABLE", "TEMP TABLE":
+			objectType = "TEMPORARY TABLE"
+		default:
+			if d.kind == StmtDropObject {
+				objectType = d.words
+			}
 		}
 		return p.stmtFrom(start, d.kind, objectType, target), nil
 	}
