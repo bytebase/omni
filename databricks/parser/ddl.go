@@ -83,7 +83,8 @@ func (p *Parser) parseCreateStatement() (Statement, error) {
 	if p.peek(i).Kind == kwGLOBAL {
 		i++
 	}
-	if p.peek(i).Kind == kwTEMPORARY {
+	temporary := p.peek(i).Kind == kwTEMPORARY
+	if temporary {
 		i++
 	}
 	if p.peek(i).Kind == kwEXTERNAL {
@@ -108,9 +109,16 @@ func (p *Parser) parseCreateStatement() (Statement, error) {
 			stmt, err = p.parseCreateTempViewUsing()
 			return err
 		})
+		if err == nil && temporary {
+			stmt.(*ParsedStmt).ObjectType = "TEMPORARY VIEW"
+		}
 		return stmt, err
 	case kwFUNCTION:
-		return p.parseCreateFunction()
+		stmt, err := p.parseCreateFunction()
+		if err == nil && temporary {
+			stmt.(*ParsedStmt).ObjectType = "TEMPORARY FUNCTION"
+		}
+		return stmt, err
 	}
 
 	return nil, p.errorAt(p.peek(i), "unexpected token %q after CREATE", p.peek(i).Text)

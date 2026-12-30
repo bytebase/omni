@@ -116,6 +116,9 @@ func TestChangedResources(t *testing.T) {
 		"CREATE TEMPORARY TABLE t (a INT); INSERT INTO t VALUES (1); INSERT INTO s.t VALUES (1); DROP TEMPORARY TABLE t; DROP TABLE t": {
 			written("Main", "s", "t"), affected("Main", "default", "t"),
 		},
+		"USE CATALOG c; CREATE TEMP VIEW v AS SELECT 1; CREATE TEMPORARY FUNCTION f() RETURN 1; CREATE TEMP VIEW w USING csv; DROP TABLE f": {
+			affected("c", "default", "f"),
+		},
 	} {
 		changes := extractChanges(t, analysis.ChangeRequest{DefaultDatabase: "Main", Script: script})
 		assert.Equal(t, want, changes.Resources, script)
@@ -149,7 +152,13 @@ func TestChangedRows(t *testing.T) {
 		"BEGIN BEGIN DECLARE c INT; DELETE FROM t WHERE a < c; END; DELETE FROM t; END":                    {dml: 2, statements: []string{"DELETE FROM t"}},
 		"BEGIN FOR x AS SELECT 1 AS a DO DELETE FROM t WHERE b = x.a; END FOR; DELETE FROM t; END":         {dml: 2, statements: []string{"DELETE FROM t"}},
 		"DELETE FROM t; DECLARE c INT DEFAULT 5; DELETE FROM t WHERE a < c":                                {dml: 2, statements: []string{"DELETE FROM t"}},
-		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                  {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
+		"CREATE TEMPORARY TABLE Tmp AS SELECT 1 AS id; INSERT INTO t SELECT * FROM tmp; DELETE FROM tmp; DELETE FROM u; DROP TEMPORARY TABLE tmp; INSERT INTO t SELECT * FROM tmp": {
+			dml: 4, statements: []string{"DELETE FROM u", "INSERT INTO t SELECT * FROM tmp"},
+		},
+		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":              {dml: 2, statements: []string{"DELETE FROM u"}},
+		"CREATE TEMPORARY FUNCTION f() RETURN 1; UPDATE t SET a = 1 WHERE b = F(); DELETE FROM u":                       {dml: 2, statements: []string{"DELETE FROM u"}},
+		"BEGIN CREATE TEMP VIEW v AS SELECT 1 AS id; MERGE INTO t USING v ON t.id = v.id WHEN MATCHED THEN DELETE; END": {dml: 1},
+		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                               {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
 	} {
 		changes := extractChanges(t, analysis.ChangeRequest{DefaultDatabase: "main", Script: script})
 		got := rows{dml: changes.DMLCount, inserted: changes.InsertCount}

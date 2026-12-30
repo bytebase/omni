@@ -21,14 +21,14 @@ var _ analysis.ChangeExtractor = Engine
 // IDENTIFIER clause names, and it does not look into GRANT, into the routines CALL
 // runs, or into EXECUTE IMMEDIATE. After a USE that only a branch, a loop or a
 // handler runs, it leaves out names that lack a catalog or a schema. A
-// multi-insert, COPY INTO, LOAD DATA and what may read a variable of the script
-// count as DML without a statement to estimate.
+// multi-insert, COPY INTO, LOAD DATA and what may read a variable or a temporary
+// object of the script count as DML without a statement to estimate.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
 	home := namespace{catalog: request.DefaultDatabase, schema: defaultSchema}
 	r := &changeReader{
 		home:      home,
 		in:        namespace{catalog: home.catalog, schema: strings.ToLower(cmp.Or(request.DefaultSchema, defaultSchema))},
-		temporary: map[string]bool{},
+		temporary: map[string]string{},
 		changes:   &analysis.Changes{},
 	}
 	for _, statement := range statements {
@@ -43,8 +43,8 @@ type changeReader struct {
 	// home is where a statement of its own runs, and in where the next one of
 	// the script does. A part of in that the script computes is empty.
 	home, in namespace
-	// temporary holds the temporary tables the script creates.
-	temporary map[string]bool
+	// temporary holds what kind of object each temporary one of the script is.
+	temporary map[string]string
 	// variables says that the script has declared a variable of the session.
 	variables bool
 	changes   *analysis.Changes
@@ -93,9 +93,14 @@ func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 		if len(parts) > 1 {
 			r.addTable(parts[:len(parts)-1], affectsData)
 		}
-	case "TEMPORARY TABLE":
-		if len(parts) == 1 {
-			r.temporary[strings.ToLower(parts[0])] = node.Kind != parser.StmtDropTable
+	case "TEMPORARY TABLE", "TEMPORARY VIEW", "TEMPORARY FUNCTION":
+		if len(parts) != 1 {
+			return
+		}
+		if name := strings.ToLower(parts[0]); node.Kind == parser.StmtDropTable {
+			delete(r.temporary, name)
+		} else {
+			r.temporary[name] = object
 		}
 	default:
 		r.addDatabase(parts, objectDepth[object])
@@ -121,6 +126,9 @@ func changedObject(node *parser.ParsedStmt) (object string, affectsData bool) {
 		return "SCHEMA", false
 	case parser.StmtCreateView, parser.StmtAlterView, parser.StmtDropView, parser.StmtCreateFunction,
 		parser.StmtDropFunction, parser.StmtCreateProcedure, parser.StmtDropProcedure:
+		if strings.HasPrefix(node.ObjectType, "TEMPORARY ") {
+			return node.ObjectType, false
+		}
 		return "VIEW", false
 	case parser.StmtRepair, parser.StmtTag:
 		return cmp.Or(node.ObjectType, "TABLE"), false
@@ -189,7 +197,7 @@ func (r *changeReader) addTable(parts []string, affectsData bool) {
 	table := analysis.ChangedResource{Database: r.in.catalog, Schema: r.in.schema, AffectsData: affectsData}
 	switch len(parts) {
 	case 1:
-		if r.temporary[strings.ToLower(parts[0])] {
+		if r.temporary[strings.ToLower(parts[0])] == "TEMPORARY TABLE" {
 			return
 		}
 	case 2:
@@ -233,10 +241,34 @@ func (r *changeReader) addRows(node *parser.ParsedStmt, text string) {
 		return
 	}
 	statement := text[node.Loc.Start:node.Loc.End]
+	if r.namesTemporary(statement) {
+		return
+	}
 	if r.in != r.home {
 		statement = "USE " + deparse.QuoteIdentifier(r.in.catalog) + "." + deparse.QuoteIdentifier(r.in.schema) + ";\n" + statement
 	}
 	r.changes.DMLStatements = append(r.changes.DMLStatements, analysis.DMLStatement{Text: statement, Shape: statementShape(statement)})
+}
+
+// namesTemporary reports whether a word of the statement is the name of a
+// temporary object, which the session of an estimate lacks.
+func (r *changeReader) namesTemporary(statement string) bool {
+	if len(r.temporary) == 0 {
+		return false
+	}
+	for lexer := parser.NewLexer(statement); ; {
+		token := lexer.NextToken()
+		if token.Kind == parser.TokEOF {
+			return false
+		}
+		name := token.Text
+		if len(name) > 1 && name[0] == '`' {
+			name = strings.ReplaceAll(name[1:len(name)-1], "``", "`")
+		}
+		if r.temporary[strings.ToLower(name)] != "" {
+			return true
+		}
+	}
 }
 
 func statementShape(text string) string {

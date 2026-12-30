@@ -140,8 +140,8 @@ type ParsedStmt struct {
 	Kind StmtKind
 	// ObjectType is the kind of object the statement is on, in the words of the
 	// statement (CATALOG, EXTERNAL LOCATION, STREAMING TABLE), where Kind does
-	// not say it. It is TEMPORARY TABLE for one of the session, and CATALOG for
-	// USE CATALOG.
+	// not say it. It is TEMPORARY TABLE, TEMPORARY VIEW or TEMPORARY FUNCTION for
+	// one that is created for the session, and CATALOG for USE CATALOG.
 	ObjectType string
 	Target     string
 	// TargetLoc records the source byte span of Target when applicable (e.g.
