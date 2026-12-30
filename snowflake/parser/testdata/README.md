@@ -16,8 +16,8 @@ documented forms of other editions and of previews.
 
 | Rows | Total | Agree | Only the account accepts | Only omni accepts |
 | --- | --- | --- | --- | --- |
-| One per alternative | 20,423 | 20,085 | 0 | 338 |
-| Near-misses | 55,377 | 53,819 | 289 | 1,269 |
+| One per alternative | 20,428 | 20,090 | 0 | 338 |
+| Near-misses | 55,372 | 53,814 | 289 | 1,269 |
 | `suite:` | 4 | 4 | 0 | 0 |
 | All | 75,804 | 73,908 | 289 | 1,607 |
 
