@@ -410,14 +410,16 @@ func sdlTexts(sql string) ([]sdlText, string) {
 	var blanked []byte
 	scratch := New()
 	sqlMode, database := "", ""
-	for _, seg := range obparser.Split(sql) {
+	// The splitter reads each statement under the sql_mode set before it.
+	var lex obparser.LexOptions
+	for seg := range lex.Segments(sql) {
 		if seg.Empty() {
 			continue
 		}
-		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) && splitsAsWritten(seg.Text, sqlMode) {
+		if h, ok := scanCreateHeader(seg.Text); ok && sqlModeReadsAsText(sqlMode) {
 			// The text ends at its last token: a comment before the ';' is no part of it.
 			text := seg.Text[h.start:]
-			if tokens := obparser.Tokenize(text); len(tokens) > 0 {
+			if tokens := lex.Tokenize(text); len(tokens) > 0 {
 				text = text[:tokens[len(tokens)-1].End]
 			}
 			h.bodyStart -= h.start
@@ -452,30 +454,12 @@ func sdlTexts(sql string) ([]sdlText, string) {
 			_ = scratch.processUtility(stmt, seg.Text)
 			sqlMode = scratch.session.SQLMode
 		}
+		lex = sqlModeLexOptions(sqlMode)
 	}
 	if blanked == nil {
 		return nil, sql
 	}
 	return texts, string(blanked)
-}
-
-// splitsAsWritten reports whether the splitter, which reads a backslash as an
-// escape, ends a statement where the server does under mode: no '"' identifier
-// holds a backslash, nor, under NO_BACKSLASH_ESCAPES, a string. Otherwise the
-// splitter can read on past the quote that ends it, so the statement is parsed
-// instead, which reports where it goes wrong.
-func splitsAsWritten(text, mode string) bool {
-	noEscapes := strings.Contains(","+strings.ToUpper(strings.ReplaceAll(mode, " ", ""))+",", ",NO_BACKSLASH_ESCAPES,")
-	for _, tok := range obparser.Tokenize(text) {
-		if tok.End <= tok.Loc {
-			continue
-		}
-		quoted := text[tok.Loc:tok.End]
-		if (quoted[0] == '"' || (noEscapes && quoted[0] == '\'')) && strings.Contains(quoted, "\\") {
-			return false
-		}
-	}
-	return true
 }
 
 // installSDLText installs a function, procedure or event LoadSDL held as

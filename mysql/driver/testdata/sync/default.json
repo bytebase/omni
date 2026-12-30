@@ -656,11 +656,43 @@
       "events": [
         {
           "name": "ev_daily_check",
-          "definition": "CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN\n\tDELETE FROM orders WHERE total < 0;\nEND",
           "timeZone": "SYSTEM",
           "sqlMode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
           "characterSetClient": "utf8mb4",
-          "collationConnection": "utf8mb4_general_ci"
+          "collationConnection": "utf8mb4_general_ci",
+          "definer": "root@%",
+          "intervalValue": "1",
+          "intervalField": "DAY",
+          "starts": "2030-01-01 00:00:00",
+          "status": "STATUS_DISABLED",
+          "body": "BEGIN\n\tDELETE FROM orders WHERE total < 0;\nEND"
+        },
+        {
+          "name": "ev_once",
+          "timeZone": "SYSTEM",
+          "sqlMode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+          "characterSetClient": "utf8mb4",
+          "collationConnection": "utf8mb4_general_ci",
+          "comment": "owner's \\new once",
+          "definer": "root@%",
+          "executeAt": "2035-06-01 12:00:00",
+          "status": "STATUS_REPLICA_DISABLED",
+          "onCompletionPreserve": true,
+          "body": "DELETE FROM orders WHERE total = LENGTH('it''s \\\\\\\\ 50%')"
+        },
+        {
+          "name": "ev_window",
+          "timeZone": "SYSTEM",
+          "sqlMode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+          "characterSetClient": "utf8mb4",
+          "collationConnection": "utf8mb4_general_ci",
+          "definer": "root@%",
+          "intervalValue": "1 12:30:0",
+          "intervalField": "DAY_SECOND",
+          "starts": "2030-01-01 00:00:00",
+          "ends": "2031-01-01 00:00:00",
+          "status": "STATUS_DISABLED",
+          "body": "DELETE FROM orders WHERE total < 0"
         }
       ]
     }

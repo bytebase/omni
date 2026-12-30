@@ -380,8 +380,7 @@
 | ) DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `update_daily_stats` ON SCHEDULE EVERY 1 DAY
-| STARTS CURRENT_TIMESTAMP ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO daily_stats (stat_date, total_orders, total_revenue)
+| CREATE EVENT `update_daily_stats` ON SCHEDULE EVERY 1 DAY STARTS CURRENT_TIMESTAMP ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO daily_stats (stat_date, total_orders, total_revenue)
 |     VALUES (CURDATE() - INTERVAL 1 DAY, 0, 0.00)
 |     ON DUPLICATE KEY UPDATE
 |         total_orders = VALUES(total_orders),

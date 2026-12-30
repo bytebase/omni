@@ -4822,6 +4822,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -4834,6 +4843,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -6485,37 +6503,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_1
+| sakila/fts_0000000000000fe1_000000000000255f_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_2
+| sakila/fts_0000000000000fe1_000000000000255f_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_3
+| sakila/fts_0000000000000fe1_000000000000255f_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_4
+| sakila/fts_0000000000000fe1_000000000000255f_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_5
+| sakila/fts_0000000000000fe1_000000000000255f_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_6
+| sakila/fts_0000000000000fe1_000000000000255f_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted
+| sakila/fts_0000000000000fe1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted_cache
+| sakila/fts_0000000000000fe1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fae_config
+| sakila/fts_0000000000000fe1_config
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted
+| sakila/fts_0000000000000fe1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted_cache
+| sakila/fts_0000000000000fe1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -10673,6 +10691,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10685,6 +10712,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -12336,37 +12372,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_1
+| sakila/fts_0000000000001017_00000000000025c9_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_2
+| sakila/fts_0000000000001017_00000000000025c9_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_3
+| sakila/fts_0000000000001017_00000000000025c9_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_4
+| sakila/fts_0000000000001017_00000000000025c9_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_5
+| sakila/fts_0000000000001017_00000000000025c9_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_6
+| sakila/fts_0000000000001017_00000000000025c9_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted
+| sakila/fts_0000000000001017_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted_cache
+| sakila/fts_0000000000001017_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe4_config
+| sakila/fts_0000000000001017_config
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted
+| sakila/fts_0000000000001017_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted_cache
+| sakila/fts_0000000000001017_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -16447,6 +16483,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -16459,6 +16504,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -18087,37 +18141,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_1
+| sakila/fts_0000000000001017_00000000000025c9_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_2
+| sakila/fts_0000000000001017_00000000000025c9_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_3
+| sakila/fts_0000000000001017_00000000000025c9_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_4
+| sakila/fts_0000000000001017_00000000000025c9_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_5
+| sakila/fts_0000000000001017_00000000000025c9_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_6
+| sakila/fts_0000000000001017_00000000000025c9_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted
+| sakila/fts_0000000000001017_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted_cache
+| sakila/fts_0000000000001017_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe4_config
+| sakila/fts_0000000000001017_config
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted
+| sakila/fts_0000000000001017_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted_cache
+| sakila/fts_0000000000001017_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -22995,6 +23049,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -23007,6 +23070,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -24658,37 +24730,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_1
+| sakila/fts_0000000000001032_00000000000025fe_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_2
+| sakila/fts_0000000000001032_00000000000025fe_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_3
+| sakila/fts_0000000000001032_00000000000025fe_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_4
+| sakila/fts_0000000000001032_00000000000025fe_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_5
+| sakila/fts_0000000000001032_00000000000025fe_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_6
+| sakila/fts_0000000000001032_00000000000025fe_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted
+| sakila/fts_0000000000001032_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted_cache
+| sakila/fts_0000000000001032_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fff_config
+| sakila/fts_0000000000001032_config
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted
+| sakila/fts_0000000000001032_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted_cache
+| sakila/fts_0000000000001032_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -28846,6 +28918,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -28858,6 +28939,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -30509,37 +30599,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_1
+| sakila/fts_0000000000001032_00000000000025fe_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_2
+| sakila/fts_0000000000001032_00000000000025fe_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_3
+| sakila/fts_0000000000001032_00000000000025fe_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_4
+| sakila/fts_0000000000001032_00000000000025fe_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_5
+| sakila/fts_0000000000001032_00000000000025fe_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_6
+| sakila/fts_0000000000001032_00000000000025fe_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted
+| sakila/fts_0000000000001032_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted_cache
+| sakila/fts_0000000000001032_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fff_config
+| sakila/fts_0000000000001032_config
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted
+| sakila/fts_0000000000001032_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted_cache
+| sakila/fts_0000000000001032_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -34708,6 +34798,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -34720,6 +34819,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -36409,37 +36517,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_1
+| sakila/fts_0000000000001032_00000000000025fe_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_2
+| sakila/fts_0000000000001032_00000000000025fe_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_3
+| sakila/fts_0000000000001032_00000000000025fe_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_4
+| sakila/fts_0000000000001032_00000000000025fe_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_5
+| sakila/fts_0000000000001032_00000000000025fe_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fff_00000000000025b9_index_6
+| sakila/fts_0000000000001032_00000000000025fe_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted
+| sakila/fts_0000000000001032_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_being_deleted_cache
+| sakila/fts_0000000000001032_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fff_config
+| sakila/fts_0000000000001032_config
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted
+| sakila/fts_0000000000001032_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fff_deleted_cache
+| sakila/fts_0000000000001032_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -41317,6 +41425,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -41329,6 +41446,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -42980,37 +43106,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_1
+| sakila/fts_000000000000104d_0000000000002633_index_1
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_2
+| sakila/fts_000000000000104d_0000000000002633_index_2
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_3
+| sakila/fts_000000000000104d_0000000000002633_index_3
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_4
+| sakila/fts_000000000000104d_0000000000002633_index_4
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_5
+| sakila/fts_000000000000104d_0000000000002633_index_5
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_6
+| sakila/fts_000000000000104d_0000000000002633_index_6
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted
+| sakila/fts_000000000000104d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted_cache
+| sakila/fts_000000000000104d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000101a_config
+| sakila/fts_000000000000104d_config
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted
+| sakila/fts_000000000000104d_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted_cache
+| sakila/fts_000000000000104d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -47168,6 +47294,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -47180,6 +47315,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -48831,37 +48975,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_1
+| sakila/fts_000000000000104d_0000000000002633_index_1
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_2
+| sakila/fts_000000000000104d_0000000000002633_index_2
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_3
+| sakila/fts_000000000000104d_0000000000002633_index_3
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_4
+| sakila/fts_000000000000104d_0000000000002633_index_4
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_5
+| sakila/fts_000000000000104d_0000000000002633_index_5
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_6
+| sakila/fts_000000000000104d_0000000000002633_index_6
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted
+| sakila/fts_000000000000104d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted_cache
+| sakila/fts_000000000000104d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000101a_config
+| sakila/fts_000000000000104d_config
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted
+| sakila/fts_000000000000104d_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted_cache
+| sakila/fts_000000000000104d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -53028,6 +53172,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -53040,6 +53193,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -54691,37 +54853,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_1
+| sakila/fts_0000000000000fe1_000000000000255f_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_2
+| sakila/fts_0000000000000fe1_000000000000255f_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_3
+| sakila/fts_0000000000000fe1_000000000000255f_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_4
+| sakila/fts_0000000000000fe1_000000000000255f_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_5
+| sakila/fts_0000000000000fe1_000000000000255f_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_6
+| sakila/fts_0000000000000fe1_000000000000255f_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted
+| sakila/fts_0000000000000fe1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted_cache
+| sakila/fts_0000000000000fe1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fae_config
+| sakila/fts_0000000000000fe1_config
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted
+| sakila/fts_0000000000000fe1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted_cache
+| sakila/fts_0000000000000fe1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -58879,6 +59041,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -58891,6 +59062,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -60494,37 +60674,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_1
+| sakila/fts_000000000000104d_0000000000002633_index_1
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_2
+| sakila/fts_000000000000104d_0000000000002633_index_2
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_3
+| sakila/fts_000000000000104d_0000000000002633_index_3
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_4
+| sakila/fts_000000000000104d_0000000000002633_index_4
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_5
+| sakila/fts_000000000000104d_0000000000002633_index_5
 < row
 : bytes
-| sakila/fts_000000000000101a_00000000000025ee_index_6
+| sakila/fts_000000000000104d_0000000000002633_index_6
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted
+| sakila/fts_000000000000104d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_being_deleted_cache
+| sakila/fts_000000000000104d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000101a_config
+| sakila/fts_000000000000104d_config
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted
+| sakila/fts_000000000000104d_deleted
 < row
 : bytes
-| sakila/fts_000000000000101a_deleted_cache
+| sakila/fts_000000000000104d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -65402,6 +65582,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -65414,6 +65603,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -67065,37 +67263,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_1
+| sakila/fts_0000000000001068_0000000000002668_index_1
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_2
+| sakila/fts_0000000000001068_0000000000002668_index_2
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_3
+| sakila/fts_0000000000001068_0000000000002668_index_3
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_4
+| sakila/fts_0000000000001068_0000000000002668_index_4
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_5
+| sakila/fts_0000000000001068_0000000000002668_index_5
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_6
+| sakila/fts_0000000000001068_0000000000002668_index_6
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted
+| sakila/fts_0000000000001068_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted_cache
+| sakila/fts_0000000000001068_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001035_config
+| sakila/fts_0000000000001068_config
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted
+| sakila/fts_0000000000001068_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted_cache
+| sakila/fts_0000000000001068_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -71253,6 +71451,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -71265,6 +71472,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -72916,37 +73132,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_1
+| sakila/fts_0000000000001068_0000000000002668_index_1
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_2
+| sakila/fts_0000000000001068_0000000000002668_index_2
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_3
+| sakila/fts_0000000000001068_0000000000002668_index_3
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_4
+| sakila/fts_0000000000001068_0000000000002668_index_4
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_5
+| sakila/fts_0000000000001068_0000000000002668_index_5
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_6
+| sakila/fts_0000000000001068_0000000000002668_index_6
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted
+| sakila/fts_0000000000001068_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted_cache
+| sakila/fts_0000000000001068_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001035_config
+| sakila/fts_0000000000001068_config
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted
+| sakila/fts_0000000000001068_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted_cache
+| sakila/fts_0000000000001068_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -77114,6 +77330,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -77126,6 +77351,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -78814,37 +79048,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_1
+| sakila/fts_0000000000001068_0000000000002668_index_1
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_2
+| sakila/fts_0000000000001068_0000000000002668_index_2
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_3
+| sakila/fts_0000000000001068_0000000000002668_index_3
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_4
+| sakila/fts_0000000000001068_0000000000002668_index_4
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_5
+| sakila/fts_0000000000001068_0000000000002668_index_5
 < row
 : bytes
-| sakila/fts_0000000000001035_0000000000002623_index_6
+| sakila/fts_0000000000001068_0000000000002668_index_6
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted
+| sakila/fts_0000000000001068_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_being_deleted_cache
+| sakila/fts_0000000000001068_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001035_config
+| sakila/fts_0000000000001068_config
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted
+| sakila/fts_0000000000001068_deleted
 < row
 : bytes
-| sakila/fts_0000000000001035_deleted_cache
+| sakila/fts_0000000000001068_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -83722,6 +83956,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -83734,6 +83977,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -85385,37 +85637,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_1
+| sakila/fts_0000000000001083_000000000000269d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_2
+| sakila/fts_0000000000001083_000000000000269d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_3
+| sakila/fts_0000000000001083_000000000000269d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_4
+| sakila/fts_0000000000001083_000000000000269d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_5
+| sakila/fts_0000000000001083_000000000000269d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_6
+| sakila/fts_0000000000001083_000000000000269d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted
+| sakila/fts_0000000000001083_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted_cache
+| sakila/fts_0000000000001083_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001050_config
+| sakila/fts_0000000000001083_config
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted
+| sakila/fts_0000000000001083_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted_cache
+| sakila/fts_0000000000001083_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -89573,6 +89825,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -89585,6 +89846,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -91236,37 +91506,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_1
+| sakila/fts_0000000000001083_000000000000269d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_2
+| sakila/fts_0000000000001083_000000000000269d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_3
+| sakila/fts_0000000000001083_000000000000269d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_4
+| sakila/fts_0000000000001083_000000000000269d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_5
+| sakila/fts_0000000000001083_000000000000269d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_6
+| sakila/fts_0000000000001083_000000000000269d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted
+| sakila/fts_0000000000001083_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted_cache
+| sakila/fts_0000000000001083_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001050_config
+| sakila/fts_0000000000001083_config
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted
+| sakila/fts_0000000000001083_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted_cache
+| sakila/fts_0000000000001083_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -95433,6 +95703,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -95445,6 +95724,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -97050,37 +97338,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_1
+| sakila/fts_0000000000001083_000000000000269d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_2
+| sakila/fts_0000000000001083_000000000000269d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_3
+| sakila/fts_0000000000001083_000000000000269d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_4
+| sakila/fts_0000000000001083_000000000000269d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_5
+| sakila/fts_0000000000001083_000000000000269d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001050_0000000000002658_index_6
+| sakila/fts_0000000000001083_000000000000269d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted
+| sakila/fts_0000000000001083_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_being_deleted_cache
+| sakila/fts_0000000000001083_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001050_config
+| sakila/fts_0000000000001083_config
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted
+| sakila/fts_0000000000001083_deleted
 < row
 : bytes
-| sakila/fts_0000000000001050_deleted_cache
+| sakila/fts_0000000000001083_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -101958,6 +102246,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -101970,6 +102267,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -103621,37 +103927,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_1
+| sakila/fts_000000000000109e_00000000000026d2_index_1
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_2
+| sakila/fts_000000000000109e_00000000000026d2_index_2
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_3
+| sakila/fts_000000000000109e_00000000000026d2_index_3
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_4
+| sakila/fts_000000000000109e_00000000000026d2_index_4
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_5
+| sakila/fts_000000000000109e_00000000000026d2_index_5
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_6
+| sakila/fts_000000000000109e_00000000000026d2_index_6
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted
+| sakila/fts_000000000000109e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted_cache
+| sakila/fts_000000000000109e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000106b_config
+| sakila/fts_000000000000109e_config
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted
+| sakila/fts_000000000000109e_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted_cache
+| sakila/fts_000000000000109e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -107818,6 +108124,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -107830,6 +108145,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -109481,37 +109805,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_1
+| sakila/fts_000000000000109e_00000000000026d2_index_1
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_2
+| sakila/fts_000000000000109e_00000000000026d2_index_2
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_3
+| sakila/fts_000000000000109e_00000000000026d2_index_3
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_4
+| sakila/fts_000000000000109e_00000000000026d2_index_4
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_5
+| sakila/fts_000000000000109e_00000000000026d2_index_5
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_6
+| sakila/fts_000000000000109e_00000000000026d2_index_6
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted
+| sakila/fts_000000000000109e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted_cache
+| sakila/fts_000000000000109e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000106b_config
+| sakila/fts_000000000000109e_config
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted
+| sakila/fts_000000000000109e_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted_cache
+| sakila/fts_000000000000109e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -113695,6 +114019,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -113707,6 +114040,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -115358,37 +115700,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_1
+| sakila/fts_000000000000109e_00000000000026d2_index_1
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_2
+| sakila/fts_000000000000109e_00000000000026d2_index_2
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_3
+| sakila/fts_000000000000109e_00000000000026d2_index_3
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_4
+| sakila/fts_000000000000109e_00000000000026d2_index_4
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_5
+| sakila/fts_000000000000109e_00000000000026d2_index_5
 < row
 : bytes
-| sakila/fts_000000000000106b_000000000000268d_index_6
+| sakila/fts_000000000000109e_00000000000026d2_index_6
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted
+| sakila/fts_000000000000109e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_being_deleted_cache
+| sakila/fts_000000000000109e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000106b_config
+| sakila/fts_000000000000109e_config
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted
+| sakila/fts_000000000000109e_deleted
 < row
 : bytes
-| sakila/fts_000000000000106b_deleted_cache
+| sakila/fts_000000000000109e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -120266,6 +120608,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -120278,6 +120629,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -121929,37 +122289,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_1
+| sakila/fts_00000000000010b9_0000000000002707_index_1
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_2
+| sakila/fts_00000000000010b9_0000000000002707_index_2
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_3
+| sakila/fts_00000000000010b9_0000000000002707_index_3
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_4
+| sakila/fts_00000000000010b9_0000000000002707_index_4
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_5
+| sakila/fts_00000000000010b9_0000000000002707_index_5
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_6
+| sakila/fts_00000000000010b9_0000000000002707_index_6
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted
+| sakila/fts_00000000000010b9_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted_cache
+| sakila/fts_00000000000010b9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001086_config
+| sakila/fts_00000000000010b9_config
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted
+| sakila/fts_00000000000010b9_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted_cache
+| sakila/fts_00000000000010b9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -126117,6 +126477,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -126129,6 +126498,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -127780,37 +128158,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_1
+| sakila/fts_00000000000010b9_0000000000002707_index_1
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_2
+| sakila/fts_00000000000010b9_0000000000002707_index_2
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_3
+| sakila/fts_00000000000010b9_0000000000002707_index_3
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_4
+| sakila/fts_00000000000010b9_0000000000002707_index_4
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_5
+| sakila/fts_00000000000010b9_0000000000002707_index_5
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_6
+| sakila/fts_00000000000010b9_0000000000002707_index_6
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted
+| sakila/fts_00000000000010b9_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted_cache
+| sakila/fts_00000000000010b9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001086_config
+| sakila/fts_00000000000010b9_config
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted
+| sakila/fts_00000000000010b9_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted_cache
+| sakila/fts_00000000000010b9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -131957,6 +132335,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -131969,6 +132356,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -133620,37 +134016,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_1
+| sakila/fts_00000000000010b9_0000000000002707_index_1
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_2
+| sakila/fts_00000000000010b9_0000000000002707_index_2
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_3
+| sakila/fts_00000000000010b9_0000000000002707_index_3
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_4
+| sakila/fts_00000000000010b9_0000000000002707_index_4
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_5
+| sakila/fts_00000000000010b9_0000000000002707_index_5
 < row
 : bytes
-| sakila/fts_0000000000001086_00000000000026c2_index_6
+| sakila/fts_00000000000010b9_0000000000002707_index_6
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted
+| sakila/fts_00000000000010b9_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_being_deleted_cache
+| sakila/fts_00000000000010b9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001086_config
+| sakila/fts_00000000000010b9_config
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted
+| sakila/fts_00000000000010b9_deleted
 < row
 : bytes
-| sakila/fts_0000000000001086_deleted_cache
+| sakila/fts_00000000000010b9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -138528,6 +138924,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -138540,6 +138945,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -140191,37 +140605,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_1
+| sakila/fts_00000000000010d4_000000000000273c_index_1
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_2
+| sakila/fts_00000000000010d4_000000000000273c_index_2
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_3
+| sakila/fts_00000000000010d4_000000000000273c_index_3
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_4
+| sakila/fts_00000000000010d4_000000000000273c_index_4
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_5
+| sakila/fts_00000000000010d4_000000000000273c_index_5
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_6
+| sakila/fts_00000000000010d4_000000000000273c_index_6
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted
+| sakila/fts_00000000000010d4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted_cache
+| sakila/fts_00000000000010d4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010a1_config
+| sakila/fts_00000000000010d4_config
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted
+| sakila/fts_00000000000010d4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted_cache
+| sakila/fts_00000000000010d4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -144379,6 +144793,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -144391,6 +144814,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -146042,37 +146474,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_1
+| sakila/fts_00000000000010d4_000000000000273c_index_1
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_2
+| sakila/fts_00000000000010d4_000000000000273c_index_2
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_3
+| sakila/fts_00000000000010d4_000000000000273c_index_3
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_4
+| sakila/fts_00000000000010d4_000000000000273c_index_4
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_5
+| sakila/fts_00000000000010d4_000000000000273c_index_5
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_6
+| sakila/fts_00000000000010d4_000000000000273c_index_6
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted
+| sakila/fts_00000000000010d4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted_cache
+| sakila/fts_00000000000010d4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010a1_config
+| sakila/fts_00000000000010d4_config
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted
+| sakila/fts_00000000000010d4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted_cache
+| sakila/fts_00000000000010d4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -150266,6 +150698,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -150278,6 +150719,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -151929,37 +152379,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_1
+| sakila/fts_0000000000000fe1_000000000000255f_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_2
+| sakila/fts_0000000000000fe1_000000000000255f_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_3
+| sakila/fts_0000000000000fe1_000000000000255f_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_4
+| sakila/fts_0000000000000fe1_000000000000255f_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_5
+| sakila/fts_0000000000000fe1_000000000000255f_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fae_000000000000251a_index_6
+| sakila/fts_0000000000000fe1_000000000000255f_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted
+| sakila/fts_0000000000000fe1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_being_deleted_cache
+| sakila/fts_0000000000000fe1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fae_config
+| sakila/fts_0000000000000fe1_config
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted
+| sakila/fts_0000000000000fe1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fae_deleted_cache
+| sakila/fts_0000000000000fe1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -156158,6 +156608,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -156170,6 +156629,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -157821,37 +158289,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_1
+| sakila/fts_00000000000010d4_000000000000273c_index_1
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_2
+| sakila/fts_00000000000010d4_000000000000273c_index_2
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_3
+| sakila/fts_00000000000010d4_000000000000273c_index_3
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_4
+| sakila/fts_00000000000010d4_000000000000273c_index_4
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_5
+| sakila/fts_00000000000010d4_000000000000273c_index_5
 < row
 : bytes
-| sakila/fts_00000000000010a1_00000000000026f7_index_6
+| sakila/fts_00000000000010d4_000000000000273c_index_6
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted
+| sakila/fts_00000000000010d4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_being_deleted_cache
+| sakila/fts_00000000000010d4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010a1_config
+| sakila/fts_00000000000010d4_config
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted
+| sakila/fts_00000000000010d4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010a1_deleted_cache
+| sakila/fts_00000000000010d4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -162729,6 +163197,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -162741,6 +163218,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -164392,37 +164878,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_1
+| sakila/fts_00000000000010f0_0000000000002773_index_1
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_2
+| sakila/fts_00000000000010f0_0000000000002773_index_2
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_3
+| sakila/fts_00000000000010f0_0000000000002773_index_3
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_4
+| sakila/fts_00000000000010f0_0000000000002773_index_4
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_5
+| sakila/fts_00000000000010f0_0000000000002773_index_5
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_6
+| sakila/fts_00000000000010f0_0000000000002773_index_6
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted
+| sakila/fts_00000000000010f0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted_cache
+| sakila/fts_00000000000010f0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010bd_config
+| sakila/fts_00000000000010f0_config
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted
+| sakila/fts_00000000000010f0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted_cache
+| sakila/fts_00000000000010f0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -168580,6 +169066,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -168592,6 +169087,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -170243,37 +170747,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_1
+| sakila/fts_00000000000010f0_0000000000002773_index_1
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_2
+| sakila/fts_00000000000010f0_0000000000002773_index_2
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_3
+| sakila/fts_00000000000010f0_0000000000002773_index_3
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_4
+| sakila/fts_00000000000010f0_0000000000002773_index_4
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_5
+| sakila/fts_00000000000010f0_0000000000002773_index_5
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_6
+| sakila/fts_00000000000010f0_0000000000002773_index_6
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted
+| sakila/fts_00000000000010f0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted_cache
+| sakila/fts_00000000000010f0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010bd_config
+| sakila/fts_00000000000010f0_config
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted
+| sakila/fts_00000000000010f0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted_cache
+| sakila/fts_00000000000010f0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -174440,6 +174944,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -174452,6 +174965,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -176103,37 +176625,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_1
+| sakila/fts_00000000000010f0_0000000000002773_index_1
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_2
+| sakila/fts_00000000000010f0_0000000000002773_index_2
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_3
+| sakila/fts_00000000000010f0_0000000000002773_index_3
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_4
+| sakila/fts_00000000000010f0_0000000000002773_index_4
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_5
+| sakila/fts_00000000000010f0_0000000000002773_index_5
 < row
 : bytes
-| sakila/fts_00000000000010bd_000000000000272e_index_6
+| sakila/fts_00000000000010f0_0000000000002773_index_6
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted
+| sakila/fts_00000000000010f0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_being_deleted_cache
+| sakila/fts_00000000000010f0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010bd_config
+| sakila/fts_00000000000010f0_config
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted
+| sakila/fts_00000000000010f0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010bd_deleted_cache
+| sakila/fts_00000000000010f0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -181011,6 +181533,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -181023,6 +181554,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -182674,37 +183214,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_1
+| sakila/fts_000000000000110b_00000000000027a8_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_2
+| sakila/fts_000000000000110b_00000000000027a8_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_3
+| sakila/fts_000000000000110b_00000000000027a8_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_4
+| sakila/fts_000000000000110b_00000000000027a8_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_5
+| sakila/fts_000000000000110b_00000000000027a8_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_6
+| sakila/fts_000000000000110b_00000000000027a8_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted
+| sakila/fts_000000000000110b_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted_cache
+| sakila/fts_000000000000110b_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d8_config
+| sakila/fts_000000000000110b_config
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted
+| sakila/fts_000000000000110b_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted_cache
+| sakila/fts_000000000000110b_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -186862,6 +187402,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -186874,6 +187423,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -188525,37 +189083,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_1
+| sakila/fts_000000000000110b_00000000000027a8_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_2
+| sakila/fts_000000000000110b_00000000000027a8_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_3
+| sakila/fts_000000000000110b_00000000000027a8_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_4
+| sakila/fts_000000000000110b_00000000000027a8_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_5
+| sakila/fts_000000000000110b_00000000000027a8_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_6
+| sakila/fts_000000000000110b_00000000000027a8_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted
+| sakila/fts_000000000000110b_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted_cache
+| sakila/fts_000000000000110b_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d8_config
+| sakila/fts_000000000000110b_config
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted
+| sakila/fts_000000000000110b_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted_cache
+| sakila/fts_000000000000110b_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -192843,6 +193401,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -192855,6 +193422,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -194567,37 +195143,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_1
+| sakila/fts_000000000000110b_00000000000027a8_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_2
+| sakila/fts_000000000000110b_00000000000027a8_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_3
+| sakila/fts_000000000000110b_00000000000027a8_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_4
+| sakila/fts_000000000000110b_00000000000027a8_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_5
+| sakila/fts_000000000000110b_00000000000027a8_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d8_0000000000002763_index_6
+| sakila/fts_000000000000110b_00000000000027a8_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted
+| sakila/fts_000000000000110b_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_being_deleted_cache
+| sakila/fts_000000000000110b_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d8_config
+| sakila/fts_000000000000110b_config
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted
+| sakila/fts_000000000000110b_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d8_deleted_cache
+| sakila/fts_000000000000110b_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -195955,6 +196531,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -195967,6 +196552,15 @@
 | sdl_rw_employees_part_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -202047,6 +202641,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -202059,6 +202662,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -203710,37 +204322,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_1
+| sakila/fts_0000000000000ffc_0000000000002594_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_2
+| sakila/fts_0000000000000ffc_0000000000002594_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_3
+| sakila/fts_0000000000000ffc_0000000000002594_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_4
+| sakila/fts_0000000000000ffc_0000000000002594_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_5
+| sakila/fts_0000000000000ffc_0000000000002594_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_6
+| sakila/fts_0000000000000ffc_0000000000002594_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted
+| sakila/fts_0000000000000ffc_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted_cache
+| sakila/fts_0000000000000ffc_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fc9_config
+| sakila/fts_0000000000000ffc_config
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted
+| sakila/fts_0000000000000ffc_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted_cache
+| sakila/fts_0000000000000ffc_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -204910,6 +205522,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -204922,6 +205543,15 @@
 | sdl_rw_employees_part_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -207306,6 +207936,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -207318,6 +207957,15 @@
 | sdl_rw_employees_part_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -211985,6 +212633,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -211997,6 +212654,15 @@
 | sdl_rw_roundcube_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -216387,6 +217053,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -216399,6 +217074,15 @@
 | sdl_rw_roundcube_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -220842,6 +221526,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -220854,6 +221547,15 @@
 | sdl_rw_roundcube_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -225580,6 +226282,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -225592,6 +226303,15 @@
 | sdl_rw_roundcube_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -229982,6 +230702,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -229994,6 +230723,15 @@
 | sdl_rw_roundcube_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -235102,6 +235840,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -235114,6 +235861,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -236765,37 +237521,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_1
+| sakila/fts_0000000000000ffc_0000000000002594_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_2
+| sakila/fts_0000000000000ffc_0000000000002594_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_3
+| sakila/fts_0000000000000ffc_0000000000002594_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_4
+| sakila/fts_0000000000000ffc_0000000000002594_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_5
+| sakila/fts_0000000000000ffc_0000000000002594_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_6
+| sakila/fts_0000000000000ffc_0000000000002594_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted
+| sakila/fts_0000000000000ffc_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted_cache
+| sakila/fts_0000000000000ffc_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fc9_config
+| sakila/fts_0000000000000ffc_config
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted
+| sakila/fts_0000000000000ffc_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted_cache
+| sakila/fts_0000000000000ffc_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -240226,6 +240982,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -240238,6 +241003,15 @@
 | sdl_rw_roundcube_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -256388,6 +257162,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -256400,6 +257183,15 @@
 | sdl_rw_mediawiki_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -273233,6 +274025,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -273245,6 +274046,15 @@
 | sdl_rw_mediawiki_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -279155,6 +279965,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -279167,6 +279986,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -280864,37 +281692,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_1
+| sakila/fts_0000000000000ffc_0000000000002594_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_2
+| sakila/fts_0000000000000ffc_0000000000002594_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_3
+| sakila/fts_0000000000000ffc_0000000000002594_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_4
+| sakila/fts_0000000000000ffc_0000000000002594_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_5
+| sakila/fts_0000000000000ffc_0000000000002594_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fc9_000000000000254f_index_6
+| sakila/fts_0000000000000ffc_0000000000002594_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted
+| sakila/fts_0000000000000ffc_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_being_deleted_cache
+| sakila/fts_0000000000000ffc_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fc9_config
+| sakila/fts_0000000000000ffc_config
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted
+| sakila/fts_0000000000000ffc_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fc9_deleted_cache
+| sakila/fts_0000000000000ffc_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -285772,6 +286600,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -285784,6 +286621,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -287435,37 +288281,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_1
+| sakila/fts_0000000000001017_00000000000025c9_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_2
+| sakila/fts_0000000000001017_00000000000025c9_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_3
+| sakila/fts_0000000000001017_00000000000025c9_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_4
+| sakila/fts_0000000000001017_00000000000025c9_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_5
+| sakila/fts_0000000000001017_00000000000025c9_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe4_0000000000002584_index_6
+| sakila/fts_0000000000001017_00000000000025c9_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted
+| sakila/fts_0000000000001017_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_being_deleted_cache
+| sakila/fts_0000000000001017_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe4_config
+| sakila/fts_0000000000001017_config
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted
+| sakila/fts_0000000000001017_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe4_deleted_cache
+| sakila/fts_0000000000001017_deleted_cache
 < row
 : bytes
 | sakila/inventory

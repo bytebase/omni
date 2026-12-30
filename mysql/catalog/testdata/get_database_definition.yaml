@@ -1523,7 +1523,12 @@
           "events": [
             {
               "name": "update_daily_stats",
-              "definition": "CREATE DEFINER=`root`@`%` EVENT `update_daily_stats` ON SCHEDULE EVERY 1 DAY\nSTARTS CURRENT_TIMESTAMP ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO daily_stats (stat_date, total_orders, total_revenue)\n    VALUES (CURDATE() - INTERVAL 1 DAY, 0, 0.00)\n    ON DUPLICATE KEY UPDATE\n        total_orders = VALUES(total_orders),\n        total_revenue = VALUES(total_revenue)"
+              "definer": "root@%",
+              "intervalValue": "1",
+              "intervalField": "DAY",
+              "starts": "CURRENT_TIMESTAMP",
+              "status": "STATUS_ENABLED",
+              "body": "INSERT INTO daily_stats (stat_date, total_orders, total_revenue)\n    VALUES (CURDATE() - INTERVAL 1 DAY, 0, 0.00)\n    ON DUPLICATE KEY UPDATE\n        total_orders = VALUES(total_orders),\n        total_revenue = VALUES(total_revenue)"
             }
           ]
         }
@@ -1552,8 +1557,7 @@
     -- Event structure for `update_daily_stats`
     --
     DELIMITER ;;
-    CREATE DEFINER=`root`@`%` EVENT `update_daily_stats` ON SCHEDULE EVERY 1 DAY
-    STARTS CURRENT_TIMESTAMP ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO daily_stats (stat_date, total_orders, total_revenue)
+    CREATE EVENT `update_daily_stats` ON SCHEDULE EVERY 1 DAY STARTS CURRENT_TIMESTAMP ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO daily_stats (stat_date, total_orders, total_revenue)
         VALUES (CURDATE() - INTERVAL 1 DAY, 0, 0.00)
         ON DUPLICATE KEY UPDATE
             total_orders = VALUES(total_orders),

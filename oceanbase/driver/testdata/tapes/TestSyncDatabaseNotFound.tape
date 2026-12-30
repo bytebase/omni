@@ -141,7 +141,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -160,7 +160,7 @@
 | omni_no_such_database
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"

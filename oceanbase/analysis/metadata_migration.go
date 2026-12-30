@@ -17,6 +17,7 @@ import (
 var (
 	_ analysis.MetadataMigrator  = Engine
 	_ analysis.MetadataExtractor = Engine
+	_ analysis.MetadataUpgrader  = Engine
 )
 
 var metadataMigration = metadataMigrator{
@@ -52,6 +53,12 @@ func (engine) MetadataMigration(ctx context.Context, request analysis.MetadataMi
 // database it defines.
 func (engine) ExtractMetadata(ctx context.Context, script string) (*metadata.DatabaseSchemaMetadata, error) {
 	return metadataExtraction.extractMetadata(ctx, script)
+}
+
+// UpgradeMetadata states by its parts each event that an older sync stored as a
+// CREATE EVENT statement.
+func (engine) UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
+	catalog.UpgradeMetadata(meta)
 }
 
 // baseMigrationDatabase names the database both snapshots of a migration load
