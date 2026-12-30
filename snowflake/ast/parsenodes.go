@@ -3037,7 +3037,7 @@ type ShowStmt struct {
 	ScopeName  *ObjectName // optional name after the scope keyword (db/schema/table name)
 	StartsWith string      // STARTS WITH '<s>' raw text; "" if absent
 	HasStarts  bool
-	Limit      string // LIMIT <n> raw integer text; "" if absent
+	Limit      string // LIMIT <n>: the text of an integer or a bind; "" if absent
 	HasLimit   bool
 	LimitFrom  string       // LIMIT n FROM '<s>' raw text; "" if absent
 	Privileges []*Privilege // WITH PRIVILEGES <list>; nil if absent

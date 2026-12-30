@@ -147,12 +147,9 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 	// Optional LIMIT <n> [FROM '<s>'].
 	if p.curIs(kwLIMIT) {
 		p.advance() // consume LIMIT
-		n, err := p.expect(tokInt)
-		if err != nil {
+		if err := p.parseShowRows(stmt); err != nil {
 			return nil, err
 		}
-		stmt.Limit = n.Str
-		stmt.HasLimit = true
 		if p.curIs(kwFROM) {
 			p.advance() // consume FROM
 			from, err := p.expect(tokString)
@@ -652,11 +649,20 @@ func (p *Parser) parseShowLimit(stmt *ast.ShowStmt) error {
 		return nil
 	}
 	p.advance() // consume LIMIT
-	n, err := p.expect(tokInt)
-	if err != nil {
+	return p.parseShowRows(stmt)
+}
+
+// parseShowRows parses the count of a SHOW's LIMIT, an integer or a bind.
+func (p *Parser) parseShowRows(stmt *ast.ShowStmt) error {
+	start := p.cur.Loc.Start
+	if p.curIs(':') || p.curIs('?') {
+		if _, err := p.parseBind(); err != nil {
+			return err
+		}
+	} else if _, err := p.expect(tokInt); err != nil {
 		return err
 	}
-	stmt.Limit = n.Str
+	stmt.Limit = p.srcSlice(start, p.prev.Loc.End)
 	stmt.HasLimit = true
 	return nil
 }

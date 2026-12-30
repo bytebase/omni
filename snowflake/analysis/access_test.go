@@ -224,8 +224,6 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "CREATE TASK k WAREHOUSE = w AS INSERT INTO t SELECT * FROM u", want: []string{"T", "U"}},
 
 		// A subquery in any clause.
-		{statement: "SELECT id FROM t LIMIT (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
-		{statement: "SELECT id FROM t LIMIT 1 OFFSET (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT id FROM t START WITH id = (SELECT MIN(id) FROM u) CONNECT BY PRIOR id = name", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT * REPLACE ((SELECT MAX(id) FROM u) AS id) FROM t", want: []string{"T", "U"}},
 		{statement: "SELECT t.id FROM t ASOF JOIN u MATCH_CONDITION (t.id >= (SELECT MAX(id) FROM w))", want: []string{"T", "U", "W"}, conditions: true},
@@ -268,7 +266,6 @@ func TestAccessesNameEveryTable(t *testing.T) {
 		{statement: "INSERT INTO t SELECT * FROM TABLE(m!FORECAST(1))", want: []string{"M", "T"}, unexpanded: []string{"M"}},
 		{statement: "INSERT INTO t SELECT a FROM SEMANTIC_VIEW(sv METRICS a WHERE b = (SELECT MAX(id) FROM u))", want: []string{"SV", "T", "U"}, unexpanded: []string{"SV"}, conditions: true},
 
-		{statement: "(SELECT id FROM t) LIMIT (SELECT MAX(id) FROM u)", want: []string{"T", "U"}, conditions: true},
 		{statement: "SELECT id FROM t FOR UPDATE", want: []string{"T"}},
 
 		// The system views of a database, and a shared one's.

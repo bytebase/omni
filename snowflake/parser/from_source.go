@@ -108,7 +108,7 @@ func (p *Parser) startsSemanticViewClause() bool {
 // parseSemanticViewItem parses <expr> [ [ AS ] <alias> ], or a star.
 func (p *Parser) parseSemanticViewItem() (*ast.SelectTarget, error) {
 	item := &ast.SelectTarget{Loc: p.cur.Loc}
-	expr, err := p.parseExpr()
+	expr, err := p.parseExprOrStar()
 	if err != nil {
 		return nil, err
 	}

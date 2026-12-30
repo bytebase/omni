@@ -63,7 +63,9 @@ var nestingShapes = []shape{
 	{"IN subquery", func(n int) string { return nest(n, "SELECT 1 WHERE 1 IN (", "SELECT 1", ")") }},
 	{"derived table", func(n int) string { return nest(n, "SELECT * FROM (", "SELECT 1", ")") }},
 	{"join group", func(n int) string { return "SELECT * FROM " + nest(n, "(t JOIN ", "t", " ON true)") }},
-	{"LATERAL", func(n int) string { return "SELECT * FROM t, " + strings.Repeat("LATERAL ", n) + "u" }},
+	{"LATERAL", func(n int) string {
+		return "SELECT * FROM t, " + strings.Repeat("LATERAL (", n) + "u" + strings.Repeat(")", n)
+	}},
 	{"parenthesized query", func(n int) string { return nest(n, "(", "SELECT 1", ")") }},
 	{"set operation operand", func(n int) string { return nest(n, "SELECT 1 UNION (", "SELECT 1", ")") }},
 	{"CTE", func(n int) string { return nest(n, "WITH c AS (", "SELECT 1", ") SELECT 1") }},

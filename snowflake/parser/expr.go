@@ -241,7 +241,7 @@ func (p *Parser) infixBindingPower() (int, ast.BinaryOp, string, bool) {
 		return bpPostfix, 0, "DOUBLE_COLON", true
 
 	// Postfix: COLLATE
-	case p.curIs(kwCOLLATE):
+	case p.curIs(kwCOLLATE) && !p.clauseWordIsAlias(columnAliasWords):
 		return bpPostfix, 0, "COLLATE", true
 
 	// Postfix: OVER
@@ -442,7 +442,7 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 	case p.curIs(kwTRY_CAST):
 		return p.parseTryCastExpr()
 
-	case p.curIs(kwIFF):
+	case p.curIs(kwIFF) && p.nextIs('('):
 		return p.parseIffExpr()
 
 	case p.curIs('['):
@@ -450,10 +450,6 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 
 	case p.curIs('{'):
 		return p.parseJsonLiteral()
-
-	case p.curIs('*'):
-		tok := p.advance()
-		return &ast.StarExpr{Loc: tok.Loc}, nil
 
 	case p.curIs(tokVariable):
 		// $N positional column ref or $<name> session/scripting variable. The
@@ -734,7 +730,7 @@ func isAllDigits(s string) bool {
 }
 
 // parseDottedIdentOrFunc handles dotted names after the first ident.
-// Returns a ColumnRef, StarExpr, DollarRef, or FuncCallExpr depending on what
+// Returns a ColumnRef, DollarRef, or FuncCallExpr depending on what
 // follows.
 func (p *Parser) parseDottedIdentOrFunc(first ast.Ident) (ast.Node, error) {
 	parts := []ast.Ident{first}
@@ -745,19 +741,9 @@ func (p *Parser) parseDottedIdentOrFunc(first ast.Ident) (ast.Node, error) {
 		if len(parts) == 1 && p.curIs('.') {
 			parts = append(parts, publicIdent(p.advance()))
 			leftOut = true
-			if p.curIs('*') || p.curIs(tokVariable) {
+			if p.curIs(tokVariable) {
 				return nil, p.syntaxErrorAtCur()
 			}
-		}
-
-		// table.*
-		if p.curIs('*') {
-			starTok := p.advance()
-			qualifier := objectNameOf(parts)
-			return &ast.StarExpr{
-				Qualifier: &qualifier,
-				Loc:       ast.Loc{Start: first.Loc.Start, End: starTok.Loc.End},
-			}, nil
 		}
 
 		// table.$N — positional column ref qualified by a table alias/name
@@ -1392,7 +1378,7 @@ func (p *Parser) parseJsonLiteral() (*ast.JsonLiteralExpr, error) {
 	}
 
 	if p.curIs('*') || p.isIdentToken() && p.nextIs('.') {
-		expr, err := p.parseExpr()
+		expr, err := p.parseExprOrStar()
 		if err != nil {
 			return nil, err
 		}
@@ -1452,43 +1438,73 @@ func (p *Parser) parseJsonLiteral() (*ast.JsonLiteralExpr, error) {
 	return jl, nil
 }
 
-// starIlike returns the star and the pattern of * ILIKE '<pattern>', which the
-// expression parser reads as a comparison, or nil. A star is no operand, so the
-// shape is always the star's filter.
-func starIlike(expr ast.Node) (*ast.StarExpr, *ast.Literal) {
-	like, ok := expr.(*ast.LikeExpr)
-	if !ok || like.Op != ast.LikeOpILike || like.Not || like.Any || like.Escape != nil {
+// parseExprOrStar parses an expression, or a star with no filter yet:
+//
+//	[ <name>. [ ... ] ] *
+//
+// The server reads a star as an item of a SELECT list, an argument of a call and
+// in { }, and nowhere inside an expression.
+func (p *Parser) parseExprOrStar() (ast.Node, error) {
+	start := p.cur.Loc.Start
+	snap := p.snapshot()
+	var qualifier []ast.Ident
+	for !p.curIs('*') {
+		var name ast.Ident
+		var err error
+		switch {
+		case p.isIdentToken() && p.nextIs('.'):
+			name, err = p.parseIdent()
+		case p.curIs('.') && len(qualifier) == 1:
+			name = publicIdent(p.cur) // db..t.*
+		case p.curIs(kwIDENTIFIER) && p.nextIs('(') && qualifier == nil:
+			name, err = p.parseIdentifierFuncPart()
+		}
+		if qualifier = append(qualifier, name); err != nil || name.IsEmpty() || !p.curIs('.') || len(qualifier) > 3 {
+			p.restore(snap)
+			return p.parseExpr()
+		}
+		p.advance() // consume '.'
+	}
+	star := &ast.StarExpr{Loc: ast.Loc{Start: start, End: p.advance().Loc.End}}
+	if qualifier != nil {
+		name := objectNameOf(qualifier)
+		star.Qualifier = &name
+	}
+	return star, nil
+}
+
+// parseStarIlike parses the ILIKE '<pattern>' of a star, or returns nil.
+func (p *Parser) parseStarIlike() (*ast.Literal, error) {
+	if !p.curIs(kwILIKE) {
 		return nil, nil
 	}
-	star, ok := like.Expr.(*ast.StarExpr)
-	if !ok {
-		return nil, nil
+	p.advance() // consume ILIKE
+	tok, err := p.expect(tokString)
+	if err != nil {
+		return nil, err
 	}
-	pattern, ok := like.Pattern.(*ast.Literal)
-	if !ok || pattern.Kind != ast.LitString {
-		return nil, nil
-	}
-	return star, pattern
+	return &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc}, nil
 }
 
 // parseStarFilter parses the ILIKE or the EXCLUDE of expr where that is a star
 // outside a SELECT list, and returns expr as it is otherwise.
 func (p *Parser) parseStarFilter(expr ast.Node) (ast.Node, error) {
-	if star, pattern := starIlike(expr); star != nil {
-		star.Ilike = pattern
-		star.Loc.End = pattern.Loc.End
-		return star, nil
+	star, ok := expr.(*ast.StarExpr)
+	if !ok {
+		return expr, nil
 	}
-	if star, ok := expr.(*ast.StarExpr); ok && p.curIs(kwEXCLUDE) {
+	var err error
+	if star.Ilike, err = p.parseStarIlike(); err != nil {
+		return nil, err
+	}
+	if star.Ilike == nil && p.curIs(kwEXCLUDE) {
 		p.advance() // consume EXCLUDE
-		cols, err := p.parseStarExclude()
-		if err != nil {
+		if star.Exclude, err = p.parseStarExclude(); err != nil {
 			return nil, err
 		}
-		star.Exclude = cols
-		star.Loc.End = p.prev.Loc.End
 	}
-	return expr, nil
+	star.Loc.End = p.prev.Loc.End
+	return star, nil
 }
 
 // tryLambdaParams parses the parameters of a lambda and the -> after them, or
@@ -1780,30 +1796,15 @@ func (p *Parser) parseCastPostfix(left ast.Node) (ast.Node, error) {
 // parseCollatePostfix parses COLLATE collation_name.
 func (p *Parser) parseCollatePostfix(left ast.Node) (ast.Node, error) {
 	p.advance() // consume COLLATE
-
-	// Collation can be a string literal or an identifier.
-	var collation string
-	switch {
-	case p.curIs(tokString):
-		tok := p.advance()
-		collation = tok.Str
-		return &ast.CollateExpr{
-			Expr:      left,
-			Collation: collation,
-			Loc:       ast.Loc{Start: ast.NodeLoc(left).Start, End: tok.Loc.End},
-		}, nil
-	default:
-		ident, err := p.parseIdent()
-		if err != nil {
-			return nil, err
-		}
-		collation = ident.Name
-		return &ast.CollateExpr{
-			Expr:      left,
-			Collation: collation,
-			Loc:       ast.Loc{Start: ast.NodeLoc(left).Start, End: ident.Loc.End},
-		}, nil
+	collation, err := p.expect(tokString)
+	if err != nil {
+		return nil, err
 	}
+	return &ast.CollateExpr{
+		Expr:      left,
+		Collation: collation.Str,
+		Loc:       ast.Loc{Start: ast.NodeLoc(left).Start, End: collation.Loc.End},
+	}, nil
 }
 
 // parseOverPostfix parses OVER ( window_spec ) after left. The server reads one
@@ -2212,7 +2213,7 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 			}, nil
 		}
 	}
-	expr, err := p.parseExpr()
+	expr, err := p.parseExprOrStar()
 	if err != nil {
 		return nil, err
 	}

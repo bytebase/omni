@@ -27,21 +27,16 @@ func (q *querySpanExtractor) collectSelectPredicates(stmt *ast.SelectStmt) {
 	for _, condition := range stmt.ConnectBy {
 		q.collectConditionColumns(condition)
 	}
-	q.collectTailPredicates(stmt.OrderBy, stmt.Limit, stmt.Offset, stmt.Fetch)
+	q.collectOrderPredicates(stmt.OrderBy)
 }
 
-// collectTailPredicates records the columns the clauses that end a query read
-// to decide which rows return.
-func (q *querySpanExtractor) collectTailPredicates(orderBy []*ast.OrderItem, limit, offset ast.Node, fetch *ast.FetchClause) {
+// collectOrderPredicates records the columns that the conditions inside ORDER BY
+// read. A row limit reads none: it is a constant or a variable.
+func (q *querySpanExtractor) collectOrderPredicates(orderBy []*ast.OrderItem) {
 	for _, item := range orderBy {
 		if item != nil {
 			q.collectNestedQueryColumns(item.Expr)
 		}
-	}
-	q.collectConditionColumns(limit)
-	q.collectConditionColumns(offset)
-	if fetch != nil {
-		q.collectConditionColumns(fetch.Count)
 	}
 }
 

@@ -76,8 +76,8 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT * FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
 		{"SELECT * FROM OTHER.T1", []string{"Z<-DB.OTHER.T1.Z plain"}},
 		{`SELECT "a" FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain"}},
-		// Star transforms apply in the order ILIKE, EXCLUDE, REPLACE, RENAME.
-		{"SELECT * ILIKE '_' EXCLUDE (B) REPLACE (E AS A) RENAME (C AS X) FROM T1, T3", []string{"A<-DB.PUBLIC.T3.E", "X<-DB.PUBLIC.T1.C plain", "D<-DB.PUBLIC.T1.D plain", "E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
+		// Star transforms apply in the order ILIKE or EXCLUDE, REPLACE, RENAME.
+		{"SELECT * EXCLUDE (B) REPLACE (E AS A) RENAME (C AS X) FROM T1, T3", []string{"A<-DB.PUBLIC.T3.E", "X<-DB.PUBLIC.T1.C plain", "D<-DB.PUBLIC.T1.D plain", "E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
 		// CASE branches and window clauses contribute lineage.
 		{"SELECT CASE WHEN A > 0 THEN B END AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT ROW_NUMBER() OVER (PARTITION BY A ORDER BY B) AS N FROM T1", []string{"N<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
