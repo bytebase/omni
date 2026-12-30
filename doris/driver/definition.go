@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -19,9 +20,10 @@ import (
 
 // information_schema holds no table's key model (AGGREGATE, UNIQUE or
 // DUPLICATE), DISTRIBUTED BY with its buckets, PROPERTIES, partitions or inline
-// indexes, no materialized view's refresh and no routine's body, so each object
-// is synced with the statement its SHOW CREATE form states, which is what
-// doris/deparse writes a dump from.
+// indexes, no materialized view's refresh and no routine's body, so a sync asks
+// for each object's SHOW CREATE statement. What a table's or a view's states goes
+// into fields of its own and the statement is dropped; a routine's is kept, since
+// a routine is its text.
 
 const (
 	// A procedure's body is not in information_schema.routines
@@ -51,25 +53,31 @@ const (
 type statement struct {
 	query  string
 	column int
-	set    func(stmt string)
+	set    func(stmt string) error
 }
 
-// syncDefinitions fills in the statement of every table, view and materialized
-// view of schema, and reads the synchronous materialized views of its tables,
+// syncDefinitions fills in what information_schema does not state of schema's
+// tables, views and materialized views, and reads the synchronous materialized views of its tables,
 // its functions, the global functions its definitions call, and its procedures.
 func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaMetadata) error {
 	var statements []statement
-	show := func(form, name string, set func(string)) {
+	show := func(form, name string, set func(string) error) {
 		statements = append(statements, statement{query: "SHOW CREATE " + form + " " + quoteBacktick(d.databaseName) + "." + quoteBacktick(name), column: 1, set: set})
 	}
 	for _, table := range schema.Tables {
-		show("TABLE", table.Name, func(stmt string) { table.CreateOptions = stmt })
+		show("TABLE", table.Name, func(stmt string) error {
+			err := setTableParts(table, stmt)
+			if err != nil {
+				table.Layout = nil
+			}
+			return err
+		})
 	}
 	for _, view := range schema.Views {
-		show("VIEW", view.Name, func(stmt string) { view.Definition = stmt })
+		show("VIEW", view.Name, func(stmt string) error { return setViewParts(view, stmt) })
 	}
 	for _, view := range schema.MaterializedViews {
-		show("MATERIALIZED VIEW", view.Name, func(stmt string) { view.Definition = stmt })
+		show("MATERIALIZED VIEW", view.Name, func(stmt string) error { return setMaterializedViewParts(view, stmt) })
 	}
 	procedures, err := d.getProcedureNames(ctx)
 	if err != nil {
@@ -78,7 +86,7 @@ func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaM
 	for _, name := range procedures {
 		procedure := &metadatapb.ProcedureMetadata{Name: name}
 		schema.Procedures = append(schema.Procedures, procedure)
-		show("PROCEDURE", name, func(stmt string) { procedure.Definition = stmt })
+		show("PROCEDURE", name, func(stmt string) error { procedure.Definition = stmt; return nil })
 	}
 	if err := d.readStatements(ctx, statements); err != nil {
 		return err
@@ -91,6 +99,9 @@ func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaM
 
 // readStatements runs each query and hands on the statement it states, without
 // its terminating semicolon. A query the server answers no row for states none.
+// An object whose statement omni's parser does not take keeps what
+// information_schema states of it: the dump names it as one it cannot write, and
+// the rest of the database syncs.
 func (d *Driver) readStatements(ctx context.Context, statements []statement) error {
 	queries := make([]string, len(statements))
 	for i, s := range statements {
@@ -104,7 +115,10 @@ func (d *Driver) readStatements(ctx context.Context, statements []statement) err
 		if len(values[0]) <= statements[i].column {
 			return fmt.Errorf("%d columns, want the statement at %d", len(values[0]), statements[i].column)
 		}
-		statements[i].set(strings.TrimSuffix(strings.TrimSpace(values[0][statements[i].column]), ";"))
+		err = statements[i].set(strings.TrimSuffix(strings.TrimSpace(values[0][statements[i].column]), ";"))
+		if err != nil {
+			slog.Warn("cannot read the statement of an object, no dump can write it", slog.String("query", queries[i]), slog.String("error", err.Error()))
+		}
 		return nil
 	})
 }
@@ -135,8 +149,10 @@ func (d *Driver) syncSyncMaterializedViews(ctx context.Context, tables []*metada
 			statements = append(statements, statement{
 				query:  "SHOW CREATE MATERIALIZED VIEW " + quoteBacktick(name) + " ON " + quoteBacktick(d.databaseName) + "." + quoteBacktick(table.Name),
 				column: 2,
-				set: func(stmt string) {
-					table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Name: name, Type: deparse.SyncMaterializedViewType, Definition: stmt})
+				set: func(stmt string) error {
+					index := &metadatapb.IndexMetadata{Name: name, Type: deparse.SyncMaterializedViewType}
+					table.Indexes = append(table.Indexes, index)
+					return setSyncMaterializedViewParts(index, stmt)
 				},
 			})
 		}
@@ -176,11 +192,17 @@ func (d *Driver) syncFunctions(ctx context.Context, schema *metadatapb.SchemaMet
 		return nil
 	}
 	for _, view := range schema.Views {
+		if view.Definition == "" {
+			continue
+		}
 		if err := follow(fmt.Sprintf("view %q", view.Name), view.Definition); err != nil {
 			return err
 		}
 	}
 	for _, view := range schema.MaterializedViews {
+		if view.Definition == "" {
+			continue
+		}
 		if err := follow(fmt.Sprintf("materialized view %q", view.Name), view.Definition); err != nil {
 			return err
 		}
@@ -277,7 +299,7 @@ func (d *Driver) appendFunctions(ctx context.Context, schema *metadatapb.SchemaM
 		statements = append(statements, statement{
 			query:  "SHOW CREATE " + form + " " + signature,
 			column: 1,
-			set:    func(stmt string) { function.Definition = stmt },
+			set:    func(stmt string) error { function.Definition = stmt; return nil },
 		})
 	}
 	return d.readStatements(ctx, statements)

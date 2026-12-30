@@ -290,6 +290,124 @@
 > exec
 |
 |
+| -- A table that states every clause a table, a column, an index, a constraint
+| -- and a projection can. TTL is a column's name too, which the server states
+| -- without quotes: a clause starts only where an expression has ended.
+| CREATE TABLE every_clause (
+|   id UInt64 CODEC(Delta, ZSTD(3)),
+|   day Date COMMENT 'it''s',
+|   `TTL` UInt32,
+|   name String DEFAULT 'x' COMMENT 'a \\ name' CODEC(NONE) TTL day + INTERVAL 1 DAY SETTINGS (max_compress_block_size = 2048, min_compress_block_size = 1024),
+|   unstored String EPHEMERAL,
+|   unstored_default String EPHEMERAL 'q' COMMENT 'with a default',
+|   next UInt64 ALIAS `TTL` + 1 COMMENT 'an alias',
+|   doubled UInt64 MATERIALIZED id * 2,
+|   maybe Nullable(String),
+|   sketched UInt32 STATISTICS(tdigest, uniq),
+|   nest Nested(k String, v UInt32),
+|   INDEX z_set name TYPE set(100) GRANULARITY 2,
+|   INDEX a_pair (id, lower(name)) TYPE minmax GRANULARITY 1,
+|   CONSTRAINT positive CHECK id > 0,
+|   CONSTRAINT small ASSUME id < 1000,
+|   PROJECTION by_name (SELECT name, count() GROUP BY name),
+|   PROJECTION sorted (SELECT * ORDER BY name) WITH SETTINGS (index_granularity = 512)
+| )
+| ENGINE = ReplacingMergeTree(id)
+| PARTITION BY (toYYYYMM(day), id % 2)
+| PRIMARY KEY id
+| ORDER BY (id, day)
+| SAMPLE BY id
+| TTL day + INTERVAL 1 YEAR DELETE WHERE id = 3, day + INTERVAL 2 YEAR RECOMPRESS CODEC(ZSTD(5))
+| SETTINGS deduplicate_merge_projection_mode = 'drop', index_granularity = 4096, storage_policy = 'default'
+| COMMENT 'every clause';
+< ok 0 -
+> exec
+|
+|
+| -- A sorting key with a direction, and keys the server states in parentheses.
+| CREATE TABLE descending (a UInt32, b UInt32) ENGINE = MergeTree ORDER BY (a DESC, b) SETTINGS allow_experimental_reverse_key = 1;
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE parenthesized (a UInt32, b UInt32) ENGINE = MergeTree ORDER BY (a);
+< ok 0 -
+> exec
+|
+|
+| -- Tables whose engine is a keyword, takes settings but no key, and is stated by
+| -- a table function.
+| CREATE TABLE nowhere (id UInt64) ENGINE = Null COMMENT 'keeps nothing';
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE in_memory (id UInt64) ENGINE = Memory SETTINGS max_rows_to_keep = 1000, min_rows_to_keep = 100;
+< ok 0 -
+> exec
+|
+|
+| CREATE TABLE ten AS numbers(10);
+< ok 0 -
+> exec
+|
+|
+| -- Dictionaries with every attribute option, a layout's own settings, a password
+| -- the server hides, settings, a comment and a range.
+| CREATE DICTIONARY every_attribute (
+|   id UInt64,
+|   parent UInt64 DEFAULT 0 HIERARCHICAL,
+|   name String DEFAULT 'a' INJECTIVE,
+|   upper_name String EXPRESSION upper(name)
+| )
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'src' DB 'omni_testdump' USER 'default' PASSWORD 'password'))
+| LIFETIME(MIN 1 MAX 300)
+| LAYOUT(HASHED(SHARDS 2))
+| SETTINGS(max_threads = 2)
+| COMMENT 'every attribute option';
+< ok 0 -
+> exec
+|
+|
+| CREATE DICTIONARY ranged (id UInt64, since Date, until Date, name String)
+| PRIMARY KEY id
+| SOURCE(CLICKHOUSE(TABLE 'src'))
+| LAYOUT(RANGE_HASHED())
+| RANGE(MIN since MAX until)
+| LIFETIME(0);
+< ok 0 -
+> exec
+|
+|
+| -- Views that state who they run as, a comment, a parameter, which leaves a view
+| -- without columns, and a materialized view that is refreshed. The refreshed one
+| -- waits a century, so no refresh runs while a test reads it.
+| CREATE USER omni_dump_definer IDENTIFIED WITH no_password;
+< ok 0 -
+> exec
+|
+|
+| CREATE VIEW as_invoker SQL SECURITY INVOKER AS SELECT id AS `TTL` FROM src COMMENT 'runs as its reader';
+< ok 0 -
+> exec
+|
+|
+| CREATE VIEW parameterized AS SELECT id FROM src WHERE id = {wanted:UInt64};
+< ok 0 -
+> exec
+|
+|
+| CREATE MATERIALIZED VIEW as_definer TO target DEFINER = omni_dump_definer SQL SECURITY DEFINER AS SELECT id, name FROM src COMMENT 'runs as its definer';
+< ok 0 -
+> exec
+|
+|
+| CREATE MATERIALIZED VIEW refreshed REFRESH EVERY 100 YEAR OFFSET 1 YEAR RANDOMIZE FOR 1 MINUTE SETTINGS refresh_retries = 3 APPEND TO target EMPTY AS SELECT id, name FROM src;
+< ok 0 -
+> exec
+|
+|
 | CREATE MATERIALIZED VIEW mv_own ENGINE = MergeTree ORDER BY id AS SELECT id FROM src; -- not restorable: TestDumpGaps
 < ok 0 -
 > query
@@ -357,7 +475,7 @@
 |
 < row
 : string
-| .inner_id.f83e233d-6083-4c06-95c1-d0f768187ced
+| .inner_id.9b2834e6-1726-44d1-833e-42193fc02b33
 : string
 | id
 : uint64 1
@@ -609,6 +727,96 @@
 |
 < row
 : string
+| as_definer
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| as_definer
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| as_invoker
+: string
+| TTL
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| descending
+: string
+| a
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| descending
+: string
+| b
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | dict
 : string
 | id
@@ -646,6 +854,312 @@
 < row
 : string
 | dict_table
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_attribute
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_attribute
+: string
+| parent
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_attribute
+: string
+| name
+: uint64 3
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_attribute
+: string
+| upper_name
+: uint64 4
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| day
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Date
+: string
+|
+: string
+|
+: string
+| it's
+< row
+: string
+| every_clause
+: string
+| TTL
+: uint64 3
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| name
+: uint64 4
+: string
+| 'x'
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+| a \ name
+< row
+: string
+| every_clause
+: string
+| unstored
+: uint64 5
+: string
+| defaultValueOfTypeName('String')
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| unstored_default
+: uint64 6
+: string
+| 'q'
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+| with a default
+< row
+: string
+| every_clause
+: string
+| next
+: uint64 7
+: string
+| TTL + 1
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+| an alias
+< row
+: string
+| every_clause
+: string
+| doubled
+: uint64 8
+: string
+| id * 2
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| maybe
+: uint64 9
+: string
+|
+: string
+| 1
+: string
+| Nullable(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| sketched
+: uint64 10
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| nest.k
+: uint64 11
+: string
+|
+: string
+| 0
+: string
+| Array(String)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| nest.v
+: uint64 12
+: string
+|
+: string
+| 0
+: string
+| Array(UInt32)
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| in_memory
 : string
 | id
 : uint64 1
@@ -792,6 +1306,24 @@
 |
 < row
 : string
+| nowhere
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | odd-name
 : string
 | id
@@ -810,6 +1342,42 @@
 |
 < row
 : string
+| parenthesized
+: string
+| a
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| parenthesized
+: string
+| b
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| UInt32
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | query_dict
 : string
 | id
@@ -820,6 +1388,114 @@
 | 0
 : string
 | UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ranged
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ranged
+: string
+| since
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| Date
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ranged
+: string
+| until
+: uint64 3
+: string
+|
+: string
+| 0
+: string
+| Date
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ranged
+: string
+| name
+: uint64 4
+: string
+|
+: string
+| 0
+: string
+| String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| refreshed
+: string
+| id
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| refreshed
+: string
+| name
+: uint64 2
+: string
+|
+: string
+| 0
+: string
+| String
 : string
 |
 : string
@@ -910,6 +1586,24 @@
 | 0
 : string
 | String
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ten
+: string
+| number
+: uint64 1
+: string
+|
+: string
+| 0
+: string
+| UInt64
 : string
 |
 : string
@@ -1091,6 +1785,24 @@
 < column "name" "String" "string"
 < column "default_kind" "String" "string"
 < column "default_expression" "String" "string"
+< row
+: string
+| every_clause
+: string
+| doubled
+: string
+| MATERIALIZED
+: string
+| id * 2
+< row
+: string
+| every_clause
+: string
+| next
+: string
+| ALIAS
+: string
+| TTL + 1
 > query
 |
 | 		SELECT
@@ -1098,7 +1810,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -1112,7 +1825,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -1124,13 +1838,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.`.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.`.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1145,13 +1855,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.`.innerXid.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.`.innerXid.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1160,19 +1866,15 @@
 | id
 < row
 : string
-| .inner_id.f83e233d-6083-4c06-95c1-d0f768187ced
+| .inner_id.9b2834e6-1726-44d1-833e-42193fc02b33
 : string
 | MergeTree
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.`.inner_id.f83e233d-6083-4c06-95c1-d0f768187ced`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.`.inner_id.9b2834e6-1726-44d1-833e-42193fc02b33` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1187,12 +1889,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.a_after TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.a_after TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, 'y' AS name FROM omni_testdump.`nl\nmv`
+: string
+| SELECT
 |     id,
 |     'y' AS name
 | FROM omni_testdump.`nl\nmv`
@@ -1210,14 +1909,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.a_default
-| (
-|     `id` UInt64,
-|     `name` String DEFAULT dictGet('omni_testdump.dict', 'name', id)
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.a_default (`id` UInt64, `name` String DEFAULT dictGet('omni_testdump.dict', 'name', id)) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1232,12 +1926,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.a_dict TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.a_dict TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, 'z' AS name FROM omni_testdump.dict_table
+: string
+| SELECT
 |     id,
 |     'z' AS name
 | FROM omni_testdump.dict_table
@@ -1255,11 +1946,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdump.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
+| CREATE VIEW omni_testdump.a_first (`id` UInt64) AS SELECT id FROM omni_testdump.v_names
+: string
+| SELECT id
 | FROM omni_testdump.v_names
 : string
 |
@@ -1275,12 +1964,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.a_in TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.a_in TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdump.src WHERE id IN (omni_testdump.z_src_mv)
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testdump.src
@@ -1299,11 +1985,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.a_mv_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdump.mv_dict')
+| CREATE TABLE omni_testdump.a_mv_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdump.mv_dict')
+: string
+|
 : string
 |
 : string
@@ -1318,11 +2002,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.a_query_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdump.query_dict')
+| CREATE TABLE omni_testdump.a_query_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdump.query_dict')
+: string
+|
 : string
 |
 : string
@@ -1337,12 +2019,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.a_top TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.a_top TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdump.v_bridge
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testdump.v_bridge
@@ -1354,21 +2033,70 @@
 |
 < row
 : string
+| as_definer
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdump.as_definer TO omni_testdump.target (`id` UInt64, `name` String) DEFINER = omni_dump_definer SQL SECURITY DEFINER COMMENT 'runs as its definer' AS SELECT id, name FROM omni_testdump.src
+: string
+| SELECT
+|     id,
+|     name
+| FROM omni_testdump.src
+: string
+| runs as its definer
+: string
+|
+: string
+|
+< row
+: string
+| as_invoker
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testdump.as_invoker (`TTL` UInt64) SQL SECURITY INVOKER COMMENT 'runs as its reader' AS SELECT id AS TTL FROM omni_testdump.src
+: string
+| SELECT id AS TTL
+| FROM omni_testdump.src
+: string
+| runs as its reader
+: string
+|
+: string
+|
+< row
+: string
+| descending
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.descending (`a` UInt32, `b` UInt32) ENGINE = MergeTree ORDER BY tuple(a DESC, b) SETTINGS allow_experimental_reverse_key = 1, index_granularity = 8192
+: string
+|
+: string
+|
+: string
+| a, b
+: string
+| a, b
+< row
+: string
 | dict
 : string
 | Dictionary
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdump.dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'src'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdump.dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -1383,11 +2111,60 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdump.dict')
+| CREATE TABLE omni_testdump.dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdump.dict')
+: string
+|
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| every_attribute
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE DICTIONARY omni_testdump.every_attribute (`id` UInt64, `parent` UInt64 DEFAULT 0 HIERARCHICAL, `name` String DEFAULT 'a' INJECTIVE, `upper_name` String EXPRESSION upper(name)) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src' DB 'omni_testdump' USER 'default' PASSWORD '[HIDDEN]')) LIFETIME(MIN 1 MAX 300) LAYOUT(HASHED(SHARDS 2)) SETTINGS(max_threads = 2) COMMENT 'every attribute option'
+: string
+|
+: string
+| every attribute option
+: string
+|
+: string
+|
+< row
+: string
+| every_clause
+: string
+| ReplacingMergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.every_clause (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date COMMENT 'it\'s', `TTL` UInt32, `name` String DEFAULT 'x' COMMENT 'a \\ name' CODEC(NONE) TTL day + toIntervalDay(1) SETTINGS (max_compress_block_size = 2048, min_compress_block_size = 1024), `unstored` String EPHEMERAL, `unstored_default` String EPHEMERAL 'q' COMMENT 'with a default', `next` UInt64 ALIAS TTL + 1 COMMENT 'an alias', `doubled` UInt64 MATERIALIZED id * 2, `maybe` Nullable(String), `sketched` UInt32 STATISTICS(tdigest, uniq), `nest.k` Array(String), `nest.v` Array(UInt32), INDEX z_set name TYPE set(100) GRANULARITY 2, INDEX a_pair (id, lower(name)) TYPE minmax GRANULARITY 1, CONSTRAINT positive CHECK id > 0, CONSTRAINT small ASSUME id < 1000, PROJECTION by_name (SELECT name, count() GROUP BY name), PROJECTION sorted (SELECT * ORDER BY name) WITH SETTINGS (index_granularity = 512)) ENGINE = ReplacingMergeTree(id) PARTITION BY (toYYYYMM(day), id % 2) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) WHERE id = 3, day + toIntervalYear(2) RECOMPRESS CODEC(ZSTD(5)) SETTINGS deduplicate_merge_projection_mode = 'drop', index_granularity = 4096, storage_policy = 'default' COMMENT 'every clause'
+: string
+|
+: string
+| every clause
+: string
+| id, day
+: string
+| id
+< row
+: string
+| in_memory
+: string
+| Memory
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.in_memory (`id` UInt64) ENGINE = Memory SETTINGS max_rows_to_keep = 1000, min_rows_to_keep = 100
+: string
+|
 : string
 |
 : string
@@ -1403,13 +2180,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.`line\nbreak`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.`line\nbreak` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1424,12 +2197,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.mv_base TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.mv_base TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, 'omni_testdump.a_top' AS name FROM omni_testdump.src
+: string
+| SELECT
 |     id,
 |     'omni_testdump.a_top' AS name
 | FROM omni_testdump.src
@@ -1447,14 +2217,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdump.mv_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdump.mv_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -1469,14 +2234,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.mv_own
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-| AS SELECT id
+| CREATE MATERIALIZED VIEW omni_testdump.mv_own (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192 AS SELECT id FROM omni_testdump.src
+: string
+| SELECT id
 | FROM omni_testdump.src
 : string
 |
@@ -1493,17 +2253,31 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.`nl\nmv` TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.`nl\nmv` TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT id, 'x' AS name FROM omni_testdump.src
+: string
+| SELECT
 |     id,
 |     'x' AS name
 | FROM omni_testdump.src
 : string
 |
+: string
+|
+: string
+|
+< row
+: string
+| nowhere
+: string
+| Null
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.nowhere (`id` UInt64) ENGINE = `Null` COMMENT 'keeps nothing'
+: string
+|
+: string
+| keeps nothing
 : string
 |
 : string
@@ -1516,13 +2290,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.`odd-name`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.`odd-name` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1531,20 +2301,88 @@
 | id
 < row
 : string
+| parameterized
+: string
+| View
+: uint64 0
+: uint64 0
+: string
+| CREATE VIEW omni_testdump.parameterized AS SELECT id FROM omni_testdump.src WHERE id = {wanted:UInt64}
+: string
+| SELECT id
+| FROM omni_testdump.src
+| WHERE id = {wanted:UInt64}
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| parenthesized
+: string
+| MergeTree
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.parenthesized (`a` UInt32, `b` UInt32) ENGINE = MergeTree ORDER BY (a) SETTINGS index_granularity = 8192
+: string
+|
+: string
+|
+: string
+| (a)
+: string
+| (a)
+< row
+: string
 | query_dict
 : string
 | Dictionary
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdump.query_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdump.z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdump.query_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(QUERY 'SELECT id FROM omni_testdump.z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| ranged
+: string
+| Dictionary
+: uint64 0
+: uint64 0
+: string
+| CREATE DICTIONARY omni_testdump.ranged (`id` UInt64, `since` Date, `until` Date, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 0) LAYOUT(RANGE_HASHED()) RANGE(MIN since MAX until)
+: string
+|
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
+| refreshed
+: string
+| MaterializedView
+: uint64 0
+: uint64 0
+: string
+| CREATE MATERIALIZED VIEW omni_testdump.refreshed REFRESH EVERY 100 YEAR OFFSET 1 YEAR RANDOMIZE FOR 1 MINUTE SETTINGS refresh_retries = 3 APPEND TO omni_testdump.target (`id` UInt64, `name` String) DEFINER = default SQL SECURITY DEFINER AS SELECT id, name FROM omni_testdump.src
+: string
+| SELECT
+|     id,
+|     name
+| FROM omni_testdump.src
 : string
 |
 : string
@@ -1559,11 +2397,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.remote
-| (
-|     `id` UInt64
-| )
-| ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]')
+| CREATE TABLE omni_testdump.remote (`id` UInt64) ENGINE = MySQL('mysql.example.com:3306', 'db', 't', 'reader', '[HIDDEN]')
+: string
+|
 : string
 |
 : string
@@ -1578,17 +2414,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.src
-| (
-|     `id` UInt64,
-|     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 4096
-| COMMENT 'the source'
+| CREATE TABLE omni_testdump.src (`id` UInt64, `name` String, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 4096 COMMENT 'the source'
+: string
+|
 : string
 | the source
 : string
@@ -1603,14 +2431,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testdump.target (`id` UInt64, `name` String) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -1619,18 +2442,32 @@
 | id
 < row
 : string
+| ten
+: string
+| SystemNumbers
+: uint64 0
+: uint64 0
+: string
+| CREATE TABLE omni_testdump.ten (`number` UInt64) AS numbers(10)
+: string
+|
+: string
+|
+: string
+|
+: string
+|
+< row
+: string
 | v_bridge
 : string
 | View
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdump.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testdump.v_bridge (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdump.mv_base
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testdump.mv_base
@@ -1648,12 +2485,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdump.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testdump.v_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testdump.src
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testdump.src
@@ -1671,11 +2505,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testdump.v_source
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
+| CREATE VIEW omni_testdump.v_source (`id` UInt64) AS SELECT id FROM omni_testdump.src
+: string
+| SELECT id
 | FROM omni_testdump.src
 : string
 |
@@ -1691,14 +2523,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testdump.view_dict
-| (
-|     `id` UInt64
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'v_source'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testdump.view_dict (`id` UInt64) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'v_source')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -1713,11 +2540,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testdump.view_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testdump.view_dict')
+| CREATE TABLE omni_testdump.view_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testdump.view_dict')
+: string
+|
 : string
 |
 : string
@@ -1732,12 +2557,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testdump.z_src_mv TO omni_testdump.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testdump.z_src_mv TO omni_testdump.target (`id` UInt64, `name` String) AS SELECT ` omni_testdump.a_mv_dict_table `.id, 'm' AS name FROM omni_testdump.src AS ` omni_testdump.a_mv_dict_table `
+: string
+| SELECT
 |     ` omni_testdump.a_mv_dict_table `.id,
 |     'm' AS name
 | FROM omni_testdump.src AS ` omni_testdump.a_mv_dict_table `
@@ -1766,6 +2588,26 @@
 < column "type" "String" "string"
 < column "expr" "String" "string"
 < column "granularity" "UInt64" "uint64"
+< row
+: string
+| every_clause
+: string
+| a_pair
+: string
+| minmax
+: string
+| id, lower(name)
+: uint64 1
+< row
+: string
+| every_clause
+: string
+| z_set
+: string
+| set
+: string
+| name
+: uint64 2
 < row
 : string
 | src

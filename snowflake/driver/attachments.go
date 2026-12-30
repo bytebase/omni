@@ -19,8 +19,6 @@ type target struct {
 	domain, name string
 	columns      []*metadatapb.ColumnMetadata
 	attachments  *[]string
-	// stated is the statement GET_DDL states for the object, if a dump writes it.
-	stated string
 }
 
 // attach adds what an ALTER sets on an object.
@@ -43,31 +41,27 @@ func (t target) attachToColumn(name, set string) {
 	}
 }
 
-// relations are the database's tables and views, by name. A table whose
-// statement GET_DDL states is not there, as the statement states what is set on
-// it; an external table is, whose statement does not state its tags.
+// relations are the database's tables and views, by name.
 func (s *databaseSync) relations() ([]target, map[tableKey]target) {
 	var targets []target
 	named := map[tableKey]target{}
 	for _, schema := range s.db.Schemas {
-		add := func(name string, columns []*metadatapb.ColumnMetadata, snowflake *metadatapb.SnowflakeMetadata, stated string) {
-			t := target{domain: "table", name: s.qualified(schema.Name, name), columns: columns, attachments: &snowflake.Attachments, stated: stated}
+		add := func(name string, columns []*metadatapb.ColumnMetadata, snowflake *metadatapb.SnowflakeMetadata) {
+			t := target{domain: "table", name: s.qualified(schema.Name, name), columns: columns, attachments: &snowflake.Attachments}
 			targets = append(targets, t)
 			named[tableKey{schema: schema.Name, table: name}] = t
 		}
 		for _, o := range schema.Tables {
-			if o.CreateOptions == "" {
-				add(o.Name, o.Columns, o.Snowflake, "")
-			}
+			add(o.Name, o.Columns, o.Snowflake)
 		}
 		for _, o := range schema.ExternalTables {
-			add(o.Name, o.Columns, o.Snowflake, o.CreateOptions)
+			add(o.Name, o.Columns, o.Snowflake)
 		}
 		for _, o := range schema.Views {
-			add(o.Name, o.Columns, o.Snowflake, "")
+			add(o.Name, o.Columns, o.Snowflake)
 		}
 		for _, o := range schema.MaterializedViews {
-			add(o.Name, o.Columns, o.Snowflake, "")
+			add(o.Name, o.Columns, o.Snowflake)
 		}
 	}
 	return targets, named
@@ -287,6 +281,10 @@ func maskingColumns(stmt string) map[string][]string {
 		for _, column := range stmt.Columns {
 			add(column.Name, column.MaskingUsing)
 		}
+	case *ast.CreateDynamicTableStmt:
+		for _, column := range stmt.Columns {
+			add(column.Name, column.MaskingUsing)
+		}
 	case *ast.CreateViewStmt:
 		columns = stmt.Columns
 	case *ast.CreateMaterializedViewStmt:
@@ -300,14 +298,14 @@ func maskingColumns(stmt string) map[string][]string {
 }
 
 // attachPolicy attaches the policy a row of POLICY_REFERENCES states to the
-// relation or the tag it is set on, unless the object's own statement sets it.
+// relation or the tag it is set on.
 func (s *databaseSync) attachPolicy(relations, tags map[tableKey]target, set, columns string, r row) error {
 	named := relations
 	if r["ref_entity_domain"] == "TAG" {
 		named = tags
 	}
 	t, ok := named[tableKey{schema: r["ref_schema_name"], table: r["ref_entity_name"]}]
-	if !ok || r["ref_database_name"] != s.databaseName || strings.Contains(t.stated, "."+deparse.QuoteIdentifier(r["policy_name"])) {
+	if !ok || r["ref_database_name"] != s.databaseName {
 		return nil
 	}
 	set, err := setPolicy(set, columns, r)

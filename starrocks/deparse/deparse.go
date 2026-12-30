@@ -24,32 +24,30 @@ type object struct {
 
 // DatabaseDefinition renders a synced StarRocks database as the statements that
 // create it: its tables, and then its views and materialized views, each after
-// what it reads. Each statement is the one the server states for the object,
-// which a sync reads because information_schema holds no key model,
-// distribution, properties or partitions.
+// what it reads. Every statement is written from the object's metadata.
 //
-// A view's statement names the database it was read from, so the script restores
+// A view's query names the database it was read from, so the script restores
 // into a database of that name, which the caller creates.
 //
-// Two object kinds no statement states are not in the metadata: a rollup, whose
-// catalogue definition restores a rollup of another key model, and a
-// user-defined function, which has no SHOW CREATE form.
+// Two object kinds the server states no definition of are not in the metadata:
+// a rollup, whose catalogue definition restores a rollup of another key model,
+// and a user-defined function, which has no SHOW CREATE form.
 func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	var tables, definitions []*object
 	for _, schema := range metadata.GetSchemas() {
 		for _, table := range schema.GetTables() {
 			if !table.GetSkipDump() {
-				tables = append(tables, &object{kind: "Table", name: table.GetName(), stmt: table.GetCreateOptions()})
+				tables = append(tables, &object{kind: "Table", name: table.GetName(), stmt: tableStatement(table)})
 			}
 		}
 		for _, view := range schema.GetViews() {
 			if !view.GetSkipDump() {
-				definitions = append(definitions, &object{kind: "View", name: view.GetName(), stmt: view.GetDefinition()})
+				definitions = append(definitions, &object{kind: "View", name: view.GetName(), stmt: viewStatement(view)})
 			}
 		}
 		for _, view := range schema.GetMaterializedViews() {
 			if !view.GetSkipDump() {
-				definitions = append(definitions, &object{kind: "Materialized view", name: view.GetName(), stmt: view.GetDefinition()})
+				definitions = append(definitions, &object{kind: "Materialized view", name: view.GetName(), stmt: materializedViewStatement(view)})
 			}
 		}
 	}
@@ -69,12 +67,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
-var errNoStatement = errors.New("its statement is not in the metadata")
+var errNoStatement = errors.New("its definition is not in the metadata")
 
 // definitionReads returns the objects in database that a view's or a
-// materialized view's definition reads. The definition is the server's own
-// rendering, so every object reference is qualified with its database and the
-// parser sees the statement the server stored.
+// materialized view's statement reads. Its query is the server's own rendering,
+// so every object reference is qualified with its database.
 func definitionReads(stmt, database string) ([]string, error) {
 	if stmt == "" {
 		return nil, errNoStatement

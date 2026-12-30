@@ -118,7 +118,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.View, fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), parts...)
+	return complete(schemaName, view, d.renderers.View, join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), engineFacts(view, "\n")), parts...)
 }
 
 func (d *describer) materializedView(schemaName string, view *metadata.MaterializedViewMetadata) string {
@@ -126,12 +126,13 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 	on := qualify(schemaName, view.GetName())
 	parts := []extra[*viewpb]{
 		{strip: clearField[*viewpb]("indexes"), text: plainIndexes(view.GetIndexes(), nil)},
+		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
 		{strip: func(view *viewpb) { each(view.GetIndexes(), clearIndexComment) }, text: indexComments(view.GetIndexes())},
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.MaterializedView, fmt.Sprintf("MATERIALIZED VIEW %s AS\n%s", on, view.GetDefinition()), parts...)
+	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("MATERIALIZED VIEW %s AS\n%s", on, view.GetDefinition()), engineFacts(view, "\n")), parts...)
 }
 
 // program is a routine as its sync holds it.
@@ -378,7 +379,7 @@ func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata)
 			fmt.Fprintf(&b, " %s%s", option.keyword, option.value)
 		}
 	}
-	return b.String()
+	return join(b.String(), engineFacts(table, "\n"))
 }
 
 // plainIndexes writes the indexes of an object whose columns are given. An
@@ -438,7 +439,7 @@ func plainConstraints[T interface {
 }
 
 // plainPartitions writes only the parts of a partition the sync holds. Of a
-// Hive partition it writes the name, and not the statements that restore it.
+// Hive partition it writes the name, and not where it lives.
 func plainPartitions(partitions []*metadata.TablePartitionMetadata) string {
 	return list(partitions, "\n", func(partition *metadata.TablePartitionMetadata) string {
 		definition := "PARTITION " + ident(partition.GetName())
@@ -588,7 +589,34 @@ func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled = true }
 
 // plainSnowflake states what only Snowflake states of an object.
 func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
-	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"))
+	missing := ""
+	switch snowflake.GetMissing() {
+	case metadata.SnowflakeMetadata_MISSING_NOT_VISIBLE:
+		missing = "INCOMPLETE: Snowflake does not state the definition to the role that synced it"
+	case metadata.SnowflakeMetadata_MISSING_NOT_READ:
+		missing = "INCOMPLETE: the sync could not read the definition"
+	default:
+	}
+	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
+}
+
+// plainStream writes a stream whose sync states its parts and not its DDL.
+func plainStream(schemaName string, stream *metadata.StreamMetadata) string {
+	if stream.GetDefinition() != "" {
+		return stream.GetDefinition()
+	}
+	definition := "STREAM " + qualify(schemaName, stream.GetName())
+	if stream.GetTableName() != "" {
+		definition += " ON " + strings.TrimSpace(strings.ToUpper(stream.GetSourceType())+" "+stream.GetTableName())
+	}
+	switch stream.GetMode() {
+	case metadata.StreamMetadata_MODE_APPEND_ONLY:
+		definition += " APPEND_ONLY"
+	case metadata.StreamMetadata_MODE_INSERT_ONLY:
+		definition += " INSERT_ONLY"
+	default:
+	}
+	return join(definition, plainSnowflake(stream.GetSnowflake()))
 }
 
 func plainExternalTable(e engine.Kind, schemaName string, table *metadata.ExternalTableMetadata) string {
@@ -604,7 +632,7 @@ func plainExternalTable(e engine.Kind, schemaName string, table *metadata.Extern
 	if options := table.GetCreateOptions(); options != "" {
 		b.WriteString(" " + options)
 	}
-	return b.String()
+	return join(b.String(), engineFacts(table, "\n"))
 }
 
 // plainColumns writes the columns of a table on lines of their own.
@@ -667,7 +695,62 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	if column.GetIsInvisible() {
 		b.WriteString(" INVISIBLE")
 	}
+	if facts := engineFacts(column, ", "); facts != "" {
+		b.WriteString(" " + facts)
+	}
 	return b.String()
+}
+
+// engineFacts writes the fields that hold what only some engines state of an
+// object, each under its own name, so that an engine without a renderer shows
+// all its sync reads.
+func engineFacts(object proto.Message, separator string) string {
+	m := object.ProtoReflect()
+	var facts []string
+	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks"} {
+		if field := m.Descriptor().Fields().ByName(name); field != nil && m.Has(field) {
+			facts = append(facts, messageFacts(m.Get(field).Message())...)
+		}
+	}
+	return strings.Join(facts, separator)
+}
+
+func messageFacts(m protoreflect.Message) []string {
+	var facts []string
+	for i := range m.Descriptor().Fields().Len() {
+		field := m.Descriptor().Fields().Get(i)
+		if !m.Has(field) {
+			continue
+		}
+		label, value := strings.ToUpper(strings.ReplaceAll(string(field.Name()), "_", " ")), m.Get(field)
+		var values []string
+		switch {
+		case field.IsMap():
+			value.Map().Range(func(key protoreflect.MapKey, value protoreflect.Value) bool {
+				values = append(values, sqlString(key.String())+"="+sqlString(value.String()))
+				return true
+			})
+			slices.Sort(values)
+		case field.IsList():
+			for i := range value.List().Len() {
+				values = append(values, factValue(field, value.List().Get(i)))
+			}
+		case field.Kind() == protoreflect.BoolKind:
+			facts = append(facts, label)
+			continue
+		default:
+			values = []string{factValue(field, value)}
+		}
+		facts = append(facts, plainFact(label, strings.Join(values, ", ")))
+	}
+	return facts
+}
+
+func factValue(field protoreflect.FieldDescriptor, value protoreflect.Value) string {
+	if field.Message() != nil {
+		return "(" + strings.Join(messageFacts(value.Message()), ", ") + ")"
+	}
+	return value.String()
 }
 
 // plainIndex leaves visibility out: an engine whose sync never reads it would

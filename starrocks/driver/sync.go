@@ -255,7 +255,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 			// refresh history from the back ends, and fails for minutes after a
 			// server starts.
 			if engine == materializedViewEngine {
-				schemaMetadata.MaterializedViews = append(schemaMetadata.MaterializedViews, &metadatapb.MaterializedViewMetadata{Name: tableName, Comment: comment})
+				schemaMetadata.MaterializedViews = append(schemaMetadata.MaterializedViews, &metadatapb.MaterializedViewMetadata{Name: tableName, Columns: columnMap[tableName], Comment: comment})
 				continue
 			}
 			schemaMetadata.Views = append(schemaMetadata.Views, &metadatapb.ViewMetadata{

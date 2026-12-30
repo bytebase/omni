@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 
@@ -14,12 +16,11 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// DESCRIBE FORMATTED reports a table's type, columns, row count and partitions
-// but not its row format, storage handler, skew, buckets or properties, and SHOW
-// CREATE TABLE states all of those and leaves out a materialized view's query, a
-// view's comments and properties, and each partition's location and storage. So
-// each object is synced with the statement hive/deparse completes from both,
-// which is what a dump writes.
+// Hive has no information_schema. DESCRIBE FORMATTED states an object's columns,
+// comment, location, file formats and constraints. The rest is read out of SHOW
+// CREATE TABLE, whose text is not kept: what readTableStatement returns. A
+// statement that cannot be read leaves the object without its Hive metadata,
+// which a dump then reports, and does not fail the sync.
 
 // readObject reads the object of a name the server lists, and nil for one that
 // is neither a table nor a view: Hive 3 and earlier list the table an index
@@ -43,48 +44,141 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 	if err != nil {
 		return nil, err
 	}
-	switch info.tableType {
-	case "VIRTUAL_VIEW":
-		definition, err := deparse.ViewDefinition(stmt, info.comment, info.params, info.colMetadatas)
-		if err != nil {
-			return nil, fmt.Errorf("view %s: %w", name, err)
-		}
+	if info.tableType == "VIRTUAL_VIEW" {
 		reads, err := d.getViewReads(ctx, database, name)
 		if err != nil && ctx.Err() != nil {
 			return nil, err
 		}
 		// Hive answers a view whose source is gone with an error here. It still
 		// states the view, which is synced without what it reads.
-		return &metadatapb.ViewMetadata{Name: name, Definition: definition, Comment: info.comment, DependencyColumns: reads}, nil
-	case "MATERIALIZED_VIEW":
-		definition, err := deparse.MaterializedViewDefinition(database, name, stmt, info.viewDef, info.expandedViewDef)
+		view := &metadatapb.ViewMetadata{Name: name, Comment: info.comment, Columns: info.colMetadatas, DependencyColumns: reads}
+		partitionColumns, query, err := readViewStatement(stmt)
 		if err != nil {
-			return nil, fmt.Errorf("materialized view %s: %w", name, err)
+			warnUnread(database, name, err)
+			view.Definition = info.viewDef
+			return view, nil
 		}
-		return &metadatapb.MaterializedViewMetadata{Name: name, Definition: definition, Comment: info.comment}, nil
+		view.Definition = query
+		view.Hive = &metadatapb.HiveTableMetadata{PartitionColumns: partitionColumns, Properties: viewProperties(info.params)}
+		return view, nil
+	}
+
+	stated, err := readTableStatement(stmt)
+	var hive *metadatapb.HiveTableMetadata
+	if err == nil {
+		hive, err = info.hiveTable(stated)
+	}
+	if err != nil {
+		warnUnread(database, name, err)
+	}
+	if info.tableType == "MATERIALIZED_VIEW" {
+		view := &metadatapb.MaterializedViewMetadata{Name: name, Comment: info.comment, Columns: info.colMetadatas, Hive: hive, Definition: info.viewDef}
+		if hive != nil {
+			view.Definition = deparse.MaterializedViewQuery(info.viewDef, info.expandedViewDef, len(hive.GetPartitionColumns()) > 0)
+		}
+		return view, nil
 	}
 
 	// The statement declares the partitions, which DESCRIBE FORMATTED states only
 	// under a setting a session can turn off.
 	var partitions []*metadatapb.TablePartitionMetadata
-	if deparse.StatesPartitions(stmt) {
+	if len(hive.GetPartitionColumns()) > 0 {
 		if partitions, err = d.getPartitions(ctx, database, name, info.storage); err != nil {
 			return nil, err
 		}
 	}
 	if info.tableType == "EXTERNAL_TABLE" {
-		return &metadatapb.ExternalTableMetadata{Name: name, Columns: info.colMetadatas, Comment: info.comment, CreateOptions: stmt, Partitions: partitions}, nil
+		return &metadatapb.ExternalTableMetadata{Name: name, Columns: info.colMetadatas, Comment: info.comment, Partitions: partitions, Hive: hive}, nil
 	}
 	return &metadatapb.TableMetadata{
-		Engine:        "HDFS",
-		Comment:       info.comment,
-		Columns:       info.colMetadatas,
-		DataSize:      int64(info.totalSize),
-		RowCount:      int64(info.numRows),
-		CreateOptions: stmt,
-		Partitions:    partitions,
-		Name:          name,
+		Engine:     "HDFS",
+		Comment:    info.comment,
+		Columns:    info.colMetadatas,
+		DataSize:   int64(info.totalSize),
+		RowCount:   int64(info.numRows),
+		Partitions: partitions,
+		Name:       name,
+		Hive:       hive,
 	}, nil
+}
+
+func warnUnread(database, name string, err error) {
+	slog.Warn("cannot read the statement of an object, no dump can write it", slog.String("database", database), slog.String("object", name), slog.String("error", err.Error()))
+}
+
+// hiveTable joins what the describe states of a table with what its statement
+// does.
+func (info *TableInfo) hiveTable(stated *tableStatement) (*metadatapb.HiveTableMetadata, error) {
+	hive := &metadatapb.HiveTableMetadata{
+		PartitionColumns:    stated.partitionColumns,
+		PartitionSpec:       stated.partitionSpec,
+		BucketColumns:       stated.bucketColumns,
+		Buckets:             stated.buckets,
+		SkewedColumns:       stated.skewedColumns,
+		SkewedAsDirectories: stated.skewedAsDirectories,
+		Serde:               info.storage.serde,
+		SerdeProperties:     stated.serdeProperties,
+		StorageHandler:      stated.storageHandler,
+		Location:            info.location,
+		Properties:          stated.properties,
+	}
+	if hive.StorageHandler == "" {
+		hive.InputFormat, hive.OutputFormat = info.storage.inputFormat, info.storage.outputFormat
+	}
+	for _, column := range stated.sortColumns {
+		hive.SortColumns = append(hive.SortColumns, &metadatapb.HiveSortColumnMetadata{Name: column.name, Descending: column.descending})
+	}
+	for _, values := range stated.skewedValues {
+		hive.SkewedValues = append(hive.SkewedValues, &metadatapb.HiveSkewedValuesMetadata{Values: values})
+	}
+
+	hive.Constraints = info.constraints
+	for _, c := range hive.Constraints {
+		// Hive states a key or a NOT NULL only while it is RELY, and a DEFAULT or
+		// a CHECK only while it is enabled. What it says of one it leaves out is
+		// taken to be that it is neither: enforcing a constraint the source may
+		// not enforce would refuse rows the source holds.
+		c.Options = "DISABLE NOVALIDATE NORELY"
+	}
+	for _, s := range stated.constraints {
+		i := slices.IndexFunc(hive.Constraints, func(c *metadatapb.HiveConstraintMetadata) bool {
+			if s.name != "" {
+				return c.Name == s.name
+			}
+			return c.Kind == "DEFAULT" && slices.Equal(c.Columns, []string{s.column})
+		})
+		if i < 0 {
+			return nil, fmt.Errorf("constraint %q of column %q is not described", s.name, s.column)
+		}
+		hive.Constraints[i].Options = s.options
+	}
+	return hive, nil
+}
+
+// systemProperties are the properties Hive manages on a view itself.
+var systemProperties = map[string]bool{
+	"bucketing_version":     true,
+	"transient_lastDdlTime": true,
+	"last_modified_by":      true,
+	"last_modified_time":    true,
+	"COLUMN_STATS_ACCURATE": true,
+	"numFiles":              true,
+	"numRows":               true,
+	"rawDataSize":           true,
+	"totalSize":             true,
+	"numPartitions":         true,
+	"comment":               true,
+}
+
+// viewProperties returns the properties a view was given.
+func viewProperties(params map[string]string) map[string]string {
+	properties := map[string]string{}
+	for key, value := range params {
+		if !systemProperties[key] {
+			properties[key] = value
+		}
+	}
+	return properties
 }
 
 // getStatement returns the statement SHOW CREATE TABLE states for one object,
@@ -119,7 +213,7 @@ func (d *Driver) getStatement(ctx context.Context, database, name string) (strin
 // getPartitions reads a partitioned table's partitions: SHOW PARTITIONS lists
 // their names, which carry the values, and DESCRIBE FORMATTED states where each
 // one lives and how it is stored. table is the table's own storage.
-func (d *Driver) getPartitions(ctx context.Context, database, name string, table deparse.Storage) ([]*metadatapb.TablePartitionMetadata, error) {
+func (d *Driver) getPartitions(ctx context.Context, database, name string, table storage) ([]*metadatapb.TablePartitionMetadata, error) {
 	query := "SHOW PARTITIONS " + quoteBacktick(database) + "." + quoteBacktick(name)
 	result, err := d.queryStatement(ctx, query, 0)
 	if err != nil {
@@ -140,33 +234,68 @@ func (d *Driver) getPartitions(ctx context.Context, database, name string, table
 		if err != nil {
 			return err
 		}
-		partition.Definition, err = deparse.PartitionDefinition(database, name, partition.Name, location, table, storage)
-		return err
+		partition.Hive = partitionMetadata(location, table, storage)
+		return nil
 	}); err != nil {
 		return nil, err
 	}
 	return partitions, nil
 }
 
+// partitionMetadata returns where a partition lives and what of its storage is
+// not its table's.
+func partitionMetadata(location string, table, partition storage) *metadatapb.HivePartitionMetadata {
+	hive := &metadatapb.HivePartitionMetadata{Location: location}
+	if partition.serde != table.serde || partition.inputFormat != table.inputFormat || partition.outputFormat != table.outputFormat {
+		hive.Serde, hive.InputFormat, hive.OutputFormat = partition.serde, partition.inputFormat, partition.outputFormat
+	}
+	for _, key := range slices.Sorted(maps.Keys(table.params)) {
+		if _, ok := partition.params[key]; !ok {
+			hive.UnsetSerdeProperties = append(hive.UnsetSerdeProperties, key)
+		}
+	}
+	for key, value := range partition.params {
+		if stated, ok := table.params[key]; !ok || stated != value {
+			if hive.SerdeProperties == nil {
+				hive.SerdeProperties = map[string]string{}
+			}
+			hive.SerdeProperties[key] = value
+		}
+	}
+	labels := maps.Clone(table.layout)
+	if labels == nil {
+		labels = map[string]string{}
+	}
+	maps.Copy(labels, partition.layout)
+	var differ []string
+	for _, label := range slices.Sorted(maps.Keys(labels)) {
+		if partition.layout[label] != table.layout[label] {
+			differ = append(differ, strings.TrimSpace(strings.TrimSuffix(label, ":")+" "+partition.layout[label]))
+		}
+	}
+	hive.OwnLayout = strings.Join(differ, ", ")
+	return hive
+}
+
 // getPartitionStorage reads the location a partition lives at, which DESCRIBE
 // FORMATTED states for the partition and not for the table, and the storage it
 // reads its files with.
-func (d *Driver) getPartitionStorage(ctx context.Context, database, name, spec string) (string, deparse.Storage, error) {
+func (d *Driver) getPartitionStorage(ctx context.Context, database, name, spec string) (string, storage, error) {
 	query := "DESCRIBE FORMATTED " + quoteBacktick(database) + "." + quoteBacktick(name) + " PARTITION (" + spec + ")"
 	rows, err := d.db.QueryContext(ctx, query)
 	if err != nil {
-		return "", deparse.Storage{}, fmt.Errorf("%s: %w", query, err)
+		return "", storage{}, fmt.Errorf("%s: %w", query, err)
 	}
 	defer rows.Close()
 	var reader storageReader
 	location := ""
-	// storage is whether the rows have reached the section that states how the
+	// inStorage is whether the rows have reached the section that states how the
 	// partition reads its files, which is the last one the describe states.
-	storage := false
+	inStorage := false
 	for rows.Next() {
 		var colName, dataType, comment sql.NullString
 		if err := rows.Scan(&colName, &dataType, &comment); err != nil {
-			return "", deparse.Storage{}, fmt.Errorf("%s: %w", query, err)
+			return "", storage{}, fmt.Errorf("%s: %w", query, err)
 		}
 		label := strings.TrimSpace(colName.String)
 		if label == "Location:" {
@@ -175,29 +304,43 @@ func (d *Driver) getPartitionStorage(ctx context.Context, database, name, spec s
 		}
 		switch {
 		case strings.HasPrefix(label, "# Storage Information"):
-			storage = true
+			inStorage = true
 			continue
 		case strings.HasPrefix(label, "#"):
-			storage = false
+			inStorage = false
 			continue
 		}
-		if !storage {
+		if !inStorage {
 			continue
 		}
 		reader.read(label, strings.TrimSpace(dataType.String), strings.TrimSpace(comment.String))
 	}
 	if err := rows.Err(); err != nil {
-		return "", deparse.Storage{}, fmt.Errorf("%s: %w", query, err)
+		return "", storage{}, fmt.Errorf("%s: %w", query, err)
 	}
 	if location == "" {
-		return "", deparse.Storage{}, fmt.Errorf("%s: no location", query)
+		return "", storage{}, fmt.Errorf("%s: no location", query)
 	}
 	return location, reader.storage, nil
 }
 
+// storage is how Hive reads and writes the files of a table or of a partition:
+// the classes it uses and the parameters the SerDe takes, such as the delimiter
+// a text table splits on.
+type storage struct {
+	serde        string
+	inputFormat  string
+	outputFormat string
+	// layout is every other value Hive states about how the files sit there,
+	// such as whether the table is skewed or bucketed, by the label it states
+	// it under.
+	layout map[string]string
+	params map[string]string
+}
+
 // storageReader reads the rows of a DESCRIBE FORMATTED storage section.
 type storageReader struct {
-	storage deparse.Storage
+	storage storage
 	// params is whether the rows have reached the parameters' heading, after
 	// which a row whose label is empty states one.
 	params bool
@@ -209,56 +352,25 @@ func (r *storageReader) read(label, value, comment string) {
 	case "Storage Desc Params:":
 		r.params = true
 	case "SerDe Library:":
-		r.storage.SerDe = value
+		r.storage.serde = value
 	case "InputFormat:":
-		r.storage.InputFormat = value
+		r.storage.inputFormat = value
 	case "OutputFormat:":
-		r.storage.OutputFormat = value
+		r.storage.outputFormat = value
 	case "":
 		if !r.params || value == "" {
 			return
 		}
-		if r.storage.Params == nil {
-			r.storage.Params = map[string]string{}
+		if r.storage.params == nil {
+			r.storage.params = map[string]string{}
 		}
-		r.storage.Params[unescapeDescribed(value)] = unescapeDescribed(comment)
+		r.storage.params[unescapeDescribed(value)] = unescapeDescribed(comment)
 	default:
-		if r.storage.Layout == nil {
-			r.storage.Layout = map[string]string{}
+		if r.storage.layout == nil {
+			r.storage.layout = map[string]string{}
 		}
-		r.storage.Layout[label] = value
+		r.storage.layout[label] = value
 	}
-}
-
-// unescapeDescribed reads a value DESCRIBE FORMATTED renders: the formatter
-// escapes a parameter Java's way, so a quote comes back as \" and a backslash
-// as \\, which is not the value that was stored.
-func unescapeDescribed(value string) string {
-	if !strings.Contains(value, `\`) {
-		return value
-	}
-	var b strings.Builder
-	for i := 0; i < len(value); i++ {
-		if value[i] != '\\' || i+1 == len(value) {
-			b.WriteByte(value[i])
-			continue
-		}
-		i++
-		switch value[i] {
-		case 'n':
-			b.WriteByte('\n')
-		case 'r':
-			b.WriteByte('\r')
-		case 't':
-			b.WriteByte('\t')
-		case '\\', '\'', '"':
-			b.WriteByte(value[i])
-		default:
-			b.WriteByte('\\')
-			b.WriteByte(value[i])
-		}
-	}
-	return b.String()
 }
 
 // getViewReads returns the tables and views the server resolves when it reads a

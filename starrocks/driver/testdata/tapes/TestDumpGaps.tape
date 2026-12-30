@@ -66,6 +66,27 @@
 < column "ifnull(DATA_FREE, 0)" "BIGINT"
 < column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
 > query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_function'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+> query
 | SHOW CREATE FUNCTION dump_gap_fn(INT)
 < error
 | 1064 HY000 Getting syntax error at line 1, column 12. Detail message: No viable statement for input 'SHOW CREATE FUNCTION'.
@@ -173,6 +194,41 @@
 : int64 0
 : int64 0
 : int64 0
+: int64 0
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_global_function'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+< row
+: bytes
+| calls_global
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 : int64 0
 : bytes
 |
@@ -566,6 +622,41 @@
 : bytes
 |
 > query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_rollup'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+< row
+: bytes
+| r
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `k`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+> query
 | SHOW CREATE TABLE `omni_dump_gap_rollup`.`r`
 < result
 < column "Table" "VARCHAR"
@@ -894,6 +985,69 @@
 : int64 0
 : int64 0
 : int64 0
+: int64 0
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_relocate'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `k`
+: int64 1
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
+| t
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `k`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+< row
+: bytes
+| v
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
 : int64 0
 : bytes
 |

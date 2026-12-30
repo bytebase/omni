@@ -1,163 +1,261 @@
 {
-  "name":  "omni_sync_corpus",
-  "schemas":  [
+  "name": "omni_sync_corpus",
+  "schemas": [
     {
-      "tables":  [
+      "tables": [
         {
-          "name":  "accounts",
-          "columns":  [
+          "name": "accounts",
+          "columns": [
             {
-              "name":  "id",
-              "position":  1,
-              "type":  "bigint(20)"
+              "name": "id",
+              "position": 1,
+              "type": "bigint(20)"
             },
             {
-              "name":  "email",
-              "position":  2,
-              "type":  "varchar(190)",
-              "comment":  "login email"
+              "name": "email",
+              "position": 2,
+              "type": "varchar(190)",
+              "comment": "login email"
             },
             {
-              "name":  "bio",
-              "position":  3,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "varchar(65533)"
+              "name": "bio",
+              "position": 3,
+              "default": "NULL",
+              "nullable": true,
+              "type": "varchar(65533)"
             },
             {
-              "name":  "status",
-              "position":  4,
-              "default":  "open",
-              "type":  "varchar(16)"
+              "name": "status",
+              "position": 4,
+              "default": "\"open\"",
+              "type": "varchar(16)"
             },
             {
-              "name":  "balance",
-              "position":  5,
-              "default":  "0.0000",
-              "type":  "decimal(12, 4)"
+              "name": "balance",
+              "position": 5,
+              "default": "\"0.0000\"",
+              "type": "decimal(12, 4)"
             },
             {
-              "name":  "flag",
-              "position":  6,
-              "default":  "1",
-              "type":  "tinyint(4)"
+              "name": "flag",
+              "position": 6,
+              "default": "\"1\"",
+              "type": "tinyint(4)"
             },
             {
-              "name":  "created_at",
-              "position":  7,
-              "default":  "CURRENT_TIMESTAMP",
-              "type":  "datetime"
+              "name": "created_at",
+              "position": 7,
+              "default": "CURRENT_TIMESTAMP",
+              "type": "datetime"
             },
             {
-              "name":  "updated_at",
-              "position":  8,
-              "default":  "CURRENT_TIMESTAMP",
-              "nullable":  true,
-              "type":  "datetime"
+              "name": "updated_at",
+              "position": 8,
+              "default": "CURRENT_TIMESTAMP",
+              "nullable": true,
+              "type": "datetime"
             },
             {
-              "name":  "note",
-              "position":  9,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "varchar(100)",
-              "comment":  "owner's note"
+              "name": "note",
+              "position": 9,
+              "default": "NULL",
+              "nullable": true,
+              "type": "varchar(100)",
+              "comment": "owner's note"
             },
             {
-              "name":  "dt",
-              "position":  10,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "date"
+              "name": "dt",
+              "position": 10,
+              "default": "NULL",
+              "nullable": true,
+              "type": "date"
             },
             {
-              "name":  "payload",
-              "position":  11,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "json"
+              "name": "payload",
+              "position": 11,
+              "default": "NULL",
+              "nullable": true,
+              "type": "json"
             }
           ],
-          "engine":  "StarRocks",
-          "collation":  "utf8_general_ci",
-          "createOptions":  "CREATE TABLE `accounts` (\n  `id` bigint(20) NOT NULL COMMENT \"\",\n  `email` varchar(190) NOT NULL COMMENT \"login email\",\n  `bio` varchar(65533) NULL COMMENT \"\",\n  `status` varchar(16) NOT NULL DEFAULT \"open\" COMMENT \"\",\n  `balance` decimal(12, 4) NOT NULL DEFAULT \"0.0000\" COMMENT \"\",\n  `flag` tinyint(4) NOT NULL DEFAULT \"1\" COMMENT \"\",\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT \"\",\n  `updated_at` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT \"\",\n  `note` varchar(100) NULL COMMENT \"owner's note\",\n  `dt` date NULL COMMENT \"\",\n  `payload` json NULL COMMENT \"\"\n) ENGINE=OLAP \nDUPLICATE KEY(`id`, `email`)\nCOMMENT \"customer accounts\"\nDISTRIBUTED BY HASH(`id`) BUCKETS 1 \nPROPERTIES (\n\"compression\" = \"LZ4\",\n\"fast_schema_evolution\" = \"true\",\n\"replicated_storage\" = \"true\",\n\"replication_num\" = \"1\"\n)",
-          "comment":  "customer accounts"
+          "engine": "StarRocks",
+          "collation": "utf8_general_ci",
+          "comment": "customer accounts",
+          "layout": {
+            "keyModel": "DUPLICATE",
+            "keyColumns": [
+              "id",
+              "email"
+            ],
+            "distribution": {
+              "type": "HASH",
+              "columns": [
+                "id"
+              ],
+              "buckets": 1
+            },
+            "properties": {
+              "compression": "LZ4",
+              "fast_schema_evolution": "true",
+              "replicated_storage": "true",
+              "replication_num": "1"
+            }
+          }
         },
         {
-          "name":  "metrics",
-          "columns":  [
+          "name": "metrics",
+          "columns": [
             {
-              "name":  "ts",
-              "position":  1,
-              "type":  "datetime"
+              "name": "ts",
+              "position": 1,
+              "type": "datetime"
             },
             {
-              "name":  "val",
-              "position":  2,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "bigint(20)"
+              "name": "val",
+              "position": 2,
+              "default": "NULL",
+              "nullable": true,
+              "type": "bigint(20)"
             }
           ],
-          "engine":  "StarRocks",
-          "collation":  "utf8_general_ci",
-          "createOptions":  "CREATE TABLE `metrics` (\n  `ts` datetime NOT NULL COMMENT \"\",\n  `val` bigint(20) NULL COMMENT \"\"\n) ENGINE=OLAP \nDUPLICATE KEY(`ts`)\nPARTITION BY RANGE(`ts`)\n(PARTITION p2025 VALUES [(\"2025-01-01 00:00:00\"), (\"2026-01-01 00:00:00\")),\nPARTITION p2026 VALUES [(\"2026-01-01 00:00:00\"), (\"2027-01-01 00:00:00\")))\nDISTRIBUTED BY HASH(`ts`) BUCKETS 1 \nPROPERTIES (\n\"compression\" = \"LZ4\",\n\"fast_schema_evolution\" = \"true\",\n\"replicated_storage\" = \"true\",\n\"replication_num\" = \"1\"\n)"
+          "engine": "StarRocks",
+          "collation": "utf8_general_ci",
+          "partitions": [
+            {
+              "name": "p2025",
+              "type": "RANGE",
+              "expression": "RANGE(`ts`)",
+              "value": "[(\"2025-01-01 00:00:00\"), (\"2026-01-01 00:00:00\"))"
+            },
+            {
+              "name": "p2026",
+              "type": "RANGE",
+              "expression": "RANGE(`ts`)",
+              "value": "[(\"2026-01-01 00:00:00\"), (\"2027-01-01 00:00:00\"))"
+            }
+          ],
+          "layout": {
+            "keyModel": "DUPLICATE",
+            "keyColumns": [
+              "ts"
+            ],
+            "partitionBy": "RANGE(`ts`)",
+            "distribution": {
+              "type": "HASH",
+              "columns": [
+                "ts"
+              ],
+              "buckets": 1
+            },
+            "properties": {
+              "compression": "LZ4",
+              "fast_schema_evolution": "true",
+              "replicated_storage": "true",
+              "replication_num": "1"
+            }
+          }
         },
         {
-          "name":  "orders",
-          "columns":  [
+          "name": "orders",
+          "columns": [
             {
-              "name":  "id",
-              "position":  1,
-              "type":  "bigint(20)"
+              "name": "id",
+              "position": 1,
+              "type": "bigint(20)"
             },
             {
-              "name":  "account_id",
-              "position":  2,
-              "type":  "bigint(20)"
+              "name": "account_id",
+              "position": 2,
+              "type": "bigint(20)"
             },
             {
-              "name":  "total",
-              "position":  3,
-              "default":  "0",
-              "nullable":  true,
-              "type":  "int(11)"
+              "name": "total",
+              "position": 3,
+              "default": "\"0\"",
+              "nullable": true,
+              "type": "int(11)"
             },
             {
-              "name":  "created_on",
-              "position":  4,
-              "default":  "NULL",
-              "nullable":  true,
-              "type":  "date"
+              "name": "created_on",
+              "position": 4,
+              "default": "NULL",
+              "nullable": true,
+              "type": "date"
             }
           ],
-          "engine":  "StarRocks",
-          "collation":  "utf8_general_ci",
-          "createOptions":  "CREATE TABLE `orders` (\n  `id` bigint(20) NOT NULL COMMENT \"\",\n  `account_id` bigint(20) NOT NULL COMMENT \"\",\n  `total` int(11) NULL DEFAULT \"0\" COMMENT \"\",\n  `created_on` date NULL COMMENT \"\"\n) ENGINE=OLAP \nDUPLICATE KEY(`id`)\nDISTRIBUTED BY HASH(`id`) BUCKETS 1 \nPROPERTIES (\n\"compression\" = \"LZ4\",\n\"fast_schema_evolution\" = \"true\",\n\"replicated_storage\" = \"true\",\n\"replication_num\" = \"1\"\n)"
+          "engine": "StarRocks",
+          "collation": "utf8_general_ci",
+          "layout": {
+            "keyModel": "DUPLICATE",
+            "keyColumns": [
+              "id"
+            ],
+            "distribution": {
+              "type": "HASH",
+              "columns": [
+                "id"
+              ],
+              "buckets": 1
+            },
+            "properties": {
+              "compression": "LZ4",
+              "fast_schema_evolution": "true",
+              "replicated_storage": "true",
+              "replication_num": "1"
+            }
+          }
         }
       ],
-      "views":  [
+      "views": [
         {
-          "name":  "v_open_accounts",
-          "definition":  "CREATE VIEW `v_open_accounts` (`acct_id`, `acct_email`) SECURITY NONE AS SELECT `omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `omni_sync_corpus`.`accounts`.`email` AS `acct_email`\nFROM `omni_sync_corpus`.`accounts`\nWHERE `omni_sync_corpus`.`accounts`.`status` = 'open'",
-          "columns":  [
+          "name": "v_open_accounts",
+          "definition": "SELECT `omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `omni_sync_corpus`.`accounts`.`email` AS `acct_email`\nFROM `omni_sync_corpus`.`accounts`\nWHERE `omni_sync_corpus`.`accounts`.`status` = 'open'",
+          "columns": [
             {
-              "name":  "acct_id",
-              "position":  1,
-              "type":  "bigint(20)"
+              "name": "acct_id",
+              "position": 1,
+              "type": "bigint(20)"
             },
             {
-              "name":  "acct_email",
-              "position":  2,
-              "type":  "varchar(190)"
+              "name": "acct_email",
+              "position": 2,
+              "type": "varchar(190)"
             }
-          ]
+          ],
+          "sqlSecurity": "NONE"
         }
       ],
-      "materializedViews":  [
+      "materializedViews": [
         {
-          "name":  "mv_account_status",
-          "definition":  "CREATE MATERIALIZED VIEW `mv_account_status` (`id`, `status`)\nDISTRIBUTED BY HASH(`id`) BUCKETS 1 \nREFRESH ASYNC\nPROPERTIES (\n\"replicated_storage\" = \"true\",\n\"replication_num\" = \"1\",\n\"storage_medium\" = \"HDD\"\n)\nAS SELECT `accounts`.`id`, `accounts`.`status`\nFROM `omni_sync_corpus`.`accounts`"
+          "name": "mv_account_status",
+          "definition": "SELECT `accounts`.`id`, `accounts`.`status`\nFROM `omni_sync_corpus`.`accounts`",
+          "columns": [
+            {
+              "name": "id",
+              "position": 1,
+              "type": "bigint(20)"
+            },
+            {
+              "name": "status",
+              "position": 2,
+              "type": "varchar(16)"
+            }
+          ],
+          "layout": {
+            "distribution": {
+              "type": "HASH",
+              "columns": [
+                "id"
+              ],
+              "buckets": 1
+            },
+            "properties": {
+              "replicated_storage": "true",
+              "replication_num": "1",
+              "storage_medium": "HDD"
+            }
+          },
+          "refresh": "REFRESH ASYNC"
         }
       ]
     }

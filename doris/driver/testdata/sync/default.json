@@ -9,7 +9,7 @@
             {
               "name":  "id",
               "position":  1,
-              "type":  "bigint(20)"
+              "type":  "bigint"
             },
             {
               "name":  "email",
@@ -22,25 +22,25 @@
               "position":  3,
               "default":  "NULL",
               "nullable":  true,
-              "type":  "string"
+              "type":  "text"
             },
             {
               "name":  "status",
               "position":  4,
-              "default":  "open",
+              "default":  "\"open\"",
               "type":  "varchar(16)"
             },
             {
               "name":  "balance",
               "position":  5,
-              "default":  "0.0000",
-              "type":  "decimalv3(12, 4)"
+              "default":  "\"0.0000\"",
+              "type":  "decimal(12,4)"
             },
             {
               "name":  "flag",
               "position":  6,
-              "default":  "1",
-              "type":  "tinyint(4)"
+              "default":  "\"1\"",
+              "type":  "tinyint"
             },
             {
               "name":  "created_at",
@@ -80,8 +80,34 @@
           ],
           "engine":  "Doris",
           "collation":  "utf-8",
-          "createOptions":  "CREATE TABLE `accounts` (\n  `id` bigint NOT NULL,\n  `email` varchar(190) NOT NULL COMMENT \"login email\",\n  `bio` text NULL,\n  `status` varchar(16) NOT NULL DEFAULT \"open\",\n  `balance` decimal(12,4) NOT NULL DEFAULT \"0.0000\",\n  `flag` tinyint NOT NULL DEFAULT \"1\",\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NULL DEFAULT CURRENT_TIMESTAMP(6),\n  `note` varchar(100) NULL COMMENT \"owner''s note\",\n  `dt` date NULL,\n  `payload` json NULL\n) ENGINE=OLAP\nDUPLICATE KEY(`id`, `email`)\nCOMMENT 'customer accounts'\nDISTRIBUTED BY HASH(`id`) BUCKETS 1\nPROPERTIES (\n\"replication_allocation\" = \"tag.location.default: 1\",\n\"min_load_replica_num\" = \"-1\",\n\"is_being_synced\" = \"false\",\n\"storage_medium\" = \"hdd\",\n\"storage_format\" = \"V2\",\n\"inverted_index_storage_format\" = \"V2\",\n\"light_schema_change\" = \"true\",\n\"disable_auto_compaction\" = \"false\",\n\"enable_single_replica_compaction\" = \"false\",\n\"group_commit_interval_ms\" = \"10000\",\n\"group_commit_data_bytes\" = \"134217728\"\n)",
-          "comment":  "customer accounts"
+          "comment":  "customer accounts",
+          "layout":  {
+            "keyModel":  "DUPLICATE",
+            "keyColumns":  [
+              "id",
+              "email"
+            ],
+            "distribution":  {
+              "type":  "HASH",
+              "columns":  [
+                "id"
+              ],
+              "buckets":  1
+            },
+            "properties":  {
+              "disable_auto_compaction":  "false",
+              "enable_single_replica_compaction":  "false",
+              "group_commit_data_bytes":  "134217728",
+              "group_commit_interval_ms":  "10000",
+              "inverted_index_storage_format":  "V2",
+              "is_being_synced":  "false",
+              "light_schema_change":  "true",
+              "min_load_replica_num":  "-1",
+              "replication_allocation":  "tag.location.default: 1",
+              "storage_format":  "V2",
+              "storage_medium":  "hdd"
+            }
+          }
         },
         {
           "name":  "metrics",
@@ -96,12 +122,52 @@
               "position":  2,
               "default":  "NULL",
               "nullable":  true,
-              "type":  "bigint(20)"
+              "type":  "bigint"
             }
           ],
           "engine":  "Doris",
           "collation":  "utf-8",
-          "createOptions":  "CREATE TABLE `metrics` (\n  `ts` datetime NOT NULL,\n  `val` bigint NULL\n) ENGINE=OLAP\nDUPLICATE KEY(`ts`)\nPARTITION BY RANGE(`ts`)\n(PARTITION p2025 VALUES [('2025-01-01 00:00:00'), ('2026-01-01 00:00:00')),\nPARTITION p2026 VALUES [('2026-01-01 00:00:00'), ('2027-01-01 00:00:00')))\nDISTRIBUTED BY HASH(`ts`) BUCKETS 1\nPROPERTIES (\n\"replication_allocation\" = \"tag.location.default: 1\",\n\"min_load_replica_num\" = \"-1\",\n\"is_being_synced\" = \"false\",\n\"storage_medium\" = \"hdd\",\n\"storage_format\" = \"V2\",\n\"inverted_index_storage_format\" = \"V2\",\n\"light_schema_change\" = \"true\",\n\"disable_auto_compaction\" = \"false\",\n\"enable_single_replica_compaction\" = \"false\",\n\"group_commit_interval_ms\" = \"10000\",\n\"group_commit_data_bytes\" = \"134217728\"\n)"
+          "partitions":  [
+            {
+              "name":  "p2025",
+              "type":  "RANGE",
+              "expression":  "RANGE(`ts`)",
+              "value":  "[('2025-01-01 00:00:00'), ('2026-01-01 00:00:00'))"
+            },
+            {
+              "name":  "p2026",
+              "type":  "RANGE",
+              "expression":  "RANGE(`ts`)",
+              "value":  "[('2026-01-01 00:00:00'), ('2027-01-01 00:00:00'))"
+            }
+          ],
+          "layout":  {
+            "keyModel":  "DUPLICATE",
+            "keyColumns":  [
+              "ts"
+            ],
+            "partitionBy":  "RANGE(`ts`)",
+            "distribution":  {
+              "type":  "HASH",
+              "columns":  [
+                "ts"
+              ],
+              "buckets":  1
+            },
+            "properties":  {
+              "disable_auto_compaction":  "false",
+              "enable_single_replica_compaction":  "false",
+              "group_commit_data_bytes":  "134217728",
+              "group_commit_interval_ms":  "10000",
+              "inverted_index_storage_format":  "V2",
+              "is_being_synced":  "false",
+              "light_schema_change":  "true",
+              "min_load_replica_num":  "-1",
+              "replication_allocation":  "tag.location.default: 1",
+              "storage_format":  "V2",
+              "storage_medium":  "hdd"
+            }
+          }
         },
         {
           "name":  "orders",
@@ -109,19 +175,19 @@
             {
               "name":  "id",
               "position":  1,
-              "type":  "bigint(20)"
+              "type":  "bigint"
             },
             {
               "name":  "account_id",
               "position":  2,
-              "type":  "bigint(20)"
+              "type":  "bigint"
             },
             {
               "name":  "total",
               "position":  3,
-              "default":  "0",
+              "default":  "\"0\"",
               "nullable":  true,
-              "type":  "int(11)"
+              "type":  "int"
             },
             {
               "name":  "created_on",
@@ -133,13 +199,38 @@
           ],
           "engine":  "Doris",
           "collation":  "utf-8",
-          "createOptions":  "CREATE TABLE `orders` (\n  `id` bigint NOT NULL,\n  `account_id` bigint NOT NULL,\n  `total` int NULL DEFAULT \"0\",\n  `created_on` date NULL\n) ENGINE=OLAP\nDUPLICATE KEY(`id`)\nDISTRIBUTED BY HASH(`id`) BUCKETS 1\nPROPERTIES (\n\"replication_allocation\" = \"tag.location.default: 1\",\n\"min_load_replica_num\" = \"-1\",\n\"is_being_synced\" = \"false\",\n\"storage_medium\" = \"hdd\",\n\"storage_format\" = \"V2\",\n\"inverted_index_storage_format\" = \"V2\",\n\"light_schema_change\" = \"true\",\n\"disable_auto_compaction\" = \"false\",\n\"enable_single_replica_compaction\" = \"false\",\n\"group_commit_interval_ms\" = \"10000\",\n\"group_commit_data_bytes\" = \"134217728\"\n)"
+          "layout":  {
+            "keyModel":  "DUPLICATE",
+            "keyColumns":  [
+              "id"
+            ],
+            "distribution":  {
+              "type":  "HASH",
+              "columns":  [
+                "id"
+              ],
+              "buckets":  1
+            },
+            "properties":  {
+              "disable_auto_compaction":  "false",
+              "enable_single_replica_compaction":  "false",
+              "group_commit_data_bytes":  "134217728",
+              "group_commit_interval_ms":  "10000",
+              "inverted_index_storage_format":  "V2",
+              "is_being_synced":  "false",
+              "light_schema_change":  "true",
+              "min_load_replica_num":  "-1",
+              "replication_allocation":  "tag.location.default: 1",
+              "storage_format":  "V2",
+              "storage_medium":  "hdd"
+            }
+          }
         }
       ],
       "views":  [
         {
           "name":  "v_open_accounts",
-          "definition":  "CREATE VIEW `v_open_accounts`\n(acct_id,acct_email)\n AS SELECT `internal`.`omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `internal`.`omni_sync_corpus`.`accounts`.`email` AS `acct_email` FROM `internal`.`omni_sync_corpus`.`accounts` WHERE `internal`.`omni_sync_corpus`.`accounts`.`status` = 'open'",
+          "definition":  "SELECT `internal`.`omni_sync_corpus`.`accounts`.`id` AS `acct_id`, `internal`.`omni_sync_corpus`.`accounts`.`email` AS `acct_email` FROM `internal`.`omni_sync_corpus`.`accounts` WHERE `internal`.`omni_sync_corpus`.`accounts`.`status` = 'open'",
           "columns":  [
             {
               "name":  "acct_id",
@@ -157,7 +248,47 @@
       "materializedViews":  [
         {
           "name":  "mv_account_status",
-          "definition":  "CREATE MATERIALIZED VIEW mv_account_status\n(id,status)\nBUILD IMMEDIATE REFRESH AUTO ON MANUAL\nDUPLICATE KEY(`id`, `status`)\nDISTRIBUTED BY HASH(`id`) BUCKETS 1\nPROPERTIES (\n\"replication_allocation\" = \"tag.location.default: 1\",\n\"min_load_replica_num\" = \"-1\",\n\"is_being_synced\" = \"false\",\n\"storage_medium\" = \"hdd\",\n\"storage_format\" = \"V2\",\n\"inverted_index_storage_format\" = \"V2\",\n\"light_schema_change\" = \"true\",\n\"disable_auto_compaction\" = \"false\",\n\"enable_single_replica_compaction\" = \"false\",\n\"group_commit_interval_ms\" = \"10000\",\n\"group_commit_data_bytes\" = \"134217728\"\n)\nAS SELECT `internal`.`omni_sync_corpus`.`accounts`.`id`, `internal`.`omni_sync_corpus`.`accounts`.`status` FROM `internal`.`omni_sync_corpus`.`accounts`"
+          "definition":  "SELECT `internal`.`omni_sync_corpus`.`accounts`.`id`, `internal`.`omni_sync_corpus`.`accounts`.`status` FROM `internal`.`omni_sync_corpus`.`accounts`",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "bigint(20)"
+            },
+            {
+              "name":  "status",
+              "position":  2,
+              "type":  "varchar(16)"
+            }
+          ],
+          "layout":  {
+            "keyModel":  "DUPLICATE",
+            "keyColumns":  [
+              "id",
+              "status"
+            ],
+            "distribution":  {
+              "type":  "HASH",
+              "columns":  [
+                "id"
+              ],
+              "buckets":  1
+            },
+            "properties":  {
+              "disable_auto_compaction":  "false",
+              "enable_single_replica_compaction":  "false",
+              "group_commit_data_bytes":  "134217728",
+              "group_commit_interval_ms":  "10000",
+              "inverted_index_storage_format":  "V2",
+              "is_being_synced":  "false",
+              "light_schema_change":  "true",
+              "min_load_replica_num":  "-1",
+              "replication_allocation":  "tag.location.default: 1",
+              "storage_format":  "V2",
+              "storage_medium":  "hdd"
+            }
+          },
+          "refresh":  "BUILD IMMEDIATE REFRESH AUTO ON MANUAL"
         }
       ]
     }

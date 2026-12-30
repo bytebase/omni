@@ -10,9 +10,9 @@ import (
 
 // An object is one object a database definition writes: a table, or a view.
 type object struct {
-	schema string
-	table  *metadatapb.TableMetadata
-	view   *metadatapb.ViewMetadata
+	database string
+	table    *metadatapb.TableMetadata
+	view     *metadatapb.ViewMetadata
 }
 
 func (o object) name() string {
@@ -24,16 +24,19 @@ func (o object) name() string {
 
 func (o object) definition() (string, error) {
 	if o.view != nil {
-		return GetViewDefinition(o.schema, o.view)
+		return viewDefinition(o.database, o.view)
 	}
-	return GetTableDefinition(o.schema, o.table)
+	return tableDefinition(o.database, o.table)
 }
 
+// statement is the object's CREATE, or nothing for one the metadata does not
+// define, which has nothing to order.
 func (o object) statement() string {
-	if o.view != nil {
-		return o.view.Definition
+	text, err := o.definition()
+	if err != nil {
+		return ""
 	}
-	return o.table.CreateOptions
+	return text
 }
 
 // rank orders the objects that wait for nothing: tables, dictionaries, views,
@@ -66,12 +69,12 @@ func orderObjects(database *metadatapb.DatabaseSchemaMetadata) []object {
 	for _, schema := range database.Schemas {
 		for _, view := range schema.GetViews() {
 			if view != nil {
-				add(object{schema: schema.Name, view: view})
+				add(object{database: database.Name, view: view})
 			}
 		}
 		for _, table := range schema.GetTables() {
 			if table != nil && !table.SkipDump {
-				add(object{schema: schema.Name, table: table})
+				add(object{database: database.Name, table: table})
 			}
 		}
 	}

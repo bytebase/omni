@@ -142,7 +142,8 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	}
 	for _, table := range s.GetExternalTables() {
 		add("external table", table, func() string {
-			return join(plainExternalTable(d.engine, schemaName, table), plainPartitions(table.GetPartitions()), columnComments(table.GetColumns()))
+			return join(plainExternalTable(d.engine, schemaName, table), plainIndexes(table.GetIndexes(), table.GetColumns()), plainForeignKeys(table.GetForeignKeys()),
+				plainPartitions(table.GetPartitions()), plainSnowflake(table.GetSnowflake()), columnComments(table.GetColumns()))
 		})
 	}
 	for _, view := range s.GetViews() {
@@ -182,13 +183,13 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	}
 	for _, stream := range s.GetStreams() {
 		add("stream", stream, func() string {
-			// The definition is the stream's DDL, which says neither who owns
+			// The definition says neither who owns
 			// it nor whether it went stale.
 			var stale string
 			if stream.GetStale() {
 				stale = "STALE: the stream can no longer return the changes since its offset"
 			}
-			return join(stream.GetDefinition(), plainFact("OWNER", stream.GetOwner()), stale, plainFact("COMMENT", stream.GetComment()))
+			return join(plainStream(schemaName, stream), plainFact("OWNER", stream.GetOwner()), stale, plainFact("COMMENT", stream.GetComment()))
 		})
 	}
 	for _, task := range s.GetTasks() {

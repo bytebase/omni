@@ -49,6 +49,16 @@ measures:
     expr: count(1)
 $$;
 CREATE STREAMING TABLE omni_dump.a_stream (CONSTRAINT positive EXPECT (id > 0) ON VIOLATION DROP ROW) AS SELECT id, region FROM STREAM omni_dump_z.parent;
+CREATE VIEW omni_dump.a_metric_quoted WITH METRICS LANGUAGE YAML AS $body$
+version: 0.1
+source: omni_dump_z.recent
+dimensions:
+  - name: tag
+    expr: concat('$$', lookup_id)
+measures:
+  - name: facts
+    expr: count(1)
+$body$;
 
 -- Routines: what masks a table comes before it, and what reads one after.
 CREATE FUNCTION omni_dump_z.z_mask(label STRING COMMENT 'it''s') RETURNS STRING COMMENT 'hides; "it"' RETURN IF(is_account_group_member('all'), label, '*');
@@ -77,3 +87,15 @@ CREATE PROCEDURE omni_dump.r_definer(a INT DEFAULT 1) LANGUAGE SQL SQL SECURITY 
   INSERT INTO omni_dump.a_masked SELECT id, label FROM omni_dump.lookup WHERE id = a;
   SELECT omni_dump.f_count();
 END;
+
+-- The clauses of a materialized view and a streaming table, which no listing
+-- states whole.
+CREATE FUNCTION omni_dump_z.z_mask_with(label STRING, id BIGINT, tag STRING) RETURNS STRING RETURN IF(id > 0, label, tag);
+CREATE FUNCTION omni_dump_z.z_keep(id BIGINT, tag STRING) RETURNS BOOLEAN RETURN id > 0 OR tag = 'k';
+CREATE MATERIALIZED VIEW omni_dump.m_every (id BIGINT NOT NULL COMMENT 'it\'s \\ "x"', region STRING MASK omni_dump_z.z_mask_with USING COLUMNS (id, 'k'), CONSTRAINT m_every_pk PRIMARY KEY (id) RELY, CONSTRAINT m_every_parent FOREIGN KEY (id, region) REFERENCES omni_dump_z.parent (id, region))
+  SCHEDULE EVERY 8 WEEKS CLUSTER BY (id) COMMENT 'it\'s' TBLPROPERTIES ('omni.note' = 'it\'s \\') WITH ROW FILTER omni_dump_z.z_keep ON (id, 'k') AS SELECT id, region FROM omni_dump_z.parent;
+CREATE MATERIALIZED VIEW omni_dump.m_cron SCHEDULE CRON '0 0 0 1 1 ? 2099' AT TIME ZONE 'America/Los_Angeles' CLUSTER BY AUTO REFRESH POLICY INCREMENTAL AS SELECT id AS `a-b`, region AS `order` FROM omni_dump_z.parent;
+CREATE MATERIALIZED VIEW omni_dump.m_updated PARTITIONED BY (`a b`) DEFAULT COLLATION UTF8_LCASE TRIGGER ON UPDATE AT MOST EVERY INTERVAL 7 DAY TBLPROPERTIES ('delta.columnMapping.mode' = 'name') AS SELECT id, region AS `a b`, 'x' AS tag, named_struct('c d', id) AS parts FROM omni_dump_z.parent;
+CREATE STREAMING TABLE omni_dump.s_every (id BIGINT NOT NULL COMMENT 'x', region STRING DEFAULT 'q' MASK omni_dump_z.z_mask, CONSTRAINT `po sitive` EXPECT (id > 0) ON VIOLATION FAIL UPDATE, CONSTRAINT named EXPECT (region != ')'), CONSTRAINT s_every_pk PRIMARY KEY (id))
+  SCHEDULE EVERY 8 WEEKS CLUSTER BY (region) COMMENT 'cc' TBLPROPERTIES ('omni.note' = 'v') WITH ROW FILTER omni_dump_z.z_keep ON (id, 'k') AS SELECT id, region FROM STREAM omni_dump_z.parent;
+CREATE STREAMING TABLE omni_dump.s_updated PARTITIONED BY (region) TRIGGER ON UPDATE AS SELECT id, region FROM STREAM omni_dump_z.parent;

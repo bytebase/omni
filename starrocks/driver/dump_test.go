@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	gomysql "github.com/go-sql-driver/mysql"
 	"github.com/google/go-cmp/cmp"
 
 	"github.com/bytebase/omni/enginetest/stub"
@@ -50,16 +51,17 @@ func TestDump(t *testing.T) {
 	}
 }
 
-// TestDumpRestores dumps the corpus, recreates the database, applies the dump,
-// and requires the second dump to be the first: the dump is a restore script, so
-// replaying it states the same schema. It also proves the order: the corpus
-// names a_child_mv, a_child_view and aa_union_view after the objects they read,
-// so name order would not restore.
+// TestDumpRestores dumps the corpus, recreates the database and applies the
+// dump, and requires the server to state every object as it did before: the dump
+// is written from the metadata, so a fact the sync or the renderer drops shows
+// there and not in a second dump. It also proves the order: the corpus names
+// a_child_mv, a_child_view and aa_union_view after the objects they read, so name
+// order would not restore.
 func TestDumpRestores(t *testing.T) {
 	ctx := context.Background()
 	d := openTestDriver(t, "omni_dump_roundtrip")
 	execDumpScript(t, d.db, readDumpCorpus(t))
-	first := dumpScript(t, d)
+	first, stated := dumpScript(t, d), serverStatements(t, d)
 
 	for _, stmt := range []string{
 		"DROP DATABASE " + quoteBacktick(d.databaseName),
@@ -75,6 +77,43 @@ func TestDumpRestores(t *testing.T) {
 	if diff := cmp.Diff(first, dumpScript(t, d)); diff != "" {
 		t.Errorf("restoring the dump changes it (-dumped +restored):\n%s", diff)
 	}
+	if diff := cmp.Diff(stated, serverStatements(t, d)); diff != "" {
+		t.Errorf("the restored schema differs (-source +restored):\n%s", diff)
+	}
+}
+
+// serverStatements returns the statement the server states for each object of
+// the driver's database, by name.
+func serverStatements(t *testing.T, d *Driver) map[string]string {
+	t.Helper()
+	ctx := context.Background()
+	schema, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stated := make(map[string]string)
+	show := func(form, name string) {
+		rows, err := d.db.QueryContext(ctx, "SHOW CREATE "+form+" "+quoteBacktick(name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rows.Close()
+		if stated[name], err = readStatement(rows); err != nil {
+			t.Fatalf("%s %s: %v", form, name, err)
+		}
+	}
+	for _, schema := range schema.Schemas {
+		for _, table := range schema.Tables {
+			show("TABLE", table.Name)
+		}
+		for _, view := range schema.Views {
+			show("VIEW", view.Name)
+		}
+		for _, view := range schema.MaterializedViews {
+			show("MATERIALIZED VIEW", view.Name)
+		}
+	}
+	return stated
 }
 
 // TestDumpGaps holds each shape the pinned server's own DDL does not carry, so a
@@ -529,24 +568,29 @@ func TestStatementRequests(t *testing.T) {
 		if query == refused {
 			return nil, nil, errors.New("refused")
 		}
-		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query + ";"}}, nil
+		if strings.Contains(query, "tables_config") {
+			return nil, nil, &gomysql.MySQLError{Number: errUnknownTable}
+		}
+		name := query[strings.LastIndex(query, ".")+1:]
+		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", "CREATE TABLE " + name + " (`c` int) DUPLICATE KEY(`" + strings.Trim(name, "`") + "`);"}}, nil
 	}}
 	d := &Driver{db: server.Open(t), databaseName: "app"}
 	schema := &metadatapb.SchemaMetadata{Tables: make([]*metadatapb.TableMetadata, 2*queryBatch+1)}
 	for i := range schema.Tables {
-		schema.Tables[i] = &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i)}
+		schema.Tables[i] = &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i), Columns: []*metadatapb.ColumnMetadata{{Name: "c"}}}
 	}
 	read := func() error { return d.syncDefinitions(context.Background(), schema) }
 	if err := read(); err != nil {
 		t.Fatal(err)
 	}
 	for _, table := range schema.Tables {
-		if want := "SHOW CREATE TABLE `app`.`" + table.Name + "`"; table.CreateOptions != want {
-			t.Fatalf("%s is stated as %q, want %q", table.Name, table.CreateOptions, want)
+		// The stub's key names the table that was asked about.
+		if got := table.Layout.KeyColumns; !slices.Equal(got, []string{table.Name}) {
+			t.Fatalf("%s got the statement of %v", table.Name, got)
 		}
 	}
-	if len(server.Requests) != 3 {
-		t.Errorf("%d requests, want 3", len(server.Requests))
+	if len(server.Requests) != 4 {
+		t.Errorf("%d requests, want 4", len(server.Requests))
 	}
 
 	refused = "SHOW CREATE TABLE `app`.`t1500`"

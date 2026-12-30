@@ -103,7 +103,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -117,7 +118,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -129,11 +131,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v
-| (
-|     `id` UInt8
-| )
-| AS SELECT 1 AS id
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+: string
+| SELECT 1 AS id
 : string
 |
 : string
@@ -243,7 +243,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -257,7 +258,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -269,13 +271,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabaseskippingindexesdenied.t
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabaseskippingindexesdenied.t (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -290,11 +288,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v
-| (
-|     `id` UInt8
-| )
-| AS SELECT 1 AS id
+| CREATE VIEW omni_testsyncdatabaseskippingindexesdenied.v (`id` UInt8) AS SELECT 1 AS id
+: string
+| SELECT 1 AS id
 : string
 |
 : string

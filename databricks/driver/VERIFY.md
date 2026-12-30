@@ -31,7 +31,7 @@ Execution APIs.
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
 | recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestExecuteInOneSession`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestPing` |
-| `databricks/catalog` | **does not exist**: the sync stores a statement of each object, and `databricks/deparse` orders them |
+| `databricks/catalog` | **does not exist**: the sync stores the fields that define each object, and `databricks/deparse` writes and orders their statements |
 
 The unit tests that do run cover the SDK configuration, the splitter, statement
 classification, the value conversions, the sync conversions and order, and the
@@ -226,15 +226,20 @@ database list is catalog names only, so it needs no golden.
 
 ## Step 7 — the dump
 
-`SyncDatabase` stores the statement that creates each object, and
-`databricks/deparse` writes them in an order that restores. The dump itself asks
-the server nothing.
+`SyncDatabase` stores what defines each object in fields
+(`DatabricksTableMetadata`, `DatabricksColumnMetadata`), and a view's query as its
+definition. `databricks/deparse` writes the statements from those, in an order that
+restores. The dump itself asks the server nothing. A routine alone is stored as its
+whole statement.
 
 `SHOW CREATE TABLE` takes one statement for one object, so a sync that ran it for
 each would take some 12 minutes for 10,000 tables, eight at a time. A listing
 states nearly all of it for a whole page of a schema, so
-`databricks/driver/definition.go` writes the statement from that. What a sync
-sends:
+`databricks/driver/definition.go` reads the fields from that. What a listing does
+not state, `databricks/driver/layout.go` reads out of `SHOW CREATE TABLE`, whose
+text the sync then drops. A clause it does not know is a warning in the sync's log,
+an object without `databricks`, and an error of the dump that names the object. What
+a sync sends:
 
 | what | requests |
 | --- | --- |
@@ -281,10 +286,15 @@ What the recordings settled:
 - A dollar quote's tag takes letters only: `$a1$` is a syntax error.
 - The service has no `SHOW CREATE TABLE` for a managed Iceberg table, and states
   a shallow clone's with the storage path of the service's own copy, which no
-  other table can take. The sync writes both without.
+  other table can take. The sync keeps neither.
+- `SHOW CREATE TABLE` leaves out a materialized view's `REFRESH POLICY` and
+  `DEFAULT COLLATION`, which its listing states, so the sync reads them there.
+- It states no query of a streaming table that `FLOW` fills, nor does the listing:
+  a dump refuses one.
 - The service chooses table features and `CLUSTER BY AUTO` itself, differently
   for two tables of one statement, so `TestDumpRestores` leaves them out when it
-  compares the restored tables.
+  compares the restored tables. It compares the `SHOW CREATE TABLE` of each table
+  and view before and after the restore too.
 
 What a restore still loses:
 
@@ -394,7 +404,7 @@ settles.
 | a result over 25 MiB runs the statement again with `EXTERNAL_LINKS`, if it only reads | Bytebase asked `INLINE` only, so the statement failed |
 | `Execute` returns the server's affected rows and logs each command | the API states a write's count in a `num_affected_rows` result column; Bytebase read no count and returned 0 |
 | `Dump` sorts and quotes identifiers | Bytebase's map iteration and raw interpolation were not stable; the workspace accepted the quoted form |
-| a materialized view is the server's `SHOW CREATE TABLE`, its names completed | the workspace states the query and columns; Bytebase's `DESC FORMATTED` rendering had no `AS SELECT` and was not restorable |
+| a materialized view is what the server's `SHOW CREATE TABLE` states, in fields, the names in its query completed | the workspace states the query and columns; Bytebase's `DESC FORMATTED` rendering had no `AS SELECT` and was not restorable |
 | a 404 joins `driver.ErrNotFound` | Bytebase returned a plain error; the contract gives callers a not-found marker |
 | `Config.Dial` and `Config.TLS` reach the SDK's HTTP transport | Bytebase had no caller dialer or per-host TLS; the contract does |
 

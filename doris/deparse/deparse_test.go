@@ -221,6 +221,8 @@ func TestDatabaseDefinitionMissingStatement(t *testing.T) {
 		{schema: &metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, want: `table "t"`},
 		{schema: &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "v"}}}, want: `view "v"`},
 		{schema: &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv"}}}, want: `materialized view "mv"`},
+		// An earlier release synced a view as its whole statement.
+		{schema: &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW `v` AS SELECT 1"}}}, want: `view "v"`},
 		{schema: &metadatapb.SchemaMetadata{Functions: []*metadatapb.FunctionMetadata{{Name: "f", Signature: "f(int)"}}}, want: `function "f(int)"`},
 		{schema: &metadatapb.SchemaMetadata{Procedures: []*metadatapb.ProcedureMetadata{{Name: "P"}}}, want: `procedure "P"`},
 	}

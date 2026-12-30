@@ -25,8 +25,8 @@ type References struct {
 	UnqualifiedFunctions []string
 }
 
-// DefinitionReferences returns what the CREATE statement of a view, a
-// materialized view or a function names in database. The statement is the
+// DefinitionReferences returns what a view's query, or the CREATE statement of a
+// view, a materialized view or a function, names in database. The text is the
 // server's own, which qualifies every object a view reads with its catalog and
 // database, so an unqualified relation is a common table expression: taking
 // one for an object would invent a dependency that can reverse a real one.
@@ -50,8 +50,10 @@ func DefinitionReferences(stmt, database string) (*References, error) {
 		root = s.Query
 	case *ast.CreateFunctionStmt:
 		root = s.Body
+	case *ast.SelectStmt, *ast.SetOpStmt:
+		root = parsed
 	default:
-		return nil, fmt.Errorf("%T is not the definition of a view, a materialized view or a function", parsed)
+		return nil, fmt.Errorf("%T is not a query, or the definition of a view, a materialized view or a function", parsed)
 	}
 	refs := &References{}
 	if root == nil {

@@ -103,9 +103,13 @@ func anyDatabase(t *testing.T, db *metadatapb.DatabaseSchemaMetadata) *metadatap
 				key.Name = declaredName(key.Name)
 			}
 		}
-		for _, view := range schema.Views {
-			// The CREATE that made the view, which the dump rewrites.
-			view.Definition = ""
+		for _, table := range schema.ExternalTables {
+			for _, index := range table.Indexes {
+				index.Name = declaredName(index.Name)
+			}
+			for _, key := range table.ForeignKeys {
+				key.Name = declaredName(key.Name)
+			}
 		}
 		for _, task := range schema.Tasks {
 			task.Id = ""

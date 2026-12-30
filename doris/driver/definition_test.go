@@ -283,6 +283,33 @@ type tableAnswer struct {
 	stmt string
 }
 
+// TestSyncKeepsATableItCannotRead holds a sync to a table whose statement omni's
+// parser does not take: Doris writes the quotes in a list partition's values
+// unescaped, so its own statement does not parse. The database syncs with the table's columns, and the
+// dump names the table rather than leaving it out.
+func TestSyncKeepsATableItCannotRead(t *testing.T) {
+	db := stubDatabase(t, func(query string) ([]string, [][]sqldriver.Value, error) {
+		if strings.HasPrefix(query, "SHOW CREATE TABLE") {
+			return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"orders", "CREATE TABLE `orders` (\n  `id` int NULL\n) ENGINE=OLAP\nDUPLICATE KEY(`id`)\nPARTITION BY LIST (`id`)\n(PARTITION p1 VALUES IN (\"a\"b\"))"}}, nil
+		}
+		if isRoutineProbe(query) {
+			return []string{"Signature"}, nil, nil
+		}
+		return catalogueAnswer(query, tableAnswer{name: "orders", kind: "BASE TABLE"})
+	})
+	d := &Driver{db: db, databaseName: "omni_stripped"}
+	meta, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if table := meta.Schemas[0].Tables[0]; len(table.Columns) != 1 || table.Layout != nil {
+		t.Errorf("synced %v, want its column and no layout", table)
+	}
+	if err := d.Dump(context.Background(), &strings.Builder{}, meta); err == nil || !strings.Contains(err.Error(), `table "orders"`) {
+		t.Errorf("Dump: %v, want an error naming the table", err)
+	}
+}
+
 // catalogueAnswer answers the sync's other queries for one database holding
 // the given objects, so a routine probe is the only thing a test can break.
 func catalogueAnswer(query string, objects ...tableAnswer) ([]string, [][]sqldriver.Value, error) {
@@ -290,7 +317,7 @@ func catalogueAnswer(query string, objects ...tableAnswer) ([]string, [][]sqldri
 	case strings.HasPrefix(query, "SELECT SCHEMA_NAME FROM information_schema.SCHEMATA"):
 		return []string{"SCHEMA_NAME"}, [][]sqldriver.Value{{"omni_stripped"}}, nil
 	case strings.Contains(query, "information_schema.columns"):
-		return []string{"TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "COLUMN_TYPE", "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_COMMENT", "EXTRA"}, nil, nil
+		return []string{"TABLE_NAME", "COLUMN_NAME", "ORDINAL_POSITION", "COLUMN_DEFAULT", "IS_NULLABLE", "COLUMN_TYPE", "CHARACTER_SET_NAME", "COLLATION_NAME", "COLUMN_COMMENT", "EXTRA"}, [][]sqldriver.Value{{"orders", "id", int64(1), nil, "YES", "int", "", "", "", ""}}, nil
 	case strings.Contains(query, "mv_infos("):
 		return []string{"Name"}, nil, nil
 	case strings.Contains(query, "information_schema.TABLES"):
