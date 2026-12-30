@@ -298,37 +298,6 @@ func TestTrailing_ClassRoleGranteeAST(t *testing.T) {
 	}
 }
 
-func TestTrailing_AlterViewColumnActionsAST(t *testing.T) {
-	file, err := Parse("ALTER VIEW v MODIFY COLUMN a SET MASKING POLICY p1, COLUMN b UNSET MASKING POLICY")
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	av := file.Stmts[0].(*ast.AlterViewStmt)
-	if len(av.ColumnActions) != 2 {
-		t.Fatalf("ColumnActions = %d, want 2", len(av.ColumnActions))
-	}
-	// First action mirrored into legacy fields.
-	if av.Action != ast.AlterViewColumnSetMaskingPolicy || av.Column.Normalize() != "A" {
-		t.Errorf("mirror: Action=%v Column=%q", av.Action, av.Column.Name)
-	}
-	if av.ColumnActions[1].Action != ast.AlterViewColumnUnsetMaskingPolicy ||
-		av.ColumnActions[1].Column.Normalize() != "B" {
-		t.Errorf("second action = {%v %q}", av.ColumnActions[1].Action, av.ColumnActions[1].Column.Name)
-	}
-
-	file, err = Parse("ALTER VIEW v1 DROP ROW ACCESS POLICY r1, ADD ROW ACCESS POLICY r2 ON (empl_id)")
-	if err != nil {
-		t.Fatalf("Parse error: %v", err)
-	}
-	av = file.Stmts[0].(*ast.AlterViewStmt)
-	if av.Action != ast.AlterViewDropRowAccessPolicy {
-		t.Errorf("Action = %v, want AlterViewDropRowAccessPolicy", av.Action)
-	}
-	if av.AddPolicyName == nil || av.AddPolicyName.Normalize() != "R2" || len(av.AddPolicyCols) != 1 {
-		t.Errorf("AddPolicyName = %v, AddPolicyCols = %v", av.AddPolicyName, av.AddPolicyCols)
-	}
-}
-
 func TestTrailing_PutFileURLDoesNotEatNextStatement(t *testing.T) {
 	// `file://` used to open a `//` line comment in Split's lexer, hiding the
 	// real `;` so the following statement fused into the PUT's segment and

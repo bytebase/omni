@@ -652,9 +652,16 @@ func TestTypedLiteral(t *testing.T) {
 			t.Errorf("Parse(%q): %v", sql, err)
 		}
 	}
-	if _, err := Parse("SELECT NOPE '2020-01-01'"); err == nil {
-		t.Error("a string after any word parsed as a typed literal")
+	// Any word that may name a type starts one, but some built-in types do not.
+	mustParseOne(t, "SELECT nope 's' AS a, b 's' || c")
+	requireParseErrors(t, `SELECT "nope" 's'`, "SELECT a.b 's'", "SELECT a 's' 't'", "SELECT VARCHAR 's'", "SELECT INTEGER 's'", "SELECT TABLE 's'")
+}
+
+func TestKeywordNamesNoType(t *testing.T) {
+	for _, sql := range []string{"SELECT 1::foo", `SELECT 1::"ADD"`, "SELECT 1::add.b", "CREATE TABLE t (a data)"} {
+		mustParseOne(t, sql)
 	}
+	requireParseErrors(t, "SELECT 1::add", "CREATE TABLE t (a comment)", "SELECT CAST(1 AS stage)")
 }
 
 // TestPeriodCall checks that PERIOD without a string after it stays a call.

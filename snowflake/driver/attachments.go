@@ -288,9 +288,9 @@ func maskingColumns(stmt string) map[string][]string {
 			add(column.Name, column.MaskingUsing)
 		}
 	case *ast.CreateViewStmt:
-		columns = slices.Concat(stmt.Columns, stmt.ViewCols)
+		columns = stmt.Columns
 	case *ast.CreateMaterializedViewStmt:
-		columns = slices.Concat(stmt.Columns, stmt.ViewCols)
+		columns = stmt.Columns
 	default:
 	}
 	for _, column := range columns {

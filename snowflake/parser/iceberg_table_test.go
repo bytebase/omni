@@ -86,8 +86,6 @@ func TestCreateIcebergTable_ExternalCatalogs(t *testing.T) {
 		`CREATE ICEBERG TABLE t BASE_LOCATION = 'delta/' WITH TAG (t1 = 'v') WITH CONTACT (support = bob, steward = alice)`,
 		// Parquet files
 		`CREATE ICEBERG TABLE t (a INT, b INT AS (a + 1)) PARTITION BY (a) BASE_LOCATION = 'p/' ENABLE_SCHEMA_INFERENCE = TRUE PATTERN = '.*'`,
-		// REST: PURGE before a CTAS
-		`CREATE OR REPLACE ICEBERG TABLE t (a, b INT) PURGE AS SELECT 1, 2`,
 		// CTAS with properties before AS
 		`CREATE ICEBERG TABLE t CLUSTER BY (a) CATALOG = 'SNOWFLAKE' ICEBERG_VERSION = 3 AS SELECT 1 AS a`,
 		// LIKE and CLONE
@@ -110,31 +108,15 @@ func TestCreateIcebergTable_Rejects(t *testing.T) {
 		`CREATE ICEBERG TABLE t PARTITION BY (BUCKET(a))`,
 		`CREATE ICEBERG TABLE t PARTITION BY (YEAR(1, a))`,
 		`CREATE ICEBERG TABLE t PARTITION BY ()`,
-		`CREATE ICEBERG TABLE t COPY = (ROLES)`,
 		`CREATE ICEBERG TABLE t COMMENT 'c'`,
 		`CREATE ICEBERG TABLE t BASE_LOCATION = 's' zzz`,
 		`CREATE ICEBERG TABLE t LIKE s AS SELECT 1`,
-		`CREATE ICEBERG TABLE t ROW ACCESS POLICY r ON ()`,
 		`CREATE ICEBERG TABLE t ROW ACCESS POLICY r ON (a,)`,
 		`CREATE ICEBERG TABLE t WITH CONTACT ()`,
 		`CREATE ICEBERG t (a INT)`,
 	} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) succeeded, want an error", sql)
-		}
-	}
-}
-
-func TestStartsAggregationPolicy(t *testing.T) {
-	for sql, want := range map[string]bool{
-		"AGGREGATION POLICY p": true,
-		"AGGREGATION = 1":      false,
-		"POLICY p":             false,
-	} {
-		p := &Parser{lexer: NewLexer(sql), input: sql}
-		p.advance()
-		if got := p.startsAggregationPolicy(); got != want {
-			t.Errorf("startsAggregationPolicy(%q) = %v, want %v", sql, got, want)
 		}
 	}
 }

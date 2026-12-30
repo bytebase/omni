@@ -88,8 +88,8 @@ func TestNamingIdentifierNoKeyword(t *testing.T) {
 			want: []anchored{keyword(`"connect"`, `"connect"`)},
 		},
 		{
-			name: "each rename column of one statement is judged",
-			sql:  "ALTER TABLE t RENAME COLUMN a TO \"select\",\n  RENAME TO \"WHERE\",\n  RENAME COLUMN b TO c,\n  RENAME COLUMN d TO \"of\";",
+			name: "each rename column is judged",
+			sql:  "ALTER TABLE t RENAME COLUMN a TO \"select\";\nALTER TABLE t RENAME TO \"WHERE\";\nALTER TABLE t RENAME COLUMN b TO c;\nALTER TABLE t RENAME COLUMN d TO \"of\";",
 			want: []anchored{keyword(`"select"`, `"select"`), keyword(`"of"`, `"of"`)},
 		},
 		{

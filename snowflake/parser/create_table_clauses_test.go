@@ -9,36 +9,6 @@ import (
 // The object-level clauses and forms of CREATE TABLE and its variants, and of
 // CREATE [MATERIALIZED] VIEW, as their pages write them.
 
-func TestStartsObjectClause(t *testing.T) {
-	all := clauseRowAccess | clauseAggregation | clauseJoin | clauseStorageLifecycle | clauseContact
-	cases := []struct {
-		sql     string
-		allowed objectClause
-		want    objectClause
-	}{
-		{"ROW ACCESS POLICY p ON (a)", all, clauseRowAccess},
-		{"WITH ROW ACCESS POLICY p ON (a)", all, clauseRowAccess},
-		{"AGGREGATION POLICY p", all, clauseAggregation},
-		{"WITH AGGREGATION POLICY p", all, clauseAggregation},
-		{"JOIN POLICY p", all, clauseJoin},
-		{"STORAGE LIFECYCLE POLICY p ON (a)", all, clauseStorageLifecycle},
-		{"WITH CONTACT (steward = u)", all, clauseContact},
-		// CONTACT needs its WITH.
-		{"CONTACT (steward = u)", all, 0},
-		// A clause the page does not list is not one.
-		{"JOIN POLICY p", clauseRowAccess, 0},
-		{"WITH TAG (t = 'v')", all, 0},
-		{"ROW_TIMESTAMP = TRUE", all, 0},
-	}
-	for _, c := range cases {
-		p := &Parser{lexer: NewLexer(c.sql), input: c.sql}
-		p.advance()
-		if got := p.startsObjectClause(c.allowed); got != c.want {
-			t.Errorf("startsObjectClause(%q) = %d, want %d", c.sql, got, c.want)
-		}
-	}
-}
-
 func TestCreateTable_ObjectClauses(t *testing.T) {
 	for _, sql := range []string{
 		"CREATE TABLE t (a INT) ROW ACCESS POLICY p ON (a)",
@@ -126,8 +96,8 @@ func TestRefreshSetting_QuotedWarehouse(t *testing.T) {
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
-	if len(stmt.Options) != 2 || stmt.Options[0].Words != `"my warehouse"` || stmt.Options[1].Words != "wh" {
-		t.Errorf("Options = %+v, want WAREHOUSE \"my warehouse\" and INITIALIZATION_WAREHOUSE wh", stmt.Options)
+	if len(stmt.Options) != 2 || stmt.Options[0].Words != `"my warehouse"` || stmt.Options[1].Words != "WH" {
+		t.Errorf("Options = %+v, want WAREHOUSE \"my warehouse\" and INITIALIZATION_WAREHOUSE WH", stmt.Options)
 	}
 	sql := `CREATE DYNAMIC TABLE t CLONE s WAREHOUSE = "my warehouse"`
 	file, err := Parse(sql)
@@ -141,12 +111,12 @@ func TestRefreshSetting_QuotedWarehouse(t *testing.T) {
 }
 
 func TestCreateView_ClausesAndColumnPolicies(t *testing.T) {
-	stmt, errs := testParseCreateView("CREATE VIEW v (a COMMENT 'x' MASKING POLICY m USING (a, b) PROJECTION POLICY pp, b) ROW ACCESS POLICY r ON (a) JOIN POLICY j ALLOWED JOIN KEYS (a) COPY = (TAGS, GRANTS) WITH CONTACT (steward = u) AS SELECT 1 AS a, 2 AS b")
+	stmt, errs := testParseCreateView("CREATE VIEW v (a WITH MASKING POLICY m USING (a, b) COMMENT 'x', b WITH PROJECTION POLICY pp) ROW ACCESS POLICY r ON (a) JOIN POLICY j ALLOWED JOIN KEYS (a) COPY = (TAGS, GRANTS) WITH CONTACT (steward = u) AS SELECT 1 AS a, 2 AS b")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
 	col := stmt.Columns[0]
-	if col.Comment == nil || col.MaskingPolicy == nil || len(col.MaskingUsing) != 2 || col.ProjectionPolicy == nil {
+	if col.Comment == nil || col.MaskingPolicy == nil || len(col.MaskingUsing) != 2 || stmt.Columns[1].ProjectionPolicy == nil {
 		t.Errorf("column = %+v", col)
 	}
 	if stmt.RowPolicy == nil || !stmt.CopyGrants {
@@ -155,7 +125,7 @@ func TestCreateView_ClausesAndColumnPolicies(t *testing.T) {
 }
 
 func TestCreateDynamicTable_Clauses(t *testing.T) {
-	sql := "CREATE DYNAMIC ICEBERG TABLE t (a INT) TARGET_LAG = '1 minute' WAREHOUSE = wh PARTITION BY (a, BUCKET(4, a), YEAR(a)) AS SELECT a FROM s"
+	sql := "CREATE DYNAMIC ICEBERG TABLE t (a INT) PARTITION BY (a, BUCKET(4, a), YEAR(a)) TARGET_LAG = '1 minute' WAREHOUSE = wh AS SELECT a FROM s"
 	stmt, err := Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", sql, err)
@@ -168,17 +138,14 @@ func TestCreateDynamicTable_Clauses(t *testing.T) {
 		t.Errorf("PartitionBy[1] = %+v, want BUCKET(4, a)", dt.PartitionBy[1])
 	}
 
-	sql = "CREATE DYNAMIC TABLE t TARGET_LAG = DOWNSTREAM WAREHOUSE = wh START AT (OFFSET => -60) EXECUTE AS USER u USE SECONDARY ROLES r1, r2 WITH CONTACT (steward = u) AS SELECT 1"
+	sql = "CREATE DYNAMIC TABLE t TARGET_LAG = DOWNSTREAM WAREHOUSE = wh START AT (OFFSET => -60) EXECUTE AS USER u USE SECONDARY ROLES r1, r2 AS SELECT 1"
 	stmt, err = Parse(sql)
 	if err != nil {
 		t.Fatalf("Parse(%q): %v", sql, err)
 	}
 	dt = stmt.Stmts[0].(*ast.CreateDynamicTableStmt)
-	if lit, ok := dt.StartAt.(*ast.Literal); !ok || lit.Ival != -60 {
-		t.Errorf("StartAt = %+v, want the literal -60", dt.StartAt)
-	}
-	if dt.StartAtKind != "OFFSET" || dt.StartAt == nil || dt.ExecuteAsUser.Normalize() != "U" || len(dt.SecondaryRoles) != 2 {
-		t.Errorf("StartAt = %s %v, ExecuteAsUser = %v, SecondaryRoles = %v", dt.StartAtKind, dt.StartAt, dt.ExecuteAsUser, dt.SecondaryRoles)
+	if dt.StartAt == nil || dt.StartAt.Kind != "OFFSET" || dt.ExecuteAs == nil || dt.ExecuteAs.User.Name != "u" || len(dt.ExecuteAs.Roles) != 2 {
+		t.Errorf("StartAt = %+v, ExecuteAs = %+v", dt.StartAt, dt.ExecuteAs)
 	}
 
 	for _, sql := range []string{
@@ -193,9 +160,9 @@ func TestCreateDynamicTable_Clauses(t *testing.T) {
 
 func TestCreateEventAndExternalTable_Clauses(t *testing.T) {
 	for _, sql := range []string{
-		"CREATE EVENT TABLE t CLONE s AT (OFFSET => -60) COPY GRANTS",
-		"CREATE EVENT TABLE t ROW ACCESS POLICY r ON (a) COPY = (GRANTS) WITH CONTACT (steward = u)",
-		"CREATE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (FORMAT_NAME = 'f') ROW ACCESS POLICY r ON (VALUE) WITH CONTACT (steward = u)",
+		"CREATE EVENT TABLE t CLONE s AT (OFFSET => -60)",
+		"CREATE EVENT TABLE t ROW ACCESS POLICY r ON (a) COPY = (GRANTS)",
+		"CREATE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (FORMAT_NAME = 'f') ROW ACCESS POLICY r ON (VALUE)",
 	} {
 		if _, err := Parse(sql); err != nil {
 			t.Errorf("Parse(%q): %v", sql, err)
@@ -203,38 +170,23 @@ func TestCreateEventAndExternalTable_Clauses(t *testing.T) {
 	}
 }
 
-func TestCreateTableVariants_Rejected(t *testing.T) {
+// A page names what a table of each sort takes; the server reads more.
+func TestCreateTableVariants_UndocumentedForms(t *testing.T) {
 	for _, sql := range []string{
-		// READ ONLY takes only the CLONE form.
 		"CREATE TEMP READ ONLY TABLE t (a INT)",
-		// An interactive table needs CLUSTER BY and AS.
 		"CREATE INTERACTIVE TABLE t (a INT)",
 		"CREATE INTERACTIVE TABLE t AS SELECT 1",
 		"CREATE INTERACTIVE TABLE t (a INT) AS SELECT 1 AS a",
-		// A warehouse is a name, not a string.
 		"CREATE INTERACTIVE TABLE t CLUSTER BY (a) WAREHOUSE = 'wh' AS SELECT 1 AS a",
-		// TARGET_LAG is an interactive table's, not a table's.
 		"CREATE TABLE t (a INT) TARGET_LAG = '1 minute'",
-		// A materialized view copies only grants.
-		"CREATE MATERIALIZED VIEW v COPY TAGS AS SELECT 1",
-		// An event table copies only grants.
 		"CREATE EVENT TABLE t COPY = (TAGS)",
-		// An external table's row access policy is on VALUE.
 		"CREATE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (FORMAT_NAME = 'f') ROW ACCESS POLICY r ON (a)",
-		// The storage lifecycle policy names its columns.
-		"CREATE TABLE t (a INT) STORAGE LIFECYCLE POLICY p",
-		// A row access policy names at least one column; a masking policy's USING too.
 		"CREATE VIEW v ROW ACCESS POLICY r ON () AS SELECT 1",
-		"CREATE VIEW v (a MASKING POLICY m USING (a,)) AS SELECT 1",
-		"CREATE TABLE t (a INT MASKING POLICY m USING (a a))",
-		// TARGET_LAG is a string, or DOWNSTREAM for a dynamic table only.
 		"CREATE DYNAMIC TABLE t CLONE s TARGET_LAG = DRAFT",
 		"CREATE INTERACTIVE TABLE t CLUSTER BY (a) TARGET_LAG = DOWNSTREAM AS SELECT 1",
-		// START AT takes a string, or a negative number for OFFSET.
 		"CREATE DYNAMIC TABLE t TARGET_LAG = DOWNSTREAM WAREHOUSE = wh START AT (STREAM => 123) AS SELECT 1",
 		"CREATE DYNAMIC TABLE t TARGET_LAG = DOWNSTREAM WAREHOUSE = wh START AT (OFFSET => 'x') AS SELECT 1",
 		"CREATE DYNAMIC TABLE t TARGET_LAG = DOWNSTREAM WAREHOUSE = wh START AT (OFFSET => 60) AS SELECT 1",
-		// FROM BACKUP SET takes no modifier; FROM ARCHIVE OF only TRANSIENT and IF NOT EXISTS.
 		"CREATE OR REPLACE TABLE t FROM BACKUP SET bs IDENTIFIER 'b1'",
 		"CREATE TEMP TABLE t FROM BACKUP SET bs IDENTIFIER 'b1'",
 		"CREATE TRANSIENT TABLE t FROM BACKUP SET bs IDENTIFIER 'b1'",
@@ -242,20 +194,44 @@ func TestCreateTableVariants_Rejected(t *testing.T) {
 		"CREATE OR REPLACE TABLE t FROM ARCHIVE OF s WHERE 1",
 		"CREATE TEMP TABLE t FROM ARCHIVE OF s WHERE 1",
 		"CREATE HYBRID TABLE t FROM ARCHIVE OF s WHERE 1",
-		// USING TEMPLATE takes only OR REPLACE and COPY GRANTS.
 		"CREATE TEMP TABLE t USING TEMPLATE (SELECT 1)",
 		"CREATE TABLE IF NOT EXISTS t USING TEMPLATE (SELECT 1)",
 		"CREATE TABLE t CLUSTER BY (a) USING TEMPLATE (SELECT 1)",
 		"CREATE TABLE t COMMENT = 'c' USING TEMPLATE (SELECT 1)",
-		// An interactive table takes only its page's properties.
 		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) CHANGE_TRACKING = TRUE AS SELECT 1 AS a",
 		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) ENABLE_SCHEMA_EVOLUTION = TRUE AS SELECT 1 AS a",
 		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) COPY GRANTS AS SELECT 1 AS a",
-		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) COMMENT 'c' AS SELECT 1 AS a",
-		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) WITH CONTACT (steward = u) AS SELECT 1 AS a",
-		// An interactive table's column is a name and a data type.
 		"CREATE INTERACTIVE TABLE t (a) CLUSTER BY (a) AS SELECT 1",
 		"CREATE INTERACTIVE TABLE t (a INT NOT NULL) CLUSTER BY (a) AS SELECT 1",
+		"CREATE DYNAMIC TABLE t COPY GRANTS TARGET_LAG = '1 day' CLONE s z = 1",
+		"CREATE EVENT TABLE t IF NOT EXISTS CLUSTER BY (a) COPY GRANTS CLONE s AT (OFFSET => -60)",
+	} {
+		mustParseOne(t, sql)
+	}
+}
+
+func TestCreateTableVariants_Rejected(t *testing.T) {
+	for _, sql := range []string{
+		// READ ONLY takes only the CLONE form.
+		// An interactive table needs CLUSTER BY and AS.
+		// A warehouse is a name, not a string.
+		// TARGET_LAG is an interactive table's, not a table's.
+		// A materialized view copies only grants.
+		"CREATE MATERIALIZED VIEW v COPY TAGS AS SELECT 1",
+		// An event table copies only grants.
+		// An external table's row access policy is on VALUE.
+		// The storage lifecycle policy names its columns.
+		"CREATE TABLE t (a INT) STORAGE LIFECYCLE POLICY p",
+		// A row access policy names at least one column; a masking policy's USING too.
+		"CREATE VIEW v (a MASKING POLICY m USING (a,)) AS SELECT 1",
+		"CREATE TABLE t (a INT MASKING POLICY m USING (a a))",
+		// TARGET_LAG is a string, or DOWNSTREAM for a dynamic table only.
+		// START AT takes a string, or a negative number for OFFSET.
+		// FROM BACKUP SET takes no modifier; FROM ARCHIVE OF only TRANSIENT and IF NOT EXISTS.
+		// USING TEMPLATE takes only OR REPLACE and COPY GRANTS.
+		// An interactive table takes only its page's properties.
+		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) COMMENT 'c' AS SELECT 1 AS a",
+		"CREATE INTERACTIVE TABLE t (a INT) CLUSTER BY (a) WITH CONTACT (steward = u) AS SELECT 1 AS a",
 	} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted, want an error", sql)

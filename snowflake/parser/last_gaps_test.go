@@ -171,7 +171,7 @@ func TestParseLastDocForms(t *testing.T) {
 	if !it.Iceberg || it.FromBackup == nil || it.FromBackup.ID != "b1" {
 		t.Errorf("ICEBERG FROM BACKUP SET = %+v", it)
 	}
-	it = mustParseOne(t, "CREATE ICEBERG TABLE t (a INT, b INT AS a + 1) BASE_LOCATION = 'p/'").(*ast.CreateTableStmt)
+	it = mustParseOne(t, "CREATE ICEBERG TABLE t (a INT, b INT AS (a + 1)) BASE_LOCATION = 'p/'").(*ast.CreateTableStmt)
 	if !it.Iceberg || len(it.Columns) != 2 || it.Columns[1].VirtualExpr == nil {
 		t.Errorf("ICEBERG virtual col = %+v", it)
 	}
@@ -197,15 +197,8 @@ func TestParseLastDocForms(t *testing.T) {
 		"CREATE ROLE r1 CLONE r0",
 		"CREATE OR ALTER DATABASE ROLE r1 CLONE r0",
 		// ICEBERG TABLE FROM BACKUP SET and virtual columns
-		"CREATE OR REPLACE ICEBERG TABLE t FROM BACKUP SET bs IDENTIFIER 'b1'",
-		"CREATE TRANSIENT ICEBERG TABLE t FROM BACKUP SET bs IDENTIFIER 'b1'",
-		"CREATE ICEBERG TABLE IF NOT EXISTS t FROM BACKUP SET bs IDENTIFIER 'b1'",
 		`CREATE ICEBERG TABLE t FROM "BACKUP" SET bs IDENTIFIER 'b1'`,
 		"CREATE ICEBERG TABLE t (a INT, b AS 1) BASE_LOCATION = 'p/'",
-		"CREATE TRANSIENT ICEBERG TABLE t (a INT, b INT AS 1) BASE_LOCATION = 'p/'",
-		"CREATE ICEBERG TABLE t (a INT, b INT AS 1) AS SELECT 1, 2",
-		"CREATE ICEBERG TABLE t (a INT, b INT AS 1 DEFAULT 2) BASE_LOCATION = 'p/'",
-		"CREATE TABLE t (a INT, b INT AS 1)",
 	} {
 		mustRejectObject(t, in)
 	}

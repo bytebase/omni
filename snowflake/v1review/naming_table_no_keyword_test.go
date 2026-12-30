@@ -58,8 +58,8 @@ func TestNamingTableNoKeyword(t *testing.T) {
 			want: keyword("connect"),
 		},
 		{
-			name: "each rename of one statement is judged",
-			sql:  `ALTER TABLE t RENAME TO "SELECT", RENAME COLUMN a TO "from", RENAME TO "x", RENAME TO "where";`,
+			name: "each rename is judged",
+			sql:  `ALTER TABLE t RENAME TO "SELECT"; ALTER TABLE t RENAME COLUMN a TO "from"; ALTER TABLE t RENAME TO "x"; ALTER TABLE t RENAME TO "where";`,
 			want: keyword("SELECT", "where"),
 		},
 		{

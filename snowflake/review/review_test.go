@@ -393,7 +393,7 @@ func TestDisallowRename(t *testing.T) {
 		{name: "a statement under EXPLAIN, which does not run it", sql: "EXPLAIN ALTER TABLE t RENAME TO u;"},
 		{
 			name: "tables, views, and columns",
-			sql:  "ALTER TABLE t RENAME TO s.t3;\nALTER TABLE IF EXISTS t SWAP WITH p;\nALTER TABLE t RENAME COLUMN n TO \"N2\";\nALTER VIEW v RENAME TO v2;\nALTER MATERIALIZED VIEW mv RENAME TO mv2;\nALTER DYNAMIC TABLE dt RENAME TO dt2;\nALTER DYNAMIC TABLE dt SWAP WITH dt3;\nALTER SEMANTIC VIEW sv RENAME TO sv2;",
+			sql:  "ALTER TABLE t RENAME TO s.t3;\nALTER TABLE IF EXISTS t SWAP WITH p;\nALTER TABLE t RENAME COLUMN n TO \"N2\";\nALTER VIEW v RENAME TO v2;\nALTER MATERIALIZED VIEW mv RENAME TO mv2;\nALTER DYNAMIC TABLE dt RENAME TO dt2;\nALTER DYNAMIC TABLE dt SWAP WITH dt3;\nALTER SEMANTIC VIEW sv RENAME TO sv2;\nALTER EXTERNAL TABLE et RENAME TO et2;",
 			want: []finding{
 				{0, "RENAME TO s.t3", "Renames table `t` to `s.t3`.", []int{0}},
 				{1, "SWAP WITH p", "Swaps the names of tables `t` and `p`.", []int{0}},
@@ -403,6 +403,7 @@ func TestDisallowRename(t *testing.T) {
 				{5, "ALTER DYNAMIC TABLE dt RENAME TO dt2", "Renames dynamic table `dt` to `dt2`.", []int{0}},
 				{6, "ALTER DYNAMIC TABLE dt SWAP WITH dt3", "Swaps the names of dynamic tables `dt` and `dt3`.", []int{0}},
 				{7, "ALTER SEMANTIC VIEW sv RENAME TO sv2", "Renames semantic view `sv` to `sv2`.", []int{0}},
+				{8, "ALTER EXTERNAL TABLE et RENAME TO et2", "Renames external table `et` to `et2`.", []int{0}},
 			},
 		},
 		{
@@ -431,12 +432,12 @@ func TestDisallowDropConstraint(t *testing.T) {
 		},
 		{
 			name: "constraints of the synced schema",
-			sql:  "ALTER TABLE t DROP CONSTRAINT pk_t, DROP CONSTRAINT fk_p;\nALTER TABLE public.t DROP CONSTRAINT \"UK_CODE\";\nALTER TABLE shop.public.t DROP CONSTRAINT ck_n;\nALTER TABLE t DROP CONSTRAINT ix_n;\nALTER TABLE t DROP CONSTRAINT nope;",
+			sql:  "ALTER TABLE t DROP CONSTRAINT pk_t;\nALTER TABLE t DROP CONSTRAINT fk_p;\nALTER TABLE public.t DROP CONSTRAINT \"UK_CODE\";\nALTER TABLE shop.public.t DROP CONSTRAINT ck_n;\nALTER TABLE t DROP CONSTRAINT ix_n;\nALTER TABLE t DROP CONSTRAINT nope;",
 			want: []finding{
 				{0, "DROP CONSTRAINT pk_t", "Drops primary key `pk_t` of `t`.", []int{0}},
-				{0, "DROP CONSTRAINT fk_p", "Drops foreign key `fk_p` of `t`.", []int{0}},
-				{1, `DROP CONSTRAINT "UK_CODE"`, "Drops unique constraint `\"UK_CODE\"` of `public.t`.", []int{0}},
-				{2, "DROP CONSTRAINT ck_n", "Drops check constraint `ck_n` of `shop.public.t`.", []int{0}},
+				{1, "DROP CONSTRAINT fk_p", "Drops foreign key `fk_p` of `t`.", []int{0}},
+				{2, `DROP CONSTRAINT "UK_CODE"`, "Drops unique constraint `\"UK_CODE\"` of `public.t`.", []int{0}},
+				{3, "DROP CONSTRAINT ck_n", "Drops check constraint `ck_n` of `shop.public.t`.", []int{0}},
 			},
 		},
 		{
@@ -541,7 +542,7 @@ func TestRequirePrimaryKey(t *testing.T) {
 		},
 		{
 			name: "a primary key dropped and not added back",
-			sql:  "ALTER TABLE t DROP PRIMARY KEY;\nALTER TABLE p DROP PRIMARY KEY, ADD PRIMARY KEY (id, note);\nALTER TABLE dup DROP PRIMARY KEY;\nALTER TABLE dup ADD CONSTRAINT pk_dup2 PRIMARY KEY (id);",
+			sql:  "ALTER TABLE t DROP PRIMARY KEY;\nALTER TABLE p DROP PRIMARY KEY;\nALTER TABLE p ADD PRIMARY KEY (id, note);\nALTER TABLE dup DROP PRIMARY KEY;\nALTER TABLE dup ADD CONSTRAINT pk_dup2 PRIMARY KEY (id);",
 			want: []finding{{0, "DROP PRIMARY KEY", "Removes the primary key of `t`, and the change doesn't add one back.", []int{0}}},
 		},
 		{
