@@ -44,7 +44,8 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 		}
 		return &ast.TypeName{Kind: ast.TypeNumber, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
 
-	// DECFLOAT — the docs' DESC TABLE prints it as DECFLOAT(38).
+	// DECFLOAT, or DECFLOAT(38) as DESC TABLE prints it. The docs give it no
+	// other precision.
 	// https://docs.snowflake.com/en/sql-reference/data-types-numeric
 	case p.curWord("DECFLOAT"):
 		p.advance()
@@ -54,8 +55,11 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 			if err != nil {
 				return nil, err
 			}
-			typ.Params = []int{n}
 			typ.Loc.End = p.prev.Loc.End
+			if n != 38 {
+				return nil, &ParseError{Position: typ.Loc.Start, End: typ.Loc.End, Message: "DECFLOAT takes no precision but 38"}
+			}
+			typ.Params = []int{n}
 		}
 		return typ, nil
 

@@ -560,7 +560,7 @@ func TestParseDataType_Structured(t *testing.T) {
 func TestParseDataType_Refused(t *testing.T) {
 	for _, input := range []string{
 		"SELECT", "TABLE", "1", "'INT'", "S.", "D.S.T.X", "AGE(3)", "UUID(1)",
-		"DECFLOAT()", "DECFLOAT(38, 0)",
+		"DECFLOAT()", "DECFLOAT(10)", "DECFLOAT(38, 0)",
 		"INTERVAL", "INTERVAL DAYS", "INTERVAL WEEK", "INTERVAL '1' DAY", "INTERVAL DAY(1, 2)",
 		"INTERVAL MONTH TO YEAR", "INTERVAL YEAR TO DAY", "INTERVAL DAY TO", "INTERVAL DAY TO HOUR(2)",
 		"MAP", "MAP()", "MAP(INT)", "MAP(FLOAT, INT)", "MAP(NUMBER(10, 2), INT)", "MAP(VARCHAR NOT NULL, INT)",
