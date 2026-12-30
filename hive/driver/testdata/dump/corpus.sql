@@ -81,6 +81,20 @@ CREATE TABLE omni_dump.z_parent (id INT, code STRING, CONSTRAINT pk_z_parent PRI
 
 CREATE TABLE omni_dump.a_child (id INT, parent_id INT, CONSTRAINT fk_a_child_parent FOREIGN KEY (parent_id) REFERENCES omni_dump.z_parent(id) DISABLE NOVALIDATE RELY) STORED AS PARQUET
 
+-- Constraints of every kind and with every option: Hive enforces only what a
+-- CREATE TABLE states, and leaves out of SHOW CREATE TABLE a key that is not
+-- RELY and a DEFAULT or a CHECK that is not enabled.
+CREATE TABLE omni_dump.constrained (id INT CONSTRAINT nn_id NOT NULL ENABLE NOVALIDATE RELY COMMENT 'the id', b INT CONSTRAINT nn_b NOT NULL DISABLE NOVALIDATE NORELY, c INT CONSTRAINT df_c DEFAULT 5 ENABLE NOVALIDATE RELY, d STRING CONSTRAINT df_d DEFAULT 'it\'s' DISABLE NOVALIDATE NORELY, e INT CONSTRAINT ck_e CHECK (e > 1) ENABLE NOVALIDATE NORELY, CONSTRAINT pk_constrained PRIMARY KEY (id, b) DISABLE NOVALIDATE NORELY, CONSTRAINT uq_constrained UNIQUE (d, c) DISABLE NOVALIDATE RELY, CONSTRAINT ck_constrained CHECK (b > 0 AND d != 'a, b') ENABLE NOVALIDATE RELY) STORED AS PARQUET
+
+-- Buckets, their order, and skew, with names and values that hold the commas
+-- DESCRIBE FORMATTED joins them with.
+CREATE TABLE omni_dump.laid_out (`a, b` INT, b STRING, s STRING) CLUSTERED BY (`a, b`, b) SORTED BY (`a, b` DESC, b ASC) INTO 4 BUCKETS SKEWED BY (s, b) ON (('x', '1'), ('y, z', 'it\'s')) STORED AS DIRECTORIES STORED AS ORC
+
+-- Field names that need quotes, comments with every escape, a delimiter that is
+-- a space, one that is a control character, and properties whose key or value
+-- holds a quote, a line break or a space at its end.
+CREATE TABLE omni_dump.escaped (s STRUCT<`date`:STRING,`a b`:INT,n:ARRAY<STRUCT<`order`:DECIMAL(10,2)>>> COMMENT 'line 1\nline 2', `c``d` MAP<STRING,INT> COMMENT 'it\'s \\ é') COMMENT 'tab\there' PARTITIONED BY (`d t` STRING COMMENT 'a day', n INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ' ' COLLECTION ITEMS TERMINATED BY '\001' STORED AS TEXTFILE TBLPROPERTIES ('it\'s'='a \\ b', 'lines'='a\nb', 'padded'='x ')
+
 -- A view with column comments, a view comment, and custom TBLPROPERTIES, all of
 -- which SHOW CREATE TABLE omits.
 CREATE VIEW omni_dump.v_docs (id COMMENT 'the id', label COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT id, name FROM omni_dump.ext_users

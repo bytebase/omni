@@ -172,7 +172,7 @@
 | CREATE TABLE a_names (id UInt64, name String) ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict');
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -257,7 +257,7 @@
 : string
 | CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree(c) ORDER BY k SETTINGS index_granularity = 8192
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -747,7 +747,7 @@
 | --
 | -- Table structure for `agg`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.agg
+| CREATE TABLE `omni_testclickhouse21definitions`.`agg`
 | (
 |     `k` UInt32,
 |     `s` AggregateFunction(sum, UInt64),
@@ -763,7 +763,7 @@
 | --
 | -- Table structure for `buffered`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.buffered
+| CREATE TABLE `omni_testclickhouse21definitions`.`buffered`
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -776,7 +776,7 @@
 | --
 | -- Table structure for `events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.events
+| CREATE TABLE `omni_testclickhouse21definitions`.`events`
 | (
 |     `id` UInt64,
 |     `name` String COMMENT 'the \'event\' name\\v1',
@@ -788,14 +788,12 @@
 |     `seen` Date DEFAULT '2026-01-02',
 |     `ref` UUID DEFAULT generateUUIDv4(),
 |     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
+|     `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL),
 |     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
 |     `retries` UInt32 DEFAULT 3,
 |     `label` String ALIAS concat(name, '!'),
 |     `doubled` UInt64 MATERIALIZED id * 2,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+|     INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
 | )
 | ENGINE = MergeTree
 | PRIMARY KEY id
@@ -808,7 +806,7 @@
 | --
 | -- Table structure for `logs`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.logs
+| CREATE TABLE `omni_testclickhouse21definitions`.`logs`
 | (
 |     `at` DateTime,
 |     `msg` String
@@ -821,20 +819,18 @@
 | --
 | -- Table structure for `measures`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.measures
+| CREATE TABLE `omni_testclickhouse21definitions`.`measures`
 | (
 |     `id` UInt64 CODEC(Delta(8), ZSTD(3)),
 |     `day` Date,
 |     `version` UInt32,
 |     `label` LowCardinality(String),
-|     `pair` Tuple(
-|         a Int32,
-|         b String),
+|     `pair` Tuple(a Int32, b String),
 |     `nest.k` Array(String),
 |     `nest.v` Array(UInt32),
 |     `note` String TTL day + toIntervalDay(1),
-|     INDEX label_set label TYPE set(100) GRANULARITY 2,
-|     INDEX id_minmax id TYPE minmax GRANULARITY 1
+|     INDEX `label_set` label TYPE set(100) GRANULARITY 2,
+|     INDEX `id_minmax` id TYPE minmax GRANULARITY 1
 | )
 | ENGINE = ReplacingMergeTree(version)
 | PARTITION BY toYYYYMM(day)
@@ -850,7 +846,7 @@
 | --
 | -- Table structure for `merged`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.merged
+| CREATE TABLE `omni_testclickhouse21definitions`.`merged`
 | (
 |     `id` UInt64,
 |     `name` String COMMENT 'the \'event\' name\\v1',
@@ -862,9 +858,7 @@
 |     `seen` Date DEFAULT '2026-01-02',
 |     `ref` UUID DEFAULT generateUUIDv4(),
 |     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
+|     `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL),
 |     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
 |     `retries` UInt32 DEFAULT 3,
 |     `label` String ALIAS concat(name, '!'),
@@ -878,7 +872,7 @@
 | --
 | -- Table structure for `odd-name space`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name space`
+| CREATE TABLE `omni_testclickhouse21definitions`.`odd-name space`
 | (
 |     `select` Int32 DEFAULT 0,
 |     `note col` Nullable(String)
@@ -891,7 +885,7 @@
 | --
 | -- Table structure for `scratch`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.scratch
+| CREATE TABLE `omni_testclickhouse21definitions`.`scratch`
 | (
 |     `k` Int32
 | )
@@ -905,7 +899,7 @@
 | --
 | -- Table structure for `signs`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.signs
+| CREATE TABLE `omni_testclickhouse21definitions`.`signs`
 | (
 |     `k` UInt32,
 |     `sign` Int8
@@ -920,7 +914,7 @@
 | --
 | -- Table structure for `totals`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.totals
+| CREATE TABLE `omni_testclickhouse21definitions`.`totals`
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -935,7 +929,7 @@
 | --
 | -- Dictionary structure for `names_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict
+| CREATE DICTIONARY `omni_testclickhouse21definitions`.`names_dict`
 | (
 |     `id` UInt64,
 |     `name` String DEFAULT ''
@@ -951,7 +945,7 @@
 | --
 | -- View structure for `event_names`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.event_names
+| CREATE VIEW `omni_testclickhouse21definitions`.`event_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -968,7 +962,7 @@
 | --
 | -- View structure for `joined`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.joined
+| CREATE VIEW `omni_testclickhouse21definitions`.`joined`
 | (
 |     `id` UInt64,
 |     `c` UInt64
@@ -985,7 +979,7 @@
 | --
 | -- Table structure for `a_names`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.a_names
+| CREATE TABLE `omni_testclickhouse21definitions`.`a_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -998,7 +992,7 @@
 | --
 | -- Materialized view structure for `a_totals_mv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`a_totals_mv` TO omni_testclickhouse21definitions.totals
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -1015,7 +1009,7 @@
 | --
 | -- View structure for `a_reads_mv`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv
+| CREATE VIEW `omni_testclickhouse21definitions`.`a_reads_mv`
 | (
 |     `k` UInt32
 | )
@@ -1023,7 +1017,7 @@
 | FROM omni_testclickhouse21definitions.a_totals_mv;
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -1108,7 +1102,7 @@
 : string
 | CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree(c) ORDER BY k SETTINGS index_granularity = 8192
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -1599,7 +1593,7 @@
 | --
 | -- Table structure for `agg`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.agg
+| CREATE TABLE `agg`
 | (
 |     `k` UInt32,
 |     `s` AggregateFunction(sum, UInt64),
@@ -1615,7 +1609,7 @@
 | --
 | -- Table structure for `buffered`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.buffered
+| CREATE TABLE `buffered`
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -1628,7 +1622,7 @@
 | --
 | -- Table structure for `events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.events
+| CREATE TABLE `events`
 | (
 |     `id` UInt64,
 |     `name` String COMMENT 'the \'event\' name\\v1',
@@ -1640,14 +1634,12 @@
 |     `seen` Date DEFAULT '2026-01-02',
 |     `ref` UUID DEFAULT generateUUIDv4(),
 |     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
+|     `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL),
 |     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
 |     `retries` UInt32 DEFAULT 3,
 |     `label` String ALIAS concat(name, '!'),
 |     `doubled` UInt64 MATERIALIZED id * 2,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+|     INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
 | )
 | ENGINE = MergeTree
 | PRIMARY KEY id
@@ -1660,7 +1652,7 @@
 | --
 | -- Table structure for `logs`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.logs
+| CREATE TABLE `logs`
 | (
 |     `at` DateTime,
 |     `msg` String
@@ -1673,20 +1665,18 @@
 | --
 | -- Table structure for `measures`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.measures
+| CREATE TABLE `measures`
 | (
 |     `id` UInt64 CODEC(Delta(8), ZSTD(3)),
 |     `day` Date,
 |     `version` UInt32,
 |     `label` LowCardinality(String),
-|     `pair` Tuple(
-|         a Int32,
-|         b String),
+|     `pair` Tuple(a Int32, b String),
 |     `nest.k` Array(String),
 |     `nest.v` Array(UInt32),
 |     `note` String TTL day + toIntervalDay(1),
-|     INDEX label_set label TYPE set(100) GRANULARITY 2,
-|     INDEX id_minmax id TYPE minmax GRANULARITY 1
+|     INDEX `label_set` label TYPE set(100) GRANULARITY 2,
+|     INDEX `id_minmax` id TYPE minmax GRANULARITY 1
 | )
 | ENGINE = ReplacingMergeTree(version)
 | PARTITION BY toYYYYMM(day)
@@ -1702,7 +1692,7 @@
 | --
 | -- Table structure for `merged`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.merged
+| CREATE TABLE `merged`
 | (
 |     `id` UInt64,
 |     `name` String COMMENT 'the \'event\' name\\v1',
@@ -1714,9 +1704,7 @@
 |     `seen` Date DEFAULT '2026-01-02',
 |     `ref` UUID DEFAULT generateUUIDv4(),
 |     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
+|     `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL),
 |     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
 |     `retries` UInt32 DEFAULT 3,
 |     `label` String ALIAS concat(name, '!'),
@@ -1730,7 +1718,7 @@
 | --
 | -- Table structure for `odd-name space`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name space`
+| CREATE TABLE `odd-name space`
 | (
 |     `select` Int32 DEFAULT 0,
 |     `note col` Nullable(String)
@@ -1743,7 +1731,7 @@
 | --
 | -- Table structure for `scratch`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.scratch
+| CREATE TABLE `scratch`
 | (
 |     `k` Int32
 | )
@@ -1757,7 +1745,7 @@
 | --
 | -- Table structure for `signs`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.signs
+| CREATE TABLE `signs`
 | (
 |     `k` UInt32,
 |     `sign` Int8
@@ -1772,7 +1760,7 @@
 | --
 | -- Table structure for `totals`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.totals
+| CREATE TABLE `totals`
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -1787,7 +1775,7 @@
 | --
 | -- Dictionary structure for `names_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict
+| CREATE DICTIONARY `names_dict`
 | (
 |     `id` UInt64,
 |     `name` String DEFAULT ''
@@ -1803,7 +1791,7 @@
 | --
 | -- View structure for `event_names`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.event_names
+| CREATE VIEW `event_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -1820,7 +1808,7 @@
 | --
 | -- View structure for `joined`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.joined
+| CREATE VIEW `joined`
 | (
 |     `id` UInt64,
 |     `c` UInt64
@@ -1837,7 +1825,7 @@
 | --
 | -- Table structure for `a_names`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.a_names
+| CREATE TABLE `a_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -1850,7 +1838,7 @@
 | --
 | -- Materialized view structure for `a_totals_mv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals
+| CREATE MATERIALIZED VIEW `a_totals_mv` TO omni_testclickhouse21definitions.totals
 | (
 |     `k` UInt32,
 |     `c` UInt64
@@ -1867,7 +1855,7 @@
 | --
 | -- View structure for `a_reads_mv`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv
+| CREATE VIEW `a_reads_mv`
 | (
 |     `k` UInt32
 | )
@@ -1875,7 +1863,7 @@
 | FROM omni_testclickhouse21definitions.a_totals_mv;
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -1960,7 +1948,7 @@
 : string
 | CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree(c) ORDER BY k SETTINGS index_granularity = 8192
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -2236,757 +2224,6 @@
 | measures
 : string
 | note
-: string
-| String
-< row
-: string
-| merged
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| merged
-: string
-| name
-: string
-| String
-< row
-: string
-| merged
-: string
-| at
-: string
-| DateTime64(3, 'UTC')
-< row
-: string
-| merged
-: string
-| amount
-: string
-| Nullable(Decimal(12, 2))
-< row
-: string
-| merged
-: string
-| tags
-: string
-| Array(String)
-< row
-: string
-| merged
-: string
-| fixed
-: string
-| FixedString(4)
-< row
-: string
-| merged
-: string
-| level
-: string
-| Enum8('info' = 1, 'warn' = 2)
-< row
-: string
-| merged
-: string
-| seen
-: string
-| Date
-< row
-: string
-| merged
-: string
-| ref
-: string
-| UUID
-< row
-: string
-| merged
-: string
-| price
-: string
-| Decimal(18, 4)
-< row
-: string
-| merged
-: string
-| point
-: string
-| Tuple(x Float64, y Nullable(Float64))
-< row
-: string
-| merged
-: string
-| matrix
-: string
-| Array(Array(Nullable(Decimal(9, 3))))
-< row
-: string
-| merged
-: string
-| retries
-: string
-| UInt32
-< row
-: string
-| merged
-: string
-| label
-: string
-| String
-< row
-: string
-| merged
-: string
-| doubled
-: string
-| UInt64
-< row
-: string
-| names_dict
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| names_dict
-: string
-| name
-: string
-| String
-< row
-: string
-| odd-name space
-: string
-| select
-: string
-| Int32
-< row
-: string
-| odd-name space
-: string
-| note col
-: string
-| Nullable(String)
-< row
-: string
-| scratch
-: string
-| k
-: string
-| Int32
-< row
-: string
-| signs
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| signs
-: string
-| sign
-: string
-| Int8
-< row
-: string
-| totals
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| totals
-: string
-| c
-: string
-| UInt64
-> query
-| SELECT short_name, table, ifNull(select_filter, ''), toString(is_restrictive), toString(apply_to_all), arrayStringConcat(apply_to_list, ','), arrayStringConcat(apply_to_except, ',')
-| 		FROM system.row_policies WHERE database = currentDatabase() ORDER BY table, short_name
-< result
-< column "short_name" "String" "string"
-< column "table" "String" "string"
-< column "ifNull(select_filter, '')" "String" "string"
-< column "toString(is_restrictive)" "String" "string"
-< column "toString(apply_to_all)" "String" "string"
-< column "arrayStringConcat(apply_to_list, ',')" "String" "string"
-< column "arrayStringConcat(apply_to_except, ',')" "String" "string"
-> query
-|
-| 		SELECT
-| 			short_name,
-| 			table,
-| 			is_restrictive,
-| 			ifNull(select_filter, ''),
-| 			apply_to_all,
-| 			arraySort(apply_to_list),
-| 			arraySort(apply_to_except)
-| 		FROM system.row_policies
-| 		WHERE database = $1
-| 		ORDER BY table, short_name
-: string
-| omni_testclickhouse21definitions
-< result
-< column "short_name" "String" "string"
-< column "table" "String" "string"
-< column "is_restrictive" "UInt8" "uint8"
-< column "ifNull(select_filter, '')" "String" "string"
-< column "apply_to_all" "UInt8" "uint8"
-< column "arraySort(apply_to_list)" "Array(String)" "[]string"
-< column "arraySort(apply_to_except)" "Array(String)" "[]string"
-> exec
-| DROP DATABASE IF EXISTS `omni_testclickhouse21definitions`
-< ok 0 -
-> exec
-| CREATE DATABASE `omni_testclickhouse21definitions`
-< ok 0 -
-> exec
-| --
-| -- Table structure for `agg`
-| --
-| CREATE TABLE `agg` (
-|   `k` UInt32,
-|   `s` AggregateFunction(sum, UInt64),
-|   `u` SimpleAggregateFunction(max, UInt64)
-| )
-| ENGINE = AggregatingMergeTree
-| ORDER BY k
-| PRIMARY KEY k;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `buffered`
-| --
-| CREATE TABLE omni_testclickhouse21definitions.buffered
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| )
-| ENGINE = Buffer('omni_testclickhouse21definitions', 'totals', 1, 10, 100, 10000, 1000000, 10000000, 100000000);
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `events`
-| --
-| CREATE TABLE `events` (
-|   `id` UInt64,
-|   `name` String COMMENT 'the \'event\' name\\v1',
-|   `at` DateTime64(3, 'UTC'),
-|   `amount` Nullable(Decimal(12, 2)) DEFAULT NULL,
-|   `tags` Array(String),
-|   `fixed` FixedString(4),
-|   `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|   `seen` Date DEFAULT '2026-01-02',
-|   `ref` UUID DEFAULT generateUUIDv4(),
-|   `price` Decimal(18, 4) DEFAULT 1.5,
-|   `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL),
-|   `matrix` Array(Array(Nullable(Decimal(9, 3)))),
-|   `retries` UInt32 DEFAULT 3,
-|   `label` String DEFAULT concat(name, '!'),
-|   `doubled` UInt64 DEFAULT id * 2,
-|   INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| ORDER BY (id, name)
-| PRIMARY KEY id;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `logs`
-| --
-| CREATE TABLE `logs` (
-|   `at` DateTime,
-|   `msg` String
-| )
-| ENGINE = Log;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `measures`
-| --
-| CREATE TABLE `measures` (
-|   `id` UInt64,
-|   `day` Date,
-|   `version` UInt32,
-|   `label` LowCardinality(String),
-|   `pair` Tuple(a Int32, b String),
-|   `nest.k` Array(String),
-|   `nest.v` Array(UInt32),
-|   `note` String,
-|   INDEX `id_minmax` id TYPE minmax GRANULARITY 1,
-|   INDEX `label_set` label TYPE set GRANULARITY 2
-| )
-| ENGINE = ReplacingMergeTree
-| ORDER BY (id, day)
-| PRIMARY KEY id;
-< error
-| {"code":80,"name":"DB::Exception","message":"Set index must have exactly one argument."}
-> exec
-|
-|
-| --
-| -- Table structure for `merged`
-| --
-| CREATE TABLE omni_testclickhouse21definitions.merged
-| (
-|     `id` UInt64,
-|     `name` String COMMENT 'the \'event\' name\\v1',
-|     `at` DateTime64(3, 'UTC'),
-|     `amount` Nullable(Decimal(12, 2)),
-|     `tags` Array(String),
-|     `fixed` FixedString(4),
-|     `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|     `seen` Date DEFAULT '2026-01-02',
-|     `ref` UUID DEFAULT generateUUIDv4(),
-|     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
-|     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
-|     `retries` UInt32 DEFAULT 3,
-|     `label` String ALIAS concat(name, '!'),
-|     `doubled` UInt64 MATERIALIZED id * 2
-| )
-| ENGINE = Merge('omni_testclickhouse21definitions', '^events$');
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `odd-name space`
-| --
-| CREATE TABLE `odd-name space` (
-|   `select` Int32 DEFAULT 0,
-|   `note col` Nullable(String) DEFAULT NULL
-| )
-| ENGINE = Memory;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `scratch`
-| --
-| CREATE TABLE `scratch` (
-|   `k` Int32
-| )
-| ENGINE = ReplacingMergeTree
-| ORDER BY tuple();
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `signs`
-| --
-| CREATE TABLE omni_testclickhouse21definitions.signs
-| (
-|     `k` UInt32,
-|     `sign` Int8
-| )
-| ENGINE = CollapsingMergeTree(sign)
-| ORDER BY k
-| SETTINGS index_granularity = 8192;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `totals`
-| --
-| CREATE TABLE `totals` (
-|   `k` UInt32,
-|   `c` UInt64
-| )
-| ENGINE = SummingMergeTree
-| ORDER BY k
-| PRIMARY KEY k;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Dictionary structure for `names_dict`
-| --
-| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict
-| (
-|     `id` UInt64,
-|     `name` String DEFAULT ''
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testclickhouse21definitions'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT());
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `event_names`
-| --
-| CREATE OR REPLACE VIEW `event_names` AS SELECT id, name FROM events WHERE level = 'info';
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `joined`
-| --
-| CREATE OR REPLACE VIEW `joined` AS SELECT e.id, t.c FROM omni_testclickhouse21definitions.events AS e INNER JOIN omni_testclickhouse21definitions.totals AS t ON e.retries = t.k;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Table structure for `a_names`
-| --
-| CREATE TABLE omni_testclickhouse21definitions.a_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict');
-< ok 0 -
-> exec
-|
-|
-| --
-| -- Materialized view structure for `a_totals_mv`
-| --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| )
-| AS SELECT
-|     k,
-|     count() AS c
-| FROM omni_testclickhouse21definitions.signs
-| GROUP BY k;
-< ok 0 -
-> exec
-|
-|
-| --
-| -- View structure for `a_reads_mv`
-| --
-| CREATE OR REPLACE VIEW `a_reads_mv` AS SELECT k FROM a_totals_mv;
-< ok 0 -
-> query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
-< result
-< column "name" "String" "string"
-< column "create_table_query" "String" "string"
-< row
-: string
-| a_names
-: string
-| CREATE TABLE omni_testclickhouse21definitions.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict')
-< row
-: string
-| a_reads_mv
-: string
-| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testclickhouse21definitions.a_totals_mv
-< row
-: string
-| a_totals_mv
-: string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testclickhouse21definitions.signs GROUP BY k
-< row
-: string
-| agg
-: string
-| CREATE TABLE omni_testclickhouse21definitions.agg (`k` UInt32, `s` AggregateFunction(sum, UInt64), `u` SimpleAggregateFunction(max, UInt64)) ENGINE = AggregatingMergeTree PRIMARY KEY k ORDER BY k SETTINGS index_granularity = 8192
-< row
-: string
-| buffered
-: string
-| CREATE TABLE omni_testclickhouse21definitions.buffered (`k` UInt32, `c` UInt64) ENGINE = Buffer('omni_testclickhouse21definitions', 'totals', 1, 10, 100, 10000, 1000000, 10000000, 100000000)
-< row
-: string
-| event_names
-: string
-| CREATE VIEW omni_testclickhouse21definitions.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.events WHERE level = 'info'
-< row
-: string
-| events
-: string
-| CREATE TABLE omni_testclickhouse21definitions.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)) DEFAULT NULL, `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String DEFAULT concat(name, '!'), `doubled` UInt64 DEFAULT id * 2, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192
-< row
-: string
-| joined
-: string
-| CREATE VIEW omni_testclickhouse21definitions.joined (`id` UInt64, `c` UInt64) AS SELECT e.id, t.c FROM omni_testclickhouse21definitions.events AS e INNER JOIN omni_testclickhouse21definitions.totals AS t ON e.retries = t.k
-< row
-: string
-| logs
-: string
-| CREATE TABLE omni_testclickhouse21definitions.logs (`at` DateTime, `msg` String) ENGINE = Log
-< row
-: string
-| merged
-: string
-| CREATE TABLE omni_testclickhouse21definitions.merged (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = Merge('omni_testclickhouse21definitions', '^events$')
-< row
-: string
-| names_dict
-: string
-| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testclickhouse21definitions')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
-< row
-: string
-| odd-name space
-: string
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String) DEFAULT NULL) ENGINE = Memory
-< row
-: string
-| scratch
-: string
-| CREATE TABLE omni_testclickhouse21definitions.scratch (`k` Int32) ENGINE = ReplacingMergeTree ORDER BY tuple() SETTINGS index_granularity = 8192
-< row
-: string
-| signs
-: string
-| CREATE TABLE omni_testclickhouse21definitions.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192
-< row
-: string
-| totals
-: string
-| CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree PRIMARY KEY k ORDER BY k SETTINGS index_granularity = 8192
-> query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
-< result
-< column "table" "String" "string"
-< column "name" "String" "string"
-< column "type" "String" "string"
-< row
-: string
-| a_names
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| a_names
-: string
-| name
-: string
-| String
-< row
-: string
-| a_reads_mv
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| a_totals_mv
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| a_totals_mv
-: string
-| c
-: string
-| UInt64
-< row
-: string
-| agg
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| agg
-: string
-| s
-: string
-| AggregateFunction(sum, UInt64)
-< row
-: string
-| agg
-: string
-| u
-: string
-| SimpleAggregateFunction(max, UInt64)
-< row
-: string
-| buffered
-: string
-| k
-: string
-| UInt32
-< row
-: string
-| buffered
-: string
-| c
-: string
-| UInt64
-< row
-: string
-| event_names
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| event_names
-: string
-| name
-: string
-| String
-< row
-: string
-| events
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| events
-: string
-| name
-: string
-| String
-< row
-: string
-| events
-: string
-| at
-: string
-| DateTime64(3, 'UTC')
-< row
-: string
-| events
-: string
-| amount
-: string
-| Nullable(Decimal(12, 2))
-< row
-: string
-| events
-: string
-| tags
-: string
-| Array(String)
-< row
-: string
-| events
-: string
-| fixed
-: string
-| FixedString(4)
-< row
-: string
-| events
-: string
-| level
-: string
-| Enum8('info' = 1, 'warn' = 2)
-< row
-: string
-| events
-: string
-| seen
-: string
-| Date
-< row
-: string
-| events
-: string
-| ref
-: string
-| UUID
-< row
-: string
-| events
-: string
-| price
-: string
-| Decimal(18, 4)
-< row
-: string
-| events
-: string
-| point
-: string
-| Tuple(x Float64, y Nullable(Float64))
-< row
-: string
-| events
-: string
-| matrix
-: string
-| Array(Array(Nullable(Decimal(9, 3))))
-< row
-: string
-| events
-: string
-| retries
-: string
-| UInt32
-< row
-: string
-| events
-: string
-| label
-: string
-| String
-< row
-: string
-| events
-: string
-| doubled
-: string
-| UInt64
-< row
-: string
-| joined
-: string
-| id
-: string
-| UInt64
-< row
-: string
-| joined
-: string
-| c
-: string
-| UInt64
-< row
-: string
-| logs
-: string
-| at
-: string
-| DateTime
-< row
-: string
-| logs
-: string
-| msg
 : string
 | String
 < row
@@ -3419,7 +2656,7 @@
 | CREATE ROW POLICY `odd policy` ON src AS RESTRICTIVE FOR SELECT USING id > 0 TO ALL EXCEPT omni_dump_reader;
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -3536,7 +2773,7 @@
 : string
 | CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'm' AS name FROM omni_testclickhouse21definitions.src
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -3902,7 +3139,7 @@
 | --
 | -- Table structure for `.events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`.events`
+| CREATE TABLE `omni_testclickhouse21definitions`.`.events`
 | (
 |     `id` UInt64
 | )
@@ -3916,7 +3153,7 @@
 | --
 | -- Table structure for `.innerXid.events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`.innerXid.events`
+| CREATE TABLE `omni_testclickhouse21definitions`.`.innerXid.events`
 | (
 |     `id` UInt64
 | )
@@ -3930,7 +3167,7 @@
 | --
 | -- Table structure for `line\nbreak`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`line\nbreak`
+| CREATE TABLE `omni_testclickhouse21definitions`.`line\nbreak`
 | (
 |     `id` UInt64
 | )
@@ -3944,7 +3181,7 @@
 | --
 | -- Table structure for `odd-name`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name`
+| CREATE TABLE `omni_testclickhouse21definitions`.`odd-name`
 | (
 |     `id` UInt64
 | )
@@ -3958,11 +3195,11 @@
 | --
 | -- Table structure for `src`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.src
+| CREATE TABLE `omni_testclickhouse21definitions`.`src`
 | (
 |     `id` UInt64,
 |     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+|     INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
 | )
 | ENGINE = MergeTree
 | PRIMARY KEY id
@@ -3975,7 +3212,7 @@
 | --
 | -- Table structure for `target`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.target
+| CREATE TABLE `omni_testclickhouse21definitions`.`target`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -3990,7 +3227,7 @@
 | --
 | -- Dictionary structure for `dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.dict
+| CREATE DICTIONARY `omni_testclickhouse21definitions`.`dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4006,7 +3243,7 @@
 | --
 | -- View structure for `v_names`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_names
+| CREATE VIEW `omni_testclickhouse21definitions`.`v_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4022,7 +3259,7 @@
 | --
 | -- View structure for `a_first`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.a_first
+| CREATE VIEW `omni_testclickhouse21definitions`.`a_first`
 | (
 |     `id` UInt64
 | )
@@ -4035,7 +3272,7 @@
 | --
 | -- View structure for `v_source`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_source
+| CREATE VIEW `omni_testclickhouse21definitions`.`v_source`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4051,7 +3288,7 @@
 | --
 | -- Dictionary structure for `view_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.view_dict
+| CREATE DICTIONARY `omni_testclickhouse21definitions`.`view_dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4067,7 +3304,7 @@
 | --
 | -- Table structure for `dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.dict_table
+| CREATE TABLE `omni_testclickhouse21definitions`.`dict_table`
 | (
 |     `id` UInt64
 | )
@@ -4079,7 +3316,7 @@
 | --
 | -- Materialized view structure for `a_dict`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_dict TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`a_dict` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4095,7 +3332,7 @@
 | --
 | -- Materialized view structure for `mv_base`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.mv_base TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`mv_base` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4111,7 +3348,7 @@
 | --
 | -- View structure for `v_bridge`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_bridge
+| CREATE VIEW `omni_testclickhouse21definitions`.`v_bridge`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4127,7 +3364,7 @@
 | --
 | -- Materialized view structure for `a_top`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_top TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`a_top` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4143,7 +3380,7 @@
 | --
 | -- Materialized view structure for `nl\nmv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.`nl\nmv` TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`nl\nmv` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4159,7 +3396,7 @@
 | --
 | -- Materialized view structure for `a_after`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_after TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`a_after` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4175,7 +3412,7 @@
 | --
 | -- Table structure for `view_dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.view_dict_table
+| CREATE TABLE `omni_testclickhouse21definitions`.`view_dict_table`
 | (
 |     `id` UInt64
 | )
@@ -4187,7 +3424,7 @@
 | --
 | -- Materialized view structure for `z_src_mv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `omni_testclickhouse21definitions`.`z_src_mv` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4203,7 +3440,7 @@
 | --
 | -- Dictionary structure for `mv_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.mv_dict
+| CREATE DICTIONARY `omni_testclickhouse21definitions`.`mv_dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4219,7 +3456,7 @@
 | --
 | -- Table structure for `a_mv_dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.a_mv_dict_table
+| CREATE TABLE `omni_testclickhouse21definitions`.`a_mv_dict_table`
 | (
 |     `id` UInt64
 | )
@@ -4242,7 +3479,7 @@
 | CREATE ROW POLICY OR REPLACE `tenant` ON `omni_testclickhouse21definitions`.`src` FOR SELECT USING name != '' TO `omni_dump_reader`;
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -4359,7 +3596,7 @@
 : string
 | CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'm' AS name FROM omni_testclickhouse21definitions.src
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -4726,7 +3963,7 @@
 | --
 | -- Table structure for `.events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`.events`
+| CREATE TABLE `.events`
 | (
 |     `id` UInt64
 | )
@@ -4740,7 +3977,7 @@
 | --
 | -- Table structure for `.innerXid.events`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`.innerXid.events`
+| CREATE TABLE `.innerXid.events`
 | (
 |     `id` UInt64
 | )
@@ -4754,7 +3991,7 @@
 | --
 | -- Table structure for `line\nbreak`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`line\nbreak`
+| CREATE TABLE `line\nbreak`
 | (
 |     `id` UInt64
 | )
@@ -4768,7 +4005,7 @@
 | --
 | -- Table structure for `odd-name`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name`
+| CREATE TABLE `odd-name`
 | (
 |     `id` UInt64
 | )
@@ -4782,11 +4019,11 @@
 | --
 | -- Table structure for `src`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.src
+| CREATE TABLE `src`
 | (
 |     `id` UInt64,
 |     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
+|     INDEX `name_bloom` name TYPE bloom_filter GRANULARITY 4
 | )
 | ENGINE = MergeTree
 | PRIMARY KEY id
@@ -4799,7 +4036,7 @@
 | --
 | -- Table structure for `target`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.target
+| CREATE TABLE `target`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4814,7 +4051,7 @@
 | --
 | -- Dictionary structure for `dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.dict
+| CREATE DICTIONARY `dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4830,7 +4067,7 @@
 | --
 | -- View structure for `v_names`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_names
+| CREATE VIEW `v_names`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4846,7 +4083,7 @@
 | --
 | -- View structure for `a_first`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.a_first
+| CREATE VIEW `a_first`
 | (
 |     `id` UInt64
 | )
@@ -4859,7 +4096,7 @@
 | --
 | -- View structure for `v_source`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_source
+| CREATE VIEW `v_source`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4875,7 +4112,7 @@
 | --
 | -- Dictionary structure for `view_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.view_dict
+| CREATE DICTIONARY `view_dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4891,7 +4128,7 @@
 | --
 | -- Table structure for `dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.dict_table
+| CREATE TABLE `dict_table`
 | (
 |     `id` UInt64
 | )
@@ -4903,7 +4140,7 @@
 | --
 | -- Materialized view structure for `a_dict`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_dict TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `a_dict` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4919,7 +4156,7 @@
 | --
 | -- Materialized view structure for `mv_base`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.mv_base TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `mv_base` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4935,7 +4172,7 @@
 | --
 | -- View structure for `v_bridge`
 | --
-| CREATE VIEW omni_testclickhouse21definitions.v_bridge
+| CREATE VIEW `v_bridge`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4951,7 +4188,7 @@
 | --
 | -- Materialized view structure for `a_top`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_top TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `a_top` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4967,7 +4204,7 @@
 | --
 | -- Materialized view structure for `nl\nmv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.`nl\nmv` TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `nl\nmv` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4983,7 +4220,7 @@
 | --
 | -- Materialized view structure for `a_after`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_after TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `a_after` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -4999,7 +4236,7 @@
 | --
 | -- Table structure for `view_dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.view_dict_table
+| CREATE TABLE `view_dict_table`
 | (
 |     `id` UInt64
 | )
@@ -5011,7 +4248,7 @@
 | --
 | -- Materialized view structure for `z_src_mv`
 | --
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target
+| CREATE MATERIALIZED VIEW `z_src_mv` TO omni_testclickhouse21definitions.target
 | (
 |     `id` UInt64,
 |     `name` String
@@ -5027,7 +4264,7 @@
 | --
 | -- Dictionary structure for `mv_dict`
 | --
-| CREATE DICTIONARY omni_testclickhouse21definitions.mv_dict
+| CREATE DICTIONARY `mv_dict`
 | (
 |     `id` UInt64,
 |     `name` String
@@ -5043,14 +4280,14 @@
 | --
 | -- Table structure for `a_mv_dict_table`
 | --
-| CREATE TABLE omni_testclickhouse21definitions.a_mv_dict_table
+| CREATE TABLE `a_mv_dict_table`
 | (
 |     `id` UInt64
 | )
 | ENGINE = Dictionary('omni_testclickhouse21definitions.mv_dict');
 < ok 0 -
 > query
-| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() AND NOT match(name, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY name
 < result
 < column "name" "String" "string"
 < column "create_table_query" "String" "string"
@@ -5167,7 +4404,7 @@
 : string
 | CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'm' AS name FROM omni_testclickhouse21definitions.src
 > query
-| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner_id[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
+| SELECT table, name, type FROM system.columns WHERE database = currentDatabase() AND NOT match(table, '^[.]inner(_id)?[.]([a-z_]+[.])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') ORDER BY table, position
 < result
 < column "table" "String" "string"
 < column "name" "String" "string"
@@ -6826,7 +6063,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -6840,7 +6078,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -6852,12 +6091,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.a_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict')
+| CREATE TABLE omni_testclickhouse21definitions.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict')
+: string
+|
 : string
 |
 : string
@@ -6872,11 +6108,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv
-| (
-|     `k` UInt32
-| )
-| AS SELECT k
+| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testclickhouse21definitions.a_totals_mv
+: string
+| SELECT k
 | FROM omni_testclickhouse21definitions.a_totals_mv
 : string
 |
@@ -6892,12 +6126,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testclickhouse21definitions.signs GROUP BY k
+: string
+| SELECT
 |     k,
 |     count() AS c
 | FROM omni_testclickhouse21definitions.signs
@@ -6916,15 +6147,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.agg
-| (
-|     `k` UInt32,
-|     `s` AggregateFunction(sum, UInt64),
-|     `u` SimpleAggregateFunction(max, UInt64)
-| )
-| ENGINE = AggregatingMergeTree
-| ORDER BY k
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.agg (`k` UInt32, `s` AggregateFunction(sum, UInt64), `u` SimpleAggregateFunction(max, UInt64)) ENGINE = AggregatingMergeTree ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -6939,12 +6164,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.buffered
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| )
-| ENGINE = Buffer('omni_testclickhouse21definitions', 'totals', 1, 10, 100, 10000, 1000000, 10000000, 100000000)
+| CREATE TABLE omni_testclickhouse21definitions.buffered (`k` UInt32, `c` UInt64) ENGINE = Buffer('omni_testclickhouse21definitions', 'totals', 1, 10, 100, 10000, 1000000, 10000000, 100000000)
+: string
+|
 : string
 |
 : string
@@ -6959,12 +6181,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.event_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testclickhouse21definitions.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.events WHERE level = 'info'
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testclickhouse21definitions.events
@@ -6983,31 +6202,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.events
-| (
-|     `id` UInt64,
-|     `name` String COMMENT 'the \'event\' name\\v1',
-|     `at` DateTime64(3, 'UTC'),
-|     `amount` Nullable(Decimal(12, 2)),
-|     `tags` Array(String),
-|     `fixed` FixedString(4),
-|     `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|     `seen` Date DEFAULT '2026-01-02',
-|     `ref` UUID DEFAULT generateUUIDv4(),
-|     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
-|     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
-|     `retries` UInt32 DEFAULT 3,
-|     `label` String ALIAS concat(name, '!'),
-|     `doubled` UInt64 MATERIALIZED id * 2,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -7022,12 +6219,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.joined
-| (
-|     `id` UInt64,
-|     `c` UInt64
-| )
-| AS SELECT
+| CREATE VIEW omni_testclickhouse21definitions.joined (`id` UInt64, `c` UInt64) AS SELECT e.id, t.c FROM omni_testclickhouse21definitions.events AS e INNER JOIN omni_testclickhouse21definitions.totals AS t ON e.retries = t.k
+: string
+| SELECT
 |     e.id,
 |     t.c
 | FROM omni_testclickhouse21definitions.events AS e
@@ -7046,12 +6240,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.logs
-| (
-|     `at` DateTime,
-|     `msg` String
-| )
-| ENGINE = Log
+| CREATE TABLE omni_testclickhouse21definitions.logs (`at` DateTime, `msg` String) ENGINE = Log
+: string
+|
 : string
 |
 : string
@@ -7066,28 +6257,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.measures
-| (
-|     `id` UInt64 CODEC(Delta(8), ZSTD(3)),
-|     `day` Date,
-|     `version` UInt32,
-|     `label` LowCardinality(String),
-|     `pair` Tuple(
-|         a Int32,
-|         b String),
-|     `nest.k` Array(String),
-|     `nest.v` Array(UInt32),
-|     `note` String TTL day + toIntervalDay(1),
-|     INDEX label_set label TYPE set(100) GRANULARITY 2,
-|     INDEX id_minmax id TYPE minmax GRANULARITY 1
-| )
-| ENGINE = ReplacingMergeTree(version)
-| PARTITION BY toYYYYMM(day)
-| PRIMARY KEY id
-| ORDER BY (id, day)
-| SAMPLE BY id
-| TTL day + toIntervalYear(1)
-| SETTINGS index_granularity = 4096
+| CREATE TABLE omni_testclickhouse21definitions.measures (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date, `version` UInt32, `label` LowCardinality(String), `pair` Tuple(a Int32, b String), `nest.k` Array(String), `nest.v` Array(UInt32), `note` String TTL day + toIntervalDay(1), INDEX label_set label TYPE set(100) GRANULARITY 2, INDEX id_minmax id TYPE minmax GRANULARITY 1) ENGINE = ReplacingMergeTree(version) PARTITION BY toYYYYMM(day) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) SETTINGS index_granularity = 4096
+: string
+|
 : string
 |
 : string
@@ -7102,27 +6274,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.merged
-| (
-|     `id` UInt64,
-|     `name` String COMMENT 'the \'event\' name\\v1',
-|     `at` DateTime64(3, 'UTC'),
-|     `amount` Nullable(Decimal(12, 2)),
-|     `tags` Array(String),
-|     `fixed` FixedString(4),
-|     `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info',
-|     `seen` Date DEFAULT '2026-01-02',
-|     `ref` UUID DEFAULT generateUUIDv4(),
-|     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
-|     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
-|     `retries` UInt32 DEFAULT 3,
-|     `label` String ALIAS concat(name, '!'),
-|     `doubled` UInt64 MATERIALIZED id * 2
-| )
-| ENGINE = Merge('omni_testclickhouse21definitions', '^events$')
+| CREATE TABLE omni_testclickhouse21definitions.merged (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = Merge('omni_testclickhouse21definitions', '^events$')
+: string
+|
 : string
 |
 : string
@@ -7137,15 +6291,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict
-| (
-|     `id` UInt64,
-|     `name` String DEFAULT ''
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testclickhouse21definitions'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testclickhouse21definitions')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -7160,12 +6308,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name space`
-| (
-|     `select` Int32 DEFAULT 0,
-|     `note col` Nullable(String)
-| )
-| ENGINE = Memory
+| CREATE TABLE omni_testclickhouse21definitions.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String)) ENGINE = Memory
+: string
+|
 : string
 |
 : string
@@ -7180,13 +6325,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.scratch
-| (
-|     `k` Int32
-| )
-| ENGINE = ReplacingMergeTree
-| ORDER BY tuple()
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.scratch (`k` Int32) ENGINE = ReplacingMergeTree ORDER BY tuple() SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -7201,14 +6342,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.signs
-| (
-|     `k` UInt32,
-|     `sign` Int8
-| )
-| ENGINE = CollapsingMergeTree(sign)
-| ORDER BY k
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -7223,14 +6359,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.totals
-| (
-|     `k` UInt32,
-|     `c` UInt64
-| )
-| ENGINE = SummingMergeTree((c))
-| ORDER BY k
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -7309,7 +6440,104 @@
 < column "apply_to_all" "UInt8" "uint8"
 < column "arraySort(apply_to_list)" "Array(String)" "[]string"
 < column "arraySort(apply_to_except)" "Array(String)" "[]string"
-> query ^
+> query
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() ORDER BY name
+< result
+< column "name" "String" "string"
+< column "create_table_query" "String" "string"
+< row
+: string
+| a_names
+: string
+| CREATE TABLE omni_testclickhouse21definitions.a_names (`id` UInt64, `name` String) ENGINE = Dictionary('omni_testclickhouse21definitions.names_dict')
+< row
+: string
+| a_reads_mv
+: string
+| CREATE VIEW omni_testclickhouse21definitions.a_reads_mv (`k` UInt32) AS SELECT k FROM omni_testclickhouse21definitions.a_totals_mv
+< row
+: string
+| a_totals_mv
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_totals_mv TO omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) AS SELECT k, count() AS c FROM omni_testclickhouse21definitions.signs GROUP BY k
+< row
+: string
+| agg
+: string
+| CREATE TABLE omni_testclickhouse21definitions.agg (`k` UInt32, `s` AggregateFunction(sum, UInt64), `u` SimpleAggregateFunction(max, UInt64)) ENGINE = AggregatingMergeTree ORDER BY k SETTINGS index_granularity = 8192
+< row
+: string
+| buffered
+: string
+| CREATE TABLE omni_testclickhouse21definitions.buffered (`k` UInt32, `c` UInt64) ENGINE = Buffer('omni_testclickhouse21definitions', 'totals', 1, 10, 100, 10000, 1000000, 10000000, 100000000)
+< row
+: string
+| event_names
+: string
+| CREATE VIEW omni_testclickhouse21definitions.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.events WHERE level = 'info'
+< row
+: string
+| events
+: string
+| CREATE TABLE omni_testclickhouse21definitions.events (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192
+< row
+: string
+| joined
+: string
+| CREATE VIEW omni_testclickhouse21definitions.joined (`id` UInt64, `c` UInt64) AS SELECT e.id, t.c FROM omni_testclickhouse21definitions.events AS e INNER JOIN omni_testclickhouse21definitions.totals AS t ON e.retries = t.k
+< row
+: string
+| logs
+: string
+| CREATE TABLE omni_testclickhouse21definitions.logs (`at` DateTime, `msg` String) ENGINE = Log
+< row
+: string
+| measures
+: string
+| CREATE TABLE omni_testclickhouse21definitions.measures (`id` UInt64 CODEC(Delta(8), ZSTD(3)), `day` Date, `version` UInt32, `label` LowCardinality(String), `pair` Tuple(a Int32, b String), `nest.k` Array(String), `nest.v` Array(UInt32), `note` String TTL day + toIntervalDay(1), INDEX label_set label TYPE set(100) GRANULARITY 2, INDEX id_minmax id TYPE minmax GRANULARITY 1) ENGINE = ReplacingMergeTree(version) PARTITION BY toYYYYMM(day) PRIMARY KEY id ORDER BY (id, day) SAMPLE BY id TTL day + toIntervalYear(1) SETTINGS index_granularity = 4096
+< row
+: string
+| merged
+: string
+| CREATE TABLE omni_testclickhouse21definitions.merged (`id` UInt64, `name` String COMMENT 'the \'event\' name\\v1', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `fixed` FixedString(4), `level` Enum8('info' = 1, 'warn' = 2) DEFAULT 'info', `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `retries` UInt32 DEFAULT 3, `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = Merge('omni_testclickhouse21definitions', '^events$')
+< row
+: string
+| names_dict
+: string
+| CREATE DICTIONARY omni_testclickhouse21definitions.names_dict (`id` UInt64, `name` String DEFAULT '') PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'events' DB 'omni_testclickhouse21definitions')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+< row
+: string
+| odd-name space
+: string
+| CREATE TABLE omni_testclickhouse21definitions.`odd-name space` (`select` Int32 DEFAULT 0, `note col` Nullable(String)) ENGINE = Memory
+< row
+: string
+| scratch
+: string
+| CREATE TABLE omni_testclickhouse21definitions.scratch (`k` Int32) ENGINE = ReplacingMergeTree ORDER BY tuple() SETTINGS index_granularity = 8192
+< row
+: string
+| signs
+: string
+| CREATE TABLE omni_testclickhouse21definitions.signs (`k` UInt32, `sign` Int8) ENGINE = CollapsingMergeTree(sign) ORDER BY k SETTINGS index_granularity = 8192
+< row
+: string
+| totals
+: string
+| CREATE TABLE omni_testclickhouse21definitions.totals (`k` UInt32, `c` UInt64) ENGINE = SummingMergeTree((c)) ORDER BY k SETTINGS index_granularity = 8192
+> query
+|
+| 		SELECT
+| 			short_name,
+| 			table,
+| 			is_restrictive,
+| 			ifNull(select_filter, ''),
+| 			apply_to_all,
+| 			arraySort(apply_to_list),
+| 			arraySort(apply_to_except)
+| 		FROM system.row_policies
+| 		WHERE database = $1
+| 		ORDER BY table, short_name
 : string
 | omni_testclickhouse21definitions
 < result
@@ -8245,7 +7473,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -8259,7 +7488,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -8271,13 +7501,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.`.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.`.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -8292,13 +7518,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.`.innerXid.events`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.`.innerXid.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -8313,12 +7535,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_after TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_after TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'y' AS name FROM omni_testclickhouse21definitions.`nl\nmv`
+: string
+| SELECT
 |     id,
 |     'y' AS name
 | FROM omni_testclickhouse21definitions.`nl\nmv`
@@ -8336,12 +7555,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_dict TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_dict TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'z' AS name FROM omni_testclickhouse21definitions.dict_table
+: string
+| SELECT
 |     id,
 |     'z' AS name
 | FROM omni_testclickhouse21definitions.dict_table
@@ -8359,11 +7575,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.a_first
-| (
-|     `id` UInt64
-| )
-| AS SELECT id
+| CREATE VIEW omni_testclickhouse21definitions.a_first (`id` UInt64) AS SELECT id FROM omni_testclickhouse21definitions.v_names
+: string
+| SELECT id
 | FROM omni_testclickhouse21definitions.v_names
 : string
 |
@@ -8379,11 +7593,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.a_mv_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testclickhouse21definitions.mv_dict')
+| CREATE TABLE omni_testclickhouse21definitions.a_mv_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.mv_dict')
+: string
+|
 : string
 |
 : string
@@ -8398,12 +7610,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_top TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_top TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.v_bridge
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testclickhouse21definitions.v_bridge
@@ -8421,15 +7630,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testclickhouse21definitions.dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'src'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testclickhouse21definitions.dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -8444,11 +7647,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testclickhouse21definitions.dict')
+| CREATE TABLE omni_testclickhouse21definitions.dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.dict')
+: string
+|
 : string
 |
 : string
@@ -8464,13 +7665,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.`line\nbreak`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.`line\nbreak` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -8485,12 +7682,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.mv_base TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.mv_base TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'omni_testclickhouse21definitions.a_top' AS name FROM omni_testclickhouse21definitions.src
+: string
+| SELECT
 |     id,
 |     'omni_testclickhouse21definitions.a_top' AS name
 | FROM omni_testclickhouse21definitions.src
@@ -8508,15 +7702,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testclickhouse21definitions.mv_dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'z_src_mv'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testclickhouse21definitions.mv_dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -8532,12 +7720,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.`nl\nmv` TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.`nl\nmv` TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'x' AS name FROM omni_testclickhouse21definitions.src
+: string
+| SELECT
 |     id,
 |     'x' AS name
 | FROM omni_testclickhouse21definitions.src
@@ -8555,13 +7740,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.`odd-name`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.`odd-name` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -8576,16 +7757,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.src
-| (
-|     `id` UInt64,
-|     `name` String,
-|     INDEX name_bloom name TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 4096
+| CREATE TABLE omni_testclickhouse21definitions.src (`id` UInt64, `name` String, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 4096
+: string
+|
 : string
 |
 : string
@@ -8600,14 +7774,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testclickhouse21definitions.target (`id` UInt64, `name` String) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -8622,12 +7791,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.v_bridge
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testclickhouse21definitions.v_bridge (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.mv_base
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testclickhouse21definitions.mv_base
@@ -8645,12 +7811,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.v_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testclickhouse21definitions.v_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.src
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testclickhouse21definitions.src
@@ -8668,12 +7831,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testclickhouse21definitions.v_source
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testclickhouse21definitions.v_source (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.src
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testclickhouse21definitions.src
@@ -8691,15 +7851,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE DICTIONARY omni_testclickhouse21definitions.view_dict
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| PRIMARY KEY id
-| SOURCE(CLICKHOUSE(TABLE 'v_source'))
-| LIFETIME(MIN 0 MAX 300)
-| LAYOUT(FLAT())
+| CREATE DICTIONARY omni_testclickhouse21definitions.view_dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'v_source')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+: string
+|
 : string
 |
 : string
@@ -8714,11 +7868,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testclickhouse21definitions.view_dict_table
-| (
-|     `id` UInt64
-| )
-| ENGINE = Dictionary('omni_testclickhouse21definitions.view_dict')
+| CREATE TABLE omni_testclickhouse21definitions.view_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.view_dict')
+: string
+|
 : string
 |
 : string
@@ -8733,12 +7885,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'm' AS name FROM omni_testclickhouse21definitions.src
+: string
+| SELECT
 |     id,
 |     'm' AS name
 | FROM omni_testclickhouse21definitions.src
@@ -8826,3 +7975,120 @@
 | ["omni_dump_reader"]
 : go []string
 | []
+> query
+| SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() ORDER BY name
+< result
+< column "name" "String" "string"
+< column "create_table_query" "String" "string"
+< row
+: string
+| .events
+: string
+| CREATE TABLE omni_testclickhouse21definitions.`.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+< row
+: string
+| .innerXid.events
+: string
+| CREATE TABLE omni_testclickhouse21definitions.`.innerXid.events` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+< row
+: string
+| a_after
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_after TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'y' AS name FROM omni_testclickhouse21definitions.`nl\nmv`
+< row
+: string
+| a_dict
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_dict TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'z' AS name FROM omni_testclickhouse21definitions.dict_table
+< row
+: string
+| a_first
+: string
+| CREATE VIEW omni_testclickhouse21definitions.a_first (`id` UInt64) AS SELECT id FROM omni_testclickhouse21definitions.v_names
+< row
+: string
+| a_mv_dict_table
+: string
+| CREATE TABLE omni_testclickhouse21definitions.a_mv_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.mv_dict')
+< row
+: string
+| a_top
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.a_top TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.v_bridge
+< row
+: string
+| dict
+: string
+| CREATE DICTIONARY omni_testclickhouse21definitions.dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'src')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+< row
+: string
+| dict_table
+: string
+| CREATE TABLE omni_testclickhouse21definitions.dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.dict')
+< row
+: string
+| line
+| break
+: string
+| CREATE TABLE omni_testclickhouse21definitions.`line\nbreak` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+< row
+: string
+| mv_base
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.mv_base TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'omni_testclickhouse21definitions.a_top' AS name FROM omni_testclickhouse21definitions.src
+< row
+: string
+| mv_dict
+: string
+| CREATE DICTIONARY omni_testclickhouse21definitions.mv_dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'z_src_mv')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+< row
+: string
+| nl
+| mv
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.`nl\nmv` TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'x' AS name FROM omni_testclickhouse21definitions.src
+< row
+: string
+| odd-name
+: string
+| CREATE TABLE omni_testclickhouse21definitions.`odd-name` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+< row
+: string
+| src
+: string
+| CREATE TABLE omni_testclickhouse21definitions.src (`id` UInt64, `name` String, INDEX name_bloom name TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 4096
+< row
+: string
+| target
+: string
+| CREATE TABLE omni_testclickhouse21definitions.target (`id` UInt64, `name` String) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+< row
+: string
+| v_bridge
+: string
+| CREATE VIEW omni_testclickhouse21definitions.v_bridge (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.mv_base
+< row
+: string
+| v_names
+: string
+| CREATE VIEW omni_testclickhouse21definitions.v_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.src
+< row
+: string
+| v_source
+: string
+| CREATE VIEW omni_testclickhouse21definitions.v_source (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testclickhouse21definitions.src
+< row
+: string
+| view_dict
+: string
+| CREATE DICTIONARY omni_testclickhouse21definitions.view_dict (`id` UInt64, `name` String) PRIMARY KEY id SOURCE(CLICKHOUSE(TABLE 'v_source')) LIFETIME(MIN 0 MAX 300) LAYOUT(FLAT())
+< row
+: string
+| view_dict_table
+: string
+| CREATE TABLE omni_testclickhouse21definitions.view_dict_table (`id` UInt64) ENGINE = Dictionary('omni_testclickhouse21definitions.view_dict')
+< row
+: string
+| z_src_mv
+: string
+| CREATE MATERIALIZED VIEW omni_testclickhouse21definitions.z_src_mv TO omni_testclickhouse21definitions.target (`id` UInt64, `name` String) AS SELECT id, 'm' AS name FROM omni_testclickhouse21definitions.src

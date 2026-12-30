@@ -293,7 +293,7 @@ func (l *Lexer) scanString(quote byte) Token {
 }
 
 // scanBacktickIdent reads a backtick-quoted identifier. Only doubled-backtick
-// escape is supported (`` → `). No backslash escapes.
+// escape is supported (“ → `). No backslash escapes.
 func (l *Lexer) scanBacktickIdent() Token {
 	start := l.start
 	l.pos++ // consume opening backtick

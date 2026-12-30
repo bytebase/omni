@@ -660,7 +660,7 @@ func (r *spanResolver) relation(database, table string) ([]spanColumn, bool) {
 		// column follows its definition's columns, as a view's does, so
 		// a masking policy on a base column covers it too.
 		r.tables[analysis.ColumnResource{Database: name, Table: mv.Name}] = true
-		return r.view(name, &metadata.ViewMetadata{Name: mv.Name, Definition: mv.Definition}), true
+		return r.view(name, &metadata.ViewMetadata{Name: mv.Name, Columns: mv.Columns, Definition: mv.Definition}), true
 	}
 	if isSystemDatabase(database, r.opts.IgnoreCaseSensitive) {
 		r.tables[analysis.ColumnResource{Database: name, Table: table}] = true
@@ -707,9 +707,9 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 		var query ast.Node
 		if err == nil && file != nil && len(file.Stmts) == 1 {
 			query = file.Stmts[0]
-			// The sync stores the whole CREATE statement; its query and column
-			// list are what the view reads. Metadata synced before that holds a
-			// view's query alone.
+			// The sync stores a view's query. Metadata an earlier sync stored
+			// holds the whole CREATE statement, whose query and column list are
+			// what the view reads.
 			var named []*ast.ViewColumn
 			switch create := query.(type) {
 			case *ast.CreateViewStmt:

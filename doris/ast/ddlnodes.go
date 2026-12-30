@@ -107,6 +107,8 @@ var _ Node = (*TableConstraint)(nil)
 type KeyDesc struct {
 	Type    string // "AGGREGATE", "UNIQUE", "DUPLICATE"
 	Columns []string
+	// ClusterBy is CLUSTER BY (cols), which sorts a unique key table's rows.
+	ClusterBy []string
 	Loc
 }
 

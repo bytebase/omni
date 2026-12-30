@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 
+	"github.com/bytebase/omni/doris/deparse"
 	"github.com/bytebase/omni/doris/internal/testcontainer"
 	"github.com/bytebase/omni/enginetest/stub"
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -52,8 +53,9 @@ func TestDump(t *testing.T) {
 }
 
 // TestDumpRestores dumps the corpus, recreates the database, applies the dump,
-// and requires the second dump to be the first: the dump is a restore script,
-// so replaying it states the same schema. It also proves the order: the corpus
+// and requires the server to state every relation as it did before: the dump is
+// written from the metadata, so a fact the sync or the renderer drops shows
+// there and not in a second dump. It also proves the order: the corpus
 // names a_child_mv and a_child_view after the objects they read, so name order
 // would not restore.
 func TestDumpRestores(t *testing.T) {
@@ -62,7 +64,7 @@ func TestDumpRestores(t *testing.T) {
 	execDumpScript(t, d.db, readDumpCorpus(t))
 	awaitSyncMaterializedView(t, d.databaseName, "sync_mv_base", "smv_total")
 	awaitSyncMaterializedView(t, d.databaseName, "select_mv_base", "select")
-	first := dumpScript(t, d)
+	first, stated := dumpScript(t, d), serverStatements(t, d)
 
 	for _, stmt := range []string{
 		"DROP DATABASE " + quoteBacktick(d.databaseName),
@@ -80,6 +82,48 @@ func TestDumpRestores(t *testing.T) {
 	if diff := cmp.Diff(first, dumpScript(t, d)); diff != "" {
 		t.Errorf("restoring the dump changes it (-dumped +restored):\n%s", diff)
 	}
+	if diff := cmp.Diff(stated, serverStatements(t, d)); diff != "" {
+		t.Errorf("the restored schema differs (-source +restored):\n%s", diff)
+	}
+}
+
+// serverStatements returns the statement the server states for each relation of
+// the driver's database, by name.
+func serverStatements(t *testing.T, d *Driver) map[string]string {
+	t.Helper()
+	ctx := context.Background()
+	schema, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stated := make(map[string]string)
+	var statements []statement
+	show := func(name, query string, column int) {
+		statements = append(statements, statement{query: query, column: column, set: func(stmt string) error {
+			stated[name] = stmt
+			return nil
+		}})
+	}
+	for _, schema := range schema.Schemas {
+		for _, table := range schema.Tables {
+			show(table.Name, "SHOW CREATE TABLE "+quoteBacktick(table.Name), 1)
+			for _, index := range table.Indexes {
+				if index.Type == deparse.SyncMaterializedViewType {
+					show(table.Name+"."+index.Name, "SHOW CREATE MATERIALIZED VIEW "+quoteBacktick(index.Name)+" ON "+quoteBacktick(table.Name), 2)
+				}
+			}
+		}
+		for _, view := range schema.Views {
+			show(view.Name, "SHOW CREATE VIEW "+quoteBacktick(view.Name), 1)
+		}
+		for _, view := range schema.MaterializedViews {
+			show(view.Name, "SHOW CREATE MATERIALIZED VIEW "+quoteBacktick(view.Name), 1)
+		}
+	}
+	if err := d.readStatements(ctx, statements); err != nil {
+		t.Fatal(err)
+	}
+	return stated
 }
 
 // awaitSyncMaterializedView waits, on a connection a recording does not keep,
@@ -238,7 +282,7 @@ AS SELECT k FROM t;
 CREATE VIEW v (k) AS SELECT k FROM t`)
 
 			dumped := dumpScript(t, d)
-			if !strings.Contains(dumped, "CREATE VIEW `v`") || !strings.Contains(dumped, "CREATE MATERIALIZED VIEW mv") {
+			if !strings.Contains(dumped, "CREATE VIEW `v`") || !strings.Contains(dumped, "CREATE MATERIALIZED VIEW `mv`") {
 				t.Fatalf("the dump leaves out the view or the materialized view:\n%s", dumped)
 			}
 			if source := "`internal`.`" + db + "`"; !strings.Contains(dumped, source) {
@@ -476,7 +520,7 @@ func TestStatementRequests(t *testing.T) {
 	read := func() error {
 		statements := make([]statement, len(schema.Tables))
 		for i, table := range schema.Tables {
-			statements[i] = statement{query: "SHOW CREATE TABLE `app`.`" + table.Name + "`", column: 1, set: func(stmt string) { table.CreateOptions = stmt }}
+			statements[i] = statement{query: "SHOW CREATE TABLE `app`.`" + table.Name + "`", column: 1, set: func(stmt string) error { table.Comment = stmt; return nil }}
 		}
 		return d.readStatements(context.Background(), statements)
 	}
@@ -484,8 +528,8 @@ func TestStatementRequests(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, table := range schema.Tables {
-		if want := "SHOW CREATE TABLE `app`.`" + table.Name + "`"; table.CreateOptions != want {
-			t.Fatalf("%s is stated as %q, want %q", table.Name, table.CreateOptions, want)
+		if want := "SHOW CREATE TABLE `app`.`" + table.Name + "`"; table.Comment != want {
+			t.Fatalf("%s is stated as %q, want %q", table.Name, table.Comment, want)
 		}
 	}
 	if len(server.Requests) != 3 {

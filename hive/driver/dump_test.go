@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,7 +15,6 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/hive/deparse"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -79,15 +79,41 @@ func TestDumpRestores(t *testing.T) {
 	dump := dumpScript(t, d, source)
 	require.True(t, proto.Equal(before, source), "Dump mutated its input metadata")
 
+	statements := serverStatements(t, d)
 	recreateDatabase(t, d, dumpDatabase)
 	_, err := d.Execute(ctx, dump, driver.ExecuteOptions{})
 	require.NoError(t, err, "restoring the dump")
+	if diff := cmp.Diff(statements, serverStatements(t, d)); diff != "" {
+		t.Errorf("the server states the restored objects differently (-source +restored):\n%s", diff)
+	}
 	restored := syncDatabase(t, d)
 	if diff := restoreDiff(source, restored); diff != "" {
 		t.Errorf("the restored catalog differs from the source (-source +restored):\n%s", diff)
 	}
 
 	require.Equal(t, dump, dumpScript(t, d, restored), "the restored database dumps to a different script")
+}
+
+// serverStatements returns what the server itself states for each object of d's
+// database, with the ALTER TABLE lines after a table in one order.
+func serverStatements(t *testing.T, d *Driver) map[string][]string {
+	t.Helper()
+	ctx := context.Background()
+	database := strings.ToLower(d.databaseName)
+	names, err := d.listTablesNames(ctx, database)
+	require.NoError(t, err)
+	statements := map[string][]string{}
+	for _, name := range names {
+		stmt, err := d.getStatement(ctx, database, name)
+		require.NoError(t, err)
+		parts := strings.Split(stmt, "\nALTER TABLE ")
+		for i, part := range parts {
+			parts[i] = strings.TrimSuffix(strings.TrimSpace(part), ";")
+		}
+		slices.Sort(parts[1:])
+		statements[name] = parts
+	}
+	return statements
 }
 
 // restoreDiff compares two synced databases. A table's size and row count are
@@ -263,6 +289,7 @@ func TestUnescapeDescribed(t *testing.T) {
 		{name: "an escaped backslash", shown: `a\\b`, want: `a\b`},
 		{name: "an escaped quote", shown: `{\"a\":\"b\"}`, want: `{"a":"b"}`},
 		{name: "an escaped line break", shown: `a\nb`, want: "a\nb"},
+		{name: "an escaped control character", shown: `\u0001`, want: "\x01"},
 		{name: "an escape the formatter does not write", shown: `a\qb`, want: `a\qb`},
 	} {
 		require.Equal(t, value.want, unescapeDescribed(value.shown), value.name)
@@ -344,9 +371,9 @@ func TestStorageReader(t *testing.T) {
 	} {
 		reader.read(row[0], row[1], row[2])
 	}
-	require.Equal(t, deparse.Storage{
-		SerDe: "serde", InputFormat: "in", OutputFormat: "out",
-		Layout: map[string]string{"Compressed:": "No"},
-		Params: map[string]string{"field.delim": "\t"},
+	require.Equal(t, storage{
+		serde: "serde", inputFormat: "in", outputFormat: "out",
+		layout: map[string]string{"Compressed:": "No"},
+		params: map[string]string{"field.delim": "\t"},
 	}, reader.storage)
 }

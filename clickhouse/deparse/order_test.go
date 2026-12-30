@@ -55,8 +55,8 @@ func TestOrderObjectsInACycle(t *testing.T) {
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
-				{Name: "a_mv", Engine: "MaterializedView", CreateOptions: "CREATE MATERIALIZED VIEW db.a_mv TO db.t AS SELECT id FROM db.b"},
-				{Name: "t", Engine: "MergeTree"},
+				{Name: "a_mv", Engine: "MaterializedView", Clickhouse: &metadatapb.ClickHouseTableMetadata{MaterializedView: &metadatapb.ClickHouseMaterializedViewMetadata{Target: "db.t", Query: "SELECT id FROM db.b"}}},
+				{Name: "t", Engine: "MergeTree", Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "tuple()"}},
 			},
 			Views: []*metadatapb.ViewMetadata{
 				{Name: "a", Definition: "SELECT id FROM db.b"},

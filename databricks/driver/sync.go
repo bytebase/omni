@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"regexp"
 	"slices"
@@ -141,74 +142,107 @@ func (d *Driver) listCatalogs(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// readObject reads one object of a listing: what the listing states of it, the
-// statement that creates it, and what a view reads. An object of a kind a sync
-// does not keep, a foreign table, is nil. The objects Databricks owns have no
-// statement: nothing dumps them.
+// readObject reads one object of a listing: what the listing states of it, what
+// the statement that creates it does and the listing does not, and what a view
+// reads. An object of a kind a sync does not keep, a foreign table, is nil. The
+// objects Databricks owns state no more than the listing: nothing dumps them. Nor
+// does one whose definition this package cannot read whole, which a dump refuses.
 func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, listed *listedCatalog) (proto.Message, error) {
-	var stmt string
+	if !isKept(info.TableType) {
+		return nil, nil
+	}
+	columns := convertToColumnMetadata(info.Columns)
+	query := info.ViewDefinition
+	var layout *metadatapb.DatabricksTableMetadata
 	var reads []string
+	var refresh string
 	if deparse.HasStatements(info.CatalogName, info.SchemaName) {
-		query := info.ViewDefinition
+		var err error
+		if layout, err = listed.layoutOf(info, columns); errors.Is(err, errNotListed) {
+			var stmt string
+			if stmt, err = d.showCreateTable(ctx, info); err != nil {
+				return nil, err
+			}
+			var stated *objectLayout
+			if stated, err = readLayout(stmt); err == nil {
+				err = stated.complete(info, columns)
+			}
+			if err == nil {
+				layout, refresh, query = stated.table, stated.refresh, cmp.Or(query, stated.query)
+			}
+		}
+		if err != nil {
+			slog.Warn("cannot read the definition of an object, no dump can write it", slog.String("object", deparse.QualifiedName(info.CatalogName, info.SchemaName, info.Name)), slog.String("error", err.Error()))
+			layout = nil
+		}
 		if info.TableType == catalogapi.TableTypeMetricView {
 			reads = metricViewReads(info)
 		} else {
 			query, reads = dbxanalysis.QualifyReads(query, listed.resolver(info))
-		}
-		constraints, err := listed.constraintsOf(info)
-		if err == nil {
-			stmt, err = definition(info, constraints, query)
-		}
-		if errors.Is(err, errNotRendered) {
-			if !isKept(info.TableType) {
-				return nil, nil
-			}
-			if stmt, err = d.showCreateTable(ctx, info); err == nil && info.ViewDefinition != "" {
-				if before, ok := strings.CutSuffix(stmt, info.ViewDefinition); ok {
-					stmt = before + query
-				}
-			}
-		}
-		if err != nil {
-			return nil, err
 		}
 	}
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
 		return &metadatapb.ViewMetadata{
 			Name:              info.Name,
-			Definition:        cmp.Or(stmt, info.ViewDefinition),
+			Definition:        query,
 			Comment:           info.Comment,
-			Columns:           convertToColumnMetadata(info.Columns),
+			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
+			Databricks:        layout,
 		}, nil
 	case catalogapi.TableTypeMaterializedView, catalogapi.TableTypeStreamingTable:
 		// Both are tables the service keeps filled from a query, and restore
 		// after what the query reads.
 		return &metadatapb.MaterializedViewMetadata{
 			Name:              info.Name,
-			Definition:        cmp.Or(stmt, info.ViewDefinition),
+			Definition:        query,
 			Comment:           info.Comment,
-			Columns:           convertToColumnMetadata(info.Columns),
+			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
+			Refresh:           refresh,
+			Databricks:        layout,
 		}, nil
 	case catalogapi.TableTypeExternal, catalogapi.TableTypeExternalShallowClone:
 		return &metadatapb.ExternalTableMetadata{
-			Name:          info.Name,
-			Columns:       convertToColumnMetadata(info.Columns),
-			Comment:       info.Comment,
-			CreateOptions: stmt,
-		}, nil
-	case catalogapi.TableTypeManaged, catalogapi.TableTypeManagedShallowClone:
-		return &metadatapb.TableMetadata{
-			Name:          info.Name,
-			Columns:       convertToColumnMetadata(info.Columns),
-			Comment:       info.Comment,
-			CreateOptions: stmt,
+			Name:       info.Name,
+			Columns:    columns,
+			Comment:    info.Comment,
+			Databricks: layout,
 		}, nil
 	default:
-		return nil, nil
+		return &metadatapb.TableMetadata{
+			Name:       info.Name,
+			Columns:    columns,
+			Comment:    info.Comment,
+			Databricks: layout,
+		}, nil
 	}
+}
+
+// layoutOf returns what the listings state of an object that only Databricks
+// does, and adds to a table's columns what its statement needs of them.
+func (l *listedCatalog) layoutOf(info *catalogapi.TableInfo, columns []*metadatapb.ColumnMetadata) (*metadatapb.DatabricksTableMetadata, error) {
+	var columnsErr error
+	// A view's columns take their types from its query.
+	if info.TableType != catalogapi.TableTypeView && info.TableType != catalogapi.TableTypeMetricView {
+		sorted := sortedColumns(info.Columns)
+		for i := range sorted {
+			columnsErr = errors.Join(columnsErr, stateColumn(columns[i], &sorted[i], sorted))
+		}
+	}
+	constraints, err := l.constraintsOf(info)
+	if err != nil {
+		return nil, err
+	}
+	layout, err := listedLayout(info, constraints)
+	return layout, cmp.Or(err, columnsErr)
+}
+
+// isMaterialized reports whether an object is a table the service keeps filled
+// from a query.
+func isMaterialized(info *catalogapi.TableInfo) bool {
+	return info.TableType == catalogapi.TableTypeMaterializedView || info.TableType == catalogapi.TableTypeStreamingTable
 }
 
 // isKept reports whether a sync keeps the tables of a type.
@@ -233,7 +267,7 @@ const constraintsPerStatement = 200
 type listedCatalog struct {
 	// constraints are the keys of the tables that have any, by table. A table
 	// whose keys could not be read has none here.
-	constraints map[string][]string
+	constraints map[string][]*metadatapb.DatabricksConstraintMetadata
 	// schemas are the schemas that have an object of a name, and routineSchemas
 	// the ones that have a function or procedure of one.
 	schemas, routineSchemas map[string][]string
@@ -250,7 +284,7 @@ func tableKey(schema, name string) string { return strings.ToLower(schema + "." 
 // RELY and TIMESERIES; SHOW TABLE EXTENDED states them whole, for many tables of
 // a schema at a time.
 func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.TableInfo) (*listedCatalog, error) {
-	listed := &listedCatalog{constraints: map[string][]string{}, schemas: map[string][]string{}, routineSchemas: map[string][]string{}}
+	listed := &listedCatalog{constraints: map[string][]*metadatapb.DatabricksConstraintMetadata{}, schemas: map[string][]string{}, routineSchemas: map[string][]string{}}
 	// Only Delta has them.
 	hasTables := false
 	for i := range tablesInfo {
@@ -284,7 +318,7 @@ func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.Ta
 	var statements []string
 	for _, schema := range slices.Sorted(maps.Keys(bySchema)) {
 		for tables := range slices.Chunk(bySchema[schema], constraintsPerStatement) {
-			statements = append(statements, "SHOW TABLE EXTENDED IN "+deparse.QualifiedName(d.catalog, schema)+" LIKE "+quoteString(strings.Join(tables, "|")))
+			statements = append(statements, "SHOW TABLE EXTENDED IN "+deparse.QualifiedName(d.catalog, schema)+" LIKE "+deparse.QuoteString(strings.Join(tables, "|")))
 		}
 	}
 	answers := make([]*driver.Result, len(statements))
@@ -310,11 +344,11 @@ func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.Ta
 }
 
 // constraintsOf returns the keys of a table. One known to have keys that were
-// not read is not rendered, so that none is lost.
-func (l *listedCatalog) constraintsOf(info *catalogapi.TableInfo) ([]string, error) {
+// not read is asked of the server, so that none is lost.
+func (l *listedCatalog) constraintsOf(info *catalogapi.TableInfo) ([]*metadatapb.DatabricksConstraintMetadata, error) {
 	constraints, ok := l.constraints[tableKey(info.SchemaName, info.Name)]
 	if ok && len(constraints) == 0 {
-		return nil, errNotRendered
+		return nil, errNotListed
 	}
 	return constraints, nil
 }
@@ -326,7 +360,7 @@ func (l *listedCatalog) constraintsOf(info *catalogapi.TableInfo) ([]string, err
 // of the catalog has an object of that name.
 func (l *listedCatalog) resolver(info *catalogapi.TableInfo) resolver {
 	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
-	materialized := info.TableType == catalogapi.TableTypeMaterializedView || info.TableType == catalogapi.TableTypeStreamingTable
+	materialized := isMaterialized(info)
 	if materialized {
 		catalog = info.CatalogName
 	}
@@ -361,7 +395,7 @@ func (l *listedCatalog) resolver(info *catalogapi.TableInfo) resolver {
 //
 // names are the constraints' own, which are not quoted there and may hold a
 // comma. It returns none unless it read each of them.
-func parseConstraints(information string, names []string) []string {
+func parseConstraints(information string, names []string) []*metadatapb.DatabricksConstraintMetadata {
 	const label = "\nTable Constraints: ["
 	// The last: a comment comes before it and may hold such a line.
 	start := strings.LastIndex(information, label)
@@ -369,7 +403,7 @@ func parseConstraints(information string, names []string) []string {
 		return nil
 	}
 	rest := information[start+len(label):]
-	var constraints []string
+	var constraints []*metadatapb.DatabricksConstraintMetadata
 	for range names {
 		rest = strings.TrimLeft(rest, ", ")
 		name := ""
@@ -386,7 +420,7 @@ func parseConstraints(information string, names []string) []string {
 		if end < 0 {
 			return nil
 		}
-		constraints = append(constraints, "CONSTRAINT "+deparse.QuoteIdentifier(name)+" "+text[:end])
+		constraints = append(constraints, &metadatapb.DatabricksConstraintMetadata{Name: name, Definition: text[:end]})
 		rest = text[end+1:]
 	}
 	if !strings.HasPrefix(rest, "]") {
@@ -560,7 +594,7 @@ func appendObjects(schema *metadatapb.SchemaMetadata, objects []proto.Message) {
 // convertToColumnMetadata reads a table's columns in position order.
 func convertToColumnMetadata(columnInfo []catalogapi.ColumnInfo) []*metadatapb.ColumnMetadata {
 	columns := make([]*metadatapb.ColumnMetadata, 0, len(columnInfo))
-	for _, col := range columnInfo {
+	for _, col := range sortedColumns(columnInfo) {
 		columns = append(columns, &metadatapb.ColumnMetadata{
 			Name:     col.Name,
 			Position: int32(col.Position),
@@ -570,13 +604,13 @@ func convertToColumnMetadata(columnInfo []catalogapi.ColumnInfo) []*metadatapb.C
 			Comment:  col.Comment,
 		})
 	}
-	sort.SliceStable(columns, func(i, j int) bool {
-		if columns[i].Position != columns[j].Position {
-			return columns[i].Position < columns[j].Position
-		}
-		return columns[i].Name < columns[j].Name
-	})
 	return columns
+}
+
+func sortedColumns(columns []catalogapi.ColumnInfo) []catalogapi.ColumnInfo {
+	return slices.SortedStableFunc(slices.Values(columns), func(a, b catalogapi.ColumnInfo) int {
+		return cmp.Or(cmp.Compare(a.Position, b.Position), cmp.Compare(a.Name, b.Name))
+	})
 }
 
 // columnType writes a column's type as SQL, such as DECIMAL(12,2). The API's own

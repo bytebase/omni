@@ -49,11 +49,11 @@ type object struct {
 
 // DatabaseDefinition renders a synced Doris database as the statements that
 // create it: tables, their synchronous materialized views, functions, views and
-// materialized views, each after what it reads, and procedures. Each statement
-// is the one the server states for the object, which a sync reads because
-// information_schema holds no key model, distribution, properties or partitions.
+// materialized views, each after what it reads, and procedures. A table's or a
+// view's statement is written from its metadata; a routine's is the one the server
+// states.
 //
-// A view's statement names the database it was read from, so the script restores
+// A view's query names the database it was read from, so the script restores
 // into a database of that name, which the caller creates. Doris takes a
 // synchronous materialized view's creation as an asynchronous schema change and
 // refuses the next one on the same table until it finishes, so applying a script
@@ -79,10 +79,10 @@ func databaseObjects(metadata *metadatapb.DatabaseSchemaMetadata) ([]*object, er
 			if table.GetSkipDump() {
 				continue
 			}
-			add(&object{kind: kindTable, name: table.GetName(), stmt: table.GetCreateOptions()})
+			add(&object{kind: kindTable, name: table.GetName(), stmt: tableStatement(table)})
 			for _, index := range table.GetIndexes() {
 				if index.GetType() == SyncMaterializedViewType {
-					add(&object{kind: kindSyncMaterializedView, name: index.GetName(), table: table.GetName(), stmt: index.GetDefinition()})
+					add(&object{kind: kindSyncMaterializedView, name: index.GetName(), table: table.GetName(), stmt: syncMaterializedViewStatement(index)})
 				}
 			}
 		}
@@ -93,12 +93,12 @@ func databaseObjects(metadata *metadatapb.DatabaseSchemaMetadata) ([]*object, er
 		}
 		for _, view := range schema.GetViews() {
 			if !view.GetSkipDump() {
-				add(&object{kind: kindView, name: view.GetName(), stmt: view.GetDefinition()})
+				add(&object{kind: kindView, name: view.GetName(), stmt: viewStatement(view)})
 			}
 		}
 		for _, view := range schema.GetMaterializedViews() {
 			if !view.GetSkipDump() {
-				add(&object{kind: kindMaterializedView, name: view.GetName(), stmt: view.GetDefinition()})
+				add(&object{kind: kindMaterializedView, name: view.GetName(), stmt: materializedViewStatement(view)})
 			}
 		}
 		for _, procedure := range schema.GetProcedures() {
@@ -115,11 +115,11 @@ func databaseObjects(metadata *metadatapb.DatabaseSchemaMetadata) ([]*object, er
 	return objects, nil
 }
 
-// prepare turns the statement the server states into the one a restore runs,
-// and reads what it depends on.
+// prepare turns an alias function's statement into the one a restore runs, and
+// reads what a view depends on.
 func (o *object) prepare(database string) error {
 	if o.stmt == "" {
-		return errors.New("its statement is not in the metadata")
+		return errors.New("its definition is not in the metadata")
 	}
 	switch o.kind {
 	case kindFunction:

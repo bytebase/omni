@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -74,21 +75,78 @@ func TestDump(t *testing.T) {
 // TestDumpRestores writes the restorable corpus, dumps it, drops the database
 // and its row policies, applies the dump to a database of the same name, and
 // syncs again. A dump the server refuses, or one that loses an attribute the
-// sync read, fails here.
+// sync read, fails here, and so does one that loses a fact the sync does not
+// read, which the server's own statements state.
 func TestDumpRestores(t *testing.T) {
-	ctx := context.Background()
 	d := openTestDriver(t)
 	execCorpus(t, d.db, restorable(dumpCorpus(t)))
+	checkDumpRestores(t, d)
+}
+
+// TestDumpRestoresExperimental does so for the objects a session has to ask
+// for: a TimeSeries table and window views, which state inner tables. The
+// session is one connection, so that the restore has the settings too.
+func TestDumpRestoresExperimental(t *testing.T) {
+	d := openTestDriver(t)
+	d.db.SetMaxOpenConns(1)
+	d.db.SetMaxIdleConns(1)
+	execCorpus(t, d.db, `SET allow_experimental_time_series_table = 1;
+SET allow_experimental_window_view = 1;
+SET allow_experimental_analyzer = 0;
+CREATE TABLE metrics ENGINE = TimeSeries;
+CREATE TABLE events (ts DateTime, id UInt64) ENGINE = MergeTree ORDER BY ts;
+CREATE TABLE counts (c UInt64, w DateTime) ENGINE = MergeTree ORDER BY w;
+CREATE WINDOW VIEW own ENGINE = Memory WATERMARK = STRICTLY_ASCENDING ALLOWED_LATENESS = INTERVAL '2' SECOND AS SELECT count() AS c, tumbleStart(w_id) AS w FROM events GROUP BY tumble(ts, INTERVAL '10' SECOND) AS w_id;
+CREATE WINDOW VIEW forward TO counts INNER ENGINE = MergeTree ORDER BY tuple() AS SELECT count() AS c, tumbleStart(w_id) AS w FROM events GROUP BY tumble(ts, INTERVAL '10' SECOND) AS w_id;`)
+	checkDumpRestores(t, d)
+}
+
+func checkDumpRestores(t *testing.T, d *Driver) {
+	t.Helper()
+	ctx := context.Background()
 	source, dump := syncAndDump(t, d)
+	stated := serverStatements(t, d)
 
 	recreateDatabase(t, d, testcontainer.Database(t))
 	_, err := d.Execute(ctx, dump, driver.ExecuteOptions{})
 	require.NoError(t, err, "restoring the dump")
 
+	if diff := cmp.Diff(stated, serverStatements(t, d)); diff != "" {
+		t.Errorf("the restored database is stated otherwise (-source +restored):\n%s\nthe dump:\n%s", diff, dump)
+	}
 	restored, err := d.SyncDatabase(ctx)
 	require.NoError(t, err)
+	dropStorageTables(source)
+	dropStorageTables(restored)
 	if diff := cmp.Diff(source, restored, protocmp.Transform()); diff != "" {
 		t.Errorf("the restored catalog differs from the source (-source +restored):\n%s", diff)
+	}
+}
+
+// serverStatements returns the statement the server states for each object of
+// the driver's database, by name, but for the tables it named itself.
+func serverStatements(t *testing.T, d *Driver) map[string]string {
+	t.Helper()
+	rows, err := d.db.QueryContext(context.Background(), "SELECT name, create_table_query FROM system.tables WHERE database = currentDatabase() ORDER BY name")
+	require.NoError(t, err)
+	defer func() { _ = rows.Close() }()
+	stated := map[string]string{}
+	for rows.Next() {
+		var name, statement string
+		require.NoError(t, rows.Scan(&name, &statement))
+		if !storageTable.MatchString(name) {
+			stated[name] = statement
+		}
+	}
+	require.NoError(t, rows.Err())
+	return stated
+}
+
+// dropStorageTables takes out the tables the server named itself, whose names a
+// restore cannot repeat.
+func dropStorageTables(database *metadatapb.DatabaseSchemaMetadata) {
+	for _, schema := range database.Schemas {
+		schema.Tables = slices.DeleteFunc(schema.Tables, func(table *metadatapb.TableMetadata) bool { return table.SkipDump })
 	}
 }
 
@@ -207,8 +265,8 @@ func recreateDatabase(t *testing.T, d *Driver, name string) {
 }
 
 // TestStorageTable holds the shape a dump leaves out: the server's own tables
-// for an object, a materialized view's and a TimeSeries table's, and not a name
-// a user gave one.
+// for an object, a materialized view's, a TimeSeries table's and a window view's,
+// and not a name a user gave one.
 func TestStorageTable(t *testing.T) {
 	for _, table := range []struct {
 		name  string
@@ -217,7 +275,10 @@ func TestStorageTable(t *testing.T) {
 		{".inner_id.dedbe44b-c0d9-4414-831b-1e6b7b766089", true},
 		{".inner_id.samples.dedbe44b-c0d9-4414-831b-1e6b7b766089", true},
 		{".inner_id.recent_samples.dedbe44b-c0d9-4414-831b-1e6b7b766089", true},
+		{".inner.dedbe44b-c0d9-4414-831b-1e6b7b766089", true},
+		{".inner.target.dedbe44b-c0d9-4414-831b-1e6b7b766089", true},
 		{".inner_id.notes", false},
+		{".inner.notes", false},
 		{".events", false},
 		{".innerXid.events", false},
 		{"events__", false},

@@ -6,6 +6,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/bytebase/omni/databricks/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -13,42 +14,124 @@ func read(schema, table string) *metadatapb.DependencyColumn {
 	return &metadatapb.DependencyColumn{Schema: schema, Table: table}
 }
 
+// typed returns columns whose names and types alternate in fields.
+func typed(fields ...string) []*metadatapb.ColumnMetadata {
+	var columns []*metadatapb.ColumnMetadata
+	for i := 0; i < len(fields); i += 2 {
+		columns = append(columns, &metadatapb.ColumnMetadata{
+			Name: fields[i], Nullable: true, Databricks: &metadatapb.DatabricksColumnMetadata{Type: fields[i+1]},
+		})
+	}
+	return columns
+}
+
+func table(name string, columns []*metadatapb.ColumnMetadata, constraints ...*metadatapb.DatabricksConstraintMetadata) *metadatapb.TableMetadata {
+	return &metadatapb.TableMetadata{
+		Name: name, Columns: columns, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Constraints: constraints},
+	}
+}
+
+func view(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
+	return &metadatapb.ViewMetadata{Name: name, Definition: query, DependencyColumns: reads, Databricks: &metadatapb.DatabricksTableMetadata{}}
+}
+
 // TestDatabaseDefinition holds the order of a script: the catalog, its schemas,
 // the tables of every schema, their foreign keys, and the views after what they
 // read, whichever schema and kind those are.
 func TestDatabaseDefinition(t *testing.T) {
+	skipped := table("skipped", nil)
+	skipped.SkipDump = true
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
 		{
 			Name: "s",
 			Tables: []*metadatapb.TableMetadata{
-				{Name: "z", CreateOptions: "CREATE TABLE cat.s.z (id INT)"},
-				{Name: "a", CreateOptions: "CREATE TABLE cat.s.a (\n  id INT,\n  CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`))\nUSING delta"},
-				{Name: "skipped", SkipDump: true},
+				table("z", typed("id", "INT")),
+				table("a", typed("id", "INT"),
+					&metadatapb.DatabricksConstraintMetadata{Name: "fk", Definition: "FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`)"},
+					&metadatapb.DatabricksConstraintMetadata{Definition: "PRIMARY KEY (`id`)"}),
+				skipped,
 			},
-			ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "e", CreateOptions: "CREATE TABLE cat.s.e (id INT) LOCATION 's3://b/e'"}},
-			Views: []*metadatapb.ViewMetadata{
-				{Name: "a_view", Definition: "VIEW s.a_view", DependencyColumns: []*metadatapb.DependencyColumn{read("s", "a"), read("s", "b_mv")}},
+			ExternalTables: []*metadatapb.ExternalTableMetadata{
+				{Name: "e", Columns: typed("id", "INT"), Databricks: &metadatapb.DatabricksTableMetadata{Format: "PARQUET", PartitionColumns: []string{"id"}, Location: "s3://b/e"}},
 			},
+			Views: []*metadatapb.ViewMetadata{view("a_view", "SELECT 1", read("s", "a"), read("s", "b_mv"))},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{
-				{Name: "b_mv", Definition: "MATERIALIZED VIEW s.b_mv", DependencyColumns: []*metadatapb.DependencyColumn{read("DEFAULT", "Z_View")}},
+				{Name: "b_mv", Definition: "SELECT 2", DependencyColumns: []*metadatapb.DependencyColumn{read("DEFAULT", "Z_View")}, Databricks: &metadatapb.DatabricksTableMetadata{}},
 			},
 		},
 		{Name: "information_schema", Views: []*metadatapb.ViewMetadata{{Name: "tables", Definition: "SELECT 1"}}},
 		{Name: "empty`"},
-		{Name: "default", Views: []*metadatapb.ViewMetadata{{Name: "z_view", Definition: "VIEW default.z_view"}}},
+		{Name: "default", Views: []*metadatapb.ViewMetadata{view("z_view", "SELECT 3")}},
 		{Name: "skipped", SkipDump: true},
 	}})
 	require.NoError(t, err)
 	require.Equal(t, "CREATE CATALOG `cat`;\n"+
 		"CREATE SCHEMA `cat`.`empty```;\n"+
 		"CREATE SCHEMA `cat`.`s`;\n"+
-		"--\n-- MANAGED TABLE structure for `cat`.`s`.`a`\n--\nCREATE TABLE cat.s.a (\n  id INT)\nUSING delta;\n"+
-		"--\n-- EXTERNAL TABLE structure for `cat`.`s`.`e`\n--\nCREATE TABLE cat.s.e (id INT) LOCATION 's3://b/e';\n"+
-		"--\n-- MANAGED TABLE structure for `cat`.`s`.`z`\n--\nCREATE TABLE cat.s.z (id INT);\n"+
+		"--\n-- MANAGED TABLE structure for `cat`.`s`.`a`\n--\nCREATE TABLE `cat`.`s`.`a` (\n  `id` INT,\n  PRIMARY KEY (`id`))\nUSING DELTA;\n"+
+		"--\n-- EXTERNAL TABLE structure for `cat`.`s`.`e`\n--\nCREATE TABLE `cat`.`s`.`e` (\n  `id` INT)\nUSING PARQUET\nPARTITIONED BY (`id`)\nLOCATION 's3://b/e';\n"+
+		"--\n-- MANAGED TABLE structure for `cat`.`s`.`z`\n--\nCREATE TABLE `cat`.`s`.`z` (\n  `id` INT)\nUSING DELTA;\n"+
 		"--\n-- FOREIGN KEYS of `cat`.`s`.`a`\n--\nALTER TABLE `cat`.`s`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`);\n"+
-		"--\n-- VIEW structure for `cat`.`default`.`z_view`\n--\nVIEW default.z_view;\n"+
-		"--\n-- MATERIALIZED VIEW structure for `cat`.`s`.`b_mv`\n--\nMATERIALIZED VIEW s.b_mv;\n"+
-		"--\n-- VIEW structure for `cat`.`s`.`a_view`\n--\nVIEW s.a_view;\n", got)
+		"--\n-- VIEW structure for `cat`.`default`.`z_view`\n--\nCREATE VIEW `cat`.`default`.`z_view`\nAS SELECT 3;\n"+
+		"--\n-- MATERIALIZED VIEW structure for `cat`.`s`.`b_mv`\n--\nCREATE MATERIALIZED VIEW `cat`.`s`.`b_mv`\nAS SELECT 2;\n"+
+		"--\n-- VIEW structure for `cat`.`s`.`a_view`\n--\nCREATE VIEW `cat`.`s`.`a_view`\nAS SELECT 1;\n", got)
+}
+
+// TestDatabaseDefinitionWritesEveryField renders each clause a sync reads.
+func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
+	stream := &metadatapb.MaterializedViewMetadata{
+		Name: "st", Comment: "it's", Definition: "SELECT id FROM STREAM t", Refresh: "TRIGGER ON UPDATE", Columns: typed("id", "BIGINT"),
+		Databricks: &metadatapb.DatabricksTableMetadata{
+			StreamingTable: true, ClusterByAuto: true,
+			Constraints: []*metadatapb.DatabricksConstraintMetadata{{Name: "p q", Definition: "EXPECT (id > 0)"}},
+		},
+	}
+	table := table("t", []*metadatapb.ColumnMetadata{
+		{Name: "g", Position: 3, Nullable: true, Databricks: &metadatapb.DatabricksColumnMetadata{Type: "INT"}, Generation: &metadatapb.GenerationMetadata{Expression: "d + 1"}},
+		{Name: "i", Position: 1, Databricks: &metadatapb.DatabricksColumnMetadata{Type: "BIGINT"}, IsIdentity: true, IdentityGeneration: metadatapb.ColumnMetadata_BY_DEFAULT, IdentitySeed: -5, IdentityIncrement: 2},
+		{Name: "d", Position: 2, Nullable: true, Default: "1", Comment: `a\'b`, Databricks: &metadatapb.DatabricksColumnMetadata{
+			Type: "INT", Mask: &metadatapb.DatabricksPolicyMetadata{Function: "cat.s.m", Arguments: []string{"`g`", "'k'"}},
+		}},
+	})
+	table.Databricks = &metadatapb.DatabricksTableMetadata{
+		Format: "ICEBERG", Options: map[string]string{"o": "1"}, ClusterColumns: []string{"`s`.`x`"},
+		Collation: "UTF8_LCASE", Properties: map[string]string{"b": "2", "a": "1"},
+		RowFilter: &metadatapb.DatabricksPolicyMetadata{Function: "cat.s.f", Arguments: []string{"`i`"}},
+	}
+	refreshed := &metadatapb.MaterializedViewMetadata{
+		Name: "mv", Definition: "SELECT 1 AS a", Refresh: "SCHEDULE EVERY 1 WEEKS", Databricks: &metadatapb.DatabricksTableMetadata{RefreshPolicy: "INCREMENTAL STRICT"},
+	}
+	metric := view("mt", "source: '$$'\n")
+	metric.Databricks.MetricView = true
+	bound := view("v", "SELECT 1 AS a")
+	bound.Columns = []*metadatapb.ColumnMetadata{{Name: "a", Comment: "c"}}
+	bound.Databricks.SchemaMode = "BINDING"
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "default", Tables: []*metadatapb.TableMetadata{table}, MaterializedViews: []*metadatapb.MaterializedViewMetadata{stream, refreshed},
+		Views: []*metadatapb.ViewMetadata{metric, bound},
+	}}})
+	require.NoError(t, err)
+	var statements []string
+	for _, statement := range strings.Split(got, ";\n")[1:] {
+		if _, statement, ok := strings.Cut(statement, "\n--\n"); ok {
+			statements = append(statements, statement)
+		}
+	}
+	require.Equal(t, []string{
+		"CREATE TABLE `cat`.`default`.`t` (\n  `i` BIGINT NOT NULL GENERATED BY DEFAULT AS IDENTITY (START WITH -5 INCREMENT BY 2),\n" +
+			"  `d` INT DEFAULT 1 COMMENT 'a\\\\\\'b' MASK `cat`.`s`.`m` USING COLUMNS (`g`, 'k'),\n  `g` INT GENERATED ALWAYS AS ( d + 1 ))\n" +
+			"USING ICEBERG\nOPTIONS (\n  'o' = '1')\nDEFAULT COLLATION UTF8_LCASE\nWITH ROW FILTER `cat`.`s`.`f` ON (`i`)\n" +
+			"CLUSTER BY (`s`.`x`)\nTBLPROPERTIES (\n  'a' = '1',\n  'b' = '2')",
+		"CREATE VIEW `cat`.`default`.`mt`\nWITH METRICS\nLANGUAGE YAML\nAS $body$source: '$$'\n$body$",
+		"CREATE MATERIALIZED VIEW `cat`.`default`.`mv`\nSCHEDULE EVERY 1 WEEKS\nREFRESH POLICY INCREMENTAL STRICT\nAS SELECT 1 AS a",
+		"CREATE STREAMING TABLE `cat`.`default`.`st` (\n  `id` BIGINT,\n  CONSTRAINT `p q` EXPECT (id > 0))\nCOMMENT 'it\\'s'\nCLUSTER BY AUTO\n" +
+			"TRIGGER ON UPDATE\nAS SELECT id FROM STREAM t",
+		"CREATE VIEW `cat`.`default`.`v` (\n  `a` COMMENT 'c')\nWITH SCHEMA BINDING\nAS SELECT 1 AS a",
+	}, statements)
+	for _, statement := range statements {
+		_, err := parser.Parse(statement)
+		require.NoError(t, err, statement)
+	}
 }
 
 func TestDatabaseDefinitionOfSystemCatalog(t *testing.T) {
@@ -59,17 +142,31 @@ func TestDatabaseDefinitionOfSystemCatalog(t *testing.T) {
 	require.Empty(t, got)
 }
 
-// TestDatabaseDefinitionNeedsStatements holds that an object whose statement the
-// sync did not store fails the script rather than going missing from it.
-func TestDatabaseDefinitionNeedsStatements(t *testing.T) {
-	for kind, schema := range map[string]*metadatapb.SchemaMetadata{
-		"managed table":     {Name: "s", Tables: []*metadatapb.TableMetadata{{Name: "o"}}},
-		"external table":    {Name: "s", ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o"}}},
-		"view":              {Name: "s", Views: []*metadatapb.ViewMetadata{{Name: "o"}}},
-		"materialized view": {Name: "s", MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o"}}},
+// TestDatabaseDefinitionRefusesWhatIsNotStated holds that an object the metadata
+// does not state whole fails the script rather than going missing from it or
+// being written as another. That is one the sync could not read, and any that an
+// earlier omni synced, whose whole statement it kept.
+func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
+	const notStated = "its definition is not in the metadata, sync the catalog again"
+	stated := &metadatapb.DatabricksTableMetadata{Format: "DELTA"}
+	for _, tc := range []struct {
+		want   string
+		schema *metadatapb.SchemaMetadata
+	}{
+		{"managed table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "o", CreateOptions: "CREATE TABLE cat.s.o (id INT)"}}}},
+		{"managed table `cat`.`s`.`o`: column `id`: ", &metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{
+			{Name: "o", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "INT"}}, Databricks: stated},
+		}}},
+		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", CreateOptions: "CREATE TABLE cat.s.o (id INT)"}}}},
+		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", Databricks: stated}}}},
+		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "CREATE VIEW cat.s.o AS SELECT 1"}}}},
+		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Databricks: stated}}}},
+		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Definition: "CREATE MATERIALIZED VIEW cat.s.o AS SELECT 1"}}}},
+		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Databricks: stated}}}},
 	} {
-		_, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{schema}})
-		require.EqualError(t, err, kind+" `cat`.`s`.`o`: its statement is not in the metadata")
+		tc.schema.Name = "s"
+		_, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{tc.schema}})
+		require.EqualError(t, err, tc.want+notStated)
 	}
 }
 
@@ -117,8 +214,10 @@ func TestOrderObjects(t *testing.T) {
 // TestDatabaseDefinitionOfSharedNames holds that a routine and a table of one
 // name are told apart, whichever needs the other.
 func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
-	table := func(name, column string) *metadatapb.TableMetadata {
-		return &metadatapb.TableMetadata{Name: name, CreateOptions: "CREATE TABLE `cat`.`default`.`" + name + "` (`id` INT" + column + ")"}
+	masked := func(name, mask string) *metadatapb.TableMetadata {
+		columns := typed("id", "INT")
+		columns[0].Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: "cat.default." + mask}
+		return table(name, columns)
 	}
 	function := func(name, body string) *metadatapb.FunctionMetadata {
 		return &metadatapb.FunctionMetadata{Name: name, Definition: "CREATE FUNCTION `cat`.`default`.`" + name + "`(id INT) RETURN " + body}
@@ -126,9 +225,9 @@ func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
 		Name: "default",
 		Tables: []*metadatapb.TableMetadata{
-			table("a", " MASK `cat`.`default`.`a`"),
-			table("b", " MASK `cat`.`default`.`c`"),
-			table("c", ""),
+			masked("a", "a"),
+			masked("b", "c"),
+			table("c", typed("id", "INT")),
 		},
 		Functions: []*metadatapb.FunctionMetadata{
 			function("a", "id"),
@@ -157,12 +256,14 @@ func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
 // calls it and after what it reads, and that foreign keys, which can form a
 // cycle, have no part in that.
 func TestDatabaseDefinitionOfRoutines(t *testing.T) {
+	columns := typed("id", "INT")
+	columns[0].Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: "cat.default.mask"}
+	references := func(name string) *metadatapb.DatabricksConstraintMetadata {
+		return &metadatapb.DatabricksConstraintMetadata{Definition: "FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`" + name + "` (`id`)"}
+	}
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
-		Name: "default",
-		Tables: []*metadatapb.TableMetadata{
-			{Name: "a", CreateOptions: "CREATE TABLE `cat`.`default`.`a` (`id` INT MASK `cat`.`default`.`mask`, FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`b` (`id`))"},
-			{Name: "b", CreateOptions: "CREATE TABLE `cat`.`default`.`b` (`id` INT, FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`a` (`id`))"},
-		},
+		Name:   "default",
+		Tables: []*metadatapb.TableMetadata{table("a", columns, references("b")), table("b", typed("id", "INT"), references("a"))},
 		Functions: []*metadatapb.FunctionMetadata{
 			{Name: "a_rows", Definition: "CREATE FUNCTION `cat`.`default`.`a_rows`() RETURNS TABLE (id INT) RETURN SELECT id FROM `cat`.`default`.`v`"},
 			{Name: "mask", Definition: "CREATE FUNCTION `cat`.`default`.`mask`(id INT) RETURN (SELECT max(id) FROM CAT.default.B)"},
@@ -172,7 +273,7 @@ func TestDatabaseDefinitionOfRoutines(t *testing.T) {
 			{Name: "p", Definition: "CREATE PROCEDURE `cat`.`default`.`p`() LANGUAGE SQL SQL SECURITY INVOKER AS BEGIN SELECT 1; END"},
 			{Name: "skipped", SkipDump: true},
 		},
-		Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW `cat`.`default`.`v` AS SELECT `cat`.`default`.`mask`(1) AS id"}},
+		Views: []*metadatapb.ViewMetadata{view("v", "SELECT `cat`.`default`.`mask`(1) AS id")},
 	}}})
 	require.NoError(t, err)
 	var order []string
@@ -191,24 +292,20 @@ func TestDatabaseDefinitionOfRoutines(t *testing.T) {
 	}, order)
 }
 
-func TestSplitForeignKeys(t *testing.T) {
-	for _, tc := range []struct {
-		name, stmt, create string
-		foreignKeys        []string
-	}{
-		{
-			name:        "between other constraints",
-			stmt:        "CREATE TABLE c.s.t (\n  a DECIMAL(12,2) COMMENT 'x, FOREIGN KEY (',\n  b INT,\n  CONSTRAINT `f1` FOREIGN KEY (`a`, `b`) REFERENCES `c`.`s`.`u` (`a`, `b`),\n  CONSTRAINT `pk` PRIMARY KEY (`a`),\n  FOREIGN KEY (`b`) REFERENCES `c`.`s`.`w` (`b`))\nUSING delta\nTBLPROPERTIES (\n  'k' = 'v')",
-			create:      "CREATE TABLE c.s.t (\n  a DECIMAL(12,2) COMMENT 'x, FOREIGN KEY (',\n  b INT,\n  CONSTRAINT `pk` PRIMARY KEY (`a`))\nUSING delta\nTBLPROPERTIES (\n  'k' = 'v')",
-			foreignKeys: []string{"CONSTRAINT `f1` FOREIGN KEY (`a`, `b`) REFERENCES `c`.`s`.`u` (`a`, `b`)", "FOREIGN KEY (`b`) REFERENCES `c`.`s`.`w` (`b`)"},
-		},
-		{name: "a table without one", stmt: "CREATE TABLE t (constraint INT, foreign INT)", create: "CREATE TABLE t (constraint INT, foreign INT)"},
-		{name: "a table without columns", stmt: "CREATE TABLE t USING delta TBLPROPERTIES ('a' = 'b')", create: "CREATE TABLE t USING delta TBLPROPERTIES ('a' = 'b')"},
+func TestDollarQuote(t *testing.T) {
+	for body, want := range map[string]string{
+		"return 1":              "$$",
+		"return '$$'":           "$body$",
+		"return 1 # $":          "$body$",
+		"return 1 # $$ $body":   "$bodyy$",
+		"return 1 # $$ $body$":  "$bodyy$",
+		"# $$ $body$x $bodyy":   "$bodyyy$",
+		"return 1 # $$ $bo":     "$body$",
+		"return 1 # $body$ $ x": "$$",
 	} {
-		t.Run(tc.name, func(t *testing.T) {
-			create, foreignKeys := splitForeignKeys(tc.stmt)
-			require.Equal(t, tc.create, create)
-			require.Equal(t, tc.foreignKeys, foreignKeys)
-		})
+		quote := DollarQuote(body)
+		require.Equal(t, want, quote, body)
+		_, err := parser.Parse("CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS " + quote + body + quote)
+		require.NoError(t, err, body)
 	}
 }

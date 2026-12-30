@@ -597,6 +597,97 @@
 : bytes
 |
 > query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_sync_corpus'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+< row
+: bytes
+| accounts
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `id`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+< row
+: bytes
+| metrics
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `ts`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+< row
+: bytes
+| mv_account_status
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `id`
+: int64 1
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
+| orders
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `id`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+< row
+: bytes
+| v_open_accounts
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: int64 0
+: bytes
+|
+> query
 | SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
 | SHOW CREATE TABLE `omni_sync_corpus`.`metrics`;
 | SHOW CREATE TABLE `omni_sync_corpus`.`orders`;

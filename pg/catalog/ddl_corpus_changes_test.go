@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"encoding/binary"
+	nodes "github.com/bytebase/omni/pg/ast"
 	"regexp"
 	"slices"
 	"strconv"
@@ -37,6 +38,9 @@ var comparedChanges = &enginecorpus.Comparison{
 		"pg_depend": nil, "pg_description": comparedColumns["pg_description"], "pg_shdepend": nil,
 		"pg_enum": comparedColumns["pg_enum"], "pg_range": comparedColumns["pg_range"],
 		"pg_aggregate": comparedColumns["pg_aggregate"], "pg_partitioned_table": comparedColumns["pg_partitioned_table"],
+		"pg_ts_parser": comparedColumns["pg_ts_parser"], "pg_ts_template": comparedColumns["pg_ts_template"],
+		"pg_ts_dict": comparedColumns["pg_ts_dict"], "pg_ts_config": comparedColumns["pg_ts_config"],
+		"pg_ts_config_map": nil, "pg_conversion": comparedColumns["pg_conversion"],
 	},
 	SkipRebuilt: true,
 	Rewrite: func(_ enginecorpus.Target, c *enginecorpus.Change) bool {
@@ -312,6 +316,33 @@ func (c *Catalog) changeReadout() *enginecorpus.Snapshot {
 			put('T', 'r', rel.OID, 0, "pg_partitioned_table", n.object('r', rel.OID, 0, false)).Cols = n.partitionValues(rel)
 		}
 	}
+	// Text search objects and conversions, built-in and made, and each
+	// configuration's map, named as pg_ts_config_map's rows are, by every
+	// column.
+	for _, o := range c.namedObjects().byOID {
+		rel := map[nodes.ObjectType]string{nodes.OBJECT_TSPARSER: "pg_ts_parser", nodes.OBJECT_TSTEMPLATE: "pg_ts_template",
+			nodes.OBJECT_TSDICTIONARY: "pg_ts_dict", nodes.OBJECT_TSCONFIGURATION: "pg_ts_config", nodes.OBJECT_CONVERSION: "pg_conversion"}[o.kind]
+		if rel == "" {
+			continue
+		}
+		put('Z', o.dep(), o.OID, 0, rel, n.nsName(o)).Cols = n.nsValues(o)
+		if o.kind != nodes.OBJECT_TSCONFIGURATION {
+			continue
+		}
+		for _, m := range o.mappings {
+			tok, ok := n.tokenNumber(o, m.token)
+			if !ok || !c.mapKnown(o) && !m.stated {
+				continue
+			}
+			dict := "-"
+			if d := c.namedObjects().byOID[m.dict]; d != nil {
+				dict = n.nsName(d)
+			}
+			key := rkey{cat: 'z', typ: 'C', oid: o.OID, sub: tok, roid: m.dict, rsub: int32(m.seq)}.text()
+			s.Rows["pg_ts_config_map"][key] = &enginecorpus.Row{Name: "mapcfg=" + n.nsName(o) + " maptokentype=" + strconv.Itoa(int(tok)) +
+				" mapseqno=" + strconv.Itoa(m.seq) + " mapdict=" + dict}
+		}
+	}
 	n.sharedDepends(s.Rows["pg_shdepend"])
 	n.depends(s.Rows["pg_depend"])
 	return s
@@ -411,6 +442,11 @@ func (n *namer) sharedDepends(rows map[string]*enginecorpus.Row) {
 			owned('e', ext.OID, "extension "+quoteIdentifier(ext.Name), ext.OwnerName, 0)
 		}
 	}
+	for _, o := range c.namedObjects().byOID {
+		if o.OID >= FirstNormalObjectId && o.OwnerName != "" {
+			owned(o.dep(), o.OID, n.nsName(o), o.OwnerName, 0)
+		}
+	}
 	for _, pol := range c.policies {
 		for _, r := range pol.Roles {
 			if r != "" && !strings.EqualFold(r, "public") {
@@ -447,7 +483,8 @@ var readoutKinds = []string{
 	"index column ", "table column ", "view column ", "table constraint ", "domain constraint ",
 	"default value for ", "materialized view ", "composite type ", "foreign table ", "schema ", "table ",
 	"view ", "index ", "sequence ", "type ", "function ", "procedure ", "aggregate ", "trigger ", "rule ",
-	"policy ", "extension ", "language ",
+	"policy ", "extension ", "language ", "text search parser ", "text search template ",
+	"text search dictionary ", "text search configuration ", "conversion ",
 }
 
 func readoutKind(name string) bool {
@@ -703,6 +740,10 @@ func (n *namer) object(typ byte, oid uint32, sub int32, dependent bool) string {
 			if ext.OID == oid {
 				return "extension " + quoteIdentifier(ext.Name)
 			}
+		}
+	case 'P', 'M', 'D', 'C', 'V':
+		if o := c.namedObjects().byOID[oid]; o != nil && o.dep() == typ {
+			return n.nsName(o)
 		}
 	}
 	return ""
@@ -981,6 +1022,38 @@ func (n *namer) depends(rows map[string]*enginecorpus.Row) {
 		}
 		add('r', child.OID, 0, n.object('r', child.OID, 0, false), 'r', parent.OID, 0, n.object('r', parent.OID, 0, false), t)
 	}
+	// Text search objects and conversions: on their schema, a dictionary
+	// on its template, a configuration on its parser and on each
+	// dictionary its map names. The catalog records their functions. What
+	// initdb made by SQL after pinning (the snowball template, its
+	// dictionaries and their configurations) is not pinned.
+	//
+	// pg: src/backend/commands/tsearchcmds.c — makeParserDependencies, makeDictionaryDependencies, makeConfigurationDependencies
+	// pg: src/backend/catalog/pg_conversion.c — ConversionCreate
+	for _, o := range c.namedObjects().byOID {
+		if o.OID < FirstNormalObjectId {
+			continue
+		}
+		obj := n.nsName(o)
+		sOID, sName := schema(c.schemas[o.Namespace])
+		add(o.dep(), o.OID, 0, obj, 'n', sOID, 0, sName, DepNormal)
+		ref := func(oid uint32) {
+			if r := c.namedObjects().byOID[oid]; r != nil && (r.OID >= FirstNormalObjectId || !r.pinned) {
+				add(o.dep(), o.OID, 0, obj, r.dep(), oid, 0, n.nsName(r), DepNormal)
+			}
+		}
+		switch o.kind {
+		case nodes.OBJECT_TSDICTIONARY:
+			ref(o.template)
+		case nodes.OBJECT_TSCONFIGURATION:
+			ref(o.parser)
+			if c.mapKnown(o) {
+				for _, m := range o.mappings {
+					ref(m.dict)
+				}
+			}
+		}
+	}
 	// Extensions: on their schema, and their members on them.
 	//
 	// pg: src/backend/commands/extension.c — InsertExtensionTuple, recordDependencyOnCurrentExtension
@@ -1039,6 +1112,9 @@ func (n *namer) member(oid uint32) (byte, string) {
 	}
 	if l := c.languageByOID(oid); l != nil {
 		return 'l', "language " + quoteIdentifier(l.Name)
+	}
+	if o := c.namedObjects().byOID[oid]; o != nil {
+		return o.dep(), n.nsName(o)
 	}
 	return 0, ""
 }
