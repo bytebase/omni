@@ -20,7 +20,7 @@ import (
 //
 //	SHOW [ AS RESOURCE ] [ TERSE | FULL ] <class> [ HISTORY ] [ LIKE '<pat>' ] [ OF TYPE <type> [ , ... ] ]
 //	     [ IN <scope> ] [ STARTS WITH '<s>' ] [ ROOT ONLY ] [ LIMIT <n> [ FROM '<s>' ] ]
-//	     [ <filter> = <value> ... ] [ WITH PRIVILEGES <priv> [ , ... ] ] [ ->> <query> ]
+//	     [ <filter> = <value> ... ] [ WITH PRIVILEGES <priv> [ , ... ] ]
 //	SHOW [ TERSE | FULL ] [ CALLER ] GRANTS [ ON <target> | TO <grantee> | OF <grantee> ]
 //	SHOW [ TERSE | FULL ] FUTURE GRANTS IN { DATABASE <db> | SCHEMA <schema> }
 //
@@ -138,16 +138,8 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 			}
 		}
 	}
-	return stmt, p.finishShow(stmt)
-}
-
-// finishShow reads the query a SHOW may be piped to, and ends the statement.
-func (p *Parser) finishShow(stmt *ast.ShowStmt) error {
-	if err := p.parseShowPipe(stmt); err != nil {
-		return err
-	}
 	stmt.Loc.End = p.prev.Loc.End
-	return nil
+	return stmt, nil
 }
 
 // parseShowTypes parses SHOW SERVICES' OF TYPE <workload_type> [ , ... ].
@@ -186,21 +178,6 @@ func (p *Parser) parseShowPrivilegeList() ([]*ast.Privilege, error) {
 	}
 }
 
-// parseShowPipe parses an optional trailing result pipe: ->> <query>. The piped
-// statement is parsed as a full top-level statement (typically a SELECT).
-func (p *Parser) parseShowPipe(stmt *ast.ShowStmt) error {
-	if !p.curIs(tokFlow) {
-		return nil
-	}
-	p.advance() // consume ->>
-	node, err := p.parseStmt()
-	if err != nil {
-		return err
-	}
-	stmt.Pipe = node
-	return nil
-}
-
 // ---------------------------------------------------------------------------
 // SHOW GRANTS
 // ---------------------------------------------------------------------------
@@ -227,7 +204,8 @@ func (p *Parser) parseShowGrants(stmt *ast.ShowStmt) (bool, error) {
 	if err := p.parseShowLimit(stmt); err != nil {
 		return true, err
 	}
-	return true, p.finishShow(stmt)
+	stmt.Loc.End = p.prev.Loc.End
+	return true, nil
 }
 
 // parseShowGrantsOpts parses the optional tail of SHOW [ CALLER ] GRANTS:

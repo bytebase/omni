@@ -14,17 +14,17 @@ import (
 // most limit rows, splicing into the original text by node offsets. The output
 // is the statement with trailing whitespace and ';' trimmed, plus "\n;".
 //
-// Only the right-most SELECT of the outermost query is touched (the last
-// operand of a set operation, the query of a result pipe):
+// The outermost query is the last statement's of a result pipe:
 //
-//   - LIMIT n, FETCH n and TOP n become min(n, limit); n = 0 becomes limit.
-//     A LIMIT or FETCH after the query's closing parenthesis goes first.
-//   - With no limiting clause, " LIMIT <limit>" is appended at the end of that
-//     SELECT, inside any wrapping parentheses.
+//   - Its LIMIT n, FETCH n or TOP n becomes min(n, limit). A TOP, or a limit in
+//     parentheses, of an operand of a set operation is not the whole query's.
+//   - With no limiting clause, " LIMIT <limit>" is appended at its end, inside
+//     any wrapping parentheses.
 //
 // A statement that is not a query is returned trimmed and unchanged. An error
-// (a parse error, a non-integer count, OFFSET without LIMIT or FETCH) means
-// the caller should wrap the statement instead.
+// (a parse error, a non-integer count, OFFSET without LIMIT or FETCH, an ORDER
+// BY after a parenthesized query with a limit) means the caller should wrap the
+// statement instead.
 func RewriteResultLimit(statement string, limit int) (string, error) {
 	trimmed := strings.TrimRightFunc(statement, isSpaceOrSemicolon)
 
@@ -39,6 +39,9 @@ func RewriteResultLimit(statement string, limit int) (string, error) {
 	query := outermostLimit(file.Stmts[0])
 	if query == nil {
 		return trimmed + "\n;", nil
+	}
+	if query.taken {
+		return "", fmt.Errorf("the query in parentheses has a limit, and Snowflake takes no other after it: %s", statement)
 	}
 	count := query.limit
 	if count == nil && query.fetch != nil {
@@ -66,8 +69,8 @@ func RewriteResultLimit(statement string, limit int) (string, error) {
 	return trimmed[:end] + fmt.Sprintf(" LIMIT %d", limit) + trimmed[end:] + "\n;", nil
 }
 
-// spliceLimitNumber replaces the integer at loc by min(n, limit), where 0
-// means no limit and becomes limit. A non-integer at loc is an error.
+// spliceLimitNumber replaces the integer at loc by min(n, limit). A non-integer
+// at loc is an error.
 func spliceLimitNumber(text string, loc ast.Loc, limitCount int) (string, error) {
 	if !loc.IsValid() || loc.End > len(text) || loc.Start > loc.End {
 		return "", fmt.Errorf("invalid limit number location %v", loc)
@@ -76,11 +79,7 @@ func spliceLimitNumber(text string, loc ast.Loc, limitCount int) (string, error)
 	if err != nil {
 		return "", fmt.Errorf("non-integer limit count %q: %w", text[loc.Start:loc.End], err)
 	}
-	limit := userLimit
-	if limit == 0 || limitCount < limit {
-		limit = limitCount
-	}
-	return text[:loc.Start] + strconv.Itoa(limit) + text[loc.End:], nil
+	return text[:loc.Start] + strconv.Itoa(min(userLimit, limitCount)) + text[loc.End:], nil
 }
 
 // limitClauses are the clauses that limit the rows of a query, and the query's
@@ -89,11 +88,14 @@ type limitClauses struct {
 	limit, offset, top ast.Node
 	fetch              *ast.FetchClause
 	loc                ast.Loc
+	// taken is set where a limit in the query's parentheses lets no other
+	// follow them.
+	taken bool
 }
 
 // outermostLimit returns the clauses that limit the outermost query of node:
-// those after its closing parenthesis, or else those of its right-most SELECT.
-// It is nil for a statement that is not a query.
+// those after its closing parenthesis, or else its own, which the last SELECT of
+// a set operation holds. It is nil for a statement that is not a query.
 func outermostLimit(node ast.Node) *limitClauses {
 	switch n := node.(type) {
 	case *ast.SelectStmt:
@@ -102,16 +104,18 @@ func outermostLimit(node ast.Node) *limitClauses {
 		if len(n.OrderBy) == 0 && n.Limit == nil && n.Offset == nil && n.Fetch == nil {
 			return outermostLimit(n.Query)
 		}
-		return &limitClauses{limit: n.Limit, offset: n.Offset, fetch: n.Fetch, loc: n.Loc}
+		inner := outermostLimit(n.Query)
+		taken := n.Limit == nil && n.Fetch == nil && inner != nil && (inner.taken || inner.limit != nil || inner.fetch != nil || inner.top != nil)
+		return &limitClauses{limit: n.Limit, offset: n.Offset, fetch: n.Fetch, loc: n.Loc, taken: taken}
 	case *ast.SetOperationStmt:
-		return outermostLimit(n.Right)
+		right := outermostLimit(n.Right)
+		if right == nil || ast.NodeLoc(n.Right).End != n.Loc.End {
+			return &limitClauses{loc: n.Loc} // the last operand is in parentheses
+		}
+		right.top = nil
+		return right
 	case *ast.ResultScanStmt:
 		return outermostLimit(n.Query)
-	case *ast.ShowStmt:
-		if n.Pipe != nil {
-			return outermostLimit(n.Pipe)
-		}
-		return nil
 	default:
 		return nil
 	}

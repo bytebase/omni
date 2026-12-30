@@ -115,6 +115,21 @@ func TestValidateQuery(t *testing.T) {
 			gotAllQuery: false,
 		},
 		{
+			statement:   "EXPLAIN SELECT 1 ->> INSERT INTO t VALUES (1)",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "SELECT 1 ->> DELETE FROM t ->> SELECT 1",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "SELECT 1 ->> USE DATABASE d",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
 			// A carriage return ends the comment, and the DELETE runs.
 			statement:   "SELECT 1 -- a\r; DELETE FROM t",
 			valid:       false,

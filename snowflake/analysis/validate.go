@@ -16,8 +16,7 @@ import (
 // SELECT, set operations, SHOW, DESCRIBE, LIST, EXPLAIN, SET and UNSET are
 // read-only; SET and UNSET return no data. EXPLAIN is accepted whatever it
 // plans. USE is rejected although QueryTypeOf calls it Select. A result pipe
-// is read-only only when its source statement and its query both are, and
-// returns its query's data.
+// is read-only when all its statements are, and returns its last one's data.
 // Statements that parse to nothing are skipped.
 func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 	returnsData = true
@@ -34,7 +33,7 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 			continue
 		}
 
-		ok, isSet := classifyForEditor(QueryTypeOf(file.Stmts[0]), file.Stmts[0])
+		ok, isSet := classifyForEditor(file.Stmts[0])
 		if !ok {
 			return false, false, nil
 		}
@@ -48,24 +47,19 @@ func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err
 
 // classifyForEditor returns whether a statement may run in the read-only
 // editor, and whether it is a SET or UNSET (read-only, but returns no data).
-func classifyForEditor(qt analysis.QueryType, node ast.Node) (bool, bool) {
-	if sh, ok := node.(*ast.ShowStmt); ok && sh.Pipe != nil {
-		return classifyForEditor(QueryTypeOf(sh.Pipe), sh.Pipe)
-	}
-	if rs, ok := node.(*ast.ResultScanStmt); ok {
-		srcOK, _ := classifyForEditor(QueryTypeOf(rs.Source), rs.Source)
-		queryOK, querySet := classifyForEditor(QueryTypeOf(rs.Query), rs.Query)
-		return srcOK && queryOK, querySet
-	}
-	if _, ok := node.(*ast.UseStmt); ok {
+func classifyForEditor(node ast.Node) (bool, bool) {
+	switch n := node.(type) {
+	case *ast.ResultScanStmt:
+		sourceOK, _ := classifyForEditor(n.Source)
+		queryOK, querySet := classifyForEditor(n.Query)
+		return sourceOK && queryOK, querySet
+	case *ast.UseStmt:
 		return false, false
-	}
-	switch node.(type) {
 	case *ast.SetStmt, *ast.UnsetStmt:
 		return true, true
 	default:
 	}
-	switch qt {
+	switch QueryTypeOf(node) {
 	case analysis.Select, analysis.SelectInfoSchema, analysis.Explain:
 		return true, false
 	default:

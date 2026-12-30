@@ -2,6 +2,7 @@ package analysis
 
 import (
 	"errors"
+	"strings"
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
@@ -10,21 +11,21 @@ import (
 
 // Explain returns the statement that plans statement: EXPLAIN USING JSON for
 // the JSON format, otherwise EXPLAIN, which returns a table. An EXPLAIN is
-// rebuilt around the statement it plans; one whose planned statement cannot be
-// located is returned as written. A statement that does not parse returns the
-// parser's error.
+// rebuilt around the statement it plans. A statement that does not parse returns
+// the parser's error, and a result pipe is refused: an account plans its first
+// statement and runs the others.
 func (engine) Explain(statement string, format analysis.ExplainFormat) (string, error) {
 	node, text, err := singleStatement(statement)
 	if err != nil {
 		return "", err
 	}
 	planned := text
-	if explain, ok := node.(*ast.ExplainStmt); ok {
-		inner, ok := explainedText(explain, text)
-		if !ok {
-			return statement, nil
-		}
-		planned = inner
+	switch n := node.(type) {
+	case *ast.ExplainStmt:
+		planned = explainedText(n, text)
+	case *ast.ResultScanStmt:
+		return "", errors.New("EXPLAIN cannot plan a result pipe (->>): it would run the statements after the first")
+	default:
 	}
 	if format == analysis.ExplainFormatJSON {
 		return "EXPLAIN USING JSON " + planned, nil
@@ -80,14 +81,15 @@ func singleStatement(text string) (ast.Node, string, error) {
 	return file.Stmts[0], stmts[0].Text, nil
 }
 
-// explainedText returns the text of the statement explain plans, and whether
-// it could be located.
-func explainedText(explain *ast.ExplainStmt, text string) (string, bool) {
-	inner := ast.NodeLoc(explain.Stmt)
-	// The plan ends where the EXPLAIN does, past clauses the planned
-	// statement's own location can leave out.
-	if inner.Start < 0 || inner.Start >= explain.Loc.End || explain.Loc.End > len(text) {
-		return "", false
+// explainedText returns the text of the statement explain plans, its parentheses
+// included, which no node of its query holds.
+func explainedText(explain *ast.ExplainStmt, text string) string {
+	lexer := parser.NewLexer(text)
+	lexer.NextToken() // EXPLAIN
+	planned := lexer.NextToken()
+	if strings.EqualFold(text[planned.Loc.Start:planned.Loc.End], "USING") {
+		lexer.NextToken() // the format
+		planned = lexer.NextToken()
 	}
-	return text[inner.Start:explain.Loc.End], true
+	return text[planned.Loc.Start:explain.Loc.End]
 }

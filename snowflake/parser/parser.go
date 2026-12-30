@@ -342,12 +342,13 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 // parseTopStmt parses one top-level statement and applies the Snowflake
 // result-pipe operator `->>` when it follows:
 //
-//	<source-stmt> ->> <query>
+//	<statement> ->> <statement> [ ->> <statement> ... ]
 //
-// The source statement (typically a SHOW / metadata command) runs and exposes
-// its result set to the right-hand query as `$1`. A statement of a Snowflake
-// Scripting block and the one a TASK or an ALERT runs may be such a chain too.
-// Chained pipes (`a ->> b ->> c`) nest left-associatively.
+// Each may be any statement, and reads the results of those before it as $1
+// and up. A statement of a Snowflake Scripting block and the one a TASK or an
+// ALERT runs may be such a chain too. The chain nests left-associatively.
+//
+// https://docs.snowflake.com/en/sql-reference/operators-flow
 func (p *Parser) parseTopStmt() (ast.Node, error) {
 	// Capture the start offset from the first token: the source statement may be
 	// a node type (e.g. *ShowStmt) that ast.NodeLoc does not cover, so we cannot
@@ -359,7 +360,7 @@ func (p *Parser) parseTopStmt() (ast.Node, error) {
 	}
 	for p.curIs(tokFlow) {
 		p.advance() // consume '->>'
-		query, qerr := p.parseQueryExpr()
+		query, qerr := p.parseStmt()
 		if qerr != nil {
 			return nil, qerr
 		}
