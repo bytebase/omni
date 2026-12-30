@@ -1049,16 +1049,13 @@ var _ Node = (*ValuesClause)(nil)
 
 // ResultScanStmt is the Snowflake result-pipe operator `->>`:
 //
-//	<source-stmt> ->> <query>
+//	<statement> ->> <statement>
 //
-// The source statement (typically a SHOW / metadata command) is executed and
-// its result set is exposed to the following query as `$1` (a $N table ref).
-// Source holds the left statement; Query holds the right query expression.
-// It is only recognized at the top level of a statement (not inside a
-// procedure body or EXECUTE IMMEDIATE), mirroring Snowflake.
+// Both run in order, and the second reads the first's result set as $1 (a $N
+// table ref). A longer chain nests in Source.
 type ResultScanStmt struct {
-	Source Node // the left statement whose result set feeds the pipe
-	Query  Node // the right query expression consuming $1
+	Source Node // the statement or the chain before the operator
+	Query  Node // the statement after it, most often a query
 	Loc
 }
 
@@ -3024,12 +3021,9 @@ func (k ShowFilterKind) String() string {
 // fields (GrantsOn / GrantsTo / Future) are populated instead of the generic
 // filter fields.
 //
-// A trailing `->> <query>` "result pipe" (SHOW ... ->> SELECT ...) is captured
-// in Pipe as the piped statement Node.
-//
 // ShowStmt is a Node; the walker descends into LikeName? No — Like/StartsWith
 // are literals stored as strings. The walker visits the structured child Nodes:
-// ScopeName, GrantsOn, GrantsTo, and Pipe.
+// ScopeName, GrantsOn and GrantsTo.
 type ShowStmt struct {
 	Terse       bool   // SHOW TERSE ...
 	Full        bool   // SHOW FULL ...
@@ -3071,9 +3065,6 @@ type ShowStmt struct {
 	// IncludeHierarchy is SHOW GRANTS TO ... INCLUDE HIERARCHY, which the
 	// page writes for a role, a database role and a user.
 	IncludeHierarchy bool
-
-	// Result pipe: SHOW ... ->> <query>.
-	Pipe Node // the piped statement (e.g. a SELECT), or nil if no ->> present
 
 	Loc
 }

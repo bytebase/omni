@@ -136,6 +136,11 @@ func Split(input string) []Segment {
 				stmtStart = tok.Loc.End
 			}
 			startStatement()
+		case tokFlow:
+			// Any statement can follow in a result pipe.
+			if parens == 0 {
+				startStatement()
+			}
 		case int('('):
 			parens++
 		case int(')'):

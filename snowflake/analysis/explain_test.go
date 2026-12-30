@@ -25,6 +25,8 @@ func TestExplain(t *testing.T) {
 		{"EXPLAIN USING TABULAR SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN USING JSON SELECT 1"},
 		{"EXPLAIN USING JSON SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN USING JSON SELECT 1"},
 		{"  explain select 1", analysis.ExplainFormatDefault, "EXPLAIN select 1"},
+		{"EXPLAIN (SELECT 1)", analysis.ExplainFormatDefault, "EXPLAIN (SELECT 1)"},
+		{"EXPLAIN USING /* c */ TEXT ((SELECT 1) UNION (SELECT 2))", analysis.ExplainFormatJSON, "EXPLAIN USING JSON ((SELECT 1) UNION (SELECT 2))"},
 		// Empty statements around the one planned are left out.
 		{"; EXPLAIN SELECT 1", analysis.ExplainFormatJSON, "EXPLAIN USING JSON SELECT 1"},
 		{";; EXPLAIN USING JSON SELECT 1;", analysis.ExplainFormatDefault, "EXPLAIN SELECT 1"},
@@ -36,9 +38,12 @@ func TestExplain(t *testing.T) {
 		require.Equalf(t, tc.want, got, "%q", tc.statement)
 	}
 	for statement, want := range map[string]string{
-		"SELECT 1; SELECT 2": "EXPLAIN plans a single statement",
-		"":                   "EXPLAIN needs a statement to plan",
-		"-- comment":         "EXPLAIN needs a statement to plan",
+		// An account runs what follows the first statement of a pipe.
+		"SELECT 1 ->> INSERT INTO t VALUES (1)": "EXPLAIN cannot plan a result pipe (->>): it would run the statements after the first",
+		"EXPLAIN SELECT 1 ->> DELETE FROM t":    "EXPLAIN cannot plan a result pipe (->>): it would run the statements after the first",
+		"SELECT 1; SELECT 2":                    "EXPLAIN plans a single statement",
+		"":                                      "EXPLAIN needs a statement to plan",
+		"-- comment":                            "EXPLAIN needs a statement to plan",
 	} {
 		_, err := Engine.Explain(statement, analysis.ExplainFormatDefault)
 		require.EqualErrorf(t, err, want, "%q", statement)

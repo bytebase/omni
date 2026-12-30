@@ -205,22 +205,28 @@ func TestQueryTypeOfNamesEveryStatementNode(t *testing.T) {
 	}
 }
 
-// TestGetQueryType_ShowPipeClassifiesByQuery locks that SHOW ... ->> <query>
-// classifies as the piped query's type (so the trailing SELECT is
-// permission-checked and masked as a query, not as info-schema metadata).
-func TestGetQueryType_ShowPipeClassifiesByQuery(t *testing.T) {
-	file, err := parser.Parse("SHOW TABLES ->> SELECT * FROM SENSITIVE_T;")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := analysis.QueryTypeOf(file.Stmts[0]); got != omnianalysis.Select {
-		t.Fatalf("got %v, want analysis.Select", got)
-	}
-	file, err = parser.Parse("SHOW TABLES;")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := analysis.QueryTypeOf(file.Stmts[0]); got != omnianalysis.SelectInfoSchema {
-		t.Fatalf("got %v, want analysis.SelectInfoSchema", got)
+// TestQueryTypeOfPipe holds a result pipe to the type of its statement that needs
+// the most, since all of them run.
+func TestQueryTypeOfPipe(t *testing.T) {
+	for sql, want := range map[string]omnianalysis.QueryType{
+		"SHOW TABLES":                                        omnianalysis.SelectInfoSchema,
+		"SHOW TABLES ->> SHOW VIEWS":                         omnianalysis.SelectInfoSchema,
+		"SHOW TABLES ->> SELECT * FROM t":                    omnianalysis.Select,
+		"SELECT * FROM t ->> SHOW TABLES":                    omnianalysis.Select,
+		"SELECT * FROM t ->> EXPLAIN SELECT 1":               omnianalysis.Select,
+		"EXPLAIN SELECT 1 ->> INSERT INTO t VALUES (1)":      omnianalysis.DML,
+		"SELECT 1 ->> INSERT INTO t VALUES (1) ->> SELECT 1": omnianalysis.DML,
+		"SHOW TABLES ->> SELECT 1 ->> DROP TABLE t":          omnianalysis.DDL,
+		"DELETE FROM t ->> SELECT * FROM $1":                 omnianalysis.DML,
+		"BEGIN USE DATABASE d; END ->> SELECT 1":             omnianalysis.QueryTypeUnknown,
+		"SELECT 1 ->> BEGIN USE DATABASE d; END":             omnianalysis.QueryTypeUnknown,
+	} {
+		file, err := parser.Parse(sql)
+		if err != nil {
+			t.Fatalf("%s: %v", sql, err)
+		}
+		if got := analysis.QueryTypeOf(file.Stmts[0]); got != want {
+			t.Errorf("%s: got %v, want %v", sql, got, want)
+		}
 	}
 }

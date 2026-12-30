@@ -10,11 +10,9 @@ import (
 //
 //   - SELECT and set operations are Select, and so are the session commands
 //     USE, SET and UNSET.
-//   - SHOW, DESCRIBE and LIST (a stage's file listing) are SelectInfoSchema,
-//     except that a result pipe (SHOW ... ->> <query>) takes the piped
-//     query's type.
-//   - stmt ->> <query> takes its source statement's type when the source
-//     writes, and the query's otherwise, since both run.
+//   - SHOW, DESCRIBE and LIST (a stage's file listing) are SelectInfoSchema.
+//   - The statements of a result pipe (->>) all run, so it is DDL or DML when
+//     one of them is, and Select when one of the rest is.
 //   - EXPLAIN is Explain whatever it plans; Snowflake never runs the plan.
 //   - Statements that change data or have any other effect are DML: INSERT,
 //     UPDATE, DELETE, MERGE, TRUNCATE, every COPY, PUT, GET (it writes files
@@ -30,21 +28,17 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
 		return analysis.Select
 
-	case *ast.ShowStmt:
-		// Classify a piped SHOW by its query, so the query is checked and
-		// masked as one instead of passing as metadata access.
-		if n.Pipe != nil {
-			return QueryTypeOf(n.Pipe)
-		}
-		return analysis.SelectInfoSchema
-	case *ast.DescribeStmt, *ast.ListStmt:
+	case *ast.ShowStmt, *ast.DescribeStmt, *ast.ListStmt:
 		return analysis.SelectInfoSchema
 
 	case *ast.ResultScanStmt:
-		if source := QueryTypeOf(n.Source); source == analysis.DML || source == analysis.DDL {
-			return source
+		source, query := QueryTypeOf(n.Source), QueryTypeOf(n.Query)
+		for _, t := range []analysis.QueryType{analysis.QueryTypeUnknown, analysis.DDL, analysis.DML, analysis.Select} {
+			if source == t || query == t {
+				return t
+			}
 		}
-		return QueryTypeOf(n.Query)
+		return query
 
 	case *ast.ExplainStmt:
 		return analysis.Explain

@@ -6,42 +6,36 @@ import (
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
-// The Snowflake result-pipe operator `->>` feeds a statement's result set into
-// a following query, where the prior result is named $1. A SHOW source carries
-// the pipe on ShowStmt.Pipe (see show.go / show_test.go); any other source is
-// wrapped in a top-level *ast.ResultScanStmt by parseTopStmt. Both rely on the
-// $N table reference (FROM $1) added in gap-from-values.
-
-// TestResultPipe_ShowCorpusShapes covers the exact official-corpus SHOW pipes
-// closed by gap-from-values (show-tables/example_07..09,
-// create-external-volume/example_05, create-warehouse/example_07). They flow
-// through ShowStmt.Pipe; the blocker was FROM $1, now parseable.
-func TestResultPipe_ShowCorpusShapes(t *testing.T) {
-	cases := []string{
+// TestResultPipe holds ->> to chaining any statements, as an account reads them.
+func TestResultPipe(t *testing.T) {
+	for _, sql := range []string{
 		`SHOW TERSE TABLES ->> SELECT * FROM $1 ORDER BY "created_on" DESC`,
-		`SHOW TABLES ->> SELECT "name", "database_name", "schema_name", "bytes" FROM $1 ORDER BY "bytes" DESC`,
-		`SHOW TABLES IN ACCOUNT ->> SELECT "database_name" || '.' || "schema_name" || '.' || "name" AS fully_qualified_name FROM $1 ORDER BY fully_qualified_name`,
-		`SHOW ICEBERG TABLES ->> SELECT * FROM $1 WHERE "external_volume_name" = 'my_external_volume_1'`,
-		`SHOW WAREHOUSES LIKE 'test_gen_warehouse' ->> SELECT "name", "resource_constraint" FROM $1`,
-	}
-	for _, c := range cases {
-		node, errs := parseSingle(c, 0)
-		if len(errs) > 0 {
-			t.Errorf("%q: %v", c, errs)
-			continue
-		}
-		show, ok := node.(*ast.ShowStmt)
+		`SHOW TABLES IN ACCOUNT ->> SELECT "database_name" || '.' || "name" AS n FROM $1 ORDER BY n`,
+		`SHOW GRANTS ON TABLE t ->> SELECT * FROM $1`,
+		`SELECT 1 ->> INSERT INTO t SELECT * FROM $1`,
+		`EXPLAIN SELECT 1 ->> INSERT INTO t VALUES (1)`,
+		`DESC TABLE t ->> SHOW TABLES`,
+		`LIST @~ ->> DROP TABLE t`,
+		`SELECT 1 ->> BEGIN SELECT 1; END`,
+		`SELECT 1 ->> SET x = 1`,
+	} {
+		pipe, ok := mustParseOne(t, sql).(*ast.ResultScanStmt)
 		if !ok {
-			t.Errorf("%q: got %T, want *ast.ShowStmt", c, node)
+			t.Errorf("%s: no *ast.ResultScanStmt", sql)
 			continue
 		}
-		if show.Pipe == nil {
-			t.Errorf("%q: ShowStmt.Pipe is nil", c)
+		if got, want := pipe.Loc, (ast.Loc{Start: 0, End: len(sql)}); got != want {
+			t.Errorf("%s: Loc %v, want %v", sql, got, want)
 		}
 	}
+	task := requireStmt[*ast.CreateTaskStmt](t, "CREATE TASK k AS SELECT 1 ->> INSERT INTO t SELECT * FROM $1")
+	if _, ok := task.Body.(*ast.ResultScanStmt); !ok {
+		t.Errorf("task body = %T", task.Body)
+	}
+	requireParseErrors(t, "->> SELECT 1", "SELECT * FROM (SELECT 1 ->> SELECT 2)")
 }
 
-// TestResultPipe_GeneralStmt verifies a non-SHOW source is wrapped in a
+// TestResultPipe_GeneralStmt verifies a chain is a
 // *ast.ResultScanStmt with Source and Query set, and a valid span Loc.
 func TestResultPipe_GeneralStmt(t *testing.T) {
 	node, errs := parseSingle(`SELECT 1 AS x ->> SELECT * FROM $1`, 0)
@@ -84,26 +78,11 @@ func TestResultPipe_Chained(t *testing.T) {
 	}
 }
 
-// Negative: `->>` with no following query is an error (parseQueryExpr fails).
+// Negative: `->>` with no following statement is an error.
 func TestResultPipe_NoFollowingQuery(t *testing.T) {
 	result := ParseBestEffort(`SELECT 1 ->>`)
 	if len(result.Errors) == 0 {
 		t.Error("expected an error for trailing `->>` with no query, got none")
-	}
-}
-
-// Regression: a plain SHOW with no `->>` is unchanged (Pipe stays nil).
-func TestResultPipe_ShowWithoutPipeUnchanged(t *testing.T) {
-	node, errs := parseSingle(`SHOW TABLES`, 0)
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	show, ok := node.(*ast.ShowStmt)
-	if !ok {
-		t.Fatalf("got %T, want *ast.ShowStmt", node)
-	}
-	if show.Pipe != nil {
-		t.Errorf("ShowStmt.Pipe = %v, want nil for SHOW without ->>", show.Pipe)
 	}
 }
 

@@ -148,59 +148,6 @@ func TestParseShow_Options(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// SHOW ... ->> <query>  (result pipe / FLOW)
-// ---------------------------------------------------------------------------
-
-func TestParseShow_Pipe(t *testing.T) {
-	t.Run("show in account pipe select", func(t *testing.T) {
-		// The official corpus pipes `... ->> SELECT ... FROM $1 ...`. The $1
-		// result-set reference is not yet parseable by the expression/table-ref
-		// parser (see TestParseShow_PipeDollarLimitation); here we verify the pipe
-		// machinery itself with a table reference the parser supports.
-		stmt := mustParseShow(t, `SHOW TABLES IN ACCOUNT ->> SELECT name FROM result_scan ORDER BY 1`)
-		if stmt.Scope != ast.ShowScopeAccount {
-			t.Errorf("Scope = %v, want Account", stmt.Scope)
-		}
-		if stmt.Pipe == nil {
-			t.Fatalf("Pipe is nil, want a piped SELECT statement")
-		}
-		if _, ok := stmt.Pipe.(*ast.SelectStmt); !ok {
-			t.Errorf("Pipe = %T, want *ast.SelectStmt", stmt.Pipe)
-		}
-	})
-}
-
-// TestParseShow_PipeDollar verifies that a SHOW ... ->> SELECT ... FROM $1
-// result pipe parses end-to-end now that the table-reference parser accepts a
-// bare positional $N as a result-set source (gap-from-values). The SHOW pipe
-// machinery delegates the piped query to parseStmt, so the $N table ref is the
-// only piece that was missing; the official examples (show-tables/example_07..09,
-// create-external-volume/example_05) are now wired into the corpus filter.
-func TestParseShow_PipeDollar(t *testing.T) {
-	stmt := mustParseShow(t, `SHOW TABLES ->> SELECT * FROM $1 ORDER BY 1`)
-	if stmt.Pipe == nil {
-		t.Fatalf("Pipe is nil, want a piped SELECT statement")
-	}
-	sel, ok := stmt.Pipe.(*ast.SelectStmt)
-	if !ok {
-		t.Fatalf("Pipe = %T, want *ast.SelectStmt", stmt.Pipe)
-	}
-	if len(sel.From) != 1 {
-		t.Fatalf("piped SELECT From len = %d, want 1", len(sel.From))
-	}
-	ref, ok := sel.From[0].(*ast.TableRef)
-	if !ok {
-		t.Fatalf("From[0] = %T, want *ast.TableRef", sel.From[0])
-	}
-	if ref.DollarN == nil {
-		t.Fatalf("From[0].DollarN is nil, want a $1 result-set ref")
-	}
-	if ref.DollarN.Name != "1" || !ref.DollarN.Positional {
-		t.Errorf("DollarN = %+v, want positional $1", ref.DollarN)
-	}
-}
-
-// ---------------------------------------------------------------------------
 // SHOW GRANTS
 // ---------------------------------------------------------------------------
 

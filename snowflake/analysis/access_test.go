@@ -451,7 +451,7 @@ func TestAccessesRefuse(t *testing.T) {
 		{"USE DATABASE db2 ->> SELECT * FROM t", "USE in a result pipe"},
 		{"USE DATABASE db2 ->> SELECT * FROM information_schema.tables", "USE in a result pipe"},
 		{"SHOW TABLES ->> USE DATABASE db2", "USE in a result pipe"},
-		{"BEGIN USE DATABASE db2; END ->> SELECT 1", "USE in a result pipe"},
+		{"SELECT * FROM t ->> USE DATABASE db2 ->> SELECT * FROM t", "USE in a result pipe"},
 	} {
 		t.Run(tc.statement, func(t *testing.T) {
 			_, err := accesses("", tc.statement)

@@ -164,7 +164,7 @@ func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.
 			Left:      left,
 			Right:     right,
 			LeftParen: leftParen,
-			Loc:       ast.Loc{Start: ast.NodeLoc(left).Start, End: ast.NodeLoc(right).End},
+			Loc:       ast.Loc{Start: start, End: p.prev.Loc.End},
 		}
 		leftParen = false
 	}

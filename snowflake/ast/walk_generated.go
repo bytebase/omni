@@ -1896,7 +1896,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.GrantsTo != nil {
 			Walk(v, n.GrantsTo)
 		}
-		Walk(v, n.Pipe)
 	case *StarExpr:
 		if n.Qualifier != nil {
 			Walk(v, n.Qualifier)

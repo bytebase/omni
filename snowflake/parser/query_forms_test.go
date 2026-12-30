@@ -22,7 +22,7 @@ var queryForms = []struct {
 	{"(SELECT a FROM t) ORDER BY a LIMIT 1", []string{"QueryExpr (SELECT a FROM t) ORDER BY a LIMIT 1"}},
 	{"(SELECT a FROM t) UNION DISTINCT (SELECT a FROM u) ORDER BY 1 FETCH FIRST 2 ROWS ONLY", []string{"QueryExpr (SELECT a FROM t) UNION DISTINCT (SELECT a FROM u) ORDER BY 1 FETCH FIRST 2 ROWS ONLY"}},
 	{"WITH c AS (SELECT 1) (SELECT * FROM c)", []string{"QueryExpr WITH c AS (SELECT 1) (SELECT * FROM c)"}},
-	{"WITH c AS (SELECT 1) SELECT * FROM c UNION (SELECT a FROM t) ORDER BY 1", []string{"QueryExpr WITH c AS (SELECT 1) SELECT * FROM c UNION (SELECT a FROM t) ORDER BY 1", "SetOperationStmt SELECT * FROM c UNION (SELECT a FROM t"}},
+	{"WITH c AS (SELECT 1) SELECT * FROM c UNION (SELECT a FROM t) ORDER BY 1", []string{"QueryExpr WITH c AS (SELECT 1) SELECT * FROM c UNION (SELECT a FROM t) ORDER BY 1", "SetOperationStmt SELECT * FROM c UNION (SELECT a FROM t)"}},
 	{"SELECT * FROM ((SELECT a FROM t) LIMIT 1) q", []string{"QueryExpr (SELECT a FROM t) LIMIT 1"}},
 	{"CREATE VIEW v AS (SELECT a FROM t) ORDER BY a", []string{"QueryExpr (SELECT a FROM t) ORDER BY a"}},
 	// https://docs.snowflake.com/en/sql-reference/constructs/for-update

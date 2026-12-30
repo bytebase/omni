@@ -130,9 +130,6 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 	case *ast.ResultScanStmt:
 		w.pipe(n)
 		return nil
-	case *ast.ShowStmt:
-		// Its Pipe reads its result.
-		w.results = 1
 	case *ast.TableRef:
 		w.tableRef(n)
 	case *ast.FuncCallExpr:
@@ -284,9 +281,6 @@ func (w sourceWalker) pipe(node ast.Node) {
 	}
 	ast.Walk(w, node)
 	w.results = 1
-	if show, ok := node.(*ast.ShowStmt); ok && show.Pipe != nil {
-		w.results++
-	}
 	for _, query := range slices.Backward(queries) {
 		ast.Walk(w, query)
 		w.results++
