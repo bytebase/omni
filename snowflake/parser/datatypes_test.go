@@ -708,7 +708,7 @@ func TestIntervalLiteral(t *testing.T) {
 		})
 	}
 	for _, input := range []string{
-		"INTERVAL '1' MONTH TO YEAR", "INTERVAL '1' DAY TO", "INTERVAL '1' DAY(1, 2)", "INTERVAL '1' DAY()",
+		"INTERVAL '1' MONTH TO YEAR", "INTERVAL '1' DAY TO", "INTERVAL '1' DAY(1, 2)", "INTERVAL '1' DAY()", "INTERVAL '1 day' DAY(2)",
 	} {
 		if node, errs := ParseExpr(input); len(errs) == 0 {
 			t.Errorf("ParseExpr(%q) = %T, want an error", input, node)
@@ -722,6 +722,8 @@ func TestIntervalLiteralAlias(t *testing.T) {
 		"SELECT INTERVAL '1' DAY D":        "D",
 		"SELECT INTERVAL '1' DAY AS DAY":   "DAY",
 		"SELECT INTERVAL '1 day' D":        "D",
+		"SELECT INTERVAL '1 day' DAY":      "DAY",
+		"SELECT INTERVAL '2 HOURS' HOURS":  "HOURS",
 		"SELECT INTERVAL '1 day' AS HOURS": "HOURS",
 	} {
 		file, err := Parse(sql)
