@@ -659,3 +659,20 @@ func hasWordPrefix(upper, kw string) bool {
 	next := upper[len(kw)]
 	return next == ' ' || next == '\t' || next == '\n' || next == '('
 }
+
+// TestShowGrantsLike holds LIKE to the bare SHOW GRANTS, as an account reads it.
+func TestShowGrantsLike(t *testing.T) {
+	stmt := mustParseShow(t, "SHOW GRANTS LIKE 'a%' LIMIT 1")
+	if !stmt.IsGrants || !stmt.HasLike || stmt.Like != "a%" {
+		t.Errorf("got %+v", stmt)
+	}
+	requireParseErrors(t, "SHOW GRANTS TO ROLE r LIKE 'a%'", "SHOW GRANTS ON TABLE t LIKE 'a%'")
+}
+
+// TestUseSecondaryRole holds USE SECONDARY ROLE to the meaning of ROLES.
+func TestUseSecondaryRole(t *testing.T) {
+	stmt := requireStmt[*ast.UseStmt](t, "USE SECONDARY ROLE a, b")
+	if stmt.Kind != ast.UseSecondaryRoles || stmt.SecondaryRoles != "a, b" {
+		t.Errorf("got %+v", stmt)
+	}
+}

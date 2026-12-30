@@ -19,6 +19,8 @@ func TestFunctionRows(t *testing.T) {
 <tr><td><a href="/f/w">SYSTEM$WHITELIST — Deprecated</a></td><td>Old.</td><td>x</td></tr>
 <tr><td><a href="/f/b">[ NOT ] BETWEEN</a></td><td>Range.</td><td>x</td></tr>
 <tr><td><a href="/f/t">TO_TIMESTAMP / TO_TIMESTAMP_*</a></td><td>Converts.</td><td>x</td></tr>
+<tr><td><a href="/f/a">ALERT_HISTORY</a></td><td>Lists.</td><td><a href="/sql-reference/info-schema#f">Information Schema</a></td></tr>
+<tr><td><a href="/f/h">TEXT_HTML</a></td><td>Formats.</td><td>x</td></tr>
 </tbody></table>`
 	rows, err := functionRows(page)
 	if err != nil {
@@ -26,17 +28,23 @@ func TestFunctionRows(t *testing.T) {
 	}
 	var got []string
 	for _, r := range rows {
-		got = append(got, r[0]+"="+r[1])
+		got = append(got, r.schema+"."+r.name+"="+r.summary)
 	}
 	want := []string{
-		"ABS=Returns the absolute value.",
-		"LENGTH=Returns the length.",
-		"LEN=Returns the length.",
-		"SEQ1=Returns a sequence.",
-		"SEQ2=Returns a sequence.",
-		"AI_COMPLETE=Generates a response.",
-		"SYSTEM$WHITELIST=Old.",
-		"TO_TIMESTAMP=Converts.",
+		".ABS=Returns the absolute value.",
+		".LENGTH=Returns the length.",
+		".LEN=Returns the length.",
+		".SEQ1=Returns a sequence.",
+		".SEQ2=Returns a sequence.",
+		".AI_COMPLETE=Generates a response.",
+		"SNOWFLAKE.CORTEX.CLASSIFY_TEXT=Classifies.",
+		".SYSTEM$WHITELIST=Old.",
+		".TO_TIMESTAMP=Converts.",
+		".TO_TIMESTAMP_LTZ=Converts.",
+		".TO_TIMESTAMP_NTZ=Converts.",
+		".TO_TIMESTAMP_TZ=Converts.",
+		"INFORMATION_SCHEMA.ALERT_HISTORY=Lists.",
+		"SNOWFLAKE.NOTIFICATION.TEXT_HTML=Formats.",
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -48,7 +56,7 @@ func TestFunctionRows(t *testing.T) {
 
 func TestRenderKeepsPinnedDate(t *testing.T) {
 	out := filepath.Join(t.TempDir(), "functions.tsv")
-	rows := [][2]string{{"ABS", "Returns the absolute value."}}
+	rows := []function{{name: "ABS", summary: "Returns the absolute value."}}
 	first, err := render(out, rows, "2026-01-02")
 	if err != nil {
 		t.Fatal(err)

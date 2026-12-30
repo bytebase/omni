@@ -210,6 +210,7 @@ func (p *Parser) parseShowGrants(stmt *ast.ShowStmt) (bool, error) {
 
 // parseShowGrantsOpts parses the optional tail of SHOW [ CALLER ] GRANTS:
 //
+//	LIKE '<pattern>'
 //	ON ACCOUNT
 //	ON [ <object_type> ] <name>
 //	TO <grantee>
@@ -260,7 +261,15 @@ func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 		}
 		return p.parseShowScopeName(stmt, "DCM PROJECT")
 	}
-	// Bare SHOW GRANTS — no options.
+	// Bare SHOW GRANTS, which alone takes a LIKE. No page has it; an account
+	// runs it.
+	if p.acceptWords("LIKE") {
+		pattern, err := p.expect(tokString)
+		if err != nil {
+			return err
+		}
+		stmt.Like, stmt.HasLike = pattern.Str, true
+	}
 	return nil
 }
 
