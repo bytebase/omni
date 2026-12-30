@@ -1379,55 +1379,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -3123,55 +3092,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -4968,55 +4906,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -6721,55 +6628,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -8574,55 +8450,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -10336,55 +10181,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -12225,55 +12039,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -13988,55 +13771,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -15886,55 +15638,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -17658,55 +17379,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -19511,55 +19201,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -21255,55 +20914,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -23100,55 +22728,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -24853,55 +24450,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -26706,55 +26272,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -28468,55 +28003,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -30357,55 +29861,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -32120,55 +31593,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -34018,55 +33460,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),
@@ -35790,55 +35201,24 @@
 < column "upper" "TEXT"
 > query
 |
-| 		WITH rule_data AS (
-| 			SELECT
-| 				n.nspname AS schema_name,
-| 				c.relname AS table_name,
-| 				r.rulename AS rule_name,
-| 				r.ev_type,
-| 				r.is_instead,
-| 				r.ev_enabled,
-| 				pg_get_ruledef(r.oid, true) AS definition
-| 			FROM pg_rewrite r
-| 			JOIN pg_class c ON c.oid = r.ev_class
-| 			JOIN pg_namespace n ON n.oid = c.relnamespace
-| 			WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
-| 				AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
-| 		)
 | 		SELECT
-| 			schema_name,
-| 			table_name,
-| 			rule_name,
-| 			CASE ev_type
-| 				WHEN '1' THEN 'SELECT'
-| 				WHEN '2' THEN 'UPDATE'
-| 				WHEN '3' THEN 'INSERT'
-| 				WHEN '4' THEN 'DELETE'
-| 			END AS event,
-| 			is_instead,
-| 			ev_enabled != 'D' AS is_enabled,
-| 			CASE
-| 				WHEN position(' WHERE ' IN definition) > 0
-| 					AND position(' WHERE ' IN definition) < position(' DO ' IN definition) THEN
-| 					trim(substring(
-| 						definition
-| 						FROM position(' WHERE ' IN definition) + 7
-| 						FOR position(' DO ' IN definition) - position(' WHERE ' IN definition) - 7
-| 					))
-| 				ELSE NULL
-| 			END AS condition,
-| 			definition
-| 		FROM rule_data
-| 		ORDER BY schema_name, table_name, rule_name;
+| 			n.nspname,
+| 			c.relname,
+| 			r.rulename,
+| 			r.ev_enabled != 'D',
+| 			pg_get_ruledef(r.oid, true)
+| 		FROM pg_rewrite r
+| 		JOIN pg_class c ON c.oid = r.ev_class
+| 		JOIN pg_namespace n ON n.oid = c.relnamespace
+| 		WHERE r.rulename NOT IN ('_RETURN', '_NOTHING')
+| 			AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast')
+| 		ORDER BY n.nspname, c.relname, r.rulename;
 < result
-< column "schema_name" "NAME"
-< column "table_name" "NAME"
-< column "rule_name" "NAME"
-< column "event" "TEXT"
-< column "is_instead" "BOOL"
-< column "is_enabled" "BOOL"
-< column "condition" "TEXT"
-< column "definition" "TEXT"
+< column "nspname" "NAME"
+< column "relname" "NAME"
+< column "rulename" "NAME"
+< column "?column?" "BOOL"
+< column "pg_get_ruledef" "TEXT"
 > query
 |
 | SELECT pc.oid, m.schemaname, m.matviewname, m.definition, obj_description(pc.oid),

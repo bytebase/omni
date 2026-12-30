@@ -466,8 +466,36 @@ func plainPartitions(partitions []*metadata.TablePartitionMetadata) string {
 	})
 }
 
+// plainRules writes rewrite rules. One that an older sync stored as its
+// statement is that statement.
 func plainRules(rules []*metadata.RuleMetadata) string {
-	return list(rules, "\n", (*metadata.RuleMetadata).GetDefinition)
+	return list(rules, "\n", func(rule *metadata.RuleMetadata) string {
+		if rule.GetDefinition() != "" {
+			return rule.GetDefinition()
+		}
+		definition := fmt.Sprintf("RULE %s ON %s", ident(rule.GetName()), rule.GetEvent())
+		if rule.GetCondition() != "" {
+			definition += " WHERE " + rule.GetCondition()
+		}
+		definition += " DO "
+		if rule.GetIsInstead() {
+			definition += "INSTEAD "
+		}
+		return definition + rule.GetAction()
+	})
+}
+
+// plainEventTrigger writes an event trigger, whose parts every sync stores.
+func plainEventTrigger(trigger *metadata.EventTriggerMetadata) string {
+	definition := fmt.Sprintf("EVENT TRIGGER %s ON %s", ident(trigger.GetName()), trigger.GetEvent())
+	if len(trigger.GetTags()) > 0 {
+		definition += " WHEN TAG IN (" + strings.Join(trigger.GetTags(), ", ") + ")"
+	}
+	definition += " EXECUTE FUNCTION " + qualify(trigger.GetFunctionSchema(), trigger.GetFunctionName()) + "()"
+	if !trigger.GetEnabled() {
+		definition += "\nDISABLED"
+	}
+	return definition
 }
 
 // invisibleIndexes names the indexes the optimizer ignores. Only the syncs

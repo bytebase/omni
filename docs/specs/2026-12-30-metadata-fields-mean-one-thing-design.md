@@ -224,7 +224,7 @@ Each step is one pull request in omni, and one in Bytebase with the version bump
 | Step | Items | Why here |
 | --- | --- | --- |
 | 1 | Events (1), with the test and the conversion of §5 | Proves the approach on the smallest object |
-| 2 | Rules (11) and event triggers (12), then triggers (2, 3), their enabled state, and SQL Server's names after a rename | About 17 files read a trigger's text in `pg`, `cockroachdb`, `oracle` and `mssql` |
+| 2 | Rules (11) and event triggers (12) in one pull request, then triggers (2, 3), their enabled state, and SQL Server's names after a rename in the next | About 17 files read a trigger's text in `pg`, `cockroachdb`, `oracle` and `mssql` |
 | 3 | Indexes (4, 5, 6) | The largest: about 20 files, and most of the new fields |
 | 4 | Views (7, 8, 9), Oracle's materialized views (10), Snowflake's tasks (13) | Independent of the rest |
 

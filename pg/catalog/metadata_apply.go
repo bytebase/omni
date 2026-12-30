@@ -1029,7 +1029,7 @@ func applyEventTriggerDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore
 		}
 		var prev *metadatapb.EventTriggerMetadata
 		prev, result.EventTriggers = popEventTriggerByName(result.EventTriggers, e.Name)
-		upsertEventTrigger(result, eventTriggerToProto(catBefore, catAfter, e.From, add.To, prev))
+		upsertEventTrigger(result, eventTriggerToProto(catAfter, add.To, prev))
 		handledDropOIDs[e.From.OID] = true
 		handledAddOIDs[add.To.OID] = true
 	}
@@ -1048,13 +1048,13 @@ func applyEventTriggerDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore
 			if e.To == nil {
 				continue
 			}
-			upsertEventTrigger(result, eventTriggerToProto(catBefore, catAfter, e.From, e.To, findEventTrigger(result, e.Name)))
+			upsertEventTrigger(result, eventTriggerToProto(catAfter, e.To, findEventTrigger(result, e.Name)))
 		default:
 		}
 	}
 }
 
-func eventTriggerToProto(catBefore, catAfter *Catalog, fromEvt, toEvt *EventTrigger, previous *metadatapb.EventTriggerMetadata) *metadatapb.EventTriggerMetadata {
+func eventTriggerToProto(catAfter *Catalog, toEvt *EventTrigger, previous *metadatapb.EventTriggerMetadata) *metadatapb.EventTriggerMetadata {
 	out := &metadatapb.EventTriggerMetadata{
 		Name:    toEvt.Name,
 		Event:   toEvt.EventName,
@@ -1074,14 +1074,6 @@ func eventTriggerToProto(catBefore, catAfter *Catalog, fromEvt, toEvt *EventTrig
 	if previous != nil {
 		out.Comment = previous.Comment
 		out.SkipDump = previous.SkipDump
-		if previous.Definition != "" && fromEvt != nil && fromEvt.Name == toEvt.Name && !structuralEventTriggerChange(catBefore, catAfter, fromEvt, toEvt) {
-			out.Definition = previous.Definition
-		}
-	}
-	if out.Definition == "" && catAfter != nil {
-		if ops := buildCreateEventTriggerOps(catAfter, toEvt); len(ops) > 0 {
-			out.Definition = ops[0].SQL
-		}
 	}
 	return out
 }
@@ -3202,7 +3194,7 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 				table.Triggers = append(table.Triggers, triggerToProto(c, rel.Schema.Name, rel.Name, trig))
 			}
 		}
-		table.Rules = rulesToProto(c, rel.Schema.Name, rel)
+		table.Rules = rulesToProto(c, rel)
 	}
 	for _, p := range c.policiesByRel[rel.OID] {
 		table.Policies = append(table.Policies, policyToProto(c, p))
@@ -3544,7 +3536,7 @@ func relationToViewProto(c *Catalog, rel *Relation) *metadatapb.ViewMetadata {
 				view.Triggers = append(view.Triggers, triggerToProto(c, rel.Schema.Name, rel.Name, trig))
 			}
 		}
-		view.Rules = rulesToProto(c, rel.Schema.Name, rel)
+		view.Rules = rulesToProto(c, rel)
 	}
 	return view
 }
@@ -4246,7 +4238,7 @@ func relationDependencyColumns(c *Catalog, rel *Relation) []*metadatapb.Dependen
 	return out
 }
 
-func rulesToProto(c *Catalog, schemaName string, rel *Relation) []*metadatapb.RuleMetadata {
+func rulesToProto(c *Catalog, rel *Relation) []*metadatapb.RuleMetadata {
 	if c == nil || rel == nil || len(rel.Rules) == 0 {
 		return nil
 	}
@@ -4259,12 +4251,12 @@ func rulesToProto(c *Catalog, schemaName string, rel *Relation) []*metadatapb.Ru
 	slices.Sort(names)
 	out := make([]*metadatapb.RuleMetadata, 0, len(names))
 	for _, name := range names {
-		out = append(out, ruleToProto(c, schemaName, rel.Name, rel.Rules[name]))
+		out = append(out, ruleToProto(c, rel.Rules[name]))
 	}
 	return out
 }
 
-func ruleToProto(cat *Catalog, schemaName, relName string, r *Rule) *metadatapb.RuleMetadata {
+func ruleToProto(cat *Catalog, r *Rule) *metadatapb.RuleMetadata {
 	actionsSQL := cat.deparseRuleActions(r)
 	var action string
 	switch len(actionsSQL) {
@@ -4276,13 +4268,12 @@ func ruleToProto(cat *Catalog, schemaName, relName string, r *Rule) *metadatapb.
 		action = "(" + strings.Join(actionsSQL, "; ") + ")"
 	}
 	return &metadatapb.RuleMetadata{
-		Name:       r.Name,
-		Event:      ruleEventKeyword(r.Event),
-		Condition:  cat.deparseRuleWhere(r),
-		Action:     action,
-		IsInstead:  r.Instead,
-		IsEnabled:  normalizeRuleMode(r.Mode) != 'D',
-		Definition: buildCreateRuleOpWithReplace(cat, schemaName, relName, r, false).SQL,
+		Name:      r.Name,
+		Event:     ruleEventKeyword(r.Event),
+		Condition: cat.deparseRuleWhere(r),
+		Action:    action,
+		IsInstead: r.Instead,
+		IsEnabled: normalizeRuleMode(r.Mode) != 'D',
 	}
 }
 
@@ -4291,7 +4282,7 @@ func applyRuleDiffs(rules *[]*metadatapb.RuleMetadata, cat *Catalog, rel Relatio
 		return
 	}
 	upsert := func(r *Rule) {
-		updated := ruleToProto(cat, rel.SchemaName, rel.Name, r)
+		updated := ruleToProto(cat, r)
 		for i, existing := range *rules {
 			if existing.Name == r.Name {
 				(*rules)[i] = updated

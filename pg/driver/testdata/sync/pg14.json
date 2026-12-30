@@ -2240,17 +2240,15 @@
               "name":  "plain_log",
               "event":  "INSERT",
               "condition":  "new.b IS NOT NULL",
-              "action":  "CREATE RULE plain_log AS\n    ON INSERT TO public.plain\n   WHERE new.b IS NOT NULL DO  INSERT INTO audit.scratch (note)\n  VALUES (new.b);",
-              "isEnabled":  true,
-              "definition":  "CREATE RULE plain_log AS\n    ON INSERT TO public.plain\n   WHERE new.b IS NOT NULL DO  INSERT INTO audit.scratch (note)\n  VALUES (new.b);"
+              "action":  "INSERT INTO audit.scratch (note)\n  VALUES (new.b)",
+              "isEnabled":  true
             },
             {
               "name":  "plain_nothing",
               "event":  "DELETE",
-              "action":  "CREATE RULE plain_nothing AS\n    ON DELETE TO public.plain DO INSTEAD NOTHING;",
+              "action":  "NOTHING",
               "isInstead":  true,
-              "isEnabled":  true,
-              "definition":  "CREATE RULE plain_nothing AS\n    ON DELETE TO public.plain DO INSTEAD NOTHING;"
+              "isEnabled":  true
             }
           ]
         },
@@ -4200,15 +4198,13 @@
       "functionSchema":  "audit",
       "functionName":  "on_ddl",
       "enabled":  true,
-      "definition":  "CREATE EVENT TRIGGER \"corpus_ddl\" ON ddl_command_end\n  WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')\n  EXECUTE FUNCTION \"audit\".\"on_ddl\"()",
       "comment":  "logs DDL"
     },
     {
       "name":  "corpus_drop",
       "event":  "sql_drop",
       "functionSchema":  "audit",
-      "functionName":  "on_ddl",
-      "definition":  "CREATE EVENT TRIGGER \"corpus_drop\" ON sql_drop\n  EXECUTE FUNCTION \"audit\".\"on_ddl\"()"
+      "functionName":  "on_ddl"
     }
   ],
   "foreignServers":  [

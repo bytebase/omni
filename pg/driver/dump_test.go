@@ -533,7 +533,7 @@ func restorable(corpus string) string {
 // whose foreign key references an inheriting table's inherited column, and
 // whose names hold a parenthesis.
 func TestSDLCheckAcceptsSyncedRelations(t *testing.T) {
-	db := testcontainer.OpenDatabase(t, "default", "omni_sdl_check")
+	db := testcontainer.OpenDatabaseNumberingOIDs(t, "default", "omni_sdl_check")
 	t.Cleanup(func() { db.Close() })
 	mustExec(t, db, `
 CREATE EXTENSION file_fdw;

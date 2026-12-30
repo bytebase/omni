@@ -875,11 +875,12 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 	}
 	installRule := func(schemaName, relName string, rule *metadatapb.RuleMetadata) {
 		key := "rule:" + schemaName + "." + relName + "." + rule.GetName()
-		if strings.TrimSpace(rule.GetDefinition()) == "" {
-			report.Missing[key] = errors.New("rule has no definition")
+		statement := ruleStatement(schemaName, relName, rule)
+		if statement == "" {
+			report.Missing[key] = errors.New("rule has no action")
 			return
 		}
-		stmt, err := parseStatement[*nodes.RuleStmt](rule.GetDefinition())
+		stmt, err := parseStatement[*nodes.RuleStmt](statement)
 		if err != nil {
 			report.Missing[key] = err
 			return
@@ -889,7 +890,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 		} else if stmt.Relation.Schemaname == "" {
 			stmt.Relation.Schemaname = schemaName
 		}
-		defer c.setSource(rule.GetDefinition())()
+		defer c.setSource(statement)()
 		if err := c.CreateRuleStmt(stmt); err != nil {
 			report.Missing[key] = err
 			return
@@ -960,9 +961,6 @@ func isViewReturnRule(r *metadatapb.RuleMetadata) bool {
 }
 
 func migrationEventTriggerStmt(et *metadatapb.EventTriggerMetadata) (*nodes.CreateEventTrigStmt, error) {
-	if def := strings.TrimSpace(et.GetDefinition()); def != "" {
-		return parseStatement[*nodes.CreateEventTrigStmt](def)
-	}
 	if et.GetName() == "" || et.GetEvent() == "" || et.GetFunctionName() == "" {
 		return nil, errors.New("event trigger has no definition")
 	}

@@ -3234,8 +3234,7 @@ type EventMetadata struct {
 	// The name of the event.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The whole CREATE EVENT statement, which a sync stored before the fields
-	// below. It is empty for an event whose parts are stated, and a dump of an
-	// event whose statement omni cannot read fails.
+	// below. No sync writes it. Every reader takes the parts from it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
@@ -3789,13 +3788,17 @@ type RuleMetadata struct {
 	Event string `protobuf:"bytes,2,opt,name=event,proto3" json:"event,omitempty"`
 	// The WHERE condition of the rule (optional).
 	Condition string `protobuf:"bytes,3,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The command(s) to execute when the rule fires.
+	// The command to execute when the rule fires, NOTHING, or several commands in
+	// parentheses. A sync that stored definition stored that statement here too.
 	Action string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
 	// The is_instead indicates whether this is an INSTEAD rule.
 	IsInstead bool `protobuf:"varint,5,opt,name=is_instead,json=isInstead,proto3" json:"is_instead,omitempty"`
 	// The is_enabled indicates whether the rule is enabled.
 	IsEnabled bool `protobuf:"varint,6,opt,name=is_enabled,json=isEnabled,proto3" json:"is_enabled,omitempty"`
-	// The full CREATE RULE statement.
+	// The whole CREATE RULE statement, which a sync stored before the parts could
+	// be relied on. No sync writes it. Every reader takes the parts from it.
+	//
+	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition    string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3873,6 +3876,7 @@ func (x *RuleMetadata) GetIsEnabled() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 func (x *RuleMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
@@ -9924,8 +9928,10 @@ type EventTriggerMetadata struct {
 	FunctionName string `protobuf:"bytes,5,opt,name=function_name,json=functionName,proto3" json:"function_name,omitempty"`
 	// Whether the trigger is enabled.
 	Enabled bool `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// The full CREATE EVENT TRIGGER definition from pg_get_event_trigger_def().
-	// SDL output should prefer using this field.
+	// The whole CREATE EVENT TRIGGER statement, which a sync built from the parts
+	// and stored beside them. No sync writes it.
+	//
+	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The comment on the event trigger.
 	Comment string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -10007,6 +10013,7 @@ func (x *EventTriggerMetadata) GetEnabled() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 func (x *EventTriggerMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
@@ -10550,7 +10557,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\acomment\x18\t \x01(\tR\acomment\x12\x1b\n" +
 	"\tskip_dump\x18\n" +
 	" \x01(\bR\bskipDump\x12\x1a\n" +
-	"\bdisabled\x18\v \x01(\bR\bdisabledJ\x04\b\x02\x10\x03\"\xcc\x01\n" +
+	"\bdisabled\x18\v \x01(\bR\bdisabledJ\x04\b\x02\x10\x03\"\xd0\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +
@@ -10559,9 +10566,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"is_instead\x18\x05 \x01(\bR\tisInstead\x12\x1d\n" +
 	"\n" +
-	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\x1e\n" +
+	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\"\n" +
 	"\n" +
-	"definition\x18\a \x01(\tR\n" +
+	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
 	"definition\"\xff\x02\n" +
 	"\fTaskMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
@@ -11258,16 +11265,16 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06schema\x18\x02 \x01(\tR\x06schema\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\tR\aversion\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\x93\x02\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\"\x97\x02\n" +
 	"\x14EventTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x12\n" +
 	"\x04tags\x18\x03 \x03(\tR\x04tags\x12'\n" +
 	"\x0ffunction_schema\x18\x04 \x01(\tR\x0efunctionSchema\x12#\n" +
 	"\rfunction_name\x18\x05 \x01(\tR\ffunctionName\x12\x18\n" +
-	"\aenabled\x18\x06 \x01(\bR\aenabled\x12\x1e\n" +
+	"\aenabled\x18\x06 \x01(\bR\aenabled\x12\"\n" +
 	"\n" +
-	"definition\x18\a \x01(\tR\n" +
+	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
 	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\xe0\x04\n" +
