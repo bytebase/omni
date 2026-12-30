@@ -1274,7 +1274,7 @@ func (p *Parser) parseNamedSource() (ast.Node, error) {
 // parseJoinChain builds a left-associative JoinExpr tree from the joins after
 // left. A join may leave its condition out, and where one more condition comes
 // after a later join, it is that join's: a JOIN b JOIN c ON 1 ON 2 joins a to
-// (b JOIN c ON 1).
+// (b JOIN c ON 1). MATCH_CONDITION is the last waiting ASOF join's.
 //
 // https://docs.snowflake.com/en/sql-reference/constructs/join
 func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
@@ -1283,6 +1283,9 @@ func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
 	type waitingJoin struct{ join, parent *ast.JoinExpr }
 	var waiting []waitingJoin
 	for {
+		for p.curIs(kwMATCH_CONDITION) && len(waiting) > 0 && waiting[len(waiting)-1].join.Type != ast.JoinAsof {
+			waiting = waiting[:len(waiting)-1] // it stays without a condition
+		}
 		n := len(waiting)
 		if n > 0 && waiting[n-1].parent != nil && p.startsJoinCondition() {
 			w := waiting[n-1]
@@ -1293,8 +1296,10 @@ func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
 				node.(*ast.JoinExpr).Loc.Start = ast.NodeLoc(w.join.Right).Start
 			}
 			w.join.Right = left
-			if _, err := p.parseJoinCondition(w.join); err != nil {
+			if has, err := p.parseJoinCondition(w.join); err != nil {
 				return nil, err
+			} else if !has {
+				return nil, p.syntaxErrorAtCur() // the other kind of join's condition
 			}
 			left = w.join
 			continue
