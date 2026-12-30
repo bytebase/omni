@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
@@ -35,8 +36,9 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 	if node == nil {
 		return &analysis.StatementAccess{Type: analysis.Select, Tables: analysis.ColumnSet{}}, "", nil
 	}
-	if err := q.unnamedSource(node, sources); err != nil && !q.resolvesLineage(node, queryType, sources) {
-		return nil, "", err
+	unnamed := q.unnamedSource(node, sources)
+	if unnamed != nil && !q.resolvesLineage(node, queryType, sources) {
+		return nil, "", unnamed
 	}
 
 	access := &analysis.StatementAccess{
@@ -60,7 +62,7 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 			access.Tables[r] = true
 		}
 	}
-	relations.expand(ctx, access)
+	tablesKnown := relations.expand(ctx, access)
 	for _, name := range sources.functions {
 		// A table of a function's name says nothing of the function, and the
 		// schema whose overload takes the arguments is not known.
@@ -73,7 +75,20 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 		// It is in no schema, and no grant names it.
 		access.Unexpanded[analysis.ColumnResource{Table: name}] = true
 	}
+	access.ReadsKnown = queryType == analysis.Select && isQuery(node) && tablesKnown && len(access.Unexpanded) == 0 &&
+		unnamed == nil && !sources.elsewhere
 	return access, q.use, nil
+}
+
+// isQuery reports whether node is a query by itself, and not one of a result
+// pipe, whose first statement may return what no table holds, as SHOW does.
+func isQuery(node ast.Node) bool {
+	switch node.(type) {
+	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr:
+		return true
+	default:
+		return false
+	}
 }
 
 // unnamedSource says why the text of node, which names sources, does not name
@@ -134,16 +149,19 @@ type relationLookup struct {
 }
 
 // lookup returns what reading the relation r names reads, and whether the
-// catalog has it: nothing for a table, and nil for a relation whose reads the
-// catalog does not tell. A name is matched as the catalog spells it, as t and
-// "t" are two tables. An error of the catalog leaves the relation unknown.
+// catalog has it: no relation for a table, and nil for a relation whose reads
+// the catalog does not tell. A name is matched as the catalog spells it, as t
+// and "t" are two tables. An error of the catalog leaves the relation unknown.
 func (l *relationLookup) lookup(ctx context.Context, r analysis.ColumnResource) (reads *namedSources, found bool) {
 	schema := l.database(ctx, r.Database).Schema(r.Schema)
 	if schema == nil {
 		return nil, false
 	}
-	if schema.Table(r.Table) != nil || schema.ExternalTable(r.Table) != nil {
-		return &namedSources{}, true
+	if table := schema.Table(r.Table); table != nil {
+		return columnSources(table.GetColumns()), true
+	}
+	if table := schema.ExternalTable(r.Table); table != nil {
+		return columnSources(table.GetColumns()), true
 	}
 	if view := schema.View(r.Table); view != nil {
 		return definitionSources(view.GetDefinition()), true
@@ -220,9 +238,26 @@ func definitionSources(definition string) *namedSources {
 	return sources
 }
 
+// columnSources returns what reading columns reads beside their table: a
+// virtual column is computed by its expression.
+func columnSources(columns []*metadata.ColumnMetadata) *namedSources {
+	sources := &namedSources{}
+	for _, column := range columns {
+		expression := column.GetGeneration().GetExpression()
+		if expression == "" {
+			continue
+		}
+		computed := definitionSources("SELECT " + expression)
+		sources.elsewhere = sources.elsewhere || computed == nil || computed.elsewhere
+	}
+	return sources
+}
+
 // expand sets what the views in access.Tables read, through nested views, and
-// the names whose own reads are unknown.
-func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementAccess) {
+// the names whose own reads are unknown. It reports whether the tables it
+// found, as against the names it did not, hold all that access.Tables return.
+func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementAccess) bool {
+	known := true
 	seen := make(analysis.ColumnSet, len(access.Tables))
 	var queue []analysis.ColumnResource
 	for r := range access.Tables {
@@ -239,6 +274,7 @@ func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementA
 		queue = queue[1:]
 		if r.Schema == informationSchema {
 			// The catalog holds no system view.
+			known = false
 			continue
 		}
 		reads, _ := l.lookup(ctx, r)
@@ -246,6 +282,7 @@ func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementA
 			access.Unexpanded[r] = true
 			continue
 		}
+		known = known && !reads.elsewhere
 		// An unqualified name in a view is in the view's schema.
 		//
 		// https://docs.snowflake.com/en/sql-reference/name-resolution
@@ -261,6 +298,7 @@ func (l *relationLookup) expand(ctx context.Context, access *analysis.StatementA
 			access.Unexpanded[function] = true
 		}
 	}
+	return known
 }
 
 // hasConditions reports whether node has a clause predicateColumns holds the
