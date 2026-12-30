@@ -253,6 +253,7 @@ func TestAccessesNameEveryTable(t *testing.T) {
 
 		// So is TABLE of a string.
 		{statement: "SELECT * FROM TABLE('db2.public.t')", want: []string{"DB2.PUBLIC.T"}},
+		{statement: "WITH c AS (SELECT * FROM t) SELECT * FROM TABLE('c')", want: []string{"T"}},
 		{statement: "SELECT * FROM db2..t", want: []string{"DB2.PUBLIC.T"}},
 
 		// A stage is no table.

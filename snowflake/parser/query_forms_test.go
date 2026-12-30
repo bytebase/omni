@@ -48,6 +48,7 @@ var queryForms = []struct {
 	{"SELECT a > ALL (SELECT b FROM u) FROM t", []string{"QuantifiedExpr ALL (SELECT b FROM u)"}},
 	{"SELECT a = SOME (SELECT b FROM u) FROM t", []string{"QuantifiedExpr SOME (SELECT b FROM u)"}},
 	{"SELECT (a, b) IN ((1, 2), (3, 4)) FROM t", []string{"RowExpr (a, b)", "RowExpr (1, 2)", "RowExpr (3, 4)"}},
+	{"SELECT a LIKE ANY b, a ILIKE ANY 'a' FROM t", []string{"LikeExpr a LIKE ANY b", "LikeExpr a ILIKE ANY 'a'"}},
 	{"SELECT a LIKE ALL ('a%', '%b') ESCAPE '!' FROM t", []string{"LikeExpr a LIKE ALL ('a%', '%b') ESCAPE '!'"}},
 	{"SELECT d..t.a, d..t.* FROM d..t", []string{"ColumnRef d..t.a", "StarExpr d..t.*"}},
 	{"SELECT ?, :x, :1", []string{"BindVariable ?", "BindVariable :x", "BindVariable :1"}},

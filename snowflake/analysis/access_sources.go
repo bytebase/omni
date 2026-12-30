@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 	"strconv"
@@ -39,8 +38,19 @@ func sourcesOf(node ast.Node) *namedSources {
 
 func (s *namedSources) addTable(name *ast.ObjectName) {
 	if name != nil {
-		s.tables = append(s.tables, name)
+		s.tables = append(s.tables, s.written(name))
 	}
+}
+
+// written returns the name that name stands for, as writtenName does, or name
+// itself where the text does not say that.
+func (s *namedSources) written(name *ast.ObjectName) *ast.ObjectName {
+	written, err := writtenName(name)
+	if err != nil {
+		s.addUnnamed(err)
+		return name
+	}
+	return written
 }
 
 func (s *namedSources) addUnnamed(err error) {
@@ -54,24 +64,6 @@ func (s *namedSources) addUnnamed(err error) {
 func (s *namedSources) addSelector(name string) {
 	s.selectors = append(s.selectors, name)
 	s.addUnnamed(fmt.Errorf("%s reads what its arguments select when it runs, which its text does not name", name))
-}
-
-// resolveWrittenNames replaces each name written as IDENTIFIER('...') by the
-// one its string holds. It leaves one that a variable or an expression gives
-// when the statement runs, and returns an error for the first of them.
-func (s *namedSources) resolveWrittenNames() error {
-	var unnamed error
-	for _, names := range [][]*ast.ObjectName{s.tables, s.functions} {
-		for i, name := range names {
-			written, err := writtenName(name)
-			if err != nil {
-				unnamed = cmp.Or(unnamed, err)
-				continue
-			}
-			names[i] = written
-		}
-	}
-	return unnamed
 }
 
 // tableResources returns names as table-level resources, those without a
@@ -289,10 +281,10 @@ func (w sourceWalker) pipe(node ast.Node) {
 func (w sourceWalker) tableRef(ref *ast.TableRef) {
 	switch {
 	case ref.Name != nil:
-		if w.recursive[ref] || w.isCTE(ref.Name) {
-			w.sources.ctes = append(w.sources.ctes, ref.Name)
+		if name := w.sources.written(ref.Name); w.recursive[ref] || w.isCTE(name) {
+			w.sources.ctes = append(w.sources.ctes, name)
 		} else {
-			w.sources.addTable(ref.Name)
+			w.sources.addTable(name)
 		}
 	case ref.FuncCall != nil:
 		w.tableFunction(ref.FuncCall)
@@ -358,7 +350,7 @@ func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 		}
 		w.sources.addSelector(name)
 	default:
-		w.sources.functions = append(w.sources.functions, &call.Name)
+		w.sources.functions = append(w.sources.functions, w.sources.written(&call.Name))
 	}
 }
 

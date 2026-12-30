@@ -1357,7 +1357,11 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 
 	switch {
 	case ref.Name != nil:
-		_, tableSource, err := q.findTableSchema(ref.Name, q.defaultDatbase, q.defaultSchema)
+		name, err := writtenName(ref.Name)
+		if err != nil {
+			return nil, err
+		}
+		_, tableSource, err := q.findTableSchema(name, q.defaultDatbase, q.defaultSchema)
 		if err != nil {
 			return nil, err
 		}

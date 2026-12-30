@@ -76,13 +76,10 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 	return access, q.use, nil
 }
 
-// unnamedSource replaces the names of sources, which node holds, that are
-// written as IDENTIFIER('...'), and says why the text does not name everything
-// the statement reads or the database it leaves the session in, or returns nil.
+// unnamedSource says why the text of node, which names sources, does not name
+// everything the statement reads or the database it leaves the session in, or
+// returns nil.
 func (q *querySpanExtractor) unnamedSource(node ast.Node, sources *namedSources) error {
-	if err := sources.resolveWrittenNames(); err != nil {
-		return err
-	}
 	if sources.unnamed != nil {
 		return sources.unnamed
 	}
@@ -217,7 +214,7 @@ func definitionSources(definition string) *namedSources {
 		return nil
 	}
 	sources := sourcesOf(file.Stmts[0])
-	if sources.unnamed != nil || sources.resolveWrittenNames() != nil {
+	if sources.unnamed != nil {
 		return nil
 	}
 	return sources
