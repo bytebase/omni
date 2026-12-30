@@ -296,6 +296,9 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 		}
 		return place{}
 	}
+	if s.text(i) == "(" && s.is(i-1, "STREAM") {
+		i--
+	}
 	if s.is(i, "STREAM") {
 		i--
 	}
@@ -339,12 +342,15 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 				return place{kind: kindSchema}
 			}
 			return place{kind: kindRelation}
+		case s.is(sp.lo+1, "STATISTICS"):
+			return place{kind: kindRelation}
 		case s.is(sp.lo+1, "SCHEMAS"), s.is(sp.lo+1, "DATABASES"):
 			return place{kind: kindCatalog}
 		}
 		return place{kind: kindSchema}
-	case s.is(sp.lo, "SHOW") && (s.is(i, "PARTITIONS") || s.is(i, "TBLPROPERTIES")),
+	case s.is(sp.lo, "SHOW") && (s.is(i, "PARTITIONS") || s.is(i, "TBLPROPERTIES") || s.is(i, "STATISTICS")),
 		(s.is(sp.lo, "DESCRIBE") || s.is(sp.lo, "DESC")) && (i == sp.lo || i == sp.lo+1 && (s.is(i, "EXTENDED") || s.is(i, "FORMATTED") || s.is(i, "HISTORY") || s.is(i, "DETAIL"))),
+		(s.is(sp.lo, "DESCRIBE", "TABLE") || s.is(sp.lo, "DESC", "TABLE")) && i == sp.lo+2 && (s.is(i, "EXTENDED") || s.is(i, "FORMATTED")),
 		(s.is(sp.lo, "OPTIMIZE") || s.is(sp.lo, "VACUUM")) && i == sp.lo,
 		s.is(i, "CLONE"), create && s.is(i, "LIKE"):
 		return place{kind: kindRelation}

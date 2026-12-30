@@ -495,7 +495,7 @@ func (p *Parser) parseShow() (Statement, error) {
 
 	case kwTBLPROPERTIES:
 		p.advance()
-		if _, err := p.parseIdentifierReference(); err != nil {
+		if _, err := p.parseNamedTable(); err != nil {
 			return nil, err
 		}
 		if p.match(tokLParen) {
@@ -512,12 +512,20 @@ func (p *Parser) parseShow() (Statement, error) {
 		if !p.match(kwFROM, kwIN) {
 			return nil, p.errorf("expected FROM or IN after SHOW COLUMNS")
 		}
-		if _, err := p.parseIdentifierReference(); err != nil {
+		if _, err := p.parseNamedTable(); err != nil {
 			return nil, err
 		}
 		if p.match(kwFROM, kwIN) {
+			schema := p.pos
 			if _, err := p.parseMultipartIdentifier(); err != nil {
 				return nil, err
+			}
+			table := &p.names[len(p.names)-1]
+			if in := p.literalName(schema, p.pos); in == nil {
+				table.Parts = nil
+			} else if len(table.Parts) == 1 {
+				table.Parts = append(in, table.Parts...)
+				table.Loc.End = p.prevEnd()
 			}
 		}
 
@@ -534,7 +542,7 @@ func (p *Parser) parseShow() (Statement, error) {
 
 	case kwPARTITIONS:
 		p.advance()
-		if _, err := p.parseIdentifierReference(); err != nil {
+		if _, err := p.parseNamedTable(); err != nil {
 			return nil, err
 		}
 		if p.cur().Kind == kwPARTITION {
@@ -548,7 +556,7 @@ func (p *Parser) parseShow() (Statement, error) {
 		if _, err := p.expect(kwTABLE); err != nil {
 			return nil, err
 		}
-		if _, err := p.parseIdentifierReference(); err != nil {
+		if _, err := p.parseNamedTable(); err != nil {
 			return nil, err
 		}
 		if p.match(kwAS) {
@@ -724,7 +732,7 @@ func (p *Parser) tryParseDescribeRelationBody() (string, bool) {
 }
 
 func (p *Parser) parseDescribeRelationTail(isExtended bool) (string, error) {
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return "", err
 	}

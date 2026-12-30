@@ -391,7 +391,7 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 	if err := p.expectWords("COPY", "INTO"); err != nil {
 		return nil, err
 	}
-	target, err := p.parseMultipartIdentifier()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}

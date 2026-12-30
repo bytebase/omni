@@ -95,18 +95,21 @@ func TestConformance(t *testing.T) {
 				}
 			}
 
-			if resolver, ok := Capability[analysis.QuerySpanResolver](kind); ok {
+			spans, resolvesSpans := Capability[analysis.QuerySpanResolver](kind)
+			accesses, resolvesAccesses := Capability[analysis.AccessResolver](kind)
+			if resolvesSpans || resolvesAccesses {
 				database := &analysis.Database{Name: "db", Metadata: &metadata.DatabaseSchemaMetadata{Name: "db"}}
 				request := analysis.QuerySpanRequest{DefaultDatabase: "db", Catalog: analysis.Catalog{
 					ListDatabaseNames: func(context.Context) ([]string, error) { return []string{"db"}, nil },
 					GetDatabase:       func(context.Context, string) (*analysis.Database, error) { return database, nil },
 				}}
 				statement := analysis.QuerySpanStatement{Text: "SELECT é FROM", Start: analysis.Position{Line: 2, Column: 1}}
-				_, err := resolver.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{statement})
-				checkSyntaxError(t, "QuerySpans", err, 2)
-
-				if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
-					_, err := resolver.Accesses(context.Background(), request, []analysis.QuerySpanStatement{statement})
+				if resolvesSpans {
+					_, err := spans.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{statement})
+					checkSyntaxError(t, "QuerySpans", err, 2)
+				}
+				if resolvesAccesses {
+					_, err := accesses.Accesses(context.Background(), request, []analysis.QuerySpanStatement{statement})
 					checkSyntaxError(t, "Accesses", err, 2)
 				}
 			}
@@ -169,18 +172,21 @@ func checkSyntaxError(t *testing.T, call string, err error, line int) {
 // needs no catalog to say what a statement names.
 func TestQuerySpansWithoutCatalog(t *testing.T) {
 	for _, kind := range kinds() {
-		resolver, ok := Capability[analysis.QuerySpanResolver](kind)
-		if !ok {
+		spans, resolvesSpans := Capability[analysis.QuerySpanResolver](kind)
+		accesses, resolvesAccesses := Capability[analysis.AccessResolver](kind)
+		if !resolvesSpans && !resolvesAccesses {
 			continue
 		}
 		t.Run(kind.String(), func(t *testing.T) {
 			statement := analysis.QuerySpanStatement{Text: "SELECT a FROM t", Start: analysis.Position{Line: 1, Column: 1}}
-			spans, err := resolver.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
-			if err == nil && len(spans) != 1 {
-				t.Errorf("got %d spans and no error", len(spans))
+			if resolvesSpans {
+				spans, err := spans.QuerySpans(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
+				if err == nil && len(spans) != 1 {
+					t.Errorf("got %d spans and no error", len(spans))
+				}
 			}
-			if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
-				accesses, err := resolver.Accesses(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
+			if resolvesAccesses {
+				accesses, err := accesses.Accesses(context.Background(), analysis.QuerySpanRequest{DefaultDatabase: "db"}, []analysis.QuerySpanStatement{statement})
 				if err != nil || len(accesses) != 1 || len(accesses[0].Tables) != 1 || len(accesses[0].Unexpanded) != 1 {
 					t.Errorf("Accesses = %+v, %v; want t, unexpanded", accesses, err)
 				}
@@ -207,18 +213,21 @@ func TestQuerySpansOfUnreadableView(t *testing.T) {
 		GetInstanceDatabase: func(ctx context.Context, _, name string) (*analysis.Database, error) { return get(ctx, name) },
 	}}
 	for _, kind := range kinds() {
-		resolver, ok := Capability[analysis.QuerySpanResolver](kind)
-		if !ok {
+		spans, resolvesSpans := Capability[analysis.QuerySpanResolver](kind)
+		accesses, resolvesAccesses := Capability[analysis.AccessResolver](kind)
+		if !resolvesSpans && !resolvesAccesses {
 			continue
 		}
 		t.Run(kind.String(), func(t *testing.T) {
 			statements := []analysis.QuerySpanStatement{{Text: "SELECT a FROM v", Start: analysis.Position{Line: 1, Column: 1}}}
-			_, err := resolver.QuerySpans(context.Background(), request, statements)
-			if syntaxErr, ok := errors.AsType[*analysis.SyntaxError](err); ok {
-				t.Errorf("the query is valid, got %v", syntaxErr)
+			if resolvesSpans {
+				_, err := spans.QuerySpans(context.Background(), request, statements)
+				if syntaxErr, ok := errors.AsType[*analysis.SyntaxError](err); ok {
+					t.Errorf("the query is valid, got %v", syntaxErr)
+				}
 			}
-			if resolver, ok := Capability[analysis.AccessResolver](kind); ok {
-				accesses, err := resolver.Accesses(context.Background(), request, statements)
+			if resolvesAccesses {
+				accesses, err := accesses.Accesses(context.Background(), request, statements)
 				if err != nil || len(accesses) != 1 || !maps.Equal(accesses[0].Tables, accesses[0].Unexpanded) || len(accesses[0].Tables) != 1 {
 					t.Errorf("Accesses = %+v, %v; want v, unexpanded", accesses, err)
 				}

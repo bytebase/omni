@@ -533,7 +533,7 @@ func (p *Parser) parseCreateTableLike() (Statement, error) {
 	if _, err := p.expect(kwLIKE); err != nil {
 		return nil, err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
+	if _, err := p.parseNamedTable(); err != nil {
 		return nil, err
 	}
 	var hasUsing, hasRowFormat, hasStoredAs, hasLocation, hasTblProps bool

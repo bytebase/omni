@@ -29,9 +29,14 @@ type ParseResult struct {
 }
 
 // NameRef is one name a statement uses.
+//
+// Parts is nil for a table, a view or a function in FROM whose name an
+// IDENTIFIER clause computes from more than string literals.
 type NameRef struct {
 	TableRef
 	Kind NameKind
+	// Rows says that a FROM clause or a LATERAL VIEW reads the rows of a function.
+	Rows bool
 }
 
 // NameKind is what a name is used as. The three resolve by rules of their own.
@@ -153,6 +158,11 @@ type ParsedStmt struct {
 	HasTransform bool
 	// HasEmptyPipe is true when a query ends with an empty `|>` pipe stage.
 	HasEmptyPipe bool
+	// HasConditions is true when a query has a clause that keeps some rows and
+	// drops others by more than constants: WHERE, HAVING, QUALIFY, the condition
+	// of a JOIN, LIMIT, OFFSET, INTERSECT, EXCEPT, UNPIVOT without its NULLs,
+	// MATCH_RECOGNIZE, or the arguments of a function that returns rows.
+	HasConditions bool
 	// HasPipe is true when the outermost query uses one or more pipe stages
 	// (`|>` or Databricks single-bar `|`).
 	HasPipe bool

@@ -148,7 +148,8 @@ func (p *Parser) atStream() bool {
 	cp := p.save()
 	defer p.restore(cp)
 	p.advance()
-	return p.canBeImplicitTableAlias()
+	// The workspace reads `stream AS s` as a table called AS, too.
+	return p.cur().Kind == kwAS || p.canBeImplicitTableAlias()
 }
 
 // parseStream parses STREAM table [WITH (option)] or STREAM function(...)
@@ -158,12 +159,8 @@ func (p *Parser) parseStream() (bool, error) {
 	if p.canStartFunctionCall() {
 		return p.parseFunctionTable()
 	}
-	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
-	if err != nil {
+	if err := p.parseTableRef(); err != nil {
 		return false, err
-	}
-	if !isDyn {
-		p.recordTableRef(parts, loc)
 	}
 	if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
 		p.advance()
@@ -303,6 +300,7 @@ func (p *Parser) atMatchRecognize() bool {
 // parseMatchRecognize parses MATCH_RECOGNIZE
 // (sql-ref-syntax-qry-select-match-recognize).
 func (p *Parser) parseMatchRecognize() error {
+	p.hasConditions = true
 	if err := p.expectWords("MATCH_RECOGNIZE", "("); err != nil {
 		return err
 	}

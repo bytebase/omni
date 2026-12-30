@@ -460,7 +460,7 @@ func (p *Parser) parseClone() error {
 	if err := p.expectWords("CLONE"); err != nil {
 		return err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
+	if _, err := p.parseNamedTable(); err != nil {
 		return err
 	}
 	if !p.matchTableVersion() && p.isTemporalClauseStart() {
