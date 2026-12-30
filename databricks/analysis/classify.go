@@ -6,8 +6,8 @@ import (
 
 // statementReadsRows reports whether the server answers statement with rows.
 // SELECT, WITH (when its main statement is a query), FROM-first queries,
-// SHOW, DESCRIBE/DESC, EXPLAIN (including EXPLAIN ANALYZE), TABLE, and VALUES
-// return rows. Empty/comment-only inputs or multi-statement scripts return
+// SHOW, DESCRIBE/DESC, LIST, EXPLAIN (including EXPLAIN ANALYZE), TABLE, and
+// VALUES return rows. Empty/comment-only inputs or multi-statement scripts return
 // (false, nil). Lexical and syntax errors from databricks/parser are propagated
 // with statement-relative byte offsets.
 func statementReadsRows(statement string) (bool, error) {
@@ -19,13 +19,13 @@ func statementReadsRows(statement string) (bool, error) {
 		return false, nil
 	}
 	if body, off, isEA := explainAnalyzeBody(seg.Text); isEA {
-		res, err := parser.ParseDatabricks(body)
+		res, err := parser.Parse(body)
 		if err != nil {
 			return false, offsetParseError(err, seg.ByteStart+off)
 		}
 		return res != nil && len(res.Statements) == 1, nil
 	}
-	res, err := parser.ParseDatabricks(seg.Text)
+	res, err := parser.Parse(seg.Text)
 	if err != nil {
 		return false, offsetParseError(err, seg.ByteStart)
 	}
@@ -37,7 +37,7 @@ func statementReadsRows(statement string) (bool, error) {
 
 // ClassifyStatement reports whether statement is expected to return rows.
 // SELECT, WITH (unless it writes), FROM-first queries, SHOW, DESCRIBE, DESC,
-// EXPLAIN, TABLE, and VALUES are reads; everything else (or an unparseable
+// LIST, EXPLAIN, TABLE, and VALUES are reads; everything else (or an unparseable
 // statement) is a command.
 func ClassifyStatement(statement string) bool {
 	reads, err := statementReadsRows(statement)
@@ -66,7 +66,7 @@ func astReadsRows(stmt parser.Statement) bool {
 		return false
 	}
 	switch ps.Kind {
-	case parser.StmtQuery, parser.StmtShow, parser.StmtDescribe, parser.StmtExplain:
+	case parser.StmtQuery, parser.StmtShow, parser.StmtDescribe, parser.StmtList, parser.StmtExplain:
 		return true
 	default:
 		return false

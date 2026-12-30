@@ -77,6 +77,23 @@ const (
 	StmtExecuteImmediate StmtKind = "EXECUTE_IMMEDIATE"
 	StmtCompound         StmtKind = "COMPOUND"
 	StmtHiveNative       StmtKind = "HIVE_NATIVE"
+
+	// StmtCreateObject, StmtAlterObject, StmtDropObject and StmtUndrop are the
+	// DDL of the objects ParsedStmt.ObjectType names: catalogs, connections,
+	// credentials, external locations, flows, groups, policies, providers,
+	// recipients, shares, volumes.
+	StmtCreateObject    StmtKind = "CREATE_OBJECT"
+	StmtAlterObject     StmtKind = "ALTER_OBJECT"
+	StmtDropObject      StmtKind = "DROP_OBJECT"
+	StmtUndrop          StmtKind = "UNDROP"
+	StmtTag             StmtKind = "TAG"
+	StmtSync            StmtKind = "SYNC"
+	StmtList            StmtKind = "LIST"
+	StmtFileTransfer    StmtKind = "FILE_TRANSFER"
+	StmtTransaction     StmtKind = "TRANSACTION"
+	StmtCursor          StmtKind = "CURSOR"
+	StmtCreateProcedure StmtKind = "CREATE_PROCEDURE"
+	StmtDropProcedure   StmtKind = "DROP_PROCEDURE"
 )
 
 // TableRef identifies a table or view referenced by a parsed statement.
@@ -90,8 +107,12 @@ type TableRef struct {
 // ParsedStmt is a concrete parsed Databricks SQL statement node carrying its
 // statement kind, optional target name/text metadata, and source span.
 type ParsedStmt struct {
-	Kind   StmtKind
-	Target string
+	Kind StmtKind
+	// ObjectType is the kind of object the statement is on, in the words of the
+	// statement (CATALOG, EXTERNAL LOCATION, STREAMING TABLE), where Kind does
+	// not say it.
+	ObjectType string
+	Target     string
 	// TargetLoc records the source byte span of Target when applicable (e.g.
 	// CREATE VIEW / ALTER VIEW target name).
 	TargetLoc Loc

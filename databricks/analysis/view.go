@@ -52,7 +52,7 @@ func ExtractViewDependencies(sql, defaultCatalog, defaultSchema string) ([]viewD
 	if !ok {
 		return nil, errors.New("expected a single Databricks SQL view or query statement")
 	}
-	res, err := parser.ParseDatabricks(seg.Text)
+	res, err := parser.Parse(seg.Text)
 	if err != nil {
 		return nil, offsetParseError(err, seg.ByteStart)
 	}
@@ -112,7 +112,7 @@ func resolveViewDependency(parts []string, defaultCatalog, defaultSchema string)
 // right catalog.
 func QualifyViewDDL(ddl, qualifiedName string) string {
 	// Prefer the full AST TargetLoc when the DDL parses cleanly.
-	if res, err := parser.ParseDatabricks(ddl); err == nil && res != nil && len(res.Statements) == 1 {
+	if res, err := parser.Parse(ddl); err == nil && res != nil && len(res.Statements) == 1 {
 		if ps, ok := res.Statements[0].(*parser.ParsedStmt); ok && ps.Kind == parser.StmtCreateView && !ps.Materialized {
 			if ps.TargetLoc.End > ps.TargetLoc.Start && ps.TargetLoc.End <= len(ddl) {
 				return ddl[:ps.TargetLoc.Start] + qualifiedName + ddl[ps.TargetLoc.End:]
@@ -121,9 +121,9 @@ func QualifyViewDDL(ddl, qualifiedName string) string {
 		return ddl
 	}
 
-	// Fallback to databricks/parser's lexer for view DDLs with Databricks-only
-	// clauses beyond the Spark 4.0.5 grammar (still rejecting MATERIALIZED VIEW
-	// and handling comments and escaped backticks accurately).
+	// Fall back to the lexer for a view with a clause newer than the parser
+	// (still rejecting MATERIALIZED VIEW and handling comments and escaped
+	// backticks accurately).
 	l := parser.NewLexer(ddl)
 	tok := l.NextToken()
 	if l.Err() != nil || tok.Kind != parser.KwCreate {
@@ -175,9 +175,9 @@ func QualifyViewDDL(ddl, qualifiedName string) string {
 // views by. Databricks states a view's query as it was written, which resolves
 // in the catalog and schema of the session that wrote it. A name is completed
 // when, resolved there, it is one of reads, the full names of what the view
-// reads. A statement Spark's grammar does not hold is returned unchanged.
+// reads. A statement the parser does not accept is returned unchanged.
 func QualifyViewReads(ddl, catalog, schema string, reads []string) string {
-	res, err := parser.ParseDatabricks(ddl)
+	res, err := parser.Parse(ddl)
 	if err != nil || res == nil || len(res.Statements) != 1 {
 		return ddl
 	}

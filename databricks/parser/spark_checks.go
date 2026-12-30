@@ -232,19 +232,9 @@ var sparkICULocales = map[string]struct{}{
 	"ZU": {},
 }
 
-// isTrimSparkCollation reports whether a collation name uses a TRIM/RTRIM
-// specifier, which Spark v4.0.5 rejects at parse time in both expression
-// COLLATE clauses and data type COLLATE clauses (UNSUPPORTED_FEATURE.TRIM_COLLATION).
-func isTrimSparkCollation(raw string) bool {
-	parts := splitMultipartIdent(raw)
-	last := strings.ToUpper(exactIdentName(parts[len(parts)-1]))
-	return last == "TRIM" || last == "RTRIM" ||
-		strings.HasSuffix(last, "_TRIM") || strings.HasSuffix(last, "_RTRIM")
-}
-
 // isValidSparkCollation validates a collation name (optionally qualified with
-// SYSTEM.BUILTIN.) against Apache Spark 4.0.5's CollationFactory, rejecting
-// unknown names and unsupported TRIM/RTRIM collations.
+// SYSTEM.BUILTIN.) against Apache Spark's CollationFactory, rejecting unknown
+// names. The one trim specifier is RTRIM (sql-ref-collation).
 func isValidSparkCollation(raw string) bool {
 	parts := splitMultipartIdent(raw)
 	for i := range parts {
@@ -267,6 +257,7 @@ func isValidSparkCollation(raw string) bool {
 	default:
 		return false
 	}
+	name = strings.TrimSuffix(name, "_RTRIM")
 	if name == "UTF8_BINARY" || name == "UTF8_LCASE" {
 		return true
 	}
@@ -426,12 +417,48 @@ func validateTypedLiteral(kind TokenKind, rawLit string) bool {
 		return true
 	case kwDATE:
 		return isValidSparkDate(val)
+	case kwTIME:
+		return isValidTime(val)
 	case kwTIMESTAMP, kwTIMESTAMP_LTZ, kwTIMESTAMP_NTZ:
 		return isValidSparkTimestamp(val)
 	case kwINTERVAL:
 		return isValidSparkIntervalString(val)
 	}
 	return false
+}
+
+// isValidTime checks a TIME literal: [T]h[h]:m[m][:s[s][.fraction]] [AM | PM]
+// with at most nine digits of fraction (data-types/time-type).
+func isValidTime(s string) bool {
+	s = strings.ToUpper(strings.TrimSpace(s))
+	largest := 23
+	if clock, ok := strings.CutSuffix(s, "M"); ok {
+		if !strings.HasSuffix(clock, "A") && !strings.HasSuffix(clock, "P") {
+			return false
+		}
+		s, largest = strings.TrimSpace(clock[:len(clock)-1]), 12
+	}
+	parts := strings.Split(strings.TrimPrefix(s, "T"), ":")
+	if len(parts) < 2 || len(parts) > 3 {
+		return false
+	}
+	if len(parts) == 3 {
+		seconds, fraction, _ := strings.Cut(parts[2], ".")
+		if len(fraction) > 9 || strings.Trim(fraction, "0123456789") != "" {
+			return false
+		}
+		parts[2] = seconds
+	}
+	for i, part := range parts {
+		most := 59
+		if i == 0 {
+			most = largest
+		}
+		if n, ok := parseDigits(part, 1, 2); !ok || n > most || i == 0 && largest == 12 && n == 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // isValidSparkConditionName checks Spark v4.0.5 AstBuilder.assertConditionName:

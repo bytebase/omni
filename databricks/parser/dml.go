@@ -40,7 +40,7 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	ambiguous := p.hasAmbiguousInsertTableTarget()
 	target, err := p.parseInsertIntoWithTable(true)
 	if err == nil {
-		if err = p.parseQuery(); err == nil && p.isStatementEnd() {
+		if err = p.parseInsertSource(); err == nil && p.isStatementEnd() {
 			return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
@@ -55,7 +55,7 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseQuery(); err != nil {
+	if err := p.parseInsertSource(); err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
@@ -106,13 +106,17 @@ func (p *Parser) hasAmbiguousInsertTableTarget() bool {
 	if p.cur().Kind != kwINSERT {
 		return false
 	}
-	if p.peek(1).Kind != kwINTO && p.peek(1).Kind != kwOVERWRITE {
+	into := 1
+	if p.peek(1).Kind == kwWITH { // WITH SCHEMA EVOLUTION
+		into = 4
+	}
+	if p.peek(into).Kind != kwINTO && p.peek(into).Kind != kwOVERWRITE {
 		return false
 	}
-	if p.peek(2).Kind != kwTABLE {
+	if p.peek(into+1).Kind != kwTABLE {
 		return false
 	}
-	switch p.peek(3).Kind {
+	switch p.peek(into + 2).Kind {
 	case kwSELECT, kwFROM, kwWITH, kwVALUES, kwTABLE, kwMAP, kwREDUCE:
 		return true
 	}
@@ -125,12 +129,20 @@ func (p *Parser) hasAmbiguousInsertTableTarget() bool {
 //  3. INSERT INTO TABLE? identifierReference optionsClause? REPLACE whereClause
 //  4. INSERT OVERWRITE LOCAL? DIRECTORY stringLit rowFormat? createFileFormat?
 //  5. INSERT OVERWRITE LOCAL? DIRECTORY stringLit? tableProvider (OPTIONS propertyList)?
+//
+// and what sql-ref-syntax-dml-insert-into adds: WITH SCHEMA EVOLUTION, and
+// REPLACE USING and REPLACE ON beside REPLACE WHERE.
 func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, error) {
 	if _, err := p.expect(kwINSERT); err != nil {
 		return "", err
 	}
+	p.replaceOn = false
+	if p.flowInsert != notFlowInsert && p.atWords("ONCE", "INTO") {
+		p.advance()
+	}
+	evolution := p.matchWords("WITH", "SCHEMA", "EVOLUTION")
 	if p.match(kwOVERWRITE) {
-		if p.cur().Kind == kwLOCAL || p.cur().Kind == kwDIRECTORY {
+		if !evolution && (p.cur().Kind == kwLOCAL || p.cur().Kind == kwDIRECTORY) {
 			cpDir := p.save()
 			p.match(kwLOCAL)
 			if p.match(kwDIRECTORY) {
@@ -245,6 +257,9 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 	if _, err := p.expect(kwINTO); err != nil {
 		return "", err
 	}
+	if p.flowInsert == flowInsertOnce {
+		p.matchWords("ONCE")
+	}
 	if allowOptionalTable && p.isOptionalInsertTableKeyword() {
 		p.advance()
 	}
@@ -257,29 +272,137 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 			return "", err
 		}
 	}
-	if p.match(kwREPLACE) {
-		if err := p.parseWhereClause(); err != nil {
-			return "", err
-		}
-		return target, nil
-	}
 	if p.cur().Kind == kwPARTITION {
 		if err := p.parsePartitionSpec(false); err != nil {
 			return "", err
 		}
+		return target, p.parseInsertColumns()
 	}
+	if (p.peek(1).Kind == kwBY && p.peek(2).Kind == kwNAME && p.atReplaceUsingOrOn(3)) && p.cur().Kind.isIdentifier() {
+		p.advance() // the alias before BY NAME
+	}
+	before := p.pos
+	if err := p.parseInsertColumns(); err != nil {
+		return "", err
+	}
+	listed := p.pos > before && p.toks[p.pos-1].Kind == tokRParen
+	p.matchReplaceAlias()
+	if p.cur().Kind != kwREPLACE {
+		return target, nil
+	}
+	if listed && p.peek(1).Kind == kwUSING {
+		return "", p.errorf("REPLACE USING cannot follow a list of columns")
+	}
+	return target, p.parseInsertReplace()
+}
+
+// parseInsertColumns parses [BY NAME | (columns)] before the source of an
+// INSERT.
+func (p *Parser) parseInsertColumns() error {
 	if p.cur().Kind == kwBY && p.peek(1).Kind == kwNAME {
 		p.advance()
 		p.advance()
-	} else if p.cur().Kind == tokLParen {
-		cp := p.save()
-		if err := p.parseIdentifierList(); err == nil && p.looksLikeQueryStart() {
-			// column list before query
-		} else {
-			p.restore(cp)
+		return nil
+	}
+	if p.cur().Kind != tokLParen {
+		return nil
+	}
+	cp := p.save()
+	if err := p.parseIdentifierList(); err != nil {
+		p.restore(cp)
+		return nil
+	}
+	if !p.looksLikeQueryStart() && p.cur().Kind != kwREPLACE && !p.atReplaceUsingOrOn(1) && !p.atReplaceUsingOrOn(2) {
+		p.restore(cp)
+	}
+	return nil
+}
+
+func (p *Parser) atReplaceUsingOrOn(offset int) bool {
+	return p.peek(offset).Kind == kwREPLACE && (p.peek(offset+1).Kind == kwUSING || p.peek(offset+1).Kind == kwON)
+}
+
+// matchReplaceAlias consumes the alias of the target, which only INSERT ...
+// REPLACE USING and REPLACE ON take.
+func (p *Parser) matchReplaceAlias() bool {
+	switch {
+	case p.atReplaceUsingOrOn(1) && (p.cur().Kind.isIdentifier() || p.cur().Kind == kwAS || p.cur().Kind == kwBY):
+		p.advance()
+	case p.cur().Kind == kwAS && p.atReplaceUsingOrOn(2):
+		p.advance()
+		p.advance()
+	default:
+		return false
+	}
+	return true
+}
+
+// parseInsertReplace parses REPLACE WHERE condition, REPLACE USING (columns)
+// or REPLACE ON condition (sql-ref-syntax-dml-insert-into).
+func (p *Parser) parseInsertReplace() error {
+	if _, err := p.expect(kwREPLACE); err != nil {
+		return err
+	}
+	if p.match(kwUSING) {
+		return p.parseIdentifierList()
+	}
+	if p.replaceOn = p.match(kwON); !p.replaceOn && !p.match(kwWHERE) {
+		return p.errorf("expected WHERE, USING or ON after REPLACE, got %q", p.cur().Text)
+	}
+	prev := p.sourceParen
+	p.sourceParen = p.findSourceParen()
+	defer func() { p.sourceParen = prev }()
+	return p.parseBooleanExpression()
+}
+
+// findSourceParen returns the position of the parenthesis that opens the
+// source of an INSERT after its REPLACE condition, or 0. Without it,
+// REPLACE ON a.b = c (SELECT 1) would read c(SELECT 1) as a call.
+func (p *Parser) findSourceParen() int {
+	for off := 0; ; off++ {
+		switch p.peek(off).Kind {
+		case tokEOF, tokSemicolon, tokRParen:
+			return 0
+		case tokLParen, tokLBracket:
+			end := p.matchingCloseOffset(off)
+			if end < 0 {
+				return 0
+			}
+			if p.peek(off).Kind == tokLParen && p.startsWithQueryKeywordAt(off, true) {
+				after := end + 1
+				if p.peek(after).Kind == kwAS {
+					after++
+				}
+				if p.isStatementEndAt(end+1) || p.isStatementEndAt(after+1) || p.peek(after+1).Kind == tokLParen ||
+					p.peek(end+1).Kind == kwUNION || p.peek(end+1).Kind == kwINTERSECT || p.peek(end+1).Kind == kwEXCEPT {
+					return p.pos + off
+				}
+			}
+			off = end
 		}
 	}
-	return target, nil
+}
+
+// parseInsertSource parses the source of an INSERT. A query in parentheses
+// may have an alias, which REPLACE ON names it by.
+func (p *Parser) parseInsertSource() error {
+	end := -1
+	if p.cur().Kind == tokLParen {
+		if off := p.matchingCloseOffset(0); off > 0 {
+			end = p.pos + off + 1
+		}
+	}
+	replaceOn := p.replaceOn
+	if err := p.parseQuery(); err != nil {
+		return err
+	}
+	if p.pos != end || p.isStatementEnd() || p.flowInsert != notFlowInsert {
+		return nil
+	}
+	if replaceOn {
+		return p.parseDMLTableAlias()
+	}
+	return p.parseTableAlias()
 }
 
 // isOptionalInsertTableKeyword reports whether `TABLE` after `INSERT INTO` or
@@ -305,7 +428,7 @@ func (p *Parser) isOptionalInsertTableKeyword() bool {
 	case kwBY:
 		return p.peek(2).Kind != kwNAME
 	case kwREPLACE:
-		return p.peek(2).Kind != kwWHERE
+		return p.peek(2).Kind != kwWHERE && p.peek(2).Kind != kwUSING && p.peek(2).Kind != kwON
 	case kwIF:
 		return p.peek(2).Kind != kwNOT
 	}
@@ -537,9 +660,18 @@ func (p *Parser) parseMatchedAction() error {
 		return err
 	}
 	if p.match(tokAsterisk) {
-		return nil
+		return p.parseOptionalStarExcept()
 	}
 	return p.parseAssignmentList()
+}
+
+// parseOptionalStarExcept parses the EXCEPT (columns) that may follow the *
+// of UPDATE SET * and INSERT * (delta-merge-into).
+func (p *Parser) parseOptionalStarExcept() error {
+	if p.cur().Kind != kwEXCEPT {
+		return nil
+	}
+	return p.parseExceptClause()
 }
 
 func (p *Parser) parseNotMatchedAction() error {
@@ -547,7 +679,7 @@ func (p *Parser) parseNotMatchedAction() error {
 		return err
 	}
 	if p.match(tokAsterisk) {
-		return nil
+		return p.parseOptionalStarExcept()
 	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return err

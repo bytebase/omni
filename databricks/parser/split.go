@@ -64,16 +64,16 @@ type caseFrame struct {
 }
 
 // Split splits a Databricks/Spark SQL script into segments at top-level
-// semicolons using the Spark 4.0.5 lexer. Semicolons inside single-quoted
-// strings, double-quoted strings, raw strings (R'...' / R"..."),
+// semicolons using the parser's lexer. Semicolons inside single-quoted
+// strings, double-quoted strings, raw strings (R'...' / R"..."), $$ bodies,
 // backtick-quoted identifiers, line comments (`--` including Spark's `\` + LF
 // continuation), nested block comments (`/* /* ... */ */`), optimizer hints
 // (`/*+ ... */`), and compound `BEGIN [NOT ATOMIC] ... END` scripting blocks
 // (including nested `BEGIN...END`, labeled blocks whose labels may be
 // non-reserved keywords such as `loop` or `if`, `IF...END IF`,
 // `CASE...END CASE`, `WHILE...END WHILE`, `REPEAT...END REPEAT`,
-// `LOOP...END LOOP`, `FOR...END FOR`, and `DECLARE EXIT HANDLER FOR ...
-// BEGIN...END`) do not split statements.
+// `LOOP...END LOOP`, `FOR...END FOR`, `DECLARE EXIT HANDLER FOR ...
+// BEGIN...END`, and the body of CREATE PROCEDURE) do not split statements.
 //
 // Byte spans are contiguous across [0, len(script)) with
 // Text == script[ByteStart:ByteEnd]. Empty segments (lone semicolons,
@@ -130,10 +130,8 @@ func Split(script string) []Segment {
 			cachedBase = blockStart
 			cachedIdx = 0
 			cachedParser = &Parser{
-				src:               script[blockStart:],
-				toks:              toks,
-				selectListFromPos: -1,
-				allowQualifiedTVF: true,
+				src:  script[blockStart:],
+				toks: toks,
 			}
 		}
 		relStart := blockStart - cachedBase
@@ -152,21 +150,14 @@ func Split(script string) []Segment {
 		p.openCaseRuns = p.openCaseRuns[:0]
 		p.inCompound = false
 		p.inFromStatement = false
-		p.disallowParamMarkers = false
 		p.disallowColumnRefs = false
 		p.inWindowFrameBound = false
-		p.disallowGeneratedCols = false
-		p.relaxFunctionDataTypes = false
 		p.windowSpecSeen = false
 		p.scriptScopes = p.scriptScopes[:0]
 		p.queryDepth = 0
-		p.queryParenDepth = 0
 		p.hasTransform = false
 		p.hasEmptyPipe = false
 		p.hasPipe = false
-		p.inSelectList = false
-		p.selectListFromPos = -1
-		p.probingSingleBarPipe = false
 		p.limitLoc = Loc{}
 		p.limitAll = false
 		p.offsetLoc = Loc{}
@@ -507,6 +498,34 @@ func Split(script string) []Segment {
 		return true
 	}
 
+	// splitAfterBlock ends the segment after the valid compound block at
+	// blockStart, and reports false when the parser reads no block there.
+	splitAfterBlock := func(blockStart int) bool {
+		endByte, isEOF, ok := tryParseCompoundBlock(blockStart)
+		if !ok {
+			return false
+		}
+		segEnd := endByte
+		if !isEOF {
+			segEnd = extendSameLineTrailingComment(script, endByte)
+		}
+		segments = append(segments, Segment{
+			Text:      script[start:segEnd],
+			ByteStart: start,
+			ByteEnd:   segEnd,
+		})
+		buf = buf[:0]
+		l.pos = segEnd
+		l.inHint = false
+		start = segEnd
+		stmtStart = true
+		prevTokKind = tokEOF
+		return true
+	}
+
+	inProcedure := false // in CREATE PROCEDURE, before its body
+	procedureParens := 0
+
 	for {
 		tok := nextTok()
 		if tok.Kind == tokEOF {
@@ -530,35 +549,31 @@ func Split(script string) []Segment {
 			})
 			start = segEnd
 			stmtStart = true
+			inProcedure = false
 			continue
 		}
 
 		if len(stack) == 0 {
 			if stmtStart {
+				// BEGIN TRANSACTION and BEGIN WORK are statements, not blocks
+				// (sql-ref-syntax-txn-begin-transaction).
+				if tok.Kind == kwBEGIN && (isWord(peekTok(0), "TRANSACTION") || isWord(peekTok(0), "WORK")) &&
+					(peekTok(1).Kind == tokSemicolon || peekTok(1).Kind == tokEOF) {
+					stmtStart = false
+					continue
+				}
 				if tok.Kind == kwBEGIN || (tok.Kind.isIdentifier() && peekTok(0).Kind == tokColon && peekTok(1).Kind == kwBEGIN) {
-					if endByte, isEOF, ok := tryParseCompoundBlock(tok.Start); ok {
-						if isEOF {
-							segments = append(segments, Segment{
-								Text:      script[start:],
-								ByteStart: start,
-								ByteEnd:   len(script),
-							})
-							return segments
-						}
-						segEnd := extendSameLineTrailingComment(script, endByte)
-						buf = buf[:0]
-						l.pos = segEnd
-						l.inHint = false
-						segments = append(segments, Segment{
-							Text:      script[start:segEnd],
-							ByteStart: start,
-							ByteEnd:   segEnd,
-						})
-						start = segEnd
-						stmtStart = true
-						prevTokKind = tokEOF
+					if splitAfterBlock(tok.Start) {
 						continue
 					}
+				}
+				if tok.Kind == kwCREATE {
+					next := 0
+					if peekTok(0).Kind == kwOR && peekTok(1).Kind == kwREPLACE {
+						next = 2
+					}
+					inProcedure = isWord(peekTok(next), "PROCEDURE")
+					procedureParens = 0
 				}
 				if tok.Kind == kwBEGIN {
 					stmtStart = false
@@ -575,6 +590,22 @@ func Split(script string) []Segment {
 					continue
 				}
 				stmtStart = false
+				continue
+			}
+			// The body of CREATE PROCEDURE is a block
+			// (sql-ref-syntax-ddl-create-procedure).
+			if inProcedure {
+				switch {
+				case tok.Kind == tokLParen:
+					procedureParens++
+				case tok.Kind == tokRParen:
+					procedureParens--
+				case tok.Kind == kwBEGIN && procedureParens == 0:
+					inProcedure = false
+					if !splitAfterBlock(tok.Start) {
+						enterBeginBlock("")
+					}
+				}
 			}
 			continue
 		}
