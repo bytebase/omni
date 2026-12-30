@@ -1,5 +1,7 @@
 -- pin: default cockroachdb/cockroach:v25.2.3 sha256:4a412731d1cfc5d6dea7431b7ce383b502966c9d589163d63db9e1ff7b51495a v25.2.3
 -- pin: v24.1 cockroachdb/cockroach:v24.1.0 sha256:cc4e3ee67104d6f6434c81b555d69d4eb319f8aa0c5495931ffbe9273adfc4b5 v24.1.0
+-- pin: v26.1 cockroachdb/cockroach:v26.1.0 sha256:56ef280835cdde196ab549b665159b880846fddc0d7e9a58afc2c909e2a29e6c v26.1.0
+-- pin: v26.4 cockroachdb/cockroach:v26.4.3 sha256:e65ed42aecf4ff3090301a06c3bfcc1e7a079bc97878cefb844b7b811f40c764 v26.4.3
 
 == TestCreateClausesWithoutPrivileges/default default#1
 > exec
@@ -206,5 +208,113 @@
 | 	FAMILY f1 (id),
 | 	FAMILY f2 (at)
 | )
+> rollback
+< ok
+
+== TestCreateClausesWithoutPrivileges/v26.1 v26.1#1
+> exec
+|
+| CREATE TABLE touched (id INT PRIMARY KEY, at TIMESTAMP DEFAULT now() ON UPDATE now(), FAMILY f1 (id), FAMILY f2 (at));
+| CREATE SEQUENCE cached CACHE 10;
+| CREATE USER no_privileges;
+< ok 0 -
+> begin
+< ok
+> exec
+| SET LOCAL ROLE root
+< ok 0 -
+> query
+| SHOW CREATE ALL TABLES
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.touched (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMP NULL DEFAULT now():::TIMESTAMP ON UPDATE now():::TIMESTAMP,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id),
+| 	FAMILY f2 (at)
+| ) WITH (schema_locked = true);
+< row
+: string
+| CREATE SEQUENCE public.cached MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 PER NODE CACHE 10;
+> rollback
+< ok
+> begin
+< ok
+> exec
+| SET LOCAL ROLE no_privileges
+< ok 0 -
+> query
+| SHOW CREATE ALL TABLES
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.touched (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMP NULL DEFAULT now():::TIMESTAMP ON UPDATE now():::TIMESTAMP,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id),
+| 	FAMILY f2 (at)
+| ) WITH (schema_locked = true);
+< row
+: string
+| CREATE SEQUENCE public.cached MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 PER NODE CACHE 10;
+> rollback
+< ok
+
+== TestCreateClausesWithoutPrivileges/v26.4 v26.4#1
+> exec
+|
+| CREATE TABLE touched (id INT PRIMARY KEY, at TIMESTAMP DEFAULT now() ON UPDATE now(), FAMILY f1 (id), FAMILY f2 (at));
+| CREATE SEQUENCE cached CACHE 10;
+| CREATE USER no_privileges;
+< ok 0 -
+> begin
+< ok
+> exec
+| SET LOCAL ROLE root
+< ok 0 -
+> query
+| SHOW CREATE ALL TABLES
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.touched (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMP NULL DEFAULT now():::TIMESTAMP ON UPDATE now():::TIMESTAMP,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id),
+| 	FAMILY f2 (at)
+| ) WITH (schema_locked = true);
+< row
+: string
+| CREATE SEQUENCE public.cached MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 PER NODE CACHE 10;
+> rollback
+< ok
+> begin
+< ok
+> exec
+| SET LOCAL ROLE no_privileges
+< ok 0 -
+> query
+| SHOW CREATE ALL TABLES
+< result
+< column "create_statement" "TEXT"
+< row
+: string
+| CREATE TABLE public.touched (
+| 	id INT8 NOT NULL,
+| 	at TIMESTAMP NULL DEFAULT now():::TIMESTAMP ON UPDATE now():::TIMESTAMP,
+| 	CONSTRAINT touched_pkey PRIMARY KEY (id ASC),
+| 	FAMILY f1 (id),
+| 	FAMILY f2 (at)
+| ) WITH (schema_locked = true);
+< row
+: string
+| CREATE SEQUENCE public.cached MINVALUE 1 MAXVALUE 9223372036854775807 INCREMENT 1 START 1 PER NODE CACHE 10;
 > rollback
 < ok

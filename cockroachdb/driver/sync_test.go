@@ -163,8 +163,14 @@ func TestSyncQueriesOrderTheirRows(t *testing.T) {
 		listMaterializedViewQuery,
 		listViewQuery,
 		listViewDependencyQuery,
-		listIndexQuery,
-		listFunctionQuery,
+		listIndexQuery(false),
+		listIndexQuery(true),
+		listFunctionQuery(false),
+		listFunctionQuery(true),
+		listEnumTypeQuery(false),
+		listEnumTypeQuery(true),
+		listTriggerQuery,
+		listOwnedSequenceQuery,
 	} {
 		if !strings.Contains(strings.ToUpper(query), "ORDER BY") {
 			t.Errorf("a sync query returns rows the container orders itself:\n%s", query)
@@ -179,7 +185,7 @@ func TestSyncQueriesOrderTheirRows(t *testing.T) {
 // privilege on the tables, which must get what root does: some catalog tables
 // leave such a table out and report nothing.
 func TestCreateClausesWithoutPrivileges(t *testing.T) {
-	for _, role := range []string{"default", testcontainer.V241} {
+	for _, role := range []string{"default", testcontainer.V241, testcontainer.V261, testcontainer.V264} {
 		t.Run(role, func(t *testing.T) {
 			db := testcontainer.OpenRole(t, role)
 			t.Cleanup(func() { _ = db.Close() })
@@ -196,8 +202,12 @@ CREATE USER no_privileges;`)
 				if _, err := txn.Exec("SET LOCAL ROLE " + asUser); err != nil {
 					t.Fatal(err)
 				}
+				blocked, err := internalsBlocked(txn, testcontainer.ServerVersion(t, role))
+				if err != nil {
+					t.Fatal(err)
+				}
 				at := &metadatapb.ColumnMetadata{Name: "at"}
-				clauses, err := getCreateClauses(txn, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}}, nil, nil)
+				clauses, err := getCreateClauses(txn, blocked, map[tableKey][]*metadatapb.ColumnMetadata{{Schema: "public", Table: "touched"}: {at}}, nil, nil)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -248,7 +258,7 @@ GRANT SELECT ON quoted TO reads_one;`)
 		if _, err := txn.Exec("SET LOCAL ROLE " + asUser); err != nil {
 			t.Fatal(err)
 		}
-		triggers, err := getTriggers(txn)
+		triggers, err := getTriggers(txn, false)
 		if err != nil {
 			t.Fatal(err)
 		}

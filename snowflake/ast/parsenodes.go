@@ -655,6 +655,14 @@ type TypedLiteral struct {
 	Loc
 }
 
+// WindowExpr represents <expr> OVER ( ... ) where <expr> is no function call,
+// whose window is FuncCallExpr's Over. A semantic view's metric takes one.
+type WindowExpr struct {
+	Expr Node
+	Over *WindowSpec
+	Loc
+}
+
 // CollateExpr represents expr COLLATE collation_name.
 type CollateExpr struct {
 	Expr      Node
@@ -772,6 +780,7 @@ type ExistsExpr struct {
 // Not a top-level Node — embedded in FuncCallExpr.
 type WindowSpec struct {
 	PartitionBy []Node
+	Excluding   bool // PARTITION BY EXCLUDING, in a semantic view
 	OrderBy     []*OrderItem
 	Frame       *WindowFrame // nil if no frame clause
 	Loc         Loc
@@ -819,6 +828,7 @@ var (
 	_ Node = (*FuncCallExpr)(nil)
 	_ Node = (*IffExpr)(nil)
 	_ Node = (*CollateExpr)(nil)
+	_ Node = (*WindowExpr)(nil)
 	_ Node = (*IsExpr)(nil)
 	_ Node = (*BetweenExpr)(nil)
 	_ Node = (*InExpr)(nil)
@@ -3255,8 +3265,8 @@ var (
 //   - Stage      — an internal/external stage reference beginning with '@':
 //     @[ns.]name[/path], @[ns.]%table[/path], @~[/path].
 //   - External   — a cloud-storage URI single-quoted string:
-//     's3://...', 'gcs://...', 'azure://...' (any 'scheme://...').
-//   - LocalFile  — a file:// URI (PUT source / GET target) or a bare local path.
+//     's3://...', 'gcs://...', 'azure://...', and any other string.
+//   - LocalFile  — a file:// URI or a string (PUT source / GET target).
 //
 // Exactly one of the kind-specific fields is meaningful per Kind. Raw holds the
 // verbatim source text of the location in every case (e.g. "@mystage/a.csv",
@@ -3272,11 +3282,12 @@ type StageLocation struct {
 type StageLocationKind int
 
 const (
-	// StageRef is an '@'-prefixed internal or external stage reference.
+	// StageRef is an '@'-prefixed internal or external stage reference, written
+	// bare, as a string or in IDENTIFIER( ... ).
 	StageRef StageLocationKind = iota
 	// StageExternal is a cloud-storage URI ('s3://...' / 'gcs://...' / 'azure://...').
 	StageExternal
-	// StageLocalFile is a file:// URI or a bare local filesystem path.
+	// StageLocalFile is a client's file:// URI or path.
 	StageLocalFile
 )
 
@@ -3306,46 +3317,32 @@ type CopyOption struct {
 	Loc
 }
 
-// CopyIntoTableStmt represents COPY INTO <table> (a data load):
+// CopyIntoTableStmt represents
 //
-//	COPY INTO [ns.]table [ (cols) ]
-//	  FROM { stage | location | ( SELECT ...$col... FROM stage ) }
-//	  [ FILES = (...) ] [ PATTERN = '...' ] [ FILE_FORMAT = (...) ]
-//	  [ copyOptions ] [ VALIDATION_MODE = ... ]
+//	COPY INTO <table> [ ( <col> [ , ... ] ) ]
+//	  [ FROM { <location> | ( <query> ) | TABLE( ... ) } ] [ <properties> ]
 //
-// When the source is a transformation query, Transform holds the SELECT and
-// From is nil; otherwise From holds the stage/location source. Options holds
-// every option that followed the source (FILES / PATTERN / FILE_FORMAT /
-// copyOptions / VALIDATION_MODE), each as a CopyOption, preserving source order.
+// At most one of From, FromQuery and FromTable is set.
 type CopyIntoTableStmt struct {
 	Target    *ObjectName
-	Columns   []Ident        // optional ( col, ... ) before FROM; nil if absent
-	From      *StageLocation // stage/location source; nil when Transform is set
-	Transform *SelectStmt    // FROM ( SELECT ... ) transformation; nil for the plain form
-	Options   []*CopyOption  // FILES / PATTERN / FILE_FORMAT / copyOptions / VALIDATION_MODE
+	Columns   []Ident
+	From      *StageLocation
+	FromQuery Node
+	FromTable *TableRef
+	Options   []*CopyOption
 	Loc
 }
 
-// CopyIntoLocationStmt represents COPY INTO <location> (a data unload):
+// CopyIntoLocationStmt represents
 //
-//	COPY INTO { stage | location }
-//	  FROM { [ns.]table | ( query ) }
-//	  [ PARTITION BY <expr> ] [ FILE_FORMAT = (...) ] [ copyOptions ]
-//	  [ VALIDATION_MODE = RETURN_ROWS ] [ HEADER ]
-//
-// Either FromTable or FromQuery is set (the unload source). Partition holds the
-// PARTITION BY expression (nil if absent). Options holds FILE_FORMAT /
-// copyOptions / VALIDATION_MODE / HEADER, preserving source order.
+//	COPY INTO <location> FROM { <table> | ( <query> ) }
+//	  [ PARTITION BY <expr> ] [ <properties> ]
 type CopyIntoLocationStmt struct {
-	Into *StageLocation
-	// IntoOptions are an external location's parameters, written between the
-	// location and FROM: STORAGE_INTEGRATION = <name> or CREDENTIALS = ( ... ),
-	// then ENCRYPTION = ( ... ).
-	IntoOptions []*CopyOption
-	FromTable   *ObjectName   // FROM <table>; nil when FromQuery is set
-	FromQuery   Node          // FROM ( query ); nil when FromTable is set
-	Partition   Node          // PARTITION BY <expr>; nil if absent
-	Options     []*CopyOption // FILE_FORMAT / copyOptions / VALIDATION_MODE / HEADER
+	Into      *StageLocation
+	FromTable *ObjectName // nil when FromQuery is set
+	FromQuery Node        // nil when FromTable is set
+	Partition Node        // nil if absent
+	Options   []*CopyOption
 	Loc
 }
 
@@ -3393,25 +3390,25 @@ type GetStmt struct {
 
 // ListStmt represents LIST / LS (enumerate the files in a stage):
 //
-//	{ LIST | LS } <stage> [ PATTERN = '<regex>' ]
+//	{ LIST | LS } <stage> [ <properties> ]
 //
 // Short is true when the LS alias was used.
 type ListStmt struct {
 	Short   bool
 	Stage   *StageLocation
-	Pattern *Literal // PATTERN = '<regex>'; nil if absent
+	Options []*CopyOption
 	Loc
 }
 
 // RemoveStmt represents REMOVE / RM (delete files from a stage):
 //
-//	{ REMOVE | RM } <stage> [ PATTERN = '<regex>' ]
+//	{ REMOVE | RM } <stage> [ <properties> ]
 //
 // Short is true when the RM alias was used.
 type RemoveStmt struct {
 	Short   bool
 	Stage   *StageLocation
-	Pattern *Literal // PATTERN = '<regex>'; nil if absent
+	Options []*CopyOption
 	Loc
 }
 
@@ -3972,14 +3969,8 @@ var (
 //     re-staling, every clause after ALLOWED_VALUES is captured open-ended as a
 //     CopyOption; only ALLOWED_VALUES — the one structural anchor the docs pin
 //     to first position — is lifted into a dedicated field.
-//   - SEMANTIC VIEW: a logical model over tables. Its TABLES / RELATIONSHIPS /
-//     FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES sections are each a
-//     comma-separated definition list inside a parenthesized group whose inner
-//     grammar is large and version-growing; rather than model each inner
-//     definition, each section's body is captured as a balanced raw group
-//     (SemanticViewSection). The trailing scalar clauses (COMMENT,
-//     AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION) are open-ended options, and
-//     the [WITH] TAG / COPY GRANTS clauses are the remaining structural anchors.
+//   - SEMANTIC VIEW: a logical model over tables. The parser reads the lists of
+//     its sections and keeps their text (SemanticViewSection).
 //   - DATASET: a newer ML object whose CREATE is, per both the docs and the
 //     legacy grammar, just a name (no options).
 //
@@ -4031,46 +4022,34 @@ type AlterTagStmt struct {
 	Loc
 }
 
-// SemanticViewSection is one section of a CREATE SEMANTIC VIEW body — a keyword
-// (TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES)
-// followed by a parenthesized, comma-separated definition list. The inner
-// grammar of each section is large and version-growing, so the body is captured
-// as the verbatim source text between the section's outer parentheses (the
-// parentheses themselves are not included in Body) rather than fully modeled.
+// SemanticViewSection is one parenthesized list of CREATE SEMANTIC VIEW. The
+// parser checks the list and keeps its text.
 type SemanticViewSection struct {
-	Keyword string // uppercased section keyword: TABLES, RELATIONSHIPS, FACTS, DIMENSIONS, METRICS, AI_VERIFIED_QUERIES
-	Body    string // verbatim source text inside the section's ( ... ); excludes the parens
-	Loc            // spans the keyword through the closing ')'
+	Keyword string // TABLES, RELATIONSHIPS, VARIABLES, FACTS, DIMENSIONS, METRICS or AI_VERIFIED_QUERIES
+	Body    string // the source text inside the parentheses
+	Loc
 }
 
 // CreateSemanticViewStmt represents
 //
-//	CREATE [ OR REPLACE ] SEMANTIC VIEW [ IF NOT EXISTS ] <name>
-//	  TABLES ( ... )
-//	  [ RELATIONSHIPS ( ... ) ]
-//	  [ FACTS ( ... ) ]
-//	  [ DIMENSIONS ( ... ) ]
-//	  [ METRICS ( ... ) ]
+//	CREATE [ OR REPLACE | OR ALTER ] SEMANTIC VIEW [ IF NOT EXISTS ] <name>
+//	  [ TABLES ( ... ) ] [ RELATIONSHIPS ( ... ) ] [ VARIABLES ( ... ) ]
+//	  [ FACTS ( ... ) ] [ DIMENSIONS ( ... ) ] [ METRICS ( ... ) ]
 //	  [ COMMENT = '<string>' ]
 //	  [ AI_SQL_GENERATION '<instructions>' ]
 //	  [ AI_QUESTION_CATEGORIZATION '<instructions>' ]
 //	  [ AI_VERIFIED_QUERIES ( ... ) ]
+//	  [ [ WITH ] EXTENSION ( <properties> ) ]
 //	  [ [ WITH ] TAG ( <tag> = '<value>' [ , ... ] ) ]
 //	  [ COPY GRANTS ]
-//
-// Sections holds the parenthesized definition-list sections (TABLES first, per
-// the docs, then the optional RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
-// AI_VERIFIED_QUERIES), each as a balanced raw group. Options captures the
-// scalar trailing clauses (COMMENT, AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION)
-// open-ended. Tags holds a [WITH] TAG clause; CopyGrants records COPY GRANTS.
 type CreateSemanticViewStmt struct {
 	OrReplace   bool
-	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
+	OrAlter     bool // mutually exclusive with OrReplace
 	IfNotExists bool
 	Name        *ObjectName
-	Sections    []*SemanticViewSection // TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS / AI_VERIFIED_QUERIES, source order
-	Options     []*CopyOption          // COMMENT / AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION; source order
-	Tags        []*TagAssignment       // [WITH] TAG (...); nil if absent
+	Sections    []*SemanticViewSection // in source order
+	Options     []*CopyOption          // COMMENT, AI_SQL_GENERATION, AI_QUESTION_CATEGORIZATION and EXTENSION
+	Tags        []*TagAssignment
 	CopyGrants  bool
 	Loc
 }
@@ -4081,11 +4060,13 @@ type AlterSemanticViewAction int
 
 const (
 	AlterSemanticViewRename                 AlterSemanticViewAction = iota // RENAME TO <new_name>
-	AlterSemanticViewSet                                                   // SET COMMENT = '...'
-	AlterSemanticViewUnset                                                 // UNSET COMMENT
+	AlterSemanticViewSet                                                   // SET <properties>
+	AlterSemanticViewUnset                                                 // UNSET <property> [ , ... ]
 	AlterSemanticViewSetTag                                                // SET TAG <tag> = '<value>' [ , ... ]
 	AlterSemanticViewUnsetTag                                              // UNSET TAG <tag> [ , ... ]
-	AlterSemanticViewAddMaterialization                                    // ADD MATERIALIZATION <name> WAREHOUSE = <wh> ... AS DIMENSIONS ... METRICS ...
+	AlterSemanticViewAddMaterialization                                    // ADD MATERIALIZATION <name> <properties> ... AS DIMENSIONS ... METRICS ...
+	AlterSemanticViewSetMaterialization                                    // ALTER MATERIALIZATION <name> SET <properties>
+	AlterSemanticViewUnsetMaterialization                                  // ALTER MATERIALIZATION <name> UNSET <property> [ , ... ]
 	AlterSemanticViewDropMaterialization                                   // DROP MATERIALIZATION <name>
 	AlterSemanticViewSuspendMaterialization                                // SUSPEND MATERIALIZATION <name>
 	AlterSemanticViewResumeMaterialization                                 // RESUME MATERIALIZATION <name>
@@ -4096,31 +4077,30 @@ const (
 // <action>.
 //
 //	RENAME TO <new_name>
-//	SET COMMENT = '<string_literal>'
-//	UNSET COMMENT
+//	SET <properties>
+//	UNSET <property> [ , ... ]
 //	SET TAG <tag> = '<value>' [ , ... ]
 //	UNSET TAG <tag> [ , ... ]
-//	ADD MATERIALIZATION <name> WAREHOUSE = <wh> [ REFRESH_MODE = <mode> ] [ IMMUTABLE WHERE ( <cond> ) ]
-//	  AS DIMENSIONS <dim> [ , ... ] METRICS <metric> [ , ... ] [ WHERE ( <cond> ) ]
+//	ADD MATERIALIZATION <name> <properties> [ IMMUTABLE WHERE ( <cond> ) ]
+//	  AS DIMENSIONS <expr> [ , ... ] METRICS <expr> [ , ... ] [ WHERE ( <cond> ) ]
+//	ALTER MATERIALIZATION <name> { SET <properties> | UNSET <property> [ , ... ] }
 //	{ DROP | SUSPEND | RESUME | REFRESH } MATERIALIZATION <name>
 type AlterSemanticViewStmt struct {
 	IfExists   bool
 	Name       *ObjectName
 	Action     AlterSemanticViewAction
-	NewName    *ObjectName      // RENAME TO target; for AlterSemanticViewRename
-	Options    []*CopyOption    // SET COMMENT; for AlterSemanticViewSet
-	Tags       []*TagAssignment // SET TAG assignments; for AlterSemanticViewSetTag
-	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterSemanticViewUnsetTag
-	UnsetProps []string         // UNSET <property> names (COMMENT); for AlterSemanticViewUnset
+	NewName    *ObjectName      // RENAME TO's target
+	Options    []*CopyOption    // the properties of SET or of a materialization
+	Tags       []*TagAssignment // SET TAG's
+	UnsetTags  []*ObjectName    // UNSET TAG's
+	UnsetProps []string         // UNSET's
 
 	// The materialization actions:
-	Materialization *ObjectName   // the materialization's name
-	Warehouse       *ObjectName   // ADD's WAREHOUSE = <warehouse_name>
-	RefreshMode     string        // ADD's REFRESH_MODE (AUTO / FULL / INCREMENTAL), uppercased; "" if absent
-	ImmutableWhere  Node          // ADD's IMMUTABLE WHERE ( <condition> ); nil if absent
-	Dimensions      []*ObjectName // ADD's AS DIMENSIONS list
-	Metrics         []*ObjectName // ADD's METRICS list
-	Where           Node          // ADD's trailing WHERE ( <condition> ); nil if absent
+	Materialization *ObjectName // the materialization's name
+	ImmutableWhere  Node        // ADD's IMMUTABLE WHERE ( <condition> ); nil if absent
+	Dimensions      []Node      // ADD's DIMENSIONS
+	Metrics         []Node      // ADD's METRICS
+	Where           Node        // ADD's trailing WHERE ( <condition> ); nil if absent
 
 	Loc
 }

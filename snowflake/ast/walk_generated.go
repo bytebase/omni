@@ -360,19 +360,12 @@ func walkChildren(v Visitor, node Node) {
 		if n.Materialization != nil {
 			Walk(v, n.Materialization)
 		}
-		if n.Warehouse != nil {
-			Walk(v, n.Warehouse)
-		}
 		Walk(v, n.ImmutableWhere)
 		for _, item := range n.Dimensions {
-			if item != nil {
-				Walk(v, item)
-			}
+			Walk(v, item)
 		}
 		for _, item := range n.Metrics {
-			if item != nil {
-				Walk(v, item)
-			}
+			Walk(v, item)
 		}
 		Walk(v, n.Where)
 	case *AlterSequenceStmt:
@@ -682,11 +675,6 @@ func walkChildren(v Visitor, node Node) {
 		if n.Into != nil {
 			Walk(v, n.Into)
 		}
-		for _, item := range n.IntoOptions {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
 		if n.FromTable != nil {
 			Walk(v, n.FromTable)
 		}
@@ -704,8 +692,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.From != nil {
 			Walk(v, n.From)
 		}
-		if n.Transform != nil {
-			Walk(v, n.Transform)
+		Walk(v, n.FromQuery)
+		if n.FromTable != nil {
+			Walk(v, n.FromTable)
 		}
 		for _, item := range n.Options {
 			if item != nil {
@@ -1526,8 +1515,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Stage != nil {
 			Walk(v, n.Stage)
 		}
-		if n.Pattern != nil {
-			Walk(v, n.Pattern)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 	case *MatchDefine:
 		Walk(v, n.Cond)
@@ -1692,8 +1683,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Stage != nil {
 			Walk(v, n.Stage)
 		}
-		if n.Pattern != nil {
-			Walk(v, n.Pattern)
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
+			}
 		}
 	case *ResampleClause:
 		if n.Using != nil {
@@ -2047,6 +2040,11 @@ func walkChildren(v Visitor, node Node) {
 			for _, item := range item {
 				Walk(v, item)
 			}
+		}
+	case *WindowExpr:
+		Walk(v, n.Expr)
+		if n.Over != nil {
+			walkWindowSpec(v, n.Over)
 		}
 	}
 }

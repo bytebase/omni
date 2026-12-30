@@ -514,7 +514,7 @@ func TestParseCreateSemanticView_TrailingClauses(t *testing.T) {
 	})
 
 	t.Run("ai_verified_queries section", func(t *testing.T) {
-		stmt := mustCreateSemanticView(t, "CREATE SEMANTIC VIEW sv TABLES (t) METRICS (t.m AS COUNT(*)) AI_VERIFIED_QUERIES (q AS 'SELECT 1')")
+		stmt := mustCreateSemanticView(t, "CREATE SEMANTIC VIEW sv TABLES (t) METRICS (t.m AS COUNT(*)) AI_VERIFIED_QUERIES (q AS (QUESTION 'q' SQL 'SELECT 1'))")
 		if section(stmt, "AI_VERIFIED_QUERIES") == nil {
 			t.Errorf("missing AI_VERIFIED_QUERIES section: %+v", stmt.Sections)
 		}
@@ -522,9 +522,8 @@ func TestParseCreateSemanticView_TrailingClauses(t *testing.T) {
 
 	t.Run("ai_verified_queries after scalar ai options (doc order)", func(t *testing.T) {
 		// Per the docs AI_VERIFIED_QUERIES follows the scalar AI_SQL_GENERATION /
-		// AI_QUESTION_CATEGORIZATION options; the order-tolerant body loop must
-		// still capture it as a section.
-		stmt := mustCreateSemanticView(t, "CREATE SEMANTIC VIEW sv TABLES (t) METRICS (t.m AS COUNT(*)) COMMENT = 'c' AI_SQL_GENERATION 'g' AI_VERIFIED_QUERIES (q AS 'SELECT 1')")
+		// AI_QUESTION_CATEGORIZATION options; it is still a section.
+		stmt := mustCreateSemanticView(t, "CREATE SEMANTIC VIEW sv TABLES (t) METRICS (t.m AS COUNT(*)) COMMENT = 'c' AI_SQL_GENERATION 'g' AI_VERIFIED_QUERIES (q AS (QUESTION 'q' SQL 'SELECT 1'))")
 		if section(stmt, "AI_VERIFIED_QUERIES") == nil {
 			t.Errorf("missing AI_VERIFIED_QUERIES section: %+v", stmt.Sections)
 		}
@@ -575,7 +574,7 @@ func TestParseCreateSemanticView_Negatives(t *testing.T) {
 	// Missing VIEW keyword.
 	assertParseError(t, "CREATE SEMANTIC sv TABLES (t)")
 	// Missing name.
-	assertParseError(t, "CREATE SEMANTIC VIEW TABLES (t)")
+	requireParseErrors(t, "CREATE SEMANTIC VIEW TABLES (t)")
 	// Unbalanced section parens.
 	assertParseError(t, "CREATE SEMANTIC VIEW sv TABLES (t")
 }
