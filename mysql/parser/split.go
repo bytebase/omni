@@ -689,18 +689,20 @@ func skipBacktick(sql string, i int) int {
 	return i // unterminated
 }
 
-// isDashComment returns true if position i starts a MySQL -- comment.
-// MySQL requires -- to be followed by a space, tab, newline, or end-of-input.
+// isDashComment follows the server's my_isspace || my_iscntrl test after --.
+// https://github.com/mysql/mysql-server/blob/mysql-8.0.42/sql/sql_lex.cc#L1404-L1409
+// EOF qualifies, but an embedded NUL stops MY_LEX_COMMENT immediately.
+// Do not swallow the rest of that line as a comment.
+// https://github.com/mysql/mysql-server/blob/mysql-8.0.42/sql/sql_lex.cc#L1821-L1826
 func isDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false
 	}
-	// Must be followed by whitespace or end of input.
-	if i+2 >= len(sql) {
+	if i+2 == len(sql) {
 		return true
 	}
 	c := sql[i+2]
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
+	return (c > 0 && c <= ' ') || c == 0x7f
 }
 
 // skipDashComment skips a -- line comment starting at position i.
