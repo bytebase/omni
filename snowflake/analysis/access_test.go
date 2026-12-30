@@ -119,6 +119,8 @@ func TestAccessesCTEScope(t *testing.T) {
 		want            []string
 	}{
 		{"a CTE", "WITH c AS (SELECT * FROM t) SELECT * FROM c", []string{"T"}},
+		{"in an ORDER BY after a parenthesis", "WITH c AS (SELECT * FROM t) SELECT id FROM c UNION (SELECT id FROM u) ORDER BY (SELECT MAX(id) FROM c)", []string{"T", "U"}},
+		{"out of the parenthesis it ends in", "(WITH c AS (SELECT * FROM t) SELECT id FROM c) UNION (SELECT id FROM u) ORDER BY (SELECT MAX(id) FROM c)", []string{"C", "T", "U"}},
 		{"in a subquery", "WITH c AS (SELECT * FROM t) SELECT id FROM u WHERE id IN (SELECT id FROM c)", []string{"T", "U"}},
 		{"in a derived table", "WITH c AS (SELECT * FROM t) SELECT * FROM (SELECT * FROM c) AS q", []string{"T"}},
 		{"shadowing a table", "WITH t AS (SELECT * FROM u) SELECT * FROM t", []string{"U"}},

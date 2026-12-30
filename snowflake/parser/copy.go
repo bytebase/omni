@@ -354,39 +354,11 @@ func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 }
 
 // parseStageRef reads a stage reference verbatim from the source, because a path
-// holds text the lexer reads otherwise (@s/dt=2024-01-01//a.csv):
-//
-//	@[<database>.][<schema>.]{ <stage> | %<table> | ~ }[/<path>]
-//
-// The path runs to white space, a comma, a semicolon or a parenthesis; it holds
-// no quotes, which only the name takes, and no characters outside ASCII.
-//
-// https://docs.snowflake.com/en/user-guide/querying-stage
-//
-// On entry cur is '@'.
+// holds text the lexer reads otherwise (@s/dt=2024-01-01//a.csv). On entry cur
+// is '@'.
 func (p *Parser) parseStageRef() (*ast.StageLocation, error) {
 	start := p.cur.Loc.Start - p.base
-	i := start + 1
-	inPath := false
-	for i < len(p.input) {
-		c := p.input[i]
-		if c == '"' && !inPath {
-			end := strings.IndexByte(p.input[i+1:], '"')
-			if end < 0 {
-				return nil, p.syntaxErrorAtCur()
-			}
-			i += end + 2
-			continue
-		}
-		if c == '/' {
-			inPath = true
-		}
-		if inPath && (c <= ' ' || c > '~' || strings.IndexByte(`,;()'"`, c) >= 0) ||
-			!inPath && !isIdentCont(c) && strings.IndexByte(".%~$", c) < 0 {
-			break
-		}
-		i++
-	}
+	i := stageRefEnd(p.input, start)
 	if i < len(p.input) && (p.input[i] == '"' || p.input[i] == '\'') {
 		return nil, p.syntaxErrorAtCur()
 	}

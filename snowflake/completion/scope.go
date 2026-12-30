@@ -451,7 +451,7 @@ func (b *scopeBuilder) clauseSource(t *ast.TableRef, ctes cteMap, depth int) *ra
 		return b.tableRef(t.Nested, ctes, depth)
 	}
 	stripped := *t
-	stripped.Pivot, stripped.Unpivot, stripped.MatchRecognize = nil, nil, nil
+	stripped.Pivot, stripped.Unpivot, stripped.MatchRecognize, stripped.Columns = nil, nil, nil, nil
 	return b.tableRef(&stripped, ctes, depth)
 }
 
@@ -475,6 +475,10 @@ func (b *scopeBuilder) reshaped(t *ast.TableRef, ctes cteMap, depth int) *rangeI
 	if !alias.IsEmpty() {
 		item.names = [][]string{{alias.Normalize()}}
 		item.qualifier = alias
+	}
+	if len(t.Columns) > 0 {
+		item.columns = namedColumns(t.Columns)
+		return item
 	}
 	item.columns = memo(func() []colInfo {
 		cols := source.columns()

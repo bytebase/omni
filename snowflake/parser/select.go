@@ -170,7 +170,7 @@ func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.
 		return left, nil
 	}
 
-	query := &ast.QueryExpr{Query: left, Loc: ast.Loc{Start: start}}
+	query := &ast.QueryExpr{With: p.takeWith(left), Query: left, Loc: ast.Loc{Start: start}}
 	var err error
 	if query.OrderBy, err = p.parseOrderByClause(); err != nil {
 		return nil, err
@@ -183,6 +183,40 @@ func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.
 	}
 	query.Loc.End = p.prev.Loc.End
 	return query, nil
+}
+
+// takeWith takes the WITH that leads query off it, for the ORDER BY and the
+// limit after query to see too. The WITH of a first operand in parentheses
+// ends with them.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/with
+func (p *Parser) takeWith(query ast.Node) []*ast.CTE {
+	var operations []*ast.SetOperationStmt
+	for op, ok := query.(*ast.SetOperationStmt); ok; op, ok = query.(*ast.SetOperationStmt) {
+		if op.LeftParen {
+			return nil
+		}
+		operations = append(operations, op)
+		query = op.Left
+	}
+	var with []*ast.CTE
+	var loc *ast.Loc
+	switch q := query.(type) {
+	case *ast.SelectStmt:
+		with, q.With, loc = q.With, nil, &q.Loc
+	case *ast.QueryExpr:
+		with, q.With, loc = q.With, nil, &q.Loc
+	}
+	if len(with) == 0 {
+		return nil
+	}
+	// The query starts at the token after the last CTE.
+	end := with[len(with)-1].Loc.End
+	loc.Start = end + NewLexer(p.input[end-p.base:]).NextToken().Loc.Start
+	for _, op := range operations {
+		op.Loc.Start = loc.Start
+	}
+	return with
 }
 
 // startsSetOp reports whether cur is a set operator.

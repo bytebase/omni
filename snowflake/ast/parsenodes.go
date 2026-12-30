@@ -1121,7 +1121,8 @@ var _ Node = (*SetOperationStmt)(nil)
 //	[ WITH ... ] ( <query> ) [ ORDER BY ... ] [ LIMIT ... ] [ FOR UPDATE ... ]
 //
 // A WITH, an ORDER BY or a limit that no parenthesis keeps from a SELECT is on
-// that SelectStmt.
+// that SelectStmt, but for the leading WITH of a query sorted or limited after
+// one, which With holds because OrderBy sees it.
 type QueryExpr struct {
 	With      []*CTE // reaches the whole of Query; nil if absent
 	Query     Node   // *SelectStmt, *SetOperationStmt or *QueryExpr

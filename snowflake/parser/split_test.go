@@ -225,6 +225,19 @@ func TestSplit_Comments(t *testing.T) {
 			{"SELECT 1", 0, 8},
 			{" -- done", 9, 17},
 		}},
+		// No comment starts in a stage's path.
+		{"slashes in a stage path", "SELECT $1 FROM @s/a//b; SELECT 1;", []Segment{
+			{"SELECT $1 FROM @s/a//b", 0, 22},
+			{" SELECT 1", 23, 32},
+		}},
+		{"block opener in a stage path", "LIST @\"s\"/a/*b;SELECT 1", []Segment{
+			{"LIST @\"s\"/a/*b", 0, 14},
+			{"SELECT 1", 15, 23},
+		}},
+		{"comment after a stage", "LIST @s/a //b;c\n;SELECT 1", []Segment{
+			{"LIST @s/a //b;c\n", 0, 16},
+			{"SELECT 1", 17, 25},
+		}},
 	}
 	runSplitCases(t, cases)
 }
