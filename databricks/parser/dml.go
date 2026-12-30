@@ -435,7 +435,8 @@ func (p *Parser) parseInsertSource() error {
 	}
 	p.insert = insert
 	p.insert.source = p.from(start)
-	if values, ok := query.Body.(*ast.Values); ok && query.Tail == nil {
+	// The tree has no node for a sample after a pipe, which keeps fewer rows.
+	if values, ok := query.Body.(*ast.Values); ok && query.Tail == nil && values.End == p.prevEnd() {
 		p.insert.values = len(values.Rows)
 	}
 	if p.pos != end || p.isStatementEnd() || p.flowInsert != notFlowInsert {

@@ -113,6 +113,7 @@ func TestChangedResources(t *testing.T) {
 		"ALTER TABLE t PARTITION (a = 1) RENAME TO PARTITION (a = 2)": {affected("Main", "default", "t")},
 
 		// A temporary table hides one of the catalog.
+		"CREATE TEMP TABLE f (a INT); CREATE TEMPORARY FUNCTION f() RETURN 1; DROP TABLE f": nil,
 		"CREATE TEMPORARY TABLE t (a INT); INSERT INTO t VALUES (1); INSERT INTO s.t VALUES (1); DROP TEMPORARY TABLE t; DROP TABLE t": {
 			written("Main", "s", "t"), affected("Main", "default", "t"),
 		},
@@ -157,6 +158,10 @@ func TestChangedRows(t *testing.T) {
 		},
 		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":          {dml: 2, statements: []string{"DELETE FROM u"}},
 		"CREATE TEMPORARY FUNCTION f() RETURN 1; UPDATE t SET a = 1 WHERE b = F(); DELETE FROM u":                       {dml: 2, statements: []string{"DELETE FROM u"}},
+		"CREATE TEMPORARY FUNCTION f() RETURN 1; DROP TEMPORARY TABLE IF EXISTS f; DELETE FROM t WHERE a = f()":         {dml: 1},
+		"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)":                                                 {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)"}},
+		"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1":                                                               {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1"}},
+		"INSERT INTO t VALUES (1), (2) AS x (a)":                                                                        {inserted: 2},
 		"BEGIN CREATE TEMP VIEW v AS SELECT 1 AS id; MERGE INTO t USING v ON t.id = v.id WHEN MATCHED THEN DELETE; END": {dml: 1},
 		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                               {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
 	} {

@@ -28,7 +28,7 @@ func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analys
 	r := &changeReader{
 		home:      home,
 		in:        namespace{catalog: home.catalog, schema: strings.ToLower(cmp.Or(request.DefaultSchema, defaultSchema))},
-		temporary: map[string]string{},
+		temporary: map[temporaryObject]bool{},
 		changes:   &analysis.Changes{},
 	}
 	for _, statement := range statements {
@@ -43,12 +43,16 @@ type changeReader struct {
 	// home is where a statement of its own runs, and in where the next one of
 	// the script does. A part of in that the script computes is empty.
 	home, in namespace
-	// temporary holds what kind of object each temporary one of the script is.
-	temporary map[string]string
+	// temporary holds the temporary objects the script creates.
+	temporary map[temporaryObject]bool
 	// variables says that the script has declared a variable of the session.
 	variables bool
 	changes   *analysis.Changes
 }
+
+// temporaryObject is an object of the session: its kind in the words of
+// ParsedStmt.ObjectType, and its name in lower case.
+type temporaryObject struct{ kind, name string }
 
 func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 	switch node.Kind {
@@ -97,11 +101,7 @@ func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 		if len(parts) != 1 {
 			return
 		}
-		if name := strings.ToLower(parts[0]); node.Kind == parser.StmtDropTable {
-			delete(r.temporary, name)
-		} else {
-			r.temporary[name] = object
-		}
+		r.temporary[temporaryObject{object, strings.ToLower(parts[0])}] = node.Kind != parser.StmtDropTable
 	default:
 		r.addDatabase(parts, objectDepth[object])
 	}
@@ -197,7 +197,7 @@ func (r *changeReader) addTable(parts []string, affectsData bool) {
 	table := analysis.ChangedResource{Database: r.in.catalog, Schema: r.in.schema, AffectsData: affectsData}
 	switch len(parts) {
 	case 1:
-		if r.temporary[strings.ToLower(parts[0])] == "TEMPORARY TABLE" {
+		if r.temporary[temporaryObject{"TEMPORARY TABLE", strings.ToLower(parts[0])}] {
 			return
 		}
 	case 2:
@@ -265,8 +265,10 @@ func (r *changeReader) namesTemporary(statement string) bool {
 		if len(name) > 1 && name[0] == '`' {
 			name = strings.ReplaceAll(name[1:len(name)-1], "``", "`")
 		}
-		if r.temporary[strings.ToLower(name)] != "" {
-			return true
+		for _, kind := range []string{"TEMPORARY TABLE", "TEMPORARY VIEW", "TEMPORARY FUNCTION"} {
+			if r.temporary[temporaryObject{kind, strings.ToLower(name)}] {
+				return true
+			}
 		}
 	}
 }
