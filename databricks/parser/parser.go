@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 )
@@ -87,36 +88,51 @@ type Parser struct {
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.
 	inMultiInsertFrom bool
 
+	// furthest is the error of the attempt that read most of the text. Parse
+	// reports it: an alternative that gave up earlier says less about what is
+	// wrong, and the workspace mostly names this token too.
+	furthest *ParseError
+
 	probe *probe // set while ExpectedAt tries a word, nil in Parse
 }
 
 // Parse parses a script of Databricks SQL: statements separated by semicolons
 // and BEGIN ... END blocks. It accepts what a Databricks SQL warehouse's
 // parser accepts (see testdata/README.md), with byte offsets relative to sql.
+// Its error is at the token furthest into sql that any reading of it stopped at.
 func Parse(sql string) (*ParseResult, error) {
+	result, furthest, err := parse(sql)
+	var parseErr *ParseError
+	if errors.As(err, &parseErr) && furthest != nil && furthest.Position > parseErr.Position {
+		return nil, furthest
+	}
+	return result, err
+}
+
+func parse(sql string) (*ParseResult, *ParseError, error) {
 	toks, err := lex(sql)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	p := &Parser{
 		src:  sql,
 		toks: toks,
 	}
 	if p.cur().Kind == tokEOF {
-		return nil, p.errorf("empty SQL input")
+		return nil, p.furthest, p.errorf("empty SQL input")
 	}
 	var stmts []Statement
 	for p.cur().Kind != tokEOF {
 		stmt, err := p.parseTopLevelStatement()
 		if err != nil {
-			return nil, err
+			return nil, p.furthest, err
 		}
 		stmts = append(stmts, stmt)
 		if p.cur().Kind == tokEOF {
 			break
 		}
 		if !p.match(tokSemicolon) {
-			return nil, p.errorf("unexpected trailing token %q", p.cur().Text)
+			return nil, p.furthest, p.errorf("unexpected trailing token %q", p.cur().Text)
 		}
 		// Spark's singleStatement permits SEMICOLON* whereas
 		// singleCompoundStatement permits at most one trailing ';'.
@@ -125,7 +141,7 @@ func Parse(sql string) (*ParseResult, error) {
 			}
 		}
 	}
-	return &ParseResult{Statements: stmts, Names: p.names}, nil
+	return &ParseResult{Statements: stmts, Names: p.names}, nil, nil
 }
 
 func (p *Parser) save() checkpoint {
@@ -437,12 +453,47 @@ func (p *Parser) expectGT() error {
 	}
 }
 
+// errorf is a ParseError at the current token.
 func (p *Parser) errorf(format string, args ...any) error {
-	return &ParseError{
-		Message:  fmt.Sprintf(format, args...),
-		Position: p.cur().Start,
+	return p.errorAt(p.cur(), format, args...)
+}
+
+// errorAt is a ParseError at tok.
+func (p *Parser) errorAt(tok Token, format string, args ...any) error {
+	err := newParseError(tok, format, args...)
+	p.stoppedBy(err)
+	return err
+}
+
+// stoppedBy keeps the error of an attempt as p.furthest unless one before read
+// further. A caller that gives an attempt up without an error states it here.
+func (p *Parser) stoppedBy(err *ParseError) {
+	if p.furthest == nil || err.Position >= p.furthest.Position {
+		p.furthest = err
 	}
 }
+
+// newParseError is a ParseError at tok. A message quotes that token's text, so
+// where the input has ended it says so instead of quoting nothing.
+func newParseError(tok Token, format string, args ...any) *ParseError {
+	if tok.Kind == tokEOF {
+		for i, arg := range args {
+			if arg == "" {
+				args[i] = endOfInput{}
+			}
+		}
+	}
+	return &ParseError{
+		Message:  strings.Replace(fmt.Sprintf(format, args...), "token end of input", "end of input", 1),
+		Position: tok.Start,
+	}
+}
+
+// endOfInput stands in a message for the text of the token after the last one.
+type endOfInput struct{}
+
+// Format writes the words whatever the verb, %q too.
+func (endOfInput) Format(f fmt.State, _ rune) { _, _ = f.Write([]byte("end of input")) }
 
 // parseTopLevelStatement parses one top-level singleStatement or
 // singleCompoundStatement without consuming its trailing semicolon(s).
@@ -1179,7 +1230,14 @@ func (p *Parser) parseStatementOrSetReset() (Statement, error) {
 }
 
 func (p *Parser) isStatementEnd() bool {
-	return p.cur().Kind == tokEOF || p.cur().Kind == tokSemicolon
+	if p.cur().Kind == tokEOF || p.cur().Kind == tokSemicolon {
+		return true
+	}
+	// The attempt that got here fails if the caller needed the end.
+	if tok := p.cur(); p.furthest == nil || tok.Start > p.furthest.Position {
+		p.furthest = newParseError(tok, "unexpected trailing token %q", tok.Text)
+	}
+	return false
 }
 
 func (p *Parser) parseStatement() (Statement, error) {

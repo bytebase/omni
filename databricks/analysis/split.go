@@ -1,8 +1,8 @@
 // Package analysis provides parser-backed SQL analysis for Databricks SQL:
 // statement splitting (including compound BEGIN ... END blocks), statement
 // classification, read-only query validation, EXPLAIN rewriting and
-// inspection, result-limit rewriting, and view dependency extraction / DDL
-// qualification.
+// inspection, syntax diagnostics, statement ranges, and view dependency
+// extraction / DDL qualification.
 package analysis
 
 import (

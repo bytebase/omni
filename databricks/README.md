@@ -24,11 +24,14 @@ Databricks SQL support in `omni`:
     pipe syntax.
   - **Routines and scripts:** Python, Java and Scala functions, procedures,
     cursors, handlers, transactions.
-- `databricks/analysis`: statement splitter (scripts, procedure bodies and
-  `$$` bodies stay whole), row-returning statement classifier, read-only check
-  and `EXPLAIN FORMATTED` rewrite. `LIST` and every `SHOW` and `DESCRIBE` form
-  are reads; maintenance, grants and file commands are not. The result limit
-  is a field of the driver's request, so no statement is rewritten for it.
+- `databricks/analysis`: statement splitter (scripts, procedure bodies and `$$`
+  bodies stay whole), row-returning statement classifier, read-only check,
+  `EXPLAIN FORMATTED` rewrite, and the editor's syntax errors and statement
+  ranges. An error is at the token furthest into the statement that any reading
+  of it stopped at, which is mostly the one the workspace names. `LIST` and
+  every `SHOW` and `DESCRIBE` form are reads; maintenance, grants and file
+  commands are not. The result limit is a field of the driver's request, so no
+  statement is rewritten for it.
 - `databricks/completion`: SQL completion. Keywords come from the parser
   (`parser.ExpectedAt`), names from the synced metadata and the statement, and
   built-in functions from `functions.tsv`, recorded from the workspace. What each
