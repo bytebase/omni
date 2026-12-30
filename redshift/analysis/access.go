@@ -57,8 +57,17 @@ func (q *querySpanResolver) resolveAccess(statement string) (*analysis.Statement
 	if allSystems && access.Type == analysis.Select && len(access.Unexpanded) == 0 {
 		access.Type, access.Tables = analysis.SelectInfoSchema, analysis.ColumnSet{}
 	}
-	if access.TablesBehindViews, err = q.expandViews(access.Tables, access.Unexpanded); err != nil {
+	var known bool
+	if access.TablesBehindViews, known, err = q.expandViews(access.Tables, access.Unexpanded); err != nil {
 		return nil, err
+	}
+	// SET and FETCH have the type of a query too.
+	if _, ok := root.(*ast.SelectStmt); ok && known && access.Type == analysis.Select && len(access.Unexpanded) == 0 {
+		elsewhere, err := q.callsElsewhere(query)
+		if err != nil {
+			return nil, err
+		}
+		access.ReadsKnown = !elsewhere
 	}
 	access.HasConditions = hasConditions(query)
 	return access, nil
@@ -199,8 +208,10 @@ func isBuiltinFunction(schema, name string) bool {
 // through views over views, leaving out tables itself, and adds to unexpanded
 // those whose own reads it cannot tell. A definition is read in its view's
 // database, with an unqualified name looked up in the view's schema first.
-func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (analysis.ColumnSet, error) {
-	behind := analysis.ColumnSet{}
+// known is false when tables return what the user tables among them all do not
+// hold: a system table's rows, or what callsElsewhere reports of a view.
+func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (behind analysis.ColumnSet, known bool, err error) {
+	behind, known = analysis.ColumnSet{}, true
 	queue := make([]analysis.ColumnResource, 0, len(tables))
 	for name := range tables {
 		queue = append(queue, name)
@@ -208,9 +219,10 @@ func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (
 	for len(queue) > 0 {
 		view := queue[0]
 		queue = queue[1:]
+		known = known && !isSystemResource(view)
 		definition, ok, err := q.viewDefinition(view)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if !ok {
 			continue
@@ -224,7 +236,14 @@ func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (
 		inView := newQuerySpanResolver(view.Database, searchPath, q.loadDatabase)
 		named, err := inView.collectAccessTables(query)
 		if err != nil {
-			return nil, err
+			return nil, false, err
+		}
+		if known {
+			elsewhere, err := inView.callsElsewhere(query)
+			if err != nil {
+				return nil, false, err
+			}
+			known = !elsewhere
 		}
 		reads := analysis.ColumnSet{}
 		inView.addNames(reads, unexpanded, query, named)
@@ -235,7 +254,7 @@ func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (
 			}
 		}
 	}
-	return behind, nil
+	return behind, known, nil
 }
 
 // viewDefinition returns the definition the sync stored for the view or
