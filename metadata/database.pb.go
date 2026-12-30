@@ -4861,7 +4861,9 @@ type ViewMetadata struct {
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The comment is the comment of a view.
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The list of dependency columns of a view.
+	// The list of dependency columns of a view. For SQL Server, the tables that a
+	// view whose definition the server withholds reads, through any view in
+	// between; empty when it reads anything but tables of its database.
 	DependencyColumns []*DependencyColumn `protobuf:"bytes,4,rep,name=dependency_columns,json=dependencyColumns,proto3" json:"dependency_columns,omitempty"`
 	// The ordered list of columns in the view.
 	Columns []*ColumnMetadata `protobuf:"bytes,5,rep,name=columns,proto3" json:"columns,omitempty"`
@@ -5003,9 +5005,9 @@ type DependencyColumn struct {
 	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
 	// The table is the table of a reference column.
 	Table string `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
-	// The column is the name of a reference column. Empty for Hive and
-	// Databricks, which state the tables and views a view reaches and not their
-	// columns.
+	// The column is the name of a reference column. Empty for Hive, Databricks
+	// and SQL Server, which state the tables and views a view reaches and not
+	// their columns.
 	Column        string `protobuf:"bytes,3,opt,name=column,proto3" json:"column,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

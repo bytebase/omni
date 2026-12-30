@@ -1,12 +1,17 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
+	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	gomssqldb "github.com/microsoft/go-mssqldb"
 
@@ -161,6 +166,9 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 
 	if err := txn.Commit(); err != nil {
 		return nil, err
+	}
+	if err := addEncryptedViewReads(ctx, db, viewMap); err != nil {
+		return nil, fmt.Errorf("failed to get what the encrypted views of database %q read: %w", databaseName, err)
 	}
 
 	databaseMetadata := &metadatapb.DatabaseSchemaMetadata{
@@ -1821,6 +1829,110 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 	}
 
 	return viewMap, nil
+}
+
+// encryptedViewReadsTimeout bounds addEncryptedViewReads. SQL Server asks the
+// other server when it plans a view over one, and waits for a dead one.
+const encryptedViewReadsTimeout = 30 * time.Second
+
+// addEncryptedViewReads sets DependencyColumns of the views whose definition
+// the server withholds. A view it cannot tell the reads of keeps none, whether
+// the login lacks the SHOWPLAN permission, the view does not compile any more,
+// or the time is up. It takes a connection of its own, since one that is cut
+// off in the middle of a plan does not go on.
+func addEncryptedViewReads(ctx context.Context, db *sql.DB, viewMap map[string][]*metadatapb.ViewMetadata) error {
+	encrypted := map[string]*metadatapb.ViewMetadata{}
+	for schemaName, views := range viewMap {
+		for _, view := range views {
+			if view.Definition == encryptedDefinition("view", schemaName+"."+view.Name) {
+				encrypted[bracket(schemaName)+"."+bracket(view.Name)] = view
+			}
+		}
+	}
+	if len(encrypted) == 0 {
+		return nil
+	}
+	planCtx, cancel := context.WithTimeout(ctx, encryptedViewReadsTimeout)
+	defer cancel()
+	conn, err := db.Conn(planCtx)
+	if err != nil {
+		return ctx.Err()
+	}
+	defer conn.Close()
+	var database string
+	if err := conn.QueryRowContext(planCtx, "SELECT DB_NAME()").Scan(&database); err != nil {
+		return ctx.Err()
+	}
+	// Only this keeps the queries below from running.
+	if _, err := conn.ExecContext(planCtx, "SET SHOWPLAN_XML ON"); err != nil {
+		return ctx.Err()
+	}
+	defer func() {
+		_, _ = conn.ExecContext(context.WithoutCancel(ctx), "SET SHOWPLAN_XML OFF")
+	}()
+	for _, name := range slices.Sorted(maps.Keys(encrypted)) {
+		var plan string
+		if err := conn.QueryRowContext(planCtx, "SELECT * FROM "+name).Scan(&plan); err != nil {
+			continue
+		}
+		encrypted[name].DependencyColumns = planReads(plan, database)
+	}
+	return ctx.Err()
+}
+
+// planReads returns the tables a SHOWPLAN_XML plan reads, or nil when it reads
+// anything but tables of database: another database or server, a file, the
+// system's tables, or a function the server did not expand. The plan states
+// what sys.sql_expression_dependencies leaves out: OPENQUERY, OPENROWSET, and
+// the function a computed column calls.
+func planReads(plan, database string) []*metadatapb.DependencyColumn {
+	reads := map[tableKey]bool{}
+	decoder := xml.NewDecoder(strings.NewReader(plan))
+	for {
+		token, err := decoder.Token()
+		if errors.Is(err, io.EOF) {
+			break
+		}
+		if err != nil {
+			return nil
+		}
+		element, ok := token.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		attributes := map[string]string{}
+		for _, attribute := range element.Attr {
+			attributes[attribute.Name.Local] = attribute.Value
+		}
+		switch element.Name.Local {
+		case "UserDefinedFunction":
+			return nil
+		case "RelOp":
+			if strings.HasPrefix(attributes["PhysicalOp"], "Remote ") {
+				return nil
+			}
+		case "Object":
+			if attributes["Database"] != bracket(database) || attributes["Schema"] == "[sys]" {
+				return nil
+			}
+			reads[tableKey{Schema: unbracket(attributes["Schema"]), Table: unbracket(attributes["Table"])}] = true
+		}
+	}
+	var tables []*metadatapb.DependencyColumn
+	for read := range reads {
+		tables = append(tables, &metadatapb.DependencyColumn{Schema: read.Schema, Table: read.Table})
+	}
+	slices.SortFunc(tables, func(a, b *metadatapb.DependencyColumn) int {
+		return cmp.Or(cmp.Compare(a.Schema, b.Schema), cmp.Compare(a.Table, b.Table))
+	})
+	return tables
+}
+
+// bracket quotes a name as a plan spells it.
+func bracket(name string) string { return "[" + strings.ReplaceAll(name, "]", "]]") + "]" }
+
+func unbracket(name string) string {
+	return strings.ReplaceAll(strings.TrimSuffix(strings.TrimPrefix(name, "["), "]"), "]]", "]")
 }
 
 func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, map[tableKey][]*metadatapb.TriggerMetadata, error) {
