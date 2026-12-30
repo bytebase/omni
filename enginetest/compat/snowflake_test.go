@@ -19,6 +19,8 @@ func TestSnowflakeVerdictReadsTheAnswer(t *testing.T) {
 		"its error, then ours":   {"DROP a b", 1003, "SQL compilation error:\nsyntax error line 1 at position 5 unexpected 'a'.\nsyntax error line 2 at position 1 unexpected ')'.", Reject},
 		"its own parenthesis":    {"SELECT 1\n )", 1003, "SQL compilation error:\nsyntax error line 2 at position 1 unexpected ')'.", Reject},
 		"the end of the text":    {"ALTER MATERIALIZED VIEW SUSPEND", 921, "parse error line 2 at position 2 unexpected end of SQL statement.", Reject},
+		"an open comment":        {"SELECT 1 /* b", 1003, "SQL compilation error:\nparse error line 2 at position 2 near '<EOF>'.", Reject},
+		"a quoted /*":            {"SELECT '/*'", 1003, "SQL compilation error:\nsyntax error line 2 at position 1 unexpected ')'.", Accept},
 		"another error":          {"SELECT 1", 390114, "Authentication token has expired.", ""},
 		"it ran":                 {"SELECT 1", 0, "", ""},
 	} {
@@ -36,9 +38,9 @@ func TestSnowflakeVerdictReadsTheAnswer(t *testing.T) {
 	}
 }
 
-// A statement whose comment could hide or move the probe is never sent.
+// A statement whose comment moves the probe is never sent.
 func TestSnowflakeVerdictRefusesToSend(t *testing.T) {
-	for _, sql := range []string{"DROP TABLE a /* b", "DROP TABLE a /* b */ /* c", "-- a\nDROP TABLE a", "/* a */ DROP TABLE a", "// a\nDROP TABLE a"} {
+	for _, sql := range []string{"-- a\nDROP TABLE a", "/* a */ DROP TABLE a", "// a\nDROP TABLE a"} {
 		if _, err := SnowflakeVerdict(sql, func(string) (int, string, error) {
 			t.Errorf("%q was sent", sql)
 			return 0, "", nil
