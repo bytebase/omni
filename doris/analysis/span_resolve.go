@@ -553,8 +553,8 @@ func (r *spanResolver) view(database string, v *metadata.ViewMetadata) []spanCol
 		var query ast.Node
 		if err == nil && file != nil && len(file.Stmts) == 1 {
 			query = file.Stmts[0]
-			// The sync stores the whole CREATE VIEW statement. Metadata synced
-			// before that holds the view's query alone.
+			// The sync stores a view's query. Metadata an earlier sync stored
+			// holds the whole CREATE VIEW statement.
 			if create, ok := query.(*ast.CreateViewStmt); ok {
 				query = create.Query
 			}

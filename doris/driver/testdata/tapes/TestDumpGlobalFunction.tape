@@ -353,9 +353,8 @@
 | --
 | -- View structure for `calls_functions`
 | --
-| CREATE VIEW `calls_functions`
-| (g,l)
-|  AS SELECT `omni_dump_global_function`.`dump_global_called`(-1) AS `g`, `omni_dump_global_function`.`dump_local`(-2) AS `l`;
+| CREATE VIEW `calls_functions` (`g`, `l`)
+| AS SELECT `omni_dump_global_function`.`dump_global_called`(-1) AS `g`, `omni_dump_global_function`.`dump_local`(-2) AS `l`;
 < ok 0 0
 > query
 | SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
@@ -682,9 +681,8 @@
 | --
 | -- View structure for `calls_functions`
 | --
-| CREATE VIEW `calls_functions`
-| (g,l)
-|  AS SELECT `omni_dump_global_function`.`dump_global_called`(-1) AS `g`, `omni_dump_global_function`.`dump_local`(-2) AS `l`;
+| CREATE VIEW `calls_functions` (`g`, `l`)
+| AS SELECT `omni_dump_global_function`.`dump_global_called`(-1) AS `g`, `omni_dump_global_function`.`dump_local`(-2) AS `l`;
 < ok 0 0
 > query
 | SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?

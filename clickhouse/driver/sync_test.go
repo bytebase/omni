@@ -124,7 +124,7 @@ func TestSyncDatabaseDefaultDatabase(t *testing.T) {
 }
 
 // TestSyncDatabaseSkippingIndexes holds each table to its own data skipping
-// indexes, in name order and before its primary key, in a database of several
+// indexes, in the order it states them and before its primary key, in a database of several
 // tables. Two tables share an index name, one table has no index, and one has
 // no primary key.
 func TestSyncDatabaseSkippingIndexes(t *testing.T) {
@@ -152,9 +152,9 @@ CREATE VIEW e_view AS SELECT id FROM a_many;`)
 	}
 	want := map[string][]*metadatapb.IndexMetadata{
 		"a_many": {
-			{Name: "b_body", Type: "set", Expressions: []string{"body"}, Granularity: 2},
-			{Name: "shared", Type: "minmax", Expressions: []string{"id", "lower(body)"}, Granularity: 1},
 			{Name: "z_url", Type: "bloom_filter", Expressions: []string{"url"}, Granularity: 4},
+			{Name: "shared", Type: "minmax", Expressions: []string{"id", "lower(body)"}, Granularity: 1},
+			{Name: "b_body", Type: "set(100)", Expressions: []string{"body"}, Granularity: 2},
 			{Primary: true, Expressions: []string{"id"}},
 		},
 		"b_none": {

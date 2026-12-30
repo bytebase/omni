@@ -1,5 +1,4 @@
-// Package deparse renders Hive schema metadata back into HiveQL DDL, and
-// completes the statements Hive states into the ones that restore an object.
+// Package deparse renders Hive schema metadata back into HiveQL DDL.
 package deparse
 
 import (
@@ -23,13 +22,15 @@ type object struct {
 	reads       []string
 }
 
-var errNoStatement = errors.New("its statement is not in the metadata")
+// errNotStated is an object whose metadata does not hold what its statement
+// needs: Hive stated something the sync could not read, or an earlier release
+// synced it.
+var errNotStated = errors.New("the metadata does not state how Hive defines it")
 
 // DatabaseDefinition renders a synced Hive database as the statements that
 // create it: tables, their foreign keys, views, each after the views it reads,
-// and materialized views. The statements are the ones the server states, which
-// a sync completes and stores because the metadata has no field for a table's
-// row format, storage handler, skew, buckets or properties.
+// and materialized views. An object whose metadata does not state its definition
+// is an error that names it.
 //
 // Each statement names the database it was read from, so the script restores into
 // a database of that name, which the caller creates.
@@ -51,7 +52,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			// makes one: with strict managed tables off, Hive 4 stores a CREATE
 			// TABLE as an external table, and only the ALTER makes it managed.
 			managed := "ALTER TABLE " + quoteIdentifier(database) + "." + quoteIdentifier(table.GetName()) + " SET TBLPROPERTIES('EXTERNAL'='FALSE')"
-			o, err := tableObject(table.GetName(), table.GetCreateOptions(), table.GetPartitions(), managed)
+			o, err := tableObject(database, table, false, managed)
 			if err != nil {
 				return "", err
 			}
@@ -61,7 +62,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if table.GetSkipDump() {
 				continue
 			}
-			o, err := tableObject(table.GetName(), table.GetCreateOptions(), table.GetPartitions())
+			o, err := tableObject(database, table, true)
 			if err != nil {
 				return "", err
 			}
@@ -71,10 +72,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if view.GetSkipDump() {
 				continue
 			}
-			if view.GetDefinition() == "" {
-				return "", fmt.Errorf("view %q: %w", view.GetName(), errNoStatement)
+			stmt, err := viewStatement(database, view)
+			if err != nil {
+				return "", fmt.Errorf("view %q: %w", view.GetName(), err)
 			}
-			o := &object{kind: "View", name: view.GetName(), stmts: []string{view.GetDefinition()}}
+			o := &object{kind: "View", name: view.GetName(), stmts: []string{stmt}}
 			for _, read := range view.GetDependencyColumns() {
 				if strings.EqualFold(read.GetSchema(), database) {
 					o.reads = append(o.reads, read.GetTable())
@@ -86,10 +88,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if view.GetSkipDump() {
 				continue
 			}
-			if view.GetDefinition() == "" {
-				return "", fmt.Errorf("materialized view %q: %w", view.GetName(), errNoStatement)
+			stmt, err := materializedViewStatement(database, view)
+			if err != nil {
+				return "", fmt.Errorf("materialized view %q: %w", view.GetName(), err)
 			}
-			materializedViews = append(materializedViews, &object{kind: "Materialized view", name: view.GetName(), stmts: []string{view.GetDefinition()}})
+			materializedViews = append(materializedViews, &object{kind: "Materialized view", name: view.GetName(), stmts: []string{stmt}})
 		}
 	}
 
@@ -109,24 +112,33 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
-// tableObject returns what creates a table: the statement the server states,
-// altered by alters, its partitions, and then its constraints, of which its
-// foreign keys wait for the tables they reference.
-func tableObject(name, stmt string, partitions []*metadatapb.TablePartitionMetadata, alters ...string) (*object, error) {
-	if stmt == "" {
-		return nil, fmt.Errorf("table %q: %w", name, errNoStatement)
+// table is what a managed and an external table's metadata share.
+type table interface {
+	GetName() string
+	GetComment() string
+	GetColumns() []*metadatapb.ColumnMetadata
+	GetPartitions() []*metadatapb.TablePartitionMetadata
+	GetHive() *metadatapb.HiveTableMetadata
+}
+
+// tableObject returns what creates a table: its CREATE TABLE, altered by alters,
+// its partitions, and then its constraints, of which its foreign keys wait for
+// the tables they reference.
+func tableObject(database string, t table, external bool, alters ...string) (*object, error) {
+	if t.GetHive() == nil {
+		return nil, fmt.Errorf("table %q: %w", t.GetName(), errNotStated)
 	}
-	create, constraints, foreignKeys := splitTableStatement(stmt)
-	o := &object{kind: "Table", name: name, stmts: append([]string{create}, alters...), foreignKeys: foreignKeys}
-	for _, partition := range partitions {
-		if partition.GetDefinition() == "" {
-			// No statement states the partition a null value lives in.
-			if _, ok := PartitionSpec(partition.GetName()); !ok {
-				continue
-			}
-			return nil, fmt.Errorf("partition %q of table %q: %w", partition.GetName(), name, errNoStatement)
+	create, constraints, foreignKeys, err := tableStatements(database, t.GetName(), t.GetComment(), external, t.GetColumns(), t.GetHive())
+	if err != nil {
+		return nil, fmt.Errorf("table %q: %w", t.GetName(), err)
+	}
+	o := &object{kind: "Table", name: t.GetName(), stmts: append([]string{create}, alters...), foreignKeys: foreignKeys}
+	for _, partition := range t.GetPartitions() {
+		stmts, err := partitionStatements(database, t.GetName(), partition)
+		if err != nil {
+			return nil, fmt.Errorf("partition %q of table %q: %w", partition.GetName(), t.GetName(), err)
 		}
-		o.stmts = append(o.stmts, partition.GetDefinition())
+		o.stmts = append(o.stmts, stmts...)
 	}
 	o.stmts = append(o.stmts, constraints...)
 	return o, nil

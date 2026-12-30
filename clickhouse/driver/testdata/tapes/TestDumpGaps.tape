@@ -42,7 +42,7 @@
 < column "column_comment" "String" "string"
 < row
 : string
-| .inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853
+| .inner_id.1b845cdb-796c-40f7-ab0b-462ece9a21dd
 : string
 | id
 : uint64 1
@@ -114,7 +114,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -128,25 +129,22 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
 < row
 : string
-| .inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853
+| .inner_id.1b845cdb-796c-40f7-ab0b-462ece9a21dd
 : string
 | MergeTree
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_gap_mv.`.inner_id.1a1a6df2-0287-4bf2-aad2-4c73429ee853`
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_gap_mv.`.inner_id.1b845cdb-796c-40f7-ab0b-462ece9a21dd` (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -161,14 +159,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE MATERIALIZED VIEW omni_gap_mv.mv
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
-| AS SELECT id
+| CREATE MATERIALIZED VIEW omni_gap_mv.mv (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192 AS SELECT id FROM omni_gap_mv.src
+: string
+| SELECT id
 | FROM omni_gap_mv.src
 : string
 |
@@ -184,13 +177,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_gap_mv.src
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_gap_mv.src (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -262,7 +251,7 @@
 | --
 | -- Table structure for `src`
 | --
-| CREATE TABLE omni_gap_mv.src
+| CREATE TABLE `omni_gap_mv`.`src`
 | (
 |     `id` UInt64
 | )
@@ -276,7 +265,7 @@
 | --
 | -- Materialized view structure for `mv`
 | --
-| CREATE MATERIALIZED VIEW omni_gap_mv.mv
+| CREATE MATERIALIZED VIEW `omni_gap_mv`.`mv`
 | (
 |     `id` UInt64
 | )
@@ -380,7 +369,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -394,7 +384,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -406,13 +397,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_gap_database.t
-| (
-|     `id` UInt64
-| )
-| ENGINE = MergeTree
-| ORDER BY id
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_gap_database.t (`id` UInt64) ENGINE = MergeTree ORDER BY id SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string
@@ -484,7 +471,7 @@
 | --
 | -- Table structure for `t`
 | --
-| CREATE TABLE omni_gap_database.t
+| CREATE TABLE `omni_gap_database`.`t`
 | (
 |     `id` UInt64
 | )

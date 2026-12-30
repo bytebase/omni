@@ -287,6 +287,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (meta *metadatapb.DatabaseSch
 		// route any row whose name is in the materialized-view set to MaterializedViews.
 		if isMaterializedView(tableType, tableName, materializedViewMap) {
 			materializedView := materializedViewMap[tableName]
+			materializedView.Columns = columnMap[tableName]
 			materializedView.Comment = comment
 			schemaMetadata.MaterializedViews = append(schemaMetadata.MaterializedViews, materializedView)
 			continue

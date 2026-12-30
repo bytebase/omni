@@ -79,7 +79,7 @@ DUPLICATE KEY(k)
 DISTRIBUTED BY HASH(k) BUCKETS 1
 PROPERTIES("replication_num" = "1");
 
-CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+CREATE MATERIALIZED VIEW `smv_total` AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
 
 -- A name that needs quoting, which SHOW CREATE MATERIALIZED VIEW must keep. It
 -- is on a table of its own because Doris refuses a second ALTER on a table whose
@@ -151,3 +151,84 @@ BEGIN
 	SET @second = @first * 2;
 END//
 DELIMITER ;
+
+CREATE TABLE column_shapes (
+	k INT NOT NULL,
+	quoted_null VARCHAR(50) DEFAULT 'NULL',
+	quoted_now VARCHAR(50) DEFAULT 'CURRENT_TIMESTAMP',
+	quoted_call VARCHAR(50) DEFAULT 'uuid()',
+	today DATE DEFAULT CURRENT_DATE,
+	empty VARCHAR(50) DEFAULT '',
+	escaped VARCHAR(20) DEFAULT 'a\'b\\c"d',
+	nested STRUCT<a:INT, b:ARRAY<STRING>>,
+	pairs MAP<INT, STRING>,
+	amount DECIMAL(38, 9) DEFAULT '1.5',
+	large LARGEINT DEFAULT '1',
+	flag BOOLEAN DEFAULT 'true',
+	body STRING,
+	doc VARIANT,
+	`order` INT COMMENT 'a\\b"c''
+d',
+	INDEX body_words (body) USING INVERTED PROPERTIES("parser" = "english", "support_phrase" = "true") COMMENT 'ic"x''y'
+) DUPLICATE KEY(k)
+COMMENT 'it''s "a" \\ table'
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1", "bloom_filter_columns" = "quoted_null");
+
+CREATE TABLE identities (
+	k BIGINT NOT NULL AUTO_INCREMENT(100),
+	stamped DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+	updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) UNIQUE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1", "enable_unique_key_merge_on_write" = "true");
+
+CREATE TABLE aggregate_types (
+	k INT NOT NULL,
+	h HLL HLL_UNION,
+	b BITMAP BITMAP_UNION,
+	q QUANTILE_STATE QUANTILE_UNION,
+	r INT REPLACE_IF_NOT_NULL DEFAULT '1'
+) AGGREGATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE automatic_lists (r VARCHAR(10) NOT NULL, v INT)
+DUPLICATE KEY(r)
+AUTO PARTITION BY LIST (r) ()
+DISTRIBUTED BY HASH(r) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE column_lists (a INT NOT NULL, r VARCHAR(10) NOT NULL)
+DUPLICATE KEY(a)
+PARTITION BY LIST(a, r) (
+	PARTITION p1 VALUES IN (('1', 'x'), ('2', 'y z'))
+)
+DISTRIBUTED BY HASH(a) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE default_lists (a INT NOT NULL)
+DUPLICATE KEY(a)
+PARTITION BY LIST(a) (PARTITION p1 VALUES IN ('1'), PARTITION other)
+DISTRIBUTED BY HASH(a) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE open_range (d DATE NOT NULL, k INT NOT NULL)
+DUPLICATE KEY(d, k)
+PARTITION BY RANGE(d, k) (
+	PARTITION p0 VALUES LESS THAN ('2025-01-01', '5'),
+	PARTITION p1 VALUES LESS THAN (MAXVALUE, MAXVALUE)
+)
+DISTRIBUTED BY HASH(d) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE VIEW commented_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'a "view"' AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
+
+CREATE MATERIALIZED VIEW partitioned_mv (d COMMENT 'the "day"', v)
+BUILD DEFERRED REFRESH AUTO ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00'
+DUPLICATE KEY(d)
+COMMENT 'REFRESH "nothing"'
+PARTITION BY (d)
+DISTRIBUTED BY RANDOM BUCKETS 2
+PROPERTIES("replication_num" = "1")
+AS SELECT d, v FROM dynamic_partitions;

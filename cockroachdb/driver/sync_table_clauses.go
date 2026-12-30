@@ -181,8 +181,8 @@ const showBatch = 50
 // getTriggers reads each table's triggers. No catalog table lists them
 // (pg_trigger and information_schema.triggers are empty), only SHOW TRIGGERS,
 // one table at a time, and SHOW CREATE TRIGGER, for all but the names that need
-// quotes.
-func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, error) {
+// quotes. Those are read from crdb_internal, unless blocked.
+func getTriggers(txn *sql.Tx, blocked bool) (map[tableKey][]*metadatapb.TriggerMetadata, error) {
 	rows, err := txn.Query(listTriggerTableQuery)
 	if err != nil {
 		return nil, err
@@ -242,9 +242,11 @@ func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, error
 		return nil, err
 	}
 	if quoted > 0 {
-		read, err := getQuotedTriggers(txn, triggerMap)
-		if err != nil {
-			return nil, err
+		read := 0
+		if !blocked {
+			if read, err = getQuotedTriggers(txn, triggerMap); err != nil {
+				return nil, err
+			}
 		}
 		if read < quoted {
 			slog.Warn("cannot read triggers whose names need quotes", slog.Int("triggers", quoted-read))

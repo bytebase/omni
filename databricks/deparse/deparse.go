@@ -4,7 +4,6 @@ package deparse
 
 import (
 	"cmp"
-	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -26,7 +25,7 @@ const (
 type object struct {
 	kind, schema, name string
 	stmt               string
-	// foreignKeys are a table's, cut out of stmt.
+	// foreignKeys are a table's, which stmt leaves out.
 	foreignKeys []string
 	// reads are the objects it needs.
 	reads []reference
@@ -46,7 +45,7 @@ func (o *object) isRoutine() bool { return o.kind == "FUNCTION" || o.kind == "PR
 func key(schema, name string) string { return strings.ToLower(schema + "." + name) }
 
 // HasStatements reports whether a definition writes the objects of a schema, so
-// a sync stores the statements that create them.
+// a sync reads what creates them.
 func HasStatements(catalog, schema string) bool {
 	return !strings.EqualFold(catalog, systemCatalog) && !strings.EqualFold(schema, informationSchema)
 }
@@ -55,9 +54,8 @@ func HasStatements(catalog, schema string) bool {
 // the catalog, its schemas, and then its tables, functions, procedures and
 // views, each after the ones it needs: a view after what it reads, a table after
 // the functions that mask its columns or filter its rows. The foreign keys
-// follow the last table. The statement of an object is the one a sync stores,
-// because the metadata has no field for a table's format, clustering or
-// properties.
+// follow the last table. An object the metadata does not state whole is an
+// error, but for a routine, whose statement is the one a sync stores.
 func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	catalog := metadata.GetName()
 	var tables, routines, views []*object
@@ -76,14 +74,37 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 		if !strings.EqualFold(name, defaultSchema) {
 			fmt.Fprintf(&b, "CREATE SCHEMA %s;\n", QualifiedName(catalog, name))
 		}
+		addTable := func(kind, table string, r relation) error {
+			full := QualifiedName(catalog, name, table)
+			stmt, foreignKeys, err := tableStatement(full, r)
+			if kind == "EXTERNAL TABLE" && r.stated.GetLocation() == "" {
+				// Without one the statement makes a managed table.
+				err = errNotStated
+			}
+			if err != nil {
+				return fmt.Errorf("%s %s: %w", strings.ToLower(kind), full, err)
+			}
+			tables = append(tables, &object{kind: kind, schema: name, name: table, stmt: stmt, foreignKeys: foreignKeys})
+			return nil
+		}
 		for _, table := range schema.GetTables() {
-			if !table.GetSkipDump() {
-				tables = append(tables, &object{kind: "MANAGED TABLE", schema: name, name: table.GetName(), stmt: table.GetCreateOptions()})
+			if table.GetSkipDump() {
+				continue
+			}
+			if err := addTable("MANAGED TABLE", table.GetName(), relation{
+				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
+			}); err != nil {
+				return "", err
 			}
 		}
 		for _, table := range schema.GetExternalTables() {
-			if !table.GetSkipDump() {
-				tables = append(tables, &object{kind: "EXTERNAL TABLE", schema: name, name: table.GetName(), stmt: table.GetCreateOptions()})
+			if table.GetSkipDump() {
+				continue
+			}
+			if err := addTable("EXTERNAL TABLE", table.GetName(), relation{
+				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
+			}); err != nil {
+				return "", err
 			}
 		}
 		for _, function := range schema.GetFunctions() {
@@ -97,20 +118,38 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			}
 		}
 		for _, view := range schema.GetViews() {
-			if !view.GetSkipDump() {
-				views = append(views, &object{kind: "VIEW", schema: name, name: view.GetName(), stmt: view.GetDefinition(), reads: viewReads(view.GetDependencyColumns())})
+			if view.GetSkipDump() {
+				continue
 			}
+			full := QualifiedName(catalog, name, view.GetName())
+			stmt, err := viewStatement(full, relation{
+				create: "CREATE VIEW", columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(), query: view.GetDefinition(),
+			})
+			if err != nil {
+				return "", fmt.Errorf("view %s: %w", full, err)
+			}
+			views = append(views, &object{kind: "VIEW", schema: name, name: view.GetName(), stmt: stmt, reads: viewReads(view.GetDependencyColumns())})
 		}
 		for _, view := range schema.GetMaterializedViews() {
-			if !view.GetSkipDump() {
-				views = append(views, &object{kind: "MATERIALIZED VIEW", schema: name, name: view.GetName(), stmt: view.GetDefinition(), reads: viewReads(view.GetDependencyColumns())})
+			if view.GetSkipDump() {
+				continue
 			}
+			create := "CREATE MATERIALIZED VIEW"
+			if view.GetDatabricks().GetStreamingTable() {
+				create = "CREATE STREAMING TABLE"
+			}
+			full := QualifiedName(catalog, name, view.GetName())
+			stmt, err := materializedViewStatement(full, relation{
+				create: create, columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(),
+				refresh: view.GetRefresh(), query: view.GetDefinition(),
+			})
+			if err != nil {
+				return "", fmt.Errorf("materialized view %s: %w", full, err)
+			}
+			views = append(views, &object{kind: "MATERIALIZED VIEW", schema: name, name: view.GetName(), stmt: stmt, reads: viewReads(view.GetDependencyColumns())})
 		}
 	}
 
-	for _, o := range tables {
-		o.stmt, o.foreignKeys = splitForeignKeys(o.stmt)
-	}
 	objects := slices.Concat(sortObjects(tables), sortObjects(routines), sortObjects(views))
 	if len(routines) > 0 {
 		for _, o := range objects {
@@ -121,14 +160,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	tablesLeft := len(tables)
 	for _, o := range orderObjects(objects) {
 		name := QualifiedName(catalog, o.schema, o.name)
-		if o.stmt == "" && o.isRoutine() {
+		if o.stmt == "" {
 			// A sync lists routines whose body the account may not read, and
 			// ones in a language it cannot write.
-			fmt.Fprintf(&b, "-- %s %s is left out: %s\n", o.kind, name, errNoStatement)
+			fmt.Fprintf(&b, "-- %s %s is left out: its statement is not in the metadata\n", o.kind, name)
 			continue
-		}
-		if o.stmt == "" {
-			return "", fmt.Errorf("%s %s: %w", strings.ToLower(o.kind), name, errNoStatement)
 		}
 		fmt.Fprintf(&b, "--\n-- %s structure for %s\n--\n%s;\n", o.kind, name, o.stmt)
 		if !strings.HasSuffix(o.kind, "TABLE") {
@@ -147,61 +183,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
-var errNoStatement = errors.New("its statement is not in the metadata")
-
-// splitForeignKeys cuts the foreign keys out of a CREATE TABLE, which can name a
-// table the script has not created yet.
-func splitForeignKeys(stmt string) (create string, foreignKeys []string) {
-	tokens, err := parser.Tokenize(stmt)
-	if err != nil {
-		return stmt, nil
-	}
-	word := func(i int, want string) bool {
-		return i < len(tokens) && strings.EqualFold(stmt[tokens[i].Start:tokens[i].End], want)
-	}
-	var b strings.Builder
-	// first is the first token of the element of the table's list being read,
-	// and kept is the end of the text already cut or written.
-	depth, first, kept := 0, 0, 0
-	for i, token := range tokens {
-		switch token.Kind {
-		case parser.TokLParen:
-			if depth++; depth == 1 {
-				first = i + 1
-			}
-			continue
-		case parser.TokRParen:
-			if depth--; depth > 0 {
-				continue
-			}
-		case parser.TokComma:
-			if depth != 1 {
-				continue
-			}
-		default:
-			continue
-		}
-		clause := first
-		if word(clause, "CONSTRAINT") {
-			clause += 2
-		}
-		if word(clause, "FOREIGN") && word(clause+1, "KEY") {
-			end := tokens[i-1].End
-			foreignKeys = append(foreignKeys, stmt[tokens[first].Start:end])
-			// It goes with the comma before it: a table states a column before
-			// its first constraint.
-			b.WriteString(stmt[kept:tokens[first-1].Start])
-			kept = end
-		}
-		if depth == 0 {
-			break
-		}
-		first = i + 1
-	}
-	b.WriteString(stmt[kept:])
-	return b.String(), foreignKeys
-}
-
 func viewReads(columns []*metadatapb.DependencyColumn) []reference {
 	reads := make([]reference, len(columns))
 	for i, column := range columns {
@@ -211,7 +192,7 @@ func viewReads(columns []*metadatapb.DependencyColumn) []reference {
 }
 
 // namesIn returns the names in an object's statement that are whole and in the
-// catalog, as a synced statement writes every object it needs, but for the
+// catalog, as a statement here writes every object it needs, but for the
 // object's own. One that is a column's, and not an object's, only moves an
 // object.
 func namesIn(catalog string, o *object) []reference {

@@ -488,7 +488,8 @@
 | 			engine,
 | 			ifNull(total_rows, 0),
 | 			ifNull(total_bytes, 0),
-| 			ifNull(formatQueryOrNull(create_table_query), create_table_query),
+| 			create_table_query,
+| 			if(as_select = '', '', ifNull(formatQueryOrNull(as_select), as_select)),
 | 			comment,
 | 			sorting_key,
 | 			primary_key
@@ -502,7 +503,8 @@
 < column "engine" "String" "string"
 < column "ifNull(total_rows, 0)" "UInt64" "uint64"
 < column "ifNull(total_bytes, 0)" "UInt64" "uint64"
-< column "ifNull(formatQueryOrNull(create_table_query), create_table_query)" "String" "string"
+< column "create_table_query" "String" "string"
+< column "if(equals(as_select, ''), '', ifNull(formatQueryOrNull(as_select), as_select))" "String" "string"
 < column "comment" "String" "string"
 < column "sorting_key" "String" "string"
 < column "primary_key" "String" "string"
@@ -514,12 +516,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE VIEW omni_testsyncdatabase.event_names
-| (
-|     `id` UInt64,
-|     `name` String
-| )
-| AS SELECT
+| CREATE VIEW omni_testsyncdatabase.event_names (`id` UInt64, `name` String) AS SELECT id, name FROM omni_testsyncdatabase.events
+: string
+| SELECT
 |     id,
 |     name
 | FROM omni_testsyncdatabase.events
@@ -537,33 +536,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabase.events
-| (
-|     `id` UInt64,
-|     `name` String COMMENT 'the event name',
-|     `at` DateTime64(3, 'UTC'),
-|     `amount` Nullable(Decimal(12, 2)),
-|     `tags` Array(String),
-|     `attrs` Map(String, String),
-|     `fixed` FixedString(4),
-|     `flag` Bool,
-|     `level` Enum8('info' = 1, 'warn' = 2),
-|     `seen` Date DEFAULT '2026-01-02',
-|     `ref` UUID DEFAULT generateUUIDv4(),
-|     `price` Decimal(18, 4) DEFAULT 1.5,
-|     `point` Tuple(
-|         x Float64,
-|         y Nullable(Float64)) DEFAULT (0, NULL),
-|     `matrix` Array(Array(Nullable(Decimal(9, 3)))),
-|     `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]),
-|     `label` String ALIAS concat(name, '!'),
-|     `doubled` UInt64 MATERIALIZED id * 2
-| )
-| ENGINE = MergeTree
-| PRIMARY KEY id
-| ORDER BY (id, name)
-| SETTINGS index_granularity = 8192
-| COMMENT 'events the sync reads'
+| CREATE TABLE omni_testsyncdatabase.events (`id` UInt64, `name` String COMMENT 'the event name', `at` DateTime64(3, 'UTC'), `amount` Nullable(Decimal(12, 2)), `tags` Array(String), `attrs` Map(String, String), `fixed` FixedString(4), `flag` Bool, `level` Enum8('info' = 1, 'warn' = 2), `seen` Date DEFAULT '2026-01-02', `ref` UUID DEFAULT generateUUIDv4(), `price` Decimal(18, 4) DEFAULT 1.5, `point` Tuple(x Float64, y Nullable(Float64)) DEFAULT (0, NULL), `matrix` Array(Array(Nullable(Decimal(9, 3)))), `counts` Map(LowCardinality(String), Array(UInt64)) DEFAULT map('a', [1, 2]), `label` String ALIAS concat(name, '!'), `doubled` UInt64 MATERIALIZED id * 2) ENGINE = MergeTree PRIMARY KEY id ORDER BY (id, name) SETTINGS index_granularity = 8192 COMMENT 'events the sync reads'
+: string
+|
 : string
 | events the sync reads
 : string
@@ -578,15 +553,9 @@
 : uint64 0
 : uint64 0
 : string
-| CREATE TABLE omni_testsyncdatabase.skipped
-| (
-|     `url` String,
-|     `body` String,
-|     INDEX url_bloom url TYPE bloom_filter GRANULARITY 4
-| )
-| ENGINE = MergeTree
-| ORDER BY url
-| SETTINGS index_granularity = 8192
+| CREATE TABLE omni_testsyncdatabase.skipped (`url` String, `body` String, INDEX url_bloom url TYPE bloom_filter GRANULARITY 4) ENGINE = MergeTree ORDER BY url SETTINGS index_granularity = 8192
+: string
+|
 : string
 |
 : string

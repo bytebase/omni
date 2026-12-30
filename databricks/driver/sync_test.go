@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/databricks/deparse"
 	"github.com/bytebase/omni/databricks/parser"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -38,6 +39,8 @@ type fakeCatalog struct {
 	refused string
 
 	mu sync.Mutex
+	// stated is what SHOW CREATE TABLE answers, by full name.
+	stated map[string]string
 	// requests counts the requests, and statements are those it was sent.
 	requests   int
 	statements []string
@@ -105,10 +108,7 @@ func (w *fakeCatalog) RoundTrip(r *http.Request) (*http.Response, error) {
 			State: dbsql.StatementStateFailed, Error: &dbsql.ServiceError{ErrorCode: "PERMISSION_DENIED", Message: "no"},
 		}})
 	}
-	stmt := "CREATE TABLE " + name + "\n"
-	if strings.HasSuffix(name, ".`mv`") {
-		stmt = "CREATE MATERIALIZED VIEW " + name + "\nSCHEDULE EVERY 1 WEEKS\nAS SELECT * FROM Z_View JOIN twice\n"
-	}
+	stmt := w.stated[name]
 	return jsonResponse(r, http.StatusOK, newFakeWorkspace(text("createtab_stmt"), [][]*string{cells(stmt)}).response)
 }
 
@@ -165,6 +165,11 @@ func newFakeCatalog(t *testing.T) *fakeCatalog {
 			"empty":              nil,
 		},
 		constraints: map[string]string{"m": "(m_pk,PRIMARY KEY (`a`) RELY)"},
+		stated: map[string]string{
+			"`cat`.`sch`.`mv`":     "CREATE MATERIALIZED VIEW `cat`.`sch`.`mv` (\n  a DECIMAL(12,2) NOT NULL DEFAULT 1.5,\n  b BIGINT COMMENT 'second')\nCOMMENT 'about mv'\nTBLPROPERTIES (\n  'clusterByAuto' = 'true',\n  'u' = 'v')\nSCHEDULE EVERY 1 WEEKS\nCLUSTER BY AUTO\nAS SELECT * FROM Z_View JOIN twice\n",
+			"`cat`.`sch`.`stream`": "CREATE STREAMING TABLE `cat`.`sch`.`stream` (\n  a DECIMAL(12,2) NOT NULL DEFAULT 1.5,\n  b BIGINT COMMENT 'second',\n  CONSTRAINT p EXPECT (b > 0) ON VIOLATION DROP ROW)\nCOMMENT 'about stream'\nPARTITIONED BY (b)\nAS SELECT * FROM STREAM m\n",
+			"`cat`.`sch`.`files`":  "CREATE TABLE cat.sch.files (\n  a DECIMAL(12,2) NOT NULL DEFAULT 1.5,\n  b BIGINT COMMENT 'second')\nUSING parquet\nOPTIONS (\n  'mergeSchema' = 'true')\nCOMMENT 'about files'\nLOCATION 's3://bucket/files'\n",
+		},
 	}
 }
 
@@ -176,47 +181,84 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 		{Name: "a", Type: "DECIMAL(12,2)", Default: "1.5"},
 		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second"},
 	}
-	const body = "\n  `a` DECIMAL(12,2) NOT NULL DEFAULT 1.5,\n  `b` BIGINT COMMENT 'second'"
-	table := func(name, constraint string) *metadatapb.TableMetadata {
+	typed := []*metadatapb.ColumnMetadata{
+		{Name: "a", Type: "DECIMAL(12,2)", Default: "1.5", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "DECIMAL(12,2)"}},
+		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "BIGINT"}},
+	}
+	table := func(name string, constraints ...*metadatapb.DatabricksConstraintMetadata) *metadatapb.TableMetadata {
 		return &metadatapb.TableMetadata{
-			Name: name, Comment: "about " + name, Columns: columns,
-			CreateOptions: "CREATE TABLE `cat`.`sch`.`" + name + "` (" + body + constraint + ")\nUSING DELTA\nCOMMENT 'about " + name + "'",
+			Name: name, Comment: "about " + name, Columns: typed,
+			Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Constraints: constraints},
 		}
 	}
-	view := func(schema, name, query string) *metadatapb.ViewMetadata {
+	view := func(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
 		return &metadatapb.ViewMetadata{
-			Name: name, Comment: "about " + name, Columns: columns,
-			Definition: "CREATE VIEW `cat`.`" + schema + "`.`" + name + "` (\n  `a`,\n  `b` COMMENT 'second')\nCOMMENT 'about " + name + "'\n" + query,
+			Name: name, Comment: "about " + name, Columns: columns, Definition: query, DependencyColumns: reads,
+			Databricks: &metadatapb.DatabricksTableMetadata{MetricView: name == "metric"},
 		}
 	}
-	zView := view("sch", "z_view", "AS SELECT * FROM `cat`.`other`.`t` JOIN `cat`.`sch`.`m`")
-	zView.DependencyColumns = []*metadatapb.DependencyColumn{{Schema: "other", Table: "t"}, {Schema: "sch", Table: "m"}}
-	metric := view("sch", "metric", "WITH METRICS\nLANGUAGE YAML\nAS $$\nsource: m\njoins:\n  - name: j\n    source: sch.b\n$$")
-	metric.DependencyColumns = []*metadatapb.DependencyColumn{{Schema: "other", Table: "m"}, {Schema: "sch", Table: "b"}}
 	want := &metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
 		{Name: "empty"},
 		{Name: "information_schema", Views: []*metadatapb.ViewMetadata{{Name: "tables", Definition: "SELECT 1", Comment: "about tables", Columns: columns}}},
-		{Name: "other", Views: []*metadatapb.ViewMetadata{view("other", "twice", "AS SELECT 1")}},
+		{Name: "other", Views: []*metadatapb.ViewMetadata{view("twice", "SELECT 1")}},
 		{
-			Name:   "sch",
-			Tables: []*metadatapb.TableMetadata{table("b", ""), table("clone", ""), table("m", ",\n  CONSTRAINT `m_pk` PRIMARY KEY (`a`) RELY"), table("twice", "")},
-			ExternalTables: []*metadatapb.ExternalTableMetadata{
-				{Name: "external", Comment: "about external", Columns: columns, CreateOptions: "CREATE TABLE `cat`.`sch`.`external` (" + body + ")\nUSING DELTA\nCOMMENT 'about external'\nLOCATION 's3://bucket/it\\'s'"},
-				{Name: "files", Comment: "about files", Columns: columns, CreateOptions: "CREATE TABLE `cat`.`sch`.`files`"},
+			Name: "sch",
+			Tables: []*metadatapb.TableMetadata{
+				table("b"), table("clone"),
+				table("m", &metadatapb.DatabricksConstraintMetadata{Name: "m_pk", Definition: "PRIMARY KEY (`a`) RELY"}),
+				table("twice"),
 			},
-			Views: []*metadatapb.ViewMetadata{metric, zView},
+			ExternalTables: []*metadatapb.ExternalTableMetadata{
+				{Name: "external", Comment: "about external", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Location: "s3://bucket/it's"}},
+				{Name: "files", Comment: "about files", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{
+					Format: "PARQUET", Options: map[string]string{"mergeSchema": "true"}, Location: "s3://bucket/files",
+				}},
+			},
+			Views: []*metadatapb.ViewMetadata{
+				view("metric", "\nsource: m\njoins:\n  - name: j\n    source: sch.b\n",
+					&metadatapb.DependencyColumn{Schema: "other", Table: "m"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "b"}),
+				view("z_view", "SELECT * FROM `cat`.`other`.`t` JOIN `cat`.`sch`.`m`",
+					&metadatapb.DependencyColumn{Schema: "other", Table: "t"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "m"}),
+			},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{
 				{
-					Name: "mv", Comment: "about mv", Columns: columns,
+					Name: "mv", Comment: "about mv", Columns: typed,
 					// Two schemas have a twice, so which one it reads is not known.
-					Definition:        "CREATE MATERIALIZED VIEW `cat`.`sch`.`mv`\nSCHEDULE EVERY 1 WEEKS\nAS SELECT * FROM `cat`.`sch`.`Z_View` JOIN twice",
+					Definition:        "SELECT * FROM `cat`.`sch`.`Z_View` JOIN twice",
 					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "z_view"}},
+					Refresh:           "SCHEDULE EVERY 1 WEEKS",
+					Databricks:        &metadatapb.DatabricksTableMetadata{ClusterByAuto: true, Properties: map[string]string{"u": "v"}},
 				},
-				{Name: "stream", Comment: "about stream", Columns: columns, Definition: "CREATE TABLE `cat`.`sch`.`stream`"},
+				{
+					Name: "stream", Comment: "about stream", Columns: typed,
+					// The listing states no query of it here, and the statement does.
+					Definition:        "SELECT * FROM STREAM `cat`.`sch`.`m`",
+					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "m"}},
+					Databricks: &metadatapb.DatabricksTableMetadata{
+						StreamingTable: true, PartitionColumns: []string{"b"},
+						Constraints: []*metadatapb.DatabricksConstraintMetadata{{Name: "p", Definition: "EXPECT (b > 0) ON VIOLATION DROP ROW"}},
+					},
+				},
 			},
 		},
 	}}
 	require.Empty(t, cmp.Diff(want, got, protocmp.Transform()))
+}
+
+// TestSyncDatabaseOfWhatItCannotRead holds that an object with a clause this
+// package does not know keeps its columns and has no layout, so that a dump
+// refuses it by name.
+func TestSyncDatabaseOfWhatItCannotRead(t *testing.T) {
+	w := newFakeCatalog(t)
+	const name = "`cat`.`sch`.`mv`"
+	w.stated[name] = strings.Replace(w.stated[name], "CLUSTER BY AUTO", "SORTED BY (b)", 1)
+	got, err := w.sync("cat")
+	require.NoError(t, err)
+	view := got.Schemas[3].MaterializedViews[0]
+	require.Len(t, view.Columns, 2)
+	require.Nil(t, view.Databricks)
+	_, err = deparse.DatabaseDefinition(got)
+	require.EqualError(t, err, "materialized view "+name+": its definition is not in the metadata, sync the catalog again")
 }
 
 // TestSyncDatabaseAsksNothingForEachTable holds that a sync's requests grow with
@@ -246,7 +288,7 @@ func TestSyncDatabaseAsksNothingForEachTable(t *testing.T) {
 		require.Equal(t, "CREATE FUNCTION `cat`.`sch`.`"+function.Name+"`(\n  `a` INT)\nRETURNS INT\nDETERMINISTIC\nRETURN a", function.Definition)
 	}
 	for _, table := range got.Schemas[0].Tables {
-		require.Contains(t, table.CreateOptions, "CONSTRAINT `"+table.Name+"_pk` PRIMARY KEY (`a`)")
+		require.Empty(t, cmp.Diff([]*metadatapb.DatabricksConstraintMetadata{{Name: table.Name + "_pk", Definition: "PRIMARY KEY (`a`)"}}, table.Databricks.Constraints, protocmp.Transform()))
 	}
 	// The catalogs, the schemas, the tables, the functions, the names of the
 	// constraints, the constraints of 200 tables at a time, the parameters, and
@@ -324,7 +366,7 @@ func TestSyncDatabaseKeepsRoutines(t *testing.T) {
 		{Name: "invoker", Signature: "invoker()", Comment: "p", Definition: "CREATE PROCEDURE `cat`.`sch`.`invoker`()\nLANGUAGE SQL\nSQL SECURITY INVOKER\nCOMMENT 'p'\nAS BEGIN SELECT scalar(1) FROM m; END"},
 		{Name: "structs", Signature: "structs(STRUCT<`x y`: INT NOT NULL>, BIGINT)", Definition: "CREATE PROCEDURE `cat`.`sch`.`structs`(\n  `a` STRUCT<`x y`: INT NOT NULL> DEFAULT NULL COMMENT 'it\\'s',\n  OUT `b` BIGINT)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN INSERT INTO `cat`.`sch`.`m` SELECT abs(1) FROM temporary; CALL `cat`.`sch`.`abs`(1); CALL `cat`.`sch`.`invoker`(); END"},
 	}, schema.Procedures, protocmp.Transform()))
-	require.True(t, strings.HasSuffix(schema.Views[1].Definition, "AS SELECT abs(1), `cat`.`sch`.`abs`(2), `cat`.`sch`.`scalar`(3)"), schema.Views[1].Definition)
+	require.Equal(t, "SELECT abs(1), `cat`.`sch`.`abs`(2), `cat`.`sch`.`scalar`(3)", schema.Views[1].Definition)
 }
 
 // TestRoutineNameOfAnotherCatalog names routines as a session on a catalog that
@@ -343,34 +385,19 @@ func TestRoutineNameOfAnotherCatalog(t *testing.T) {
 	require.Nil(t, listed.routineName("cat", "", "", false, parser.NameFunction, []string{"s", "g"}))
 }
 
-func TestDollarQuote(t *testing.T) {
-	for body, want := range map[string]string{
-		"return 1":              "$$",
-		"return '$$'":           "$body$",
-		"return 1 # $":          "$body$",
-		"return 1 # $$ $body":   "$bodyy$",
-		"return 1 # $$ $body$":  "$bodyy$",
-		"# $$ $body$x $bodyy":   "$bodyyy$",
-		"return 1 # $$ $bo":     "$body$",
-		"return 1 # $body$ $ x": "$$",
-	} {
-		quote := dollarQuote(body)
-		require.Equal(t, want, quote, body)
-		_, err := parser.Parse("CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS " + quote + body + quote)
-		require.NoError(t, err, body)
-	}
-}
-
 func TestParseConstraints(t *testing.T) {
 	for _, tc := range []struct {
 		name, information string
-		names, want       []string
+		names             []string
+		want              []*metadatapb.DatabricksConstraintMetadata
 	}{
 		{
 			name:        "a name with a comma that starts with another's, and a column with a parenthesis",
 			information: "Comment: \nTable Constraints: [(p,no)]\nTable Constraints: [(p,1,PRIMARY KEY (`a)`, `b`) RELY), (p,FOREIGN KEY (`a`) REFERENCES `c`.`s`.`t` (`x`))]\nSchema: root",
 			names:       []string{"p", "p,1"},
-			want:        []string{"CONSTRAINT `p,1` PRIMARY KEY (`a)`, `b`) RELY", "CONSTRAINT `p` FOREIGN KEY (`a`) REFERENCES `c`.`s`.`t` (`x`)"},
+			want: []*metadatapb.DatabricksConstraintMetadata{
+				{Name: "p,1", Definition: "PRIMARY KEY (`a)`, `b`) RELY"}, {Name: "p", Definition: "FOREIGN KEY (`a`) REFERENCES `c`.`s`.`t` (`x`)"},
+			},
 		},
 		{name: "none stated", information: "Owner: o\n", names: []string{"p"}},
 		{name: "one more than is known", information: "\nTable Constraints: [(p,PRIMARY KEY (`a`)), (q,FOREIGN KEY (`a`))]", names: []string{"p"}},
@@ -378,7 +405,7 @@ func TestParseConstraints(t *testing.T) {
 		{name: "cut short", information: "\nTable Constraints: [(p,PRIMARY KEY (`a`", names: []string{"p"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Equal(t, tc.want, parseConstraints(tc.information, tc.names))
+			require.Empty(t, cmp.Diff(tc.want, parseConstraints(tc.information, tc.names), protocmp.Transform()))
 		})
 	}
 }

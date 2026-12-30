@@ -11,6 +11,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/snowflake/deparse"
 )
 
 // systemSchemas are the schemas every database holds and no user owns.
@@ -58,8 +59,8 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 
 // SyncDatabase reads the schema of the database the driver is open on, with
 // what a dump of it writes: the parts of each object as the account's catalog
-// states them, and the statement GET_DDL states for an object whose parts it
-// does not.
+// states them, read out of the statement GET_DDL states where the catalog does
+// not. A routine, a task and a few other kinds keep that statement whole.
 //
 // The database is looked up in the account's database list first, so a database
 // that is not there is driver.ErrNotFound. A client that validates the
@@ -76,11 +77,13 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 
 	s := &databaseSync{
-		Driver:    d,
-		db:        &metadatapb.DatabaseSchemaMetadata{Name: d.databaseName},
-		schemas:   map[string]*metadatapb.SchemaMetadata{},
-		tables:    map[tableKey]*metadatapb.TableMetadata{},
-		retention: map[string]string{},
+		Driver:         d,
+		db:             &metadatapb.DatabaseSchemaMetadata{Name: d.databaseName},
+		schemas:        map[string]*metadatapb.SchemaMetadata{},
+		tables:         map[tableKey]*metadatapb.TableMetadata{},
+		externalTables: map[tableKey]*metadatapb.ExternalTableMetadata{},
+		stated:         map[tableKey]*statedTable{},
+		retention:      map[string]string{},
 	}
 	for _, read := range []func(context.Context) error{
 		s.readSchemas,
@@ -115,6 +118,10 @@ type databaseSync struct {
 	db      *metadatapb.DatabaseSchemaMetadata
 	schemas map[string]*metadatapb.SchemaMetadata
 	tables  map[tableKey]*metadatapb.TableMetadata
+	// externalTables are apart from tables: the catalog lists fewer facts of one.
+	externalTables map[tableKey]*metadatapb.ExternalTableMetadata
+	// stated are the tables with clauses that only their CREATE states.
+	stated map[tableKey]*statedTable
 	// columns are those of every table and view.
 	columns map[tableKey][]*metadatapb.ColumnMetadata
 	// unspelled are the tables with a column whose type INFORMATION_SCHEMA does
@@ -178,7 +185,8 @@ func (s *databaseSync) readTables(ctx context.Context) error {
 		if tableType == "EXTERNAL TABLE" {
 			external := &metadatapb.ExternalTableMetadata{Name: table.Name, Comment: table.Comment, Columns: s.columns[key], Snowflake: &metadatapb.SnowflakeMetadata{}}
 			schema.ExternalTables = append(schema.ExternalTables, external)
-			s.define("EXTERNAL TABLE", "TABLE", schemaName, table.Name, "", &external.CreateOptions)
+			s.externalTables[key] = external
+			s.state(key, external.Snowflake, external.Columns, &external.ForeignKeys, nil)
 			continue
 		}
 		table.RowCount = rowCount.Int64
@@ -192,7 +200,8 @@ func (s *databaseSync) readTables(ctx context.Context) error {
 			{"TRANSIENT", transient.String == "YES"},
 			{"EVENT", tableType == "EVENT TABLE"},
 			{"HYBRID", hybrid.String == "YES"},
-			{"DYNAMIC", dynamic.String == "YES"},
+			// An interactive table with a query is a dynamic one to the catalog.
+			{"DYNAMIC", dynamic.String == "YES" && tableType != "INTERACTIVE TABLE"},
 			{"ICEBERG", iceberg.String == "YES"},
 			{"INTERACTIVE", tableType == "INTERACTIVE TABLE"},
 		} {
@@ -202,10 +211,7 @@ func (s *databaseSync) readTables(ctx context.Context) error {
 		}
 		table.Snowflake = &metadatapb.SnowflakeMetadata{Kind: strings.Join(kind, " ")}
 		if dynamic.String == "YES" || iceberg.String == "YES" || tableType == "INTERACTIVE TABLE" {
-			// The catalog leaves out the partitions of an Iceberg table, how a
-			// dynamic table is initialized and what an interactive one refreshes
-			// from.
-			s.define(table.Snowflake.Kind+" TABLE", "TABLE", schemaName, table.Name, "", &table.CreateOptions)
+			s.state(key, table.Snowflake, table.Columns, &table.ForeignKeys, &table.CheckConstraints)
 		}
 		schema.Tables = append(schema.Tables, table)
 		s.tables[key] = table
@@ -236,8 +242,8 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 	views := map[tableKey]*metadatapb.ViewMetadata{}
 	for rows.Next() {
 		view := &metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{}}
-		var schemaName, secure string
-		if err := rows.Scan(&schemaName, &view.Name, &view.Definition, &secure, &view.Comment); err != nil {
+		var schemaName, statement, secure string
+		if err := rows.Scan(&schemaName, &view.Name, &statement, &secure, &view.Comment); err != nil {
 			return fmt.Errorf("failed to execute query %q: %w", query, err)
 		}
 		schema := s.schemas[schemaName]
@@ -247,6 +253,7 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 		if secure == "YES" {
 			view.Snowflake.Kind = "SECURE"
 		}
+		view.Definition = readQuery(statement, view.Snowflake)
 		key := tableKey{schema: schemaName, table: view.Name}
 		view.Columns = s.columns[key]
 		view.DependencyColumns = dependencyColumns(key, view.Columns)
@@ -263,6 +270,25 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 		}
 	}
 	return err
+}
+
+// readQuery returns the query of a view, and adds to the view's kind what else
+// only its CREATE states. The catalog holds the CREATE as its author wrote it;
+// all but its query and RECURSIVE can have changed since.
+func readQuery(statement string, view *metadatapb.SnowflakeMetadata) string {
+	if statement == "" {
+		// Snowflake states it to the view's owner only.
+		view.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE
+		return ""
+	}
+	query, recursive := deparse.ViewQuery(statement)
+	if query == "" {
+		view.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_READ
+	}
+	if recursive {
+		view.Kind = strings.TrimSpace(view.Kind + " RECURSIVE")
+	}
+	return query
 }
 
 // dependencyColumns are the columns of a view as the ones it depends on.
@@ -342,7 +368,7 @@ func (s *databaseSync) readColumns(ctx context.Context) error {
 			column.IdentitySeed, column.IdentityIncrement = start.Int64, increment.Int64
 			column.IdentityOrder = ordered.String == "YES"
 		}
-		if kind.String == "VIRTUAL_COLUMN" {
+		if kind.String == "VIRTUAL_COLUMN" || kind.String == "PARTITION_COLUMN" {
 			column.Generation = &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: expression.String}
 		}
 		s.columns[key] = append(s.columns[key], column)
@@ -353,20 +379,18 @@ func (s *databaseSync) readColumns(ctx context.Context) error {
 	return nil
 }
 
-// readStreams reads the database's streams.
+// readStreams reads the database's streams. SHOW STREAMS states more of one than
+// GET_DDL does.
 func (s *databaseSync) readStreams(ctx context.Context) error {
 	streams, err := s.getStreamSchema(ctx, s.databaseName)
 	for _, schema := range s.db.Schemas {
 		schema.Streams = streams[schema.Name]
-		for _, stream := range schema.Streams {
-			s.define("STREAM", "STREAM", schema.Name, stream.Name, "", &stream.Definition)
-		}
 	}
 	return err
 }
 
-// readTasks reads the database's tasks. A dump writes the statement of a task,
-// which also states the parameters set on it.
+// readTasks reads the database's tasks. A dump writes the statement of a task:
+// SHOW TASKS leaves out the parameters set on it.
 func (s *databaseSync) readTasks(ctx context.Context) error {
 	tasks, err := s.getTaskSchema(ctx, s.databaseName)
 	for _, schema := range s.db.Schemas {
