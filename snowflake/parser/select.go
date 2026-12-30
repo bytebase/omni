@@ -1760,6 +1760,11 @@ func (p *Parser) parseGroupByClause() (*ast.GroupByClause, error) {
 // *ast.GroupingExpr. A term of GROUPING SETS holds no GROUPING SETS itself,
 // which sets says.
 func (p *Parser) parseGroupingTerm(sets bool) (ast.Node, error) {
+	if err := p.enterNesting(); err != nil {
+		return nil, err
+	}
+	defer p.leaveNesting()
+
 	grouping := &ast.GroupingExpr{Loc: p.cur.Loc}
 	switch {
 	case p.curIs(kwCUBE) && p.nextIs('('):

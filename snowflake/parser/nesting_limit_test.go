@@ -67,6 +67,17 @@ var nestingShapes = []shape{
 	{"parenthesized query", func(n int) string { return nest(n, "(", "SELECT 1", ")") }},
 	{"set operation operand", func(n int) string { return nest(n, "SELECT 1 UNION (", "SELECT 1", ")") }},
 	{"CTE", func(n int) string { return nest(n, "WITH c AS (", "SELECT 1", ") SELECT 1") }},
+	{"CUBE", func(n int) string { return "SELECT 1 GROUP BY " + nest(n, "CUBE(", "a", ")") }},
+	{"GROUPING SETS", func(n int) string { return "SELECT 1 GROUP BY GROUPING SETS (" + nest(n, "ROLLUP(", "a", ")") + ")" }},
+	{"row value", func(n int) string { return "SELECT " + nest(n, "(1, ", "1", ")") }},
+	{"named argument", func(n int) string { return "SELECT " + nest(n, "f(x => ", "1", ")") }},
+	{"function of a table", func(n int) string { return "SELECT * FROM " + nest(n, "TABLE(f(TABLE(SELECT * FROM ", "t", ")))") }},
+	{"query with a tail", func(n int) string { return nest(n, "(", "SELECT 1", " ORDER BY 1)") }},
+	{"semantic view", func(n int) string {
+		return nest(n, "SELECT * FROM SEMANTIC_VIEW(v METRICS a WHERE EXISTS (", "SELECT 1", "))")
+	}},
+	{"CTE of a parenthesized query", func(n int) string { return nest(n, "WITH c AS (SELECT 1) (", "SELECT 1", ")") }},
+	{"procedure body", func(n int) string { return "EXECUTE IMMEDIATE " + nest(n, "(", "a", ")") }},
 	{"nested type", func(n int) string { return "SELECT CAST(NULL AS " + nest(n, "ARRAY(", "INT", ")") + ")" }},
 	{"column type", func(n int) string { return "CREATE TABLE t (c " + nest(n, "ARRAY(", "INT", ")") + ")" }},
 	{"option group", func(n int) string {
