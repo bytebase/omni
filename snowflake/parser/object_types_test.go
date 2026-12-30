@@ -88,6 +88,7 @@ func TestGrantees(t *testing.T) {
 		"GRANT SELECT ON TABLE a TO DATABASE b":           ast.GranteeDatabase,
 		"GRANT SELECT ON TABLE a TO APPLICATION ROLE b.c": ast.GranteeApplicationRole,
 		"GRANT SELECT ON TABLE a TO SHARE b":              ast.GranteeShare,
+		"GRANT SELECT ON TABLE a TO USER LIMIT":           ast.GranteeUser,
 	} {
 		if got := requireStmt[*ast.GrantStmt](t, sql).Grantee.Kind; got != want {
 			t.Errorf("%s: grantee %v, want %v", sql, got, want)

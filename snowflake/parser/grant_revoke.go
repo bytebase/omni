@@ -721,7 +721,8 @@ func (p *Parser) nameFollows(words ...string) bool {
 	snap := p.snapshot()
 	defer p.restore(snap)
 	p.acceptWords(words...)
-	return p.startsName() && !p.curIs(kwLIMIT) && !p.atWords("COPY", "CURRENT", "GRANTS") && !p.atWords("INCLUDE", "HIERARCHY")
+	limit := p.curIs(kwLIMIT) && p.nextIs(tokInt)
+	return p.startsName() && !limit && !p.atWords("COPY", "CURRENT", "GRANTS") && !p.atWords("INCLUDE", "HIERARCHY")
 }
 
 // parsePrivilegeGrantee reads the grantee of privileges or of OWNERSHIP, which
