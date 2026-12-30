@@ -456,8 +456,8 @@ func (p *Parser) parsePeriodType() (*ast.TypeName, error) {
 	}, nil
 }
 
-// intervalUnits pairs each unit an interval type may start with, and the units
-// that may follow its TO.
+// intervalUnits lists the units an interval type may start with, each with the
+// units that may follow its TO.
 var intervalUnits = []struct {
 	from string
 	to   []string
