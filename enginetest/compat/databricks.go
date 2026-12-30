@@ -117,17 +117,21 @@ var (
 	databricksDollar    = regexp.MustCompile(`^\$\w*\$`)
 	databricksName      = regexp.MustCompile(`^\w+`)
 	databricksFirst     = regexp.MustCompile(`^[A-Za-z]+`)
-	databricksExplain   = regexp.MustCompile(`(?i)^\s*EXPLAIN\s+(?:(?:LOGICAL|FORMATTED|EXTENDED|CODEGEN|COST)\s+)?`)
 	databricksErrorName = regexp.MustCompile(`^\s*\[([A-Za-z0-9_.]+)\]`)
 )
 
 // databricksExplained returns the EXPLAIN of a statement, which is the
 // statement itself where it is an EXPLAIN, and what that EXPLAIN explains.
 func databricksExplained(statement string) (sql, explained string) {
-	if m := databricksExplain.FindString(statement); m != "" {
-		return statement, statement[len(m):]
+	if databricksWord(statement) != "EXPLAIN" {
+		return "EXPLAIN " + statement, statement
 	}
-	return "EXPLAIN " + statement, statement
+	explained = databricksLead(statement)[len("EXPLAIN"):]
+	switch word := databricksWord(explained); word {
+	case "LOGICAL", "FORMATTED", "EXTENDED", "CODEGEN", "COST":
+		explained = databricksLead(explained)[len(word):]
+	}
+	return statement, explained
 }
 
 // databricksReadsOn reports whether a condition says that the parser read the
@@ -150,11 +154,16 @@ func databricksTakesTheRest(statement string) bool {
 
 // databricksWord is the statement's first word, in upper case.
 func databricksWord(statement string) string {
+	return strings.ToUpper(databricksFirst.FindString(databricksLead(statement)))
+}
+
+// databricksLead is a statement without the spaces and comments before it.
+func databricksLead(statement string) string {
 	for {
 		statement = strings.TrimSpace(statement)
 		n := databricksComment(statement)
 		if n == 0 {
-			return strings.ToUpper(databricksFirst.FindString(statement))
+			return statement
 		}
 		statement = statement[n:]
 	}
