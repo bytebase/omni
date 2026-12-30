@@ -119,6 +119,37 @@ func TestShowPages(t *testing.T) {
 	}
 }
 
+// TestShowPagesOfIndexes reads the indexes of a schema with more than SHOW
+// answers. Two tables have indexes of the same name, a page is of the tables after
+// the one it is given, and the first page ends within a table.
+func TestShowPagesOfIndexes(t *testing.T) {
+	var indexes [][]string
+	for i := range 5000 {
+		for _, name := range []string{"SYS_INDEX_PRIMARY", "IX", "IY"} {
+			indexes = append(indexes, []string{"S", fmt.Sprintf("T%04d", i), name})
+		}
+	}
+	from := regexp.MustCompile(`FROM '(\w+)'`)
+	account := &bigAccount{answer: func(query string) ([]string, [][]string, error) {
+		rows := indexes
+		if m := from.FindStringSubmatch(query); m != nil {
+			for len(rows) > 0 && rows[0][1] <= m[1] {
+				rows = rows[1:]
+			}
+		}
+		return []string{"schema_name", "table", "name"}, rows[:min(showLimit, len(rows))], nil
+	}}
+	rows, err := openBig(t, account, "S").show(t.Context(), "INDEXES")
+	require.NoError(t, err)
+	require.Len(t, account.asked, 3)
+	require.Len(t, rows, len(indexes))
+	seen := map[[2]string]bool{}
+	for _, r := range rows {
+		seen[[2]string{r["table"], r["name"]}] = true
+	}
+	require.Len(t, seen, len(indexes))
+}
+
 // TestShowKeysCompletes reads the keys of more tables than SHOW answers: 10,100
 // tables of one schema with a key of two columns but the first, and one table of another.
 func TestShowKeysCompletes(t *testing.T) {

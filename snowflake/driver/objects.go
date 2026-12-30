@@ -138,17 +138,22 @@ func (s *databaseSync) showEach(ctx context.Context, kind string, read func([]ro
 }
 
 // showSchema is showEach for one schema, page by page when it has more than one
-// SHOW answers. A page starts after the last name of the one before, or at it,
-// or, for a kind that Snowflake does not page, at the first name again: then
-// what the schema has beyond the limit is missing.
+// SHOW answers. A page starts after the name it is given, or at it, or, for a kind
+// that Snowflake does not page, such as a function or a stage, at the first name
+// again: then what the schema has beyond the limit is missing. The name is that of
+// the table for an index, and a page can end within the indexes of a table, so the
+// next one starts after the name before the last.
 func (s *databaseSync) showSchema(ctx context.Context, kind, schema string, read func([]row)) error {
 	query := "SHOW " + kind + " IN SCHEMA " + s.qualified(schema)
 	rows, err := s.rows(ctx, query)
-	seen := map[[2]string]bool{}
+	seen := map[[3]string]bool{}
 	for err == nil {
-		full := len(rows) == showLimit
+		full, from := len(rows) == showLimit, ""
+		if full {
+			from = nameBeforeLast(rows)
+		}
 		rows = slices.DeleteFunc(rows, func(r row) bool {
-			key := [2]string{r["name"], r["arguments"]}
+			key := [3]string{r["table"], r["name"], r["arguments"]}
 			old := seen[key]
 			seen[key] = true
 			return old
@@ -160,9 +165,21 @@ func (s *databaseSync) showSchema(ctx context.Context, kind, schema string, read
 		if !full || len(rows) == 0 {
 			return nil
 		}
-		rows, err = s.rows(ctx, fmt.Sprintf("%s LIMIT %d FROM %s", query, showLimit, sqlLiteral(rows[len(rows)-1]["name"])))
+		rows, err = s.rows(ctx, fmt.Sprintf("%s LIMIT %d FROM %s", query, showLimit, sqlLiteral(from)))
 	}
 	return err
+}
+
+// nameBeforeLast returns the name before the last of those a SHOW pages by: the
+// table of an index, and any other object's own. It is the last if there is no
+// other.
+func nameBeforeLast(rows []row) string {
+	name := func(r row) string { return cmp.Or(r["table"], r["name"]) }
+	i := len(rows) - 1
+	for i > 0 && name(rows[i]) == name(rows[len(rows)-1]) {
+		i--
+	}
+	return name(rows[i])
 }
 
 // showKeys returns what SHOW kind lists in the database, the keys of a type.
