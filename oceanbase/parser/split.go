@@ -704,8 +704,10 @@ func skipBacktick(sql string, i int) int {
 	return i // unterminated
 }
 
-// isDashComment returns true if position i starts a MySQL -- comment.
-// MySQL requires -- to be followed by a space, tab, newline, or end-of-input.
+// isDashComment returns true if position i starts a -- comment. OceanBase takes
+// a space, a tab, a line break or the end of the input after the dashes, and,
+// unlike MySQL, no other control byte.
+// https://github.com/oceanbase/oceanbase/blob/v4.3.5_CE_BP6/src/sql/parser/sql_parser_mysql_mode.l#L50
 func isDashComment(sql string, i int) bool {
 	if sql[i] != '-' || i+1 >= len(sql) || sql[i+1] != '-' {
 		return false
