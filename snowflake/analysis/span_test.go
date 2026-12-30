@@ -11,6 +11,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/span"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/snowflake/deparse"
 	"github.com/bytebase/omni/snowflake/internal/testcontainer"
 )
 
@@ -101,7 +102,8 @@ func spanMetadata(relations []testcontainer.SpanRelation) *metadata.DatabaseSche
 		}
 		schema := schemas[r.Schema]
 		if r.Kind == "VIEW" {
-			schema.Views = append(schema.Views, &metadata.ViewMetadata{Name: r.Name, Definition: r.Definition, Columns: columns})
+			query, _ := deparse.ViewQuery(r.Definition)
+			schema.Views = append(schema.Views, &metadata.ViewMetadata{Name: r.Name, Definition: query, Columns: columns})
 			continue
 		}
 		schema.Tables = append(schema.Tables, &metadata.TableMetadata{Name: r.Name, Columns: columns})

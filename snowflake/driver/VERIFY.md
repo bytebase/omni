@@ -115,6 +115,24 @@ Not verified: an Iceberg table of an external catalog, which the sync takes to b
 whose `GET_DDL` states no columns; `EXECUTE AS USER`, which the account refused
 (`003001`); and an external table that an SNS topic refreshes.
 
+### A database of 10,300 tables
+
+Measured on the same account, each table with a primary and a unique key.
+
+- **`SHOW` caps an answer in its own way for each kind.** `SHOW TABLES` answered all
+  10,300 rows, `SHOW COLUMNS` the columns of 10,000 tables, and `SHOW PRIMARY KEYS`
+  10,000 key columns, without a word on what was left out. `LIMIT` above 10,000 is an
+  error (`090154`).
+- **`LIMIT n FROM 'name'` pages some kinds only.** `FROM` starts after the name for
+  tables, views and contacts and at the name for streams. Tags, functions, stages, file
+  formats and types ignore it, and the keys refuse it.
+- **The keys are the slowest part**: `SHOW PRIMARY KEYS` takes 6 ms for each table in
+  the schema or database, with a key or without, and 0.1 s for one table alone.
+- **`GET_DDL` of a schema is no faster than of each table**: 23 to 39 ms a table.
+- **`TAG_REFERENCES_ALL_COLUMNS` costs 0.13 s a table**, so tags alone passed the 15
+  minutes Bytebase gives a sync at 7,000 tables.
+- Eight requests at a time answered about 60 tables in a second.
+
 ## What is here, and what is missing
 
 | capability | state |

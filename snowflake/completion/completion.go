@@ -243,7 +243,7 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 		if s == nil {
 			return
 		}
-		for _, r := range s.relations {
+		for r := range s.relations() {
 			if len(nc.kinds) > 0 && !slices.Contains(nc.kinds, r.kind) {
 				continue
 			}
@@ -259,8 +259,8 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 		}
 	}
 	addFunctions := func(s *schema) {
-		for _, f := range s.functions {
-			add(name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Definition: f.definition, Comment: f.comment}})
+		for _, f := range s.meta.GetFunctions() {
+			add(name{Candidate: analysis.Candidate{Text: f.GetName(), Type: analysis.CandidateFunction, Definition: f.GetSignature(), Comment: f.GetComment()}})
 		}
 	}
 	// addBuiltins adds the built-in functions: after a qualifier, those of its

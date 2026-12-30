@@ -1,6 +1,7 @@
 package review
 
 import (
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/review"
@@ -76,12 +77,9 @@ func reportDrop(d droppedConstraint, kind constraintKind, on map[review.Rule]boo
 	}
 }
 
-// constraintEvent is one thing the change did that a later DROP CONSTRAINT
-// reads back.
+// constraintEvent is one thing the change did to a table that a later DROP
+// CONSTRAINT reads back.
 type constraintEvent struct {
-	// barrier is a statement after which a name may mean another object:
-	// a USE, or a DROP or UNDROP of a schema or database.
-	barrier bool
 	// table is the table the event is about. With name empty, the table
 	// was replaced: created, dropped, restored, renamed, or swapped.
 	table *ast.ObjectName
@@ -90,24 +88,36 @@ type constraintEvent struct {
 	kind constraintKind
 }
 
-// constraintLog is what the change did to constraint names, in order.
+// constraintLog is what the change did to constraint names since the last
+// barrier, in order, by the table's own normalized name.
 type constraintLog struct {
-	events []constraintEvent
+	events map[string][]constraintEvent
+	// barred is set by a statement after which a name may mean another object:
+	// a USE, or a DROP or UNDROP of a schema or database.
+	barred bool
 }
 
 func (c *constraintLog) barrier() {
-	c.events = append(c.events, constraintEvent{barrier: true})
+	c.barred, c.events = true, nil
+}
+
+func (c *constraintLog) add(e constraintEvent) {
+	if c.events == nil {
+		c.events = map[string][]constraintEvent{}
+	}
+	key := e.table.Name.Normalize()
+	c.events[key] = append(c.events[key], e)
 }
 
 func (c *constraintLog) replace(table *ast.ObjectName) {
 	if table != nil {
-		c.events = append(c.events, constraintEvent{table: table})
+		c.add(constraintEvent{table: table})
 	}
 }
 
 func (c *constraintLog) define(table *ast.ObjectName, name ast.Ident, kind constraintKind) {
 	if table != nil && !name.IsEmpty() {
-		c.events = append(c.events, constraintEvent{table: table, name: name.Normalize(), kind: kind})
+		c.add(constraintEvent{table: table, name: name.Normalize(), kind: kind})
 	}
 }
 
@@ -118,11 +128,8 @@ func (c *constraintLog) define(table *ast.ObjectName, name ast.Ident, kind const
 // barrier, settles the name as unknown.
 func (c *constraintLog) lookup(table *ast.ObjectName, name ast.Ident) (kind constraintKind, decided bool) {
 	norm := name.Normalize()
-	for i := len(c.events) - 1; i >= 0; i-- {
-		e := c.events[i]
+	for _, e := range slices.Backward(c.events[table.Name.Normalize()]) {
 		switch {
-		case e.barrier:
-			return unknownKind, true
 		case e.name == "":
 			if sameObject(e.table, table) {
 				return unknownKind, true
@@ -131,7 +138,7 @@ func (c *constraintLog) lookup(table *ast.ObjectName, name ast.Ident) (kind cons
 			return e.kind, true
 		}
 	}
-	return unknownKind, false
+	return unknownKind, c.barred
 }
 
 // checkConstraints reports, from the SQL alone, what DisallowDropConstraint

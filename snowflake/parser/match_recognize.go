@@ -10,7 +10,7 @@ package parser
 //	      [ SHOW EMPTY MATCHES | OMIT EMPTY MATCHES | WITH UNMATCHED ROWS ] ]
 //	  [ AFTER MATCH SKIP { PAST LAST ROW | TO NEXT ROW | TO [FIRST|LAST] <var> } ]
 //	  PATTERN ( <row_pattern> )
-//	  [ DEFINE <var> AS <cond>, … ]
+//	  DEFINE <var> AS <cond>, …
 //	) [ [AS] alias ]
 //
 // MEASURES and DEFINE expressions are parsed by the shared expression parser.
@@ -95,22 +95,21 @@ func (p *Parser) parseMatchRecognizeClause() (*ast.MatchRecognizeClause, error) 
 	}
 
 	// PATTERN ( <row_pattern> )
-	if p.curIs(kwPATTERN) {
-		pat, err := p.parseRowPattern()
-		if err != nil {
-			return nil, err
-		}
-		clause.Pattern = pat
+	if !p.curIs(kwPATTERN) {
+		return nil, p.syntaxErrorAtCur()
 	}
+	pat, err := p.parseRowPattern()
+	if err != nil {
+		return nil, err
+	}
+	clause.Pattern = pat
 
 	// DEFINE <define_list>
-	if p.curIs(kwDEFINE) {
-		p.advance() // consume DEFINE
-		defs, err := p.parseDefineList()
-		if err != nil {
-			return nil, err
-		}
-		clause.Define = defs
+	if _, err := p.expect(kwDEFINE); err != nil {
+		return nil, err
+	}
+	if clause.Define, err = p.parseDefineList(); err != nil {
+		return nil, err
 	}
 
 	closeTok, err := p.expect(')')

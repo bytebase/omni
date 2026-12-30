@@ -383,7 +383,7 @@ func (b *scopeBuilder) relation(name *ast.ObjectName, alias ast.Ident, ctes cteM
 		}
 		out := make([]colInfo, 0, len(r.columns))
 		for _, col := range r.columns {
-			out = append(out, colInfo{name: col.name, definition: r.qualifiedName() + " | " + col.typ, comment: col.comment})
+			out = append(out, colInfo{name: col.GetName(), definition: r.qualifiedName() + " | " + col.GetType(), comment: col.GetComment()})
 		}
 		return out
 	})

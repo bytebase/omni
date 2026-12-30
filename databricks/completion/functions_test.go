@@ -45,9 +45,12 @@ func TestFunctionsMatchTheServer(t *testing.T) {
 		}
 		fmt.Fprintf(&b, "%s\t%s\n", name, use)
 	}
+	const file = "../internal/builtins/functions.tsv"
 	if enginetest.Recording(t) {
-		require.NoError(t, os.WriteFile("functions.tsv", []byte(b.String()), 0o644))
+		require.NoError(t, os.WriteFile(file, []byte(b.String()), 0o644))
 		return
 	}
-	require.Equal(t, b.String(), functionsTSV)
+	recorded, err := os.ReadFile(file)
+	require.NoError(t, err)
+	require.Equal(t, b.String(), string(recorded))
 }

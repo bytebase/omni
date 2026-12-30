@@ -195,7 +195,7 @@ var chainShapes = []shape{
 	{"comparisons", func(n int) string { return "SELECT " + strings.Repeat("a < ", n) + "a" }},
 	{"casts", func(n int) string { return "SELECT 1" + strings.Repeat("::INT", n) }},
 	{"COLLATE", func(n int) string { return "SELECT a" + strings.Repeat(" COLLATE 'en'", n) }},
-	{"IS NULL", func(n int) string { return "SELECT a" + strings.Repeat(" IS NULL", n) }},
+	{"IS NULL", func(n int) string { return "SELECT a" + strings.Repeat(" IS NULL = a", n) }},
 	{"IN list", func(n int) string { return "SELECT a" + strings.Repeat(" IN (1)", n) }},
 	{"BETWEEN", func(n int) string { return "SELECT a" + strings.Repeat(" BETWEEN 1 AND 2", n) }},
 	{"LIKE", func(n int) string { return "SELECT a" + strings.Repeat(" LIKE 'x'", n) }},

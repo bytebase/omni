@@ -7,9 +7,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/snowflakedb/gosnowflake/v2"
 
@@ -29,37 +32,57 @@ func (r row) key() tableKey { return tableKey{schema: r["schema_name"], table: r
 // rows runs a query and returns its answer. A statement about a feature the
 // account's edition does not have answers no row.
 func (d *Driver) rows(ctx context.Context, query string) ([]row, error) {
+	var answer []row
+	err := d.eachRows(ctx, query, func(rows []row, _ bool) error {
+		answer = append(answer, rows...)
+		return nil
+	})
+	return answer, err
+}
+
+// eachRows is rows for a long answer: it calls read with showLimit rows at a
+// time, and with whether more follow.
+func (d *Driver) eachRows(ctx context.Context, query string, read func(rows []row, more bool) error) error {
 	answer, err := d.db.QueryContext(ctx, query)
 	if refused(err, featureNotSupported) {
-		return nil, nil
+		return nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	defer answer.Close()
 	columns, err := answer.Columns()
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	var result []row
+	for i, column := range columns {
+		columns[i] = strings.ToLower(column)
+	}
+	values, targets := make([]sql.NullString, len(columns)), make([]any, len(columns))
+	for i := range values {
+		targets[i] = &values[i]
+	}
+	var rows []row
 	for answer.Next() {
-		values, targets := make([]sql.NullString, len(columns)), make([]any, len(columns))
-		for i := range values {
-			targets[i] = &values[i]
+		if len(rows) == showLimit {
+			if err := read(rows, true); err != nil {
+				return err
+			}
+			rows = nil
 		}
 		if err := answer.Scan(targets...); err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
+			return fmt.Errorf("failed to execute query %q: %w", query, err)
 		}
 		r := make(row, len(columns))
 		for i, column := range columns {
-			r[strings.ToLower(column)] = values[i].String
+			r[column] = values[i].String
 		}
-		result = append(result, r)
+		rows = append(rows, r)
 	}
 	if err := answer.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return result, nil
+	return read(rows, false)
 }
 
 // notVisible are the SQL states of a statement about an object that is not
@@ -76,27 +99,217 @@ func refused(err error, states ...string) bool {
 	return errors.As(err, &answer) && slices.Contains(states, answer.SQLState)
 }
 
-// showLimit is the most rows a SHOW answers.
+// showLimit is the most rows a SHOW answers. The account holds some kinds to it,
+// such as keys, and answers every table.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/show-tables#usage-notes
 const showLimit = 10000
 
-// show returns what SHOW kind lists in the database, schema by schema when the
-// database has more than one SHOW answers.
+// show returns what SHOW kind lists in the database.
 func (s *databaseSync) show(ctx context.Context, kind string) ([]row, error) {
-	rows, err := s.rows(ctx, "SHOW "+kind+" IN DATABASE "+quoteIdent(s.databaseName))
-	if err != nil || len(rows) < showLimit {
-		return rows, err
-	}
-	rows = nil
-	for _, schema := range s.db.Schemas {
-		more, err := s.rows(ctx, "SHOW "+kind+" IN SCHEMA "+s.qualified(schema.Name))
-		if err != nil {
-			return nil, err
+	var answer []row
+	err := s.showEach(ctx, kind, func(rows []row) { answer = append(answer, rows...) })
+	return answer, err
+}
+
+// showEach is show for a kind a database can have very many of: it calls read
+// with a part of the answer at a time. It reads schema by schema when the
+// database has more than one SHOW answers, in no order.
+func (s *databaseSync) showEach(ctx context.Context, kind string, read func([]row)) error {
+	first, limited := true, false
+	err := s.eachRows(ctx, "SHOW "+kind+" IN DATABASE "+quoteIdent(s.databaseName), func(rows []row, more bool) error {
+		if limited = first && !more && len(rows) == showLimit; !limited {
+			read(rows)
 		}
-		rows = append(rows, more...)
+		first = false
+		return nil
+	})
+	if err != nil || !limited {
+		return err
 	}
-	return rows, nil
+	var reading sync.Mutex
+	return inParallel(ctx, s.db.Schemas, func(ctx context.Context, schema *metadatapb.SchemaMetadata) error {
+		return s.showSchema(ctx, kind, schema.Name, func(rows []row) {
+			reading.Lock()
+			defer reading.Unlock()
+			read(rows)
+		})
+	})
+}
+
+// showSchema is showEach for one schema, page by page when it has more than one
+// SHOW answers. A page starts after the name it is given, or at it, or, for a kind
+// that Snowflake does not page, such as a function or a stage, at the first name
+// again: then what the schema has beyond the limit is missing. The name is that of
+// the table for an index, and a page can end within the indexes of a table, so the
+// next one starts after the name before the last.
+func (s *databaseSync) showSchema(ctx context.Context, kind, schema string, read func([]row)) error {
+	query := "SHOW " + kind + " IN SCHEMA " + s.qualified(schema)
+	rows, err := s.rows(ctx, query)
+	seen := map[[3]string]bool{}
+	for err == nil {
+		full, from := len(rows) == showLimit, ""
+		if full {
+			from = nameBeforeLast(rows)
+		}
+		rows = slices.DeleteFunc(rows, func(r row) bool {
+			key := [3]string{r["table"], r["name"], r["arguments"]}
+			old := seen[key]
+			seen[key] = true
+			return old
+		})
+		if full && len(rows) == 0 {
+			slog.WarnContext(ctx, "a schema has more objects than Snowflake lists", slog.String("schema", s.qualified(schema)), slog.String("kind", kind))
+		}
+		read(rows)
+		if !full || len(rows) == 0 {
+			return nil
+		}
+		rows, err = s.rows(ctx, fmt.Sprintf("%s LIMIT %d FROM %s", query, showLimit, sqlLiteral(from)))
+	}
+	return err
+}
+
+// nameBeforeLast returns the name before the last of those a SHOW pages by: the
+// table of an index, and any other object's own. It is the last if there is no
+// other.
+func nameBeforeLast(rows []row) string {
+	name := func(r row) string { return cmp.Or(r["table"], r["name"]) }
+	i := len(rows) - 1
+	for i > 0 && name(rows[i]) == name(rows[len(rows)-1]) {
+		i--
+	}
+	return name(rows[i])
+}
+
+// showKeys returns what SHOW kind lists in the database, the keys of a type.
+// prefix is that of the columns that name the table. Snowflake lists 10,000
+// columns of keys at most and has no page after them, so the schemas, and then the
+// tables, whose keys are missing are asked for theirs. SHOW takes the same time for
+// a table without a key, so a large database is only asked for those with one.
+func (s *databaseSync) showKeys(ctx context.Context, kind, constraintType, prefix string) ([]row, error) {
+	listed := map[tableKey][]row{}
+	var listing sync.Mutex
+	// list reports whether in has no more keys.
+	list := func(ctx context.Context, in string) (bool, error) {
+		rows, err := s.rows(ctx, "SHOW "+kind+" IN "+in)
+		if err != nil {
+			return false, err
+		}
+		named := func(r row) tableKey {
+			return tableKey{schema: r[prefix+"schema_name"], table: r[prefix+"table_name"]}
+		}
+		whole := len(rows) < showLimit
+		if !whole {
+			// The answer can end within a table.
+			last := named(rows[len(rows)-1])
+			rows = slices.DeleteFunc(rows, func(r row) bool { return named(r) == last })
+		}
+		tables := map[tableKey][]row{}
+		for _, r := range rows {
+			tables[named(r)] = append(tables[named(r)], r)
+		}
+		listing.Lock()
+		defer listing.Unlock()
+		maps.Copy(listed, tables)
+		return whole, nil
+	}
+	answer := func() []row { return slices.Concat(slices.Collect(maps.Values(listed))...) }
+
+	if len(s.tables) < showLimit {
+		whole, err := list(ctx, "DATABASE "+quoteIdent(s.databaseName))
+		if err != nil || whole {
+			return answer(), err
+		}
+	}
+	rows, err := s.rows(ctx, fmt.Sprintf(`SELECT DISTINCT TABLE_SCHEMA, TABLE_NAME FROM %s.TABLE_CONSTRAINTS WHERE CONSTRAINT_TYPE = %s ORDER BY TABLE_SCHEMA, TABLE_NAME`,
+		informationSchema(s.databaseName), sqlLiteral(constraintType)))
+	if err != nil {
+		return nil, err
+	}
+	missing := func(r row) bool {
+		return listed[tableKey{schema: r["table_schema"], table: r["table_name"]}] == nil
+	}
+	rows = slices.DeleteFunc(rows, func(r row) bool { return !missing(r) })
+	var schemas []string
+	for tables := range chunkBy(rows, func(a, b row) bool { return a["table_schema"] == b["table_schema"] }) {
+		// The keys of a schema take the time of those of a few of its tables.
+		if len(tables) > 10 {
+			schemas = append(schemas, tables[0]["table_schema"])
+		}
+	}
+	if err := inParallelOf(ctx, maxParallel, schemas, func(ctx context.Context, schema string) error {
+		_, err := list(ctx, "SCHEMA "+s.qualified(schema))
+		return err
+	}); err != nil {
+		return nil, err
+	}
+	rows = slices.DeleteFunc(rows, func(r row) bool { return !missing(r) })
+	err = inParallel(ctx, atMost(ctx, strings.ToLower(kind), rows), func(ctx context.Context, r row) error {
+		_, err := list(ctx, "TABLE "+s.qualified(r["table_schema"], r["table_name"]))
+		if refused(err, notVisible...) {
+			return nil
+		}
+		return err
+	})
+	return answer(), err
+}
+
+// maxAsked is the most objects a sync asks about one at a time for one fact.
+// Snowflake answers for a few in a second, and Bytebase stops a sync that takes
+// 15 minutes.
+const maxAsked = 10000
+
+// atMost returns the objects a sync asks for a fact one at a time, and logs that
+// the others lack it.
+func atMost[T any](ctx context.Context, fact string, objects []T) []T {
+	if len(objects) <= maxAsked {
+		return objects
+	}
+	slog.WarnContext(ctx, "the database has too many objects to read a fact of each", slog.String("fact", fact), slog.Int("missing", len(objects)-maxAsked))
+	return objects[:maxAsked]
+}
+
+// maxParallel is the most requests a sync has open at once.
+const maxParallel = 8
+
+// inParallel calls do for each item, in order for a few of them and up to
+// maxParallel at a time for more. It returns the first error.
+func inParallel[T any](ctx context.Context, items []T, do func(context.Context, T) error) error {
+	return inParallelOf(ctx, min(len(items)/20+1, maxParallel), items, do)
+}
+
+// inParallelOf is inParallel for a number of requests at a time.
+func inParallelOf[T any](ctx context.Context, workers int, items []T, do func(context.Context, T) error) error {
+	if workers == 1 {
+		for _, item := range items {
+			if err := do(ctx, item); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	next := make(chan T)
+	var working sync.WaitGroup
+	for range workers {
+		working.Go(func() {
+			for item := range next {
+				if ctx.Err() == nil {
+					if err := do(ctx, item); err != nil {
+						cancel(err)
+					}
+				}
+			}
+		})
+	}
+	for _, item := range items {
+		next <- item
+	}
+	close(next)
+	working.Wait()
+	return context.Cause(ctx)
 }
 
 // qualified is a name of the database as a query writes it.
@@ -125,6 +338,11 @@ func (s *databaseSync) readSchemas(ctx context.Context) error {
 		if r["is_managed_access"] == "YES" {
 			schema.Snowflake.Options = []string{"WITH MANAGED ACCESS"}
 		}
+		s.db.Schemas = append(s.db.Schemas, schema)
+		s.schemas[schema.Name] = schema
+		s.retention[schema.Name] = r["retention_time"]
+	}
+	return inParallel(ctx, atMost(ctx, "schema parameters", s.db.Schemas), func(ctx context.Context, schema *metadatapb.SchemaMetadata) error {
 		parameters, err := s.rows(ctx, "SHOW PARAMETERS IN SCHEMA "+s.qualified(schema.Name))
 		if err != nil && !refused(err, notVisible...) {
 			return err
@@ -134,11 +352,8 @@ func (s *databaseSync) readSchemas(ctx context.Context) error {
 				schema.Snowflake.Options = append(schema.Snowflake.Options, p["key"]+"="+propertyValue(p["type"], sqlLiteral(p["value"])))
 			}
 		}
-		s.db.Schemas = append(s.db.Schemas, schema)
-		s.schemas[schema.Name] = schema
-		s.retention[schema.Name] = r["retention_time"]
-	}
-	return nil
+		return nil
+	})
 }
 
 // propertyValue is the value of a parameter or a property as a statement writes
@@ -154,10 +369,14 @@ func propertyValue(dataType, quoted string) string {
 // readTableOptions reads the options of the tables a dump writes from their
 // parts, and the column types INFORMATION_SCHEMA does not state whole.
 func (s *databaseSync) readTableOptions(ctx context.Context) error {
-	rows, err := s.show(ctx, "TABLES")
-	if err != nil {
+	if err := s.showEach(ctx, "TABLES", s.setTableOptions); err != nil {
 		return err
 	}
+	return s.readColumnTypes(ctx)
+}
+
+// setTableOptions sets the options that rows of SHOW TABLES state.
+func (s *databaseSync) setTableOptions(rows []row) {
 	for _, r := range rows {
 		table := s.tables[r.key()]
 		if table == nil || table.Snowflake.Kind == "HYBRID" {
@@ -182,29 +401,80 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 		option(r["row_timestamp"] == "ON", "ROW_TIMESTAMP=TRUE")
 		option(r["error_logging"] == "ON", "ERROR_LOGGING=TRUE")
 	}
+}
+
+// readColumnTypes reads the types INFORMATION_SCHEMA does not state whole.
+func (s *databaseSync) readColumnTypes(ctx context.Context) error {
+	var unspelled []tableKey
 	for _, schema := range s.db.Schemas {
+		var tables []tableKey
 		for _, table := range schema.Tables {
-			key := tableKey{schema: schema.Name, table: table.Name}
-			if !s.unspelled[key] {
-				continue
+			if key := (tableKey{schema: schema.Name, table: table.Name}); s.unspelled[key] {
+				tables = append(tables, key)
 			}
-			columns, err := s.rows(ctx, "SHOW COLUMNS IN TABLE "+s.qualified(schema.Name, table.Name))
-			if err != nil && !refused(err, notVisible...) {
+		}
+		// SHOW takes the time of one table for about ten in a whole schema.
+		if len(tables)*10 > len(schema.Tables)+len(schema.Views) {
+			var err error
+			if tables, err = s.readSchemaTypes(ctx, tables); err != nil {
 				return err
 			}
-			for i, column := range table.Columns {
-				if !modified(column.Type) || i >= len(columns) || columns[i]["column_name"] != column.Name {
-					continue
-				}
-				var shown shownType
-				if err := json.Unmarshal([]byte(columns[i]["data_type"]), &shown); err != nil {
-					return fmt.Errorf("type of column %s.%s.%s: %w", schema.Name, table.Name, column.Name, err)
-				}
-				column.Type = shown.String()
-				if stated := s.stated[key]; stated != nil {
-					stated.shown[column.Name] = &shown
-				}
+		}
+		unspelled = append(unspelled, tables...)
+	}
+	var setting sync.Mutex
+	return inParallel(ctx, atMost(ctx, "column types", unspelled), func(ctx context.Context, key tableKey) error {
+		columns, err := s.rows(ctx, "SHOW COLUMNS IN TABLE "+s.qualified(key.schema, key.table))
+		if err != nil && !refused(err, notVisible...) {
+			return err
+		}
+		setting.Lock()
+		defer setting.Unlock()
+		return s.setColumnTypes(key, columns)
+	})
+}
+
+// readSchemaTypes sets the column types of tables, some of one schema, from what
+// SHOW states of the whole schema. It returns those left: SHOW states the columns
+// of 10,000 tables at most.
+func (s *databaseSync) readSchemaTypes(ctx context.Context, tables []tableKey) ([]tableKey, error) {
+	shown := map[tableKey][]row{}
+	if err := s.eachRows(ctx, "SHOW COLUMNS IN SCHEMA "+s.qualified(tables[0].schema), func(rows []row, _ bool) error {
+		for _, r := range rows {
+			key := tableKey{schema: r["schema_name"], table: r["table_name"]}
+			if s.unspelled[key] {
+				shown[key] = append(shown[key], row{"column_name": r["column_name"], "data_type": r["data_type"]})
 			}
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+	var left []tableKey
+	for _, key := range tables {
+		if len(shown[key]) < len(s.tables[key].Columns) {
+			left = append(left, key)
+		} else if err := s.setColumnTypes(key, shown[key]); err != nil {
+			return nil, err
+		}
+	}
+	return left, nil
+}
+
+// setColumnTypes sets the types that columns, what SHOW COLUMNS states of a
+// table, spell whole.
+func (s *databaseSync) setColumnTypes(key tableKey, columns []row) error {
+	for i, column := range s.tables[key].Columns {
+		if !modified(column.Type) || i >= len(columns) || columns[i]["column_name"] != column.Name {
+			continue
+		}
+		var shown shownType
+		if err := json.Unmarshal([]byte(columns[i]["data_type"]), &shown); err != nil {
+			return fmt.Errorf("type of column %s.%s.%s: %w", key.schema, key.table, column.Name, err)
+		}
+		column.Type = shown.String()
+		if stated := s.stated[key]; stated != nil {
+			stated.shown[column.Name] = &shown
 		}
 	}
 	return nil
@@ -324,7 +594,7 @@ const systemConstraint = "SYS_CONSTRAINT_"
 // readKeys reads the primary and unique keys of the database's tables.
 func (s *databaseSync) readKeys(ctx context.Context) error {
 	for _, kind := range []string{"PRIMARY", "UNIQUE"} {
-		rows, err := s.show(ctx, kind+" KEYS")
+		rows, err := s.showKeys(ctx, kind+" KEYS", map[string]string{"PRIMARY": "PRIMARY KEY", "UNIQUE": "UNIQUE"}[kind], "")
 		if err != nil {
 			return err
 		}
@@ -351,7 +621,7 @@ func (s *databaseSync) readKeys(ctx context.Context) error {
 
 // readForeignKeys reads the foreign keys of the database's tables.
 func (s *databaseSync) readForeignKeys(ctx context.Context) error {
-	rows, err := s.show(ctx, "IMPORTED KEYS")
+	rows, err := s.showKeys(ctx, "IMPORTED KEYS", "FOREIGN KEY", "fk_")
 	for _, columns := range constraintsOf(rows, "fk_", "fk_name") {
 		r := columns[0]
 		name := tableKey{schema: r["fk_schema_name"], table: r["fk_table_name"]}
@@ -644,7 +914,7 @@ func (s *databaseSync) readDefinitions(ctx context.Context) error {
 
 // getDDL reads the statement GET_DDL states for each object the role may read.
 func (s *databaseSync) getDDL(ctx context.Context, objects []definedObject) error {
-	return inBatches(objects, func(objects []definedObject) error {
+	return inBatches(ctx, objects, func(ctx context.Context, objects []definedObject) error {
 		calls, definitions := make([]string, len(objects)), make([]any, len(objects))
 		for i, object := range objects {
 			calls[i] = fmt.Sprintf("GET_DDL(%s, %s, TRUE)", sqlLiteral(object.kind), sqlLiteral(object.name))
@@ -661,25 +931,27 @@ func (s *databaseSync) getDDL(ctx context.Context, objects []definedObject) erro
 // batchSize is how many objects one query asks about.
 const batchSize = 50
 
-// inBatches calls read with batches of objects. When a batch is refused because
-// the role may not read one of them, it calls read with each alone and leaves out
-// the refused ones.
-func inBatches[T any](objects []T, read func([]T) error) error {
-	for batch := range slices.Chunk(objects, batchSize) {
-		err := read(batch)
-		if refused(err, notVisible...) {
-			err = nil
-			for i := 0; i < len(batch) && err == nil; i++ {
-				if err = read(batch[i : i+1]); refused(err, notVisible...) {
-					err = nil
-				}
-			}
-		}
-		if err != nil {
-			return err
-		}
+// inBatches calls read with batches of objects, as inParallel does. When a batch
+// is refused because the role may not read one of them, it calls read with each
+// half, and so on until only the refused ones are left out.
+func inBatches[T any](ctx context.Context, objects []T, read func(context.Context, []T) error) error {
+	return inParallel(ctx, slices.Collect(slices.Chunk(objects, batchSize)), func(ctx context.Context, batch []T) error {
+		return halve(batch, func(batch []T) error { return read(ctx, batch) })
+	})
+}
+
+func halve[T any](batch []T, read func([]T) error) error {
+	err := read(batch)
+	if !refused(err, notVisible...) {
+		return err
 	}
-	return nil
+	if len(batch) == 1 {
+		return nil
+	}
+	if err := halve(batch[:len(batch)/2], read); err != nil {
+		return err
+	}
+	return halve(batch[len(batch)/2:], read)
 }
 
 // definedKinds are the kinds of objects a dump writes as the statement GET_DDL
@@ -720,18 +992,16 @@ func (s *databaseSync) list(ctx context.Context, kind string) ([]row, error) {
 
 // readOtherObjects reads the objects that the metadata has no message for.
 func (s *databaseSync) readOtherObjects(ctx context.Context) error {
-	var err error
-	if s.tags, err = s.rows(ctx, "SHOW TAGS IN ACCOUNT"); err != nil {
+	tags, err := s.show(ctx, "TAGS")
+	if err != nil {
 		return err
 	}
-	for _, r := range s.tags {
-		if r["database_name"] == s.databaseName {
-			clauses, err := tagClauses(r)
-			if err != nil {
-				return err
-			}
-			s.addObject("TAG", r, clauses)
+	for _, r := range tags {
+		clauses, err := tagClauses(r)
+		if err != nil {
+			return err
 		}
+		s.addObject("TAG", r, clauses)
 	}
 	for _, kind := range []struct {
 		kind, list string
@@ -752,18 +1022,24 @@ func (s *databaseSync) readOtherObjects(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		for _, r := range rows {
+		var adding sync.Mutex
+		if err := inParallel(ctx, rows, func(ctx context.Context, r row) error {
 			if s.schemas[r["schema_name"]] == nil || r["is_snowflake_managed"] == "true" {
-				continue
+				return nil
 			}
 			clauses, err := kind.clauses(ctx, r)
 			if err != nil && !refused(err, notVisible...) {
 				return err
 			}
+			adding.Lock()
+			defer adding.Unlock()
 			object := s.addObject(kind.kind, r, clauses)
 			if err != nil {
 				object.Definition = deparse.NotStated(kind.kind, r["schema_name"], r["name"], "")
 			}
+			return nil
+		}); err != nil {
+			return err
 		}
 	}
 	for _, kind := range definedKinds {

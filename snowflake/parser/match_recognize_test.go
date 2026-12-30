@@ -267,14 +267,14 @@ func TestMatchRecognize_TrailingAlias(t *testing.T) {
 }
 
 func TestMatchRecognize_MinimalPatternOnly(t *testing.T) {
-	in := `SELECT * FROM t MATCH_RECOGNIZE(PATTERN(A))`
+	in := `SELECT * FROM t MATCH_RECOGNIZE(PATTERN(A) DEFINE A AS TRUE)`
 	sel := firstSelect(t, in)
 	mr := firstTableRef(t, sel).MatchRecognize
 	if mr.Pattern.Raw != "A" {
 		t.Errorf("pattern = %q, want A", mr.Pattern.Raw)
 	}
 	if mr.PartitionBy != nil || mr.OrderBy != nil || mr.Measures != nil ||
-		mr.RowsPerMatch != nil || mr.AfterMatch != nil || mr.Define != nil {
+		mr.RowsPerMatch != nil || mr.AfterMatch != nil {
 		t.Error("expected all optional sub-clauses absent")
 	}
 }

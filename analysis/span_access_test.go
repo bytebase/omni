@@ -12,6 +12,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	bigquery "github.com/bytebase/omni/bigquery/analysis"
+	databricks "github.com/bytebase/omni/databricks/analysis"
 	mariadb "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/metadata"
 	mssql "github.com/bytebase/omni/mssql/analysis"
@@ -44,7 +45,8 @@ type accessEngine struct {
 	// oneDatabase is set where a statement names no other database's table.
 	oneDatabase bool
 	// noUse is set where no statement changes the session's database alone.
-	// Trino's USE names a schema too, and trino/analysis tests it.
+	// Trino's USE names a schema too, and trino/analysis tests it. Databricks
+	// runs each statement in a session of its own.
 	noUse bool
 	// queryViews is set where a sync stores a view's query alone as its
 	// definition, though the engine has schemas.
@@ -75,18 +77,19 @@ func (e accessEngine) in(database string, tables ...string) []string {
 // Cassandra: a CQL query reads one table, and a view there has no query, so
 // cassandra/analysis has tests of its own.
 var accessResolvers = map[string]accessEngine{
-	"mysql":     {resolver: mysql.Engine},
-	"mariadb":   {resolver: mariadb.Engine},
-	"oceanbase": {resolver: oceanbase.Engine},
-	"tidb":      {resolver: tidb.Engine},
-	"mssql":     {resolver: mssql.Engine, schema: "dbo"},
-	"oracle":    {resolver: oracle.Engine, upper: true, guesses: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
-	"pg":        {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
-	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
-	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true},
-	"spanner":   {resolver: spanner.Engine, guesses: true, oneDatabase: true, noUse: true},
-	"bigquery":  {resolver: bigquery.Engine, guesses: true, noUse: true},
-	"trino":     {resolver: trino.Engine, schema: "public", guesses: true, noUse: true, queryViews: true},
+	"mysql":      {resolver: mysql.Engine},
+	"mariadb":    {resolver: mariadb.Engine},
+	"oceanbase":  {resolver: oceanbase.Engine},
+	"tidb":       {resolver: tidb.Engine},
+	"mssql":      {resolver: mssql.Engine, schema: "dbo"},
+	"oracle":     {resolver: oracle.Engine, upper: true, guesses: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
+	"pg":         {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
+	"redshift":   {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
+	"snowflake":  {resolver: snowflake.Engine, schema: "PUBLIC", upper: true},
+	"spanner":    {resolver: spanner.Engine, guesses: true, oneDatabase: true, noUse: true},
+	"bigquery":   {resolver: bigquery.Engine, guesses: true, noUse: true},
+	"databricks": {resolver: databricks.Engine, schema: "default", noUse: true, queryViews: true},
+	"trino":      {resolver: trino.Engine, schema: "public", guesses: true, noUse: true, queryViews: true},
 }
 
 // accessCatalog has table t in databases db and db2, and in db: view v over
@@ -108,7 +111,7 @@ func accessCatalog(e accessEngine) analysis.Catalog {
 	databases := map[string]*metadata.DatabaseSchemaMetadata{
 		db: {Name: db, Schemas: []*metadata.SchemaMetadata{{Name: e.schema, Tables: tables, Views: []*metadata.ViewMetadata{
 			view("v", "SELECT id, name FROM t"),
-			view("cut", "SELECT id, name FROM t WHERE"),
+			view("cut", "SELECT id, name FROM t WHERE ("),
 			{Name: e.name("hidden"), Definition: "/* the definition is not visible */", Columns: columns},
 			view("outerv", "SELECT t.id, cut.name FROM t, cut, gone"),
 			view("mixedv", "SELECT t.id FROM t, INFORMATION_SCHEMA.TABLES"),

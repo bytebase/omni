@@ -1741,6 +1741,10 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.Handlers {
 			Walk(v, item)
 		}
+	case *ScriptCallStmt:
+		if n.Call != nil {
+			Walk(v, n.Call)
+		}
 	case *ScriptCaseStmt:
 		Walk(v, n.Operand)
 		for _, item := range n.Whens {

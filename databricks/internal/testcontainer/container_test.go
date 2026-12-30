@@ -205,14 +205,16 @@ func TestPinNamesTheRecordedWorkspace(t *testing.T) {
 }
 
 func TestNarrowPlan(t *testing.T) {
-	plan := "== Parsed Logical Plan ==\n'UnresolvedRelation [t]\n\n== Analyzed Logical Plan ==\na: int\nProject [a#0]\n" +
-		"+- SubqueryAlias c.s.v\n   +- View (`c`.`s`.`v`, [a#0])\n      +- Relation c.s.t[a#0] parquet\nOwner: secret\nLocation: s3://secret\n\n" +
+	plan := "== Parsed Logical Plan ==\n'UnresolvedRelation [t]\n\n== Analyzed Logical Plan ==\na: int, u: string\nWithCTE\n" +
+		":- CTERelationDef 41, false\n:  +- Project [a#97, me@secret.com AS u#99]\n:     +- SubqueryAlias c.s.v\n:        +- View (`c`.`s`.`v`, [a#97])\n" +
+		":           +- Relation c.s.t[a#97L] parquet, s3://secret\nOwner: secret\nLocation: s3://secret\n\n+- CTERelationRef 41, true, [a#97]\n" +
 		"== Optimized Logical Plan ==\nRelation secret"
-	want := "== Analyzed Logical Plan ==\n+- SubqueryAlias c.s.v\n   +- View (`c`.`s`.`v`\n      +- Relation c.s.t"
+	want := "== Analyzed Logical Plan ==\nWithCTE\n:- CTERelationDef 1, false\n:  +- Project [a#2, user@example.com AS u#3]\n:     +- SubqueryAlias c.s.v\n" +
+		":        +- View (`c`.`s`.`v`, [a#2])\n:           +- Relation c.s.t[a#2L]\n+- CTERelationRef 1, true, [a#2]"
 	if got := narrowPlan(plan); got != want {
 		t.Errorf("narrowPlan = %q, want %q", got, want)
 	}
-	if physical := "== Physical Plan ==\nLocalTableScan"; narrowPlan(physical) != physical {
-		t.Errorf("a physical plan changed: %q", narrowPlan(physical))
+	if got := narrowPlan("== Physical Plan ==\nLocalTableScan [a#97]"); got != "== Physical Plan ==\nLocalTableScan [a#0]" {
+		t.Errorf("a physical plan is %q", got)
 	}
 }

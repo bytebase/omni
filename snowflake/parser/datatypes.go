@@ -33,17 +33,8 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 		return &ast.TypeName{Kind: ast.TypeInt, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
 
 	// Numeric types — optional (precision [, scale]).
-	case p.curIs(kwNUMBER), p.curIs(kwNUMERIC), p.curIs(kwDECIMAL):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeNumber, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
+	case p.curIs(kwNUMBER), p.curIs(kwNUMERIC), p.curIs(kwDECIMAL), p.curWord("DEC"):
+		return p.parseParameterizedType(ast.TypeNumber, 2)
 
 	// DECFLOAT, or DECFLOAT(38) as DESC TABLE prints it. The docs give it no
 	// other precision.
@@ -64,10 +55,10 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 		}
 		return typ, nil
 
-	// Float types — no parameters. DOUBLE has PRECISION lookahead.
+	// Float types — the account reads an optional precision and ignores it. DOUBLE
+	// has PRECISION lookahead and takes none.
 	case p.curIs(kwFLOAT), p.curIs(kwFLOAT4), p.curIs(kwFLOAT8), p.curIs(kwREAL):
-		p.advance()
-		return &ast.TypeName{Kind: ast.TypeFloat, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
+		return p.parseParameterizedType(ast.TypeFloat, 1)
 
 	case p.curIs(kwDOUBLE):
 		p.advance()
@@ -93,31 +84,11 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 		p.advance()
 		return &ast.TypeName{Kind: ast.TypeDate, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, nil
 
-	// DateTime — optional (precision).
+	// Optional (precision).
 	case p.curIs(kwDATETIME):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeDateTime, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
-
-	// Time — optional (precision).
+		return p.parseParameterizedType(ast.TypeDateTime, 1)
 	case p.curIs(kwTIME):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeTime, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
+		return p.parseParameterizedType(ast.TypeTime, 1)
 
 	// Timestamp variants — optional (precision).
 	case p.curIs(kwTIMESTAMP):
@@ -129,82 +100,26 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 	case p.curIs(kwTIMESTAMP_TZ):
 		return p.parseTimestampType(ast.TypeTimestampTZ, tok)
 
-	// Char types — optional (length). Lookahead for VARYING → TypeVarchar.
-	case p.curIs(kwCHAR), p.curIs(kwNCHAR):
-		p.advance()
-		// Lookahead for VARYING (comes as tokIdent).
-		if p.curIsUnquotedWord("VARYING") {
-			varyTok := p.advance()
-			name := tok.Str + " VARYING"
-			params, endLoc, err := p.parseOptionalTypeParams()
+	// CHAR, NCHAR and CHARACTER, which with VARYING are a VARCHAR.
+	case p.curIs(kwCHAR), p.curIs(kwNCHAR), p.curIs(kwCHARACTER):
+		if p.nextWord("VARYING") {
+			p.advance()
+			typ, err := p.parseParameterizedType(ast.TypeVarchar, 1)
 			if err != nil {
 				return nil, err
 			}
-			loc := ast.Loc{Start: tok.Loc.Start, End: varyTok.Loc.End}
-			if endLoc.End > loc.End {
-				loc.End = endLoc.End
-			}
-			return &ast.TypeName{Kind: ast.TypeVarchar, Name: name, Params: params, VectorDim: -1, Loc: loc}, nil
+			typ.Name, typ.Loc.Start = tok.Str+" VARYING", tok.Loc.Start
+			return typ, nil
 		}
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeChar, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
-
-	case p.curIs(kwCHARACTER):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeChar, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
-
-	// Varchar-family types — optional (length).
-	case p.curIs(kwVARCHAR), p.curIs(kwNVARCHAR), p.curIs(kwNVARCHAR2), p.curIs(kwSTRING), p.curIs(kwTEXT):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeVarchar, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
+		return p.parseParameterizedType(ast.TypeChar, 1)
+	case p.curIs(kwVARCHAR), p.curWord("VARCHAR2"), p.curIs(kwNVARCHAR), p.curIs(kwNVARCHAR2), p.curIs(kwSTRING), p.curIs(kwTEXT):
+		return p.parseParameterizedType(ast.TypeVarchar, 1)
 
 	// Binary types — optional (length).
 	case p.curIs(kwBINARY):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeBinary, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
-
+		return p.parseParameterizedType(ast.TypeBinary, 1)
 	case p.curIs(kwVARBINARY):
-		p.advance()
-		params, endLoc, err := p.parseOptionalTypeParams()
-		if err != nil {
-			return nil, err
-		}
-		loc := tok.Loc
-		if endLoc.End > loc.End {
-			loc.End = endLoc.End
-		}
-		return &ast.TypeName{Kind: ast.TypeVarbinary, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
+		return p.parseParameterizedType(ast.TypeVarbinary, 1)
 
 	// Semi-structured types.
 	case p.curIs(kwVARIANT):
@@ -538,13 +453,13 @@ func (p *Parser) parseIntervalQualifier(plural bool) (*ast.IntervalQualifier, er
 	switch {
 	case !p.curIs('('):
 	case q.From == "SECOND":
-		params, _, err := p.parseOptionalTypeParams()
+		second, err := p.parseTypeParams(&ast.TypeName{}, 2)
 		if err != nil {
 			return nil, err
 		}
-		q.Precision = params[0]
-		if len(params) == 2 {
-			q.FractionalPrecision = params[1]
+		q.Precision = second.Params[0]
+		if len(second.Params) == 2 {
+			q.FractionalPrecision = second.Params[1]
 		}
 	default:
 		n, err := p.parseTypePrecision()
@@ -620,51 +535,48 @@ func (p *Parser) parseTimestampType(kind ast.TypeKind, tok Token) (*ast.TypeName
 			}, nil
 		}
 	}
-	params, endLoc, err := p.parseOptionalTypeParams()
+	return p.parseTypeParams(&ast.TypeName{Kind: kind, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, 1)
+}
+
+// parseParameterizedType reads the name of a type and its optional parameters, at
+// most limit integers in parentheses.
+func (p *Parser) parseParameterizedType(kind ast.TypeKind, limit int) (*ast.TypeName, error) {
+	tok := p.advance()
+	return p.parseTypeParams(&ast.TypeName{Kind: kind, Name: tok.Str, VectorDim: -1, Loc: tok.Loc}, limit)
+}
+
+// parseTypeParams reads the optional parameters of typ. The account also reads
+// VARCHAR(), FLOAT(), and Oracle's VARCHAR(n BYTE) and VARCHAR(n CHAR), whose
+// length is in characters.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-text
+func (p *Parser) parseTypeParams(typ *ast.TypeName, limit int) (*ast.TypeName, error) {
+	if !p.curIs('(') {
+		return typ, nil
+	}
+	p.advance() // consume (
+	text := typ.Kind == ast.TypeChar || typ.Kind == ast.TypeVarchar
+	if empty := p.curIs(')') && (text || typ.Kind == ast.TypeFloat); !empty {
+		for {
+			if !p.curIs(tokInt) {
+				return nil, &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "expected integer type parameter"}
+			}
+			typ.Params = append(typ.Params, int(p.advance().Ival))
+			if !p.curIs(',') || len(typ.Params) == limit {
+				break
+			}
+			p.advance() // consume ,
+		}
+		if text && (p.curWord("BYTE") || p.curIs(kwCHAR)) {
+			p.advance()
+		}
+	}
+	closeTok, err := p.expect(')')
 	if err != nil {
 		return nil, err
 	}
-	loc := tok.Loc
-	if endLoc.End > loc.End {
-		loc.End = endLoc.End
-	}
-	return &ast.TypeName{Kind: kind, Name: tok.Str, Params: params, VectorDim: -1, Loc: loc}, nil
-}
-
-// parseOptionalTypeParams parses an optional parenthesized parameter list
-// after a type keyword: (n) or (n, m). Returns nil if no opening paren.
-// The returned ast.Loc is the span of the parenthesized expression (or
-// NoLoc if no params).
-func (p *Parser) parseOptionalTypeParams() ([]int, ast.Loc, error) {
-	if !p.curIs('(') {
-		return nil, ast.NoLoc(), nil
-	}
-	openTok := p.advance() // consume (
-
-	if !p.curIs(tokInt) {
-		return nil, ast.NoLoc(), &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "expected integer type parameter"}
-	}
-	first := int(p.cur.Ival)
-	p.advance()
-
-	params := []int{first}
-
-	if p.curIs(',') {
-		p.advance() // consume ,
-		if !p.curIs(tokInt) {
-			return nil, ast.NoLoc(), &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "expected integer type parameter"}
-		}
-		second := int(p.cur.Ival)
-		p.advance()
-		params = append(params, second)
-	}
-
-	closeTok, err := p.expect(')')
-	if err != nil {
-		return nil, ast.NoLoc(), err
-	}
-	_ = openTok
-	return params, ast.Loc{Start: openTok.Loc.Start, End: closeTok.Loc.End}, nil
+	typ.Loc.End = closeTok.Loc.End
+	return typ, nil
 }
 
 // parseVectorElementType parses the element type for VECTOR, which is

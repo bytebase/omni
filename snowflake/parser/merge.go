@@ -12,7 +12,7 @@ import (
 //
 //	MERGE INTO target [alias] USING source [alias] ON cond
 //	  [WHEN MATCHED [AND cond] THEN {UPDATE SET ... | DELETE}]...
-//	  [WHEN NOT MATCHED [BY TARGET|SOURCE] [AND cond] THEN {INSERT ...}]...
+//	  [WHEN NOT MATCHED [AND cond] THEN {INSERT ...}]...
 func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 	mergeTok, err := p.expect(kwMERGE)
 	if err != nil {
@@ -76,6 +76,10 @@ func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 		stmt.Whens = append(stmt.Whens, when)
 	}
 
+	if len(stmt.Whens) == 0 {
+		return nil, p.syntaxErrorAtCur()
+	}
+
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -116,7 +120,7 @@ func (p *Parser) parseMergeSource() (ast.Node, error) {
 // parseMergeWhen parses one WHEN clause:
 //
 //	WHEN MATCHED [AND cond] THEN {UPDATE SET ... | DELETE}
-//	WHEN NOT MATCHED [BY TARGET|SOURCE] [AND cond] THEN INSERT ...
+//	WHEN NOT MATCHED [AND cond] THEN INSERT ...
 func (p *Parser) parseMergeWhen() (*ast.MergeWhen, error) {
 	whenTok, err := p.expect(kwWHEN)
 	if err != nil {
@@ -136,24 +140,6 @@ func (p *Parser) parseMergeWhen() (*ast.MergeWhen, error) {
 			return nil, err
 		}
 		when.Matched = false
-		// Optional BY TARGET|SOURCE
-		if p.curIs(kwBY) {
-			p.advance() // consume BY
-			switch {
-			case p.curIs(kwSOURCE):
-				p.advance() // consume SOURCE
-				when.BySource = true
-			case p.curIsUnquotedWord("TARGET"):
-				p.advance() // consume TARGET (identifier)
-				when.ByTarget = true
-			default:
-				// Unexpected token after BY
-				return nil, p.syntaxErrorAtCur()
-			}
-		} else {
-			// Plain WHEN NOT MATCHED defaults to BY TARGET
-			when.ByTarget = true
-		}
 	} else {
 		return nil, p.syntaxErrorAtCur()
 	}

@@ -177,57 +177,14 @@ func TestMerge_MultipleWhenClauses(t *testing.T) {
 }
 
 // ---------------------------------------------------------------------------
-// 5. MERGE with WHEN NOT MATCHED BY SOURCE
+// 5. The account reads no BY SOURCE and no BY TARGET
 // ---------------------------------------------------------------------------
 
-func TestMerge_NotMatchedBySource(t *testing.T) {
-	stmt := testParseMergeStmt(t, `
-		MERGE INTO target t
-		USING source s
-		ON t.id = s.id
-		WHEN NOT MATCHED BY SOURCE THEN DELETE
-	`)
-	if len(stmt.Whens) != 1 {
-		t.Fatalf("whens = %d, want 1", len(stmt.Whens))
-	}
-	when := stmt.Whens[0]
-	if when.Matched {
-		t.Error("Matched should be false")
-	}
-	if !when.BySource {
-		t.Error("BySource should be true")
-	}
-	if when.ByTarget {
-		t.Error("ByTarget should be false")
-	}
-	if when.Action != ast.MergeActionDelete {
-		t.Errorf("action = %v, want Delete", when.Action)
-	}
-}
-
-// ---------------------------------------------------------------------------
-// 6. MERGE with WHEN NOT MATCHED BY TARGET
-// ---------------------------------------------------------------------------
-
-func TestMerge_NotMatchedByTarget(t *testing.T) {
-	stmt := testParseMergeStmt(t, `
-		MERGE INTO target t
-		USING source s
-		ON t.id = s.id
-		WHEN NOT MATCHED BY TARGET THEN INSERT VALUES (s.id, s.name)
-	`)
-	if len(stmt.Whens) != 1 {
-		t.Fatalf("whens = %d, want 1", len(stmt.Whens))
-	}
-	when := stmt.Whens[0]
-	if when.Matched {
-		t.Error("Matched should be false")
-	}
-	if when.BySource {
-		t.Error("BySource should be false")
-	}
-	if !when.ByTarget {
-		t.Error("ByTarget should be true")
+func TestMerge_NotMatchedBy(t *testing.T) {
+	for _, by := range []string{"BY SOURCE THEN DELETE", "BY TARGET THEN INSERT VALUES (s.id)"} {
+		if _, err := Parse("MERGE INTO target t USING source s ON t.id = s.id WHEN NOT MATCHED " + by); err == nil {
+			t.Errorf("WHEN NOT MATCHED %s parses", by)
+		}
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	bigquery "github.com/bytebase/omni/bigquery/analysis"
 	cassandra "github.com/bytebase/omni/cassandra/analysis"
+	databricks "github.com/bytebase/omni/databricks/analysis"
 	mariadb "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/metadata"
 	mssql "github.com/bytebase/omni/mssql/analysis"
@@ -56,19 +57,20 @@ type maskingSpanCase struct {
 // Bytebase's dynamic masking reads the same way on every engine.
 func TestSpanMaskingFields(t *testing.T) {
 	engines := map[string]maskingSpanEngine{
-		"mysql":     {resolver: mysql.Engine, text: "CHAR"},
-		"mariadb":   {resolver: mariadb.Engine, text: "CHAR"},
-		"tidb":      {resolver: tidb.Engine, text: "CHAR"},
-		"oceanbase": {resolver: oceanbase.Engine, text: "CHAR"},
-		"bigquery":  {resolver: bigquery.Engine, text: "STRING"},
-		"spanner":   {resolver: spanner.Engine, text: "STRING"},
-		"pg":        {resolver: pg.Engine, schema: "public", text: "text"},
-		"redshift":  {resolver: redshift.Engine, schema: "public", text: "text"},
-		"mssql":     {resolver: mssql.Engine, schema: "dbo", text: "varchar(10)", createView: true},
-		"oracle":    {resolver: oracle.Engine, upper: true, text: "VARCHAR2(10)"},
-		"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, text: "VARCHAR", createView: true},
-		"trino":     {resolver: trino.Engine, schema: "public", text: "varchar"},
-		"cassandra": {resolver: cassandra.Engine, text: "text"},
+		"mysql":      {resolver: mysql.Engine, text: "CHAR"},
+		"mariadb":    {resolver: mariadb.Engine, text: "CHAR"},
+		"tidb":       {resolver: tidb.Engine, text: "CHAR"},
+		"oceanbase":  {resolver: oceanbase.Engine, text: "CHAR"},
+		"bigquery":   {resolver: bigquery.Engine, text: "STRING"},
+		"spanner":    {resolver: spanner.Engine, text: "STRING"},
+		"pg":         {resolver: pg.Engine, schema: "public", text: "text"},
+		"redshift":   {resolver: redshift.Engine, schema: "public", text: "text"},
+		"mssql":      {resolver: mssql.Engine, schema: "dbo", text: "varchar(10)", createView: true},
+		"oracle":     {resolver: oracle.Engine, upper: true, text: "VARCHAR2(10)"},
+		"snowflake":  {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, text: "VARCHAR", createView: true},
+		"trino":      {resolver: trino.Engine, schema: "public", text: "varchar"},
+		"databricks": {resolver: databricks.Engine, schema: "default", text: "STRING"},
+		"cassandra":  {resolver: cassandra.Engine, text: "text"},
 	}
 	// CQL reads one table, without joins, subqueries or set operations, and
 	// reads t.phone as a field of a user-defined type.

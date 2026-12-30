@@ -10,6 +10,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	bigquery "github.com/bytebase/omni/bigquery/analysis"
 	cockroachdb "github.com/bytebase/omni/cockroachdb/analysis"
+	databricks "github.com/bytebase/omni/databricks/analysis"
 	doris "github.com/bytebase/omni/doris/analysis"
 	mariadb "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -65,6 +66,7 @@ func TestSpanFollowsSessionDefaults(t *testing.T) {
 		"starrocks":   {resolver: starrocks.Engine},
 		"mssql":       {resolver: mssql.Engine, schema: "dbo"},
 		"snowflake":   {resolver: snowflake.Engine, schema: "PUBLIC", upper: true},
+		"databricks":  {resolver: databricks.Engine, schema: "default"},
 		"trino":       {resolver: trino.Engine, schema: "public"},
 		"pg":          {resolver: pg.Engine, schema: "public"},
 		"redshift":    {resolver: redshift.Engine, schema: "public"},
@@ -103,6 +105,10 @@ func TestSpanFollowsSessionDefaults(t *testing.T) {
 		sessionSpanCase{engine: "snowflake", script: []string{"USE SCHEMA s2"}, switchType: unknown, reads: "DB.PUBLIC.T"},
 		sessionSpanCase{engine: "snowflake", script: []string{"USE ROLE r"}, switchType: selectType, reads: "DB.PUBLIC.T"},
 		sessionSpanCase{engine: "snowflake", script: []string{"BEGIN USE DATABASE db2; END"}, switchType: unknown, reads: "DB.PUBLIC.T"},
+
+		// The driver runs each statement in the request's catalog and schema.
+		sessionSpanCase{engine: "databricks", script: []string{"USE CATALOG db2"}, switchType: selectType, reads: "db.default.t"},
+		sessionSpanCase{engine: "databricks", script: []string{"USE db2.s2"}, switchType: selectType, reads: "db.default.t"},
 
 		sessionSpanCase{engine: "trino", script: []string{"USE db2.s2"}, switchType: selectType, reads: "db2.s2.t", database: "db2"},
 		sessionSpanCase{engine: "trino", script: []string{"USE s2"}, switchType: selectType, reads: "db.s2.t"},

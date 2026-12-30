@@ -219,6 +219,9 @@ func (l *Lexer) skipWhitespaceAndComments() {
 // no quotes, which only the name takes, and no characters outside ASCII. The
 // reference ends at a quote that is not closed.
 //
+// A quoted name may hold any of these. An account refuses to run @"a b", but
+// GET_DDL writes it.
+//
 // https://docs.snowflake.com/en/user-guide/querying-stage
 func stageRefEnd(input string, start int) int {
 	inPath := false
@@ -534,6 +537,11 @@ func (l *Lexer) scanNumber() Token {
 	text := l.input[start:l.pos]
 	loc := ast.Loc{Start: start, End: l.pos}
 
+	// Snowflake reads no hexadecimal number, and no exponent without digits.
+	if text == "0" && l.pos < len(l.input) && l.input[l.pos]|0x20 == 'x' || isReal && (text[len(text)-1] < '0' || text[len(text)-1] > '9') {
+		l.errors = append(l.errors, LexError{Loc: loc, Msg: errInvalidNumber})
+		return Token{Type: tokInvalid, Str: text, Loc: loc}
+	}
 	if isReal {
 		return Token{Type: tokReal, Str: text, Loc: loc}
 	}
@@ -608,13 +616,9 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 			l.pos += 2
 			return Token{Type: tokConcat, Loc: ast.Loc{Start: start, End: l.pos}}
 		}
-		// Bare | is not a valid Snowflake operator.
-		l.errors = append(l.errors, LexError{
-			Loc: ast.Loc{Start: start, End: start + 1},
-			Msg: errInvalidByte,
-		})
+		// MATCH_RECOGNIZE's PATTERN alone takes | and ^.
 		l.pos++
-		return Token{Type: tokInvalid, Loc: ast.Loc{Start: start, End: l.pos}}
+		return Token{Type: int('|'), Loc: ast.Loc{Start: start, End: l.pos}}
 	case '-':
 		if l.peek(1) == '>' {
 			if l.peek(2) == '>' {
@@ -662,7 +666,7 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		}
 		l.pos++
 		return Token{Type: int('>'), Loc: ast.Loc{Start: start, End: l.pos}}
-	case '+', '*', '/', '%', '~', '(', ')', '[', ']', '{', '}', ',', ';', '.', '@':
+	case '+', '*', '/', '%', '~', '^', '(', ')', '[', ']', '{', '}', ',', ';', '.', '@':
 		if ch == '@' && start >= l.stageEnd {
 			l.stageEnd = stageRefEnd(l.input, start)
 		}

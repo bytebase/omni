@@ -17,9 +17,9 @@ var _ analysis.AccessResolver = Engine
 // Accesses reads each statement in the default database, or in the one an
 // earlier USE switched to, as QuerySpans does.
 func (engine) Accesses(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.StatementAccess, error) {
-	relations := &relationLookup{catalog: request.Catalog, databases: map[string]*analysis.Lookup{}}
+	relations := newRelationLookup(request.Catalog)
 	return resolveStatements(request, statements, func(database, statement string) (*analysis.StatementAccess, string, error) {
-		return resolveAccess(ctx, statement, requestOptions(ctx, request, database), relations)
+		return resolveAccess(ctx, statement, requestOptions(ctx, request, database, relations), relations)
 	}, func(access *analysis.StatementAccess, database string) { access.Database = database })
 }
 
@@ -139,23 +139,57 @@ func (q *querySpanExtractor) candidates(name *ast.ObjectName, public bool) []ana
 	return []analysis.ColumnResource{current, inPublic}
 }
 
-// relationLookup looks relations up in the catalog.
+// relationLookup looks relations up in the catalog for one request. A caller may
+// answer each call with a query of its own and a database nobody has indexed,
+// so the request asks once for the names and once for each database.
 type relationLookup struct {
 	catalog analysis.Catalog
 	// names are the instance's databases, once listed.
-	names  []string
-	listed bool
-	// databases caches the databases looked up, nil for one the catalog does
-	// not have.
-	databases map[string]*analysis.Lookup
+	names    []string
+	namesErr error
+	listed   bool
+	// databases caches the databases looked up.
+	databases map[string]databaseLookup
+	// reads caches what lookup found.
+	reads map[analysis.ColumnResource]relationReads
+}
+
+// databaseLookup is a database of the catalog, or why there is none: a nil
+// index and no error for a name the instance does not list.
+type databaseLookup struct {
+	index *analysis.Lookup
+	err   error
+}
+
+// relationReads is what reading a relation reads, and whether the catalog has it.
+type relationReads struct {
+	sources *namedSources
+	found   bool
+}
+
+func newRelationLookup(catalog analysis.Catalog) *relationLookup {
+	return &relationLookup{catalog: catalog, databases: map[string]databaseLookup{}, reads: map[analysis.ColumnResource]relationReads{}}
 }
 
 // lookup returns what reading the relation r names reads, and whether the
 // catalog has it: no relation for a table, and nil for a relation whose reads
 // the catalog does not tell. A name is matched as the catalog spells it, as t
 // and "t" are two tables. An error of the catalog leaves the relation unknown.
-func (l *relationLookup) lookup(ctx context.Context, r analysis.ColumnResource) (reads *namedSources, found bool) {
-	schema := l.database(ctx, r.Database).Schema(r.Schema)
+func (l *relationLookup) lookup(ctx context.Context, r analysis.ColumnResource) (sources *namedSources, found bool) {
+	reads, ok := l.reads[r]
+	if !ok {
+		reads.sources, reads.found = l.readsOf(ctx, r)
+		l.reads[r] = reads
+	}
+	return reads.sources, reads.found
+}
+
+func (l *relationLookup) readsOf(ctx context.Context, r analysis.ColumnResource) (sources *namedSources, found bool) {
+	database, err := l.database(ctx, r.Database)
+	if err != nil {
+		return nil, false
+	}
+	schema := database.Schema(r.Schema)
 	if schema == nil {
 		return nil, false
 	}
@@ -197,31 +231,87 @@ func (l *relationLookup) first(ctx context.Context, candidates []analysis.Column
 	return candidates
 }
 
-func (l *relationLookup) database(ctx context.Context, name string) *analysis.Lookup {
-	if found, ok := l.databases[name]; ok {
-		return found
+// database returns the database that name names, whose names compare exactly, or
+// nil for one the instance does not list. An empty name is of any listed one,
+// but looks up the empty name itself.
+func (l *relationLookup) database(ctx context.Context, name string) (*analysis.Lookup, error) {
+	database, ok := l.databases[name]
+	if !ok {
+		database.index, database.err = l.load(ctx, name)
+		l.databases[name] = database
 	}
+	return database.index, database.err
+}
+
+func (l *relationLookup) load(ctx context.Context, name string) (*analysis.Lookup, error) {
 	if l.catalog.ListDatabaseNames == nil || l.catalog.GetDatabase == nil {
-		return nil
+		return nil, errors.New("the catalog cannot look tables up")
 	}
 	if !l.listed {
 		l.listed = true
-		if names, err := l.catalog.ListDatabaseNames(ctx); err == nil {
-			l.names = names
-		}
+		l.names, l.namesErr = l.catalog.ListDatabaseNames(ctx)
 	}
-	var found *analysis.Lookup
-	if listed(l.names, name) {
-		if database, err := l.catalog.GetDatabase(ctx, name); err == nil && database != nil {
-			if database.ObjectCaseSensitive {
-				found = database.Lookup(true)
-			} else {
-				found = analysis.NewLookup(database.Metadata, true, true)
+	if l.namesErr != nil {
+		return nil, fmt.Errorf("failed to get all databases: %w", l.namesErr)
+	}
+	if !slices.Contains(l.names, name) && (name != "" || len(l.names) == 0) {
+		return nil, nil
+	}
+	database, err := l.catalog.GetDatabase(ctx, name)
+	switch {
+	case err != nil:
+		return nil, fmt.Errorf("failed to get database %s: %w", name, err)
+	case database == nil:
+		return nil, fmt.Errorf("database metadata for database %q not found (database not synced)", name)
+	case database.ObjectCaseSensitive:
+		return database.Lookup(true), nil
+	default:
+		return analysis.NewLookup(database.Metadata, true, true), nil
+	}
+}
+
+// table finds a table, a view or a stream by its folded names, which must match
+// the catalog's spelling exactly.
+func (l *relationLookup) table(ctx context.Context, databaseName, schemaName, tableName string) (*Table, error) {
+	database, err := l.database(ctx, databaseName)
+	if err != nil {
+		return nil, err
+	}
+	notFound := &analysis.ResourceNotFoundError{Database: &databaseName, Schema: &schemaName, Table: &tableName}
+	schema := database.Schema(schemaName)
+	if schema == nil {
+		return nil, notFound
+	}
+	if table := schema.Table(tableName); table != nil {
+		return &Table{Name: tableName, Columns: columnNames(table.GetColumns())}, nil
+	}
+	if table := schema.ExternalTable(tableName); table != nil {
+		return &Table{Name: tableName, Columns: columnNames(table.GetColumns())}, nil
+	}
+	if view := schema.View(tableName); view != nil {
+		return &Table{Name: tableName, Columns: columnNames(view.GetColumns()), View: true, Definition: view.GetDefinition()}, nil
+	}
+	if view := schema.MaterializedView(tableName); view != nil {
+		return &Table{Name: tableName, Columns: columnNames(view.GetColumns()), View: true, Definition: view.GetDefinition()}, nil
+	}
+	for _, stream := range schema.Proto().GetStreams() {
+		if stream.GetName() == tableName {
+			of, errs := parser.ParseObjectName(stream.GetTableName())
+			if len(errs) > 0 {
+				return nil, fmt.Errorf("the relation of the stream %s is not known: %w", tableName, &errs[0])
 			}
+			return &Table{Name: tableName, StreamOf: of}, nil
 		}
 	}
-	l.databases[name] = found
-	return found
+	return nil, notFound
+}
+
+func columnNames(columns []*metadata.ColumnMetadata) []string {
+	names := make([]string, 0, len(columns))
+	for _, column := range columns {
+		names = append(names, column.GetName())
+	}
+	return names
 }
 
 // definitionSources returns what a view's definition names, or nil when it

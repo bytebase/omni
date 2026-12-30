@@ -26,7 +26,7 @@ func checkedSpan(t testing.TB, statement string, opts resolveOptions) (*analysis
 		checked = &analysis.ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns}
 	}
 	if checked != nil {
-		access, accessUse, accessErr := resolveAccess(context.Background(), statement, opts, &relationLookup{})
+		access, accessUse, accessErr := resolveAccess(context.Background(), statement, opts, newRelationLookup(analysis.Catalog{}))
 		span.CheckAccess(t, statement, checked, access, accessErr)
 		if err == nil && accessUse != use {
 			t.Errorf("the access switches to database %q, the span to %q\n    %s", accessUse, use, statement)
@@ -381,6 +381,36 @@ func TestAccessesMatchTheCatalogsSpellingExactly(t *testing.T) {
 		require.Equal(t, want.behind, accessNames(got[0].TablesBehindViews), statement)
 		require.Empty(t, got[0].Unexpanded, statement)
 	}
+}
+
+// TestRequestAsksTheCatalogOnce holds a request to one answer for the names and
+// one for each database, however many tables and statements it reads.
+func TestRequestAsksTheCatalogOnce(t *testing.T) {
+	table := func(name string) *metadata.TableMetadata {
+		return &metadata.TableMetadata{Name: name, Columns: []*metadata.ColumnMetadata{{Name: "A"}}}
+	}
+	lists, gets := 0, 0
+	request := analysis.QuerySpanRequest{DefaultDatabase: "DB", DefaultSchema: "APP", Catalog: analysis.Catalog{
+		ListDatabaseNames: func(context.Context) ([]string, error) {
+			lists++
+			return []string{"DB"}, nil
+		},
+		GetDatabase: func(context.Context, string) (*analysis.Database, error) {
+			gets++
+			return &analysis.Database{Name: "DB", ObjectCaseSensitive: true, Metadata: &metadata.DatabaseSchemaMetadata{Name: "DB", Schemas: []*metadata.SchemaMetadata{
+				{Name: "PUBLIC", Tables: []*metadata.TableMetadata{table("T1"), table("T2")}, Views: []*metadata.ViewMetadata{{Name: "V", Definition: "SELECT A FROM T1"}}},
+			}}}, nil
+		},
+	}}
+	statements := []analysis.QuerySpanStatement{{Text: "SELECT T1.A FROM T1 JOIN T2 ON T1.A = T2.A JOIN V ON V.A = T1.A"}, {Text: "SELECT * FROM NONE.T1"}, {Text: "SELECT * FROM T2"}}
+	_, err := Engine.Accesses(context.Background(), request, statements)
+	require.NoError(t, err)
+	require.Equal(t, []int{1, 1}, []int{lists, gets})
+
+	lists, gets = 0, 0
+	_, err = Engine.QuerySpans(context.Background(), request, []analysis.QuerySpanStatement{statements[0], statements[2]})
+	require.NoError(t, err)
+	require.Equal(t, []int{1, 1}, []int{lists, gets})
 }
 
 // TestAccessesAnswerUnnamedSources holds access to answering a statement whose
