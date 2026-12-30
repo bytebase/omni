@@ -72,6 +72,10 @@ type Catalog struct {
 	// Constraint indexes.
 	constraints map[uint32]*Constraint   // OID → Constraint
 	consByRel   map[uint32][]*Constraint // relOID → constraints
+	// consByName finds the constraints of a name without reading them all, as
+	// pg_constraint_conname_nsp_index does. It keeps the ones removed or
+	// renamed since, so a reader checks each.
+	consByName map[string][]*Constraint
 
 	// Index indexes.
 	indexes      map[uint32]*Index   // OID → Index
@@ -293,6 +297,7 @@ func New() *Catalog {
 		relationByOID:      make(map[uint32]*Relation),
 		constraints:        make(map[uint32]*Constraint),
 		consByRel:          make(map[uint32][]*Constraint),
+		consByName:         make(map[string][]*Constraint),
 		indexes:            make(map[uint32]*Index),
 		indexesByRel:       make(map[uint32][]*Index),
 		sequenceByOID:      make(map[uint32]*Sequence),
