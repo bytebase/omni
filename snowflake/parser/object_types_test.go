@@ -19,6 +19,7 @@ func TestPrivileges(t *testing.T) {
 		"GRANT READ WRITE ON STAGE a TO ROLE b":                                    "READ WRITE",
 		"GRANT USE AI FUNCTION a ON ACCOUNT TO ROLE b":                             "USE AI FUNCTION A",
 		"GRANT MONITOR CORTEX EXTENSION SECURITY SCAN ON ACCOUNT TO ROLE b":        "MONITOR CORTEX EXTENSION SECURITY SCAN",
+		"GRANT MANAGE CALLER GRANTS ON ACCOUNT TO ROLE b":                          "MANAGE CALLER GRANTS",
 		"GRANT OWNERSHIP, SELECT ON TABLE a TO ROLE b":                             "OWNERSHIP",
 		"GRANT ALL INHERITED CALLER PRIVILEGES ON ALL TABLES IN ACCOUNT TO ROLE b": "ALL INHERITED CALLER PRIVILEGES",
 	} {
@@ -88,6 +89,7 @@ func TestGrantees(t *testing.T) {
 		"GRANT SELECT ON TABLE a TO DATABASE b":           ast.GranteeDatabase,
 		"GRANT SELECT ON TABLE a TO APPLICATION ROLE b.c": ast.GranteeApplicationRole,
 		"GRANT SELECT ON TABLE a TO SHARE b":              ast.GranteeShare,
+		"GRANT SELECT ON TABLE a TO USER LIMIT":           ast.GranteeUser,
 	} {
 		if got := requireStmt[*ast.GrantStmt](t, sql).Grantee.Kind; got != want {
 			t.Errorf("%s: grantee %v, want %v", sql, got, want)
