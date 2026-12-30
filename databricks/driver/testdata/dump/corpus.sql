@@ -34,3 +34,18 @@ CREATE MATERIALIZED VIEW omni_dump.b_totals COMMENT 'totals' AS SELECT lookup_id
 CREATE VIEW omni_dump.a_totals AS SELECT total FROM omni_dump.b_totals;
 CREATE VIEW omni_dump.a_cte AS WITH parent AS (SELECT * FROM omni_dump_z.parent)
   SELECT parent.id, omni_dump.lookup.label FROM parent JOIN omni_dump.lookup ON omni_dump.lookup.id = parent.id;
+
+CREATE TABLE omni_dump.iceberg (a INT NOT NULL COMMENT 'c', b STRING, c DATE) USING ICEBERG CLUSTER BY (a) COMMENT 'ice'
+  TBLPROPERTIES ('omni.note' = 'i', 'delta.enableDeletionVectors' = 'false', 'delta.enableRowTracking' = 'false');
+CREATE TABLE omni_dump.clone SHALLOW CLONE omni_dump.lookup;
+CREATE VIEW omni_dump.a_metric WITH METRICS LANGUAGE YAML AS $$
+version: 0.1
+source: omni_dump_z.recent
+dimensions:
+  - name: lookup_id
+    expr: lookup_id
+measures:
+  - name: facts
+    expr: count(1)
+$$;
+CREATE STREAMING TABLE omni_dump.a_stream (CONSTRAINT positive EXPECT (id > 0) ON VIOLATION DROP ROW) AS SELECT id, region FROM STREAM omni_dump_z.parent;
