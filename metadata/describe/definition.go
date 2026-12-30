@@ -92,6 +92,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraintComment) }, text: notNullConstraintComments(table.GetColumns())},
 		{strip: clearField[*tablepb]("sorting_keys"), text: plainFact("SORTING KEY", strings.Join(table.GetSortingKeys(), ", "))},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
+		{strip: clearField[*tablepb]("snowflake"), text: plainSnowflake(table.GetSnowflake())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearColumnComment) }, text: columnComments(table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetIndexes(), clearIndexComment) }, text: indexComments(table.GetIndexes())},
@@ -109,6 +110,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 		{strip: clearField[*viewpb]("rules"), text: plainRules(view.GetRules())},
 		{strip: func(view *viewpb) { each(view.GetRules(), enableRule) }, text: disabledRules(view.GetRules())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
+		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		// The columns are the only schema left of a view whose definition is
 		// hidden, such as an encrypted SQL Server view.
 		{strip: clearField[*viewpb]("columns"), text: viewColumns(view.GetColumns())},
@@ -583,6 +585,11 @@ func disabledRules(rules []*metadata.RuleMetadata) string {
 }
 
 func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled = true }
+
+// plainSnowflake states what only Snowflake states of an object.
+func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
+	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"))
+}
 
 func plainExternalTable(e engine.Kind, schemaName string, table *metadata.ExternalTableMetadata) string {
 	var b strings.Builder

@@ -984,9 +984,11 @@ func (p *Parser) parseColumnOptionsIn(col *ast.ColumnDef, iceberg bool) error {
 				// Optional USING ( <col> [ , ... ] )
 				if p.curIs(kwUSING) {
 					p.advance() // consume USING
-					if _, err := p.parseIdentListInParens(); err != nil {
+					using, err := p.parseIdentListInParens()
+					if err != nil {
 						return err
 					}
+					col.MaskingUsing = using
 				}
 			case p.nextIs(kwTAG):
 				p.advance() // consume WITH
@@ -1044,9 +1046,11 @@ func (p *Parser) parseColumnOptionsIn(col *ast.ColumnDef, iceberg bool) error {
 			col.MaskingPolicy = policyName
 			if p.curIs(kwUSING) {
 				p.advance() // consume USING
-				if _, err := p.parseIdentListInParens(); err != nil {
+				using, err := p.parseIdentListInParens()
+				if err != nil {
 					return err
 				}
+				col.MaskingUsing = using
 			}
 
 		case p.curIs(kwTAG):

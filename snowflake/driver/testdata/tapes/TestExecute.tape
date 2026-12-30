@@ -1,4 +1,4 @@
--- pin: driver snowflake:10.44.101 sha256:cf1763077b9417053bf6b822532d55eaff4ff21199cb3d89c5801ed0883ece12 2026-12-17
+-- pin: driver snowflake:10.44.109 sha256:a5227a98d20b6fee41e18d53026b6f745d7476271f629040882bd51f6e3b87ec 2026-12-29
 
 == TestExecute driver#1
 > begin

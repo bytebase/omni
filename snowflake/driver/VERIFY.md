@@ -1,7 +1,8 @@
 # Verifying snowflake/driver
 
-`snowflake/driver` was recorded from a scratch account on 2026-12-17. This file
-says what that found, what is still unverified, and how to record again.
+`snowflake/driver` was recorded from a scratch account on 2026-12-17 and again on
+2026-12-29. This file says what that found, what is still unverified, and how to
+record again.
 
 Snowflake has no image omni can start, so CI replays tapes and reaches no account.
 
@@ -20,38 +21,87 @@ package asked an account.
 - **`Execute` has no current schema.** A login that names a database and no schema
   leaves `CURRENT_SCHEMA()` NULL, so `CREATE TABLE t` fails with `090106`.
   Bytebase's driver behaved the same; `Session.Query` runs `USE SCHEMA` first.
-- **`GET_DDL` does not state a script ordered to restore.** Schemas come
-  in name order, so `APP.FACTS` precedes the `PUBLIC.LOOKUP` its foreign key
-  references; the reference keeps the database's name; and a stream names its
-  table unqualified. `testdata/dump/OMNI_RECORD.sql` holds the text.
-- **A synced `TIMESTAMP_NTZ(3)` column reads `TIMESTAMP_NTZ`**: the sync does not
-  read `DATETIME_PRECISION`.
 - An interval reads as its count of months (`INTERVAL '1-2' YEAR TO MONTH` is
   `14`), and a `GEOGRAPHY` as GeoJSON under the type name `OBJECT`.
+
+## What the recording found (2026-12-29)
+
+Recorded on `Snowflake 10.44.109`, Standard Edition, when the dump began to render
+the synced metadata.
+
+- **`GET_DDL` is no source for a dump.** It states no stage. It leaves out a table's
+  `DATA_RETENTION_TIME_IN_DAYS`, `CHANGE_TRACKING` and `ENABLE_SCHEMA_EVOLUTION`, a
+  schema's `DEFAULT_DDL_COLLATION`, the comment of a sequence and a stream, the
+  schema of a stream's source, and the tags of a function, a procedure and an
+  external table. It writes an index and a structured type's keys without the quotes
+  they need. One packages policy makes `GET_DDL('DATABASE')` fail for the whole
+  database (`000003`). So the sync reads each object's parts, and `GET_DDL` only
+  where nothing else states them.
+- **`SHOW COLUMNS` is the one exact statement of a type.** `DATA_TYPE_ALIAS` is in
+  upper case, names included, and NULL for a table created from a query; `DESCRIBE`
+  does not quote a structured type's keys. `INFORMATION_SCHEMA.COLUMNS` has no column
+  for the length of a `BINARY`.
+- **`DESCRIBE STAGE` writes the lists `('a, b')` and `('a', 'b')` alike**, and `('')`
+  as `()`. `DESCRIBE AS RESOURCE STAGE` states them as JSON.
+- **A CTE hides a table of its name from its own query too**: `WITH Z AS (SELECT *
+  FROM Z)` is refused as an invalid recursion (`001100`).
+- **The server checks a SQL function's body when it creates the function**, so each
+  overload must follow the ones it calls. It picks the overload whose types the call
+  passes exactly, a parameter hides a column of its name, and every number literal is
+  a `NUMBER`.
+- **`CHECK_CONSTRAINTS` lists the checks of a dropped database** of the same name
+  beside the live ones, so the sync takes a table's checks from `GET_DDL`.
+- **`COLUMN_DEFAULT` names a sequence without quotes**, so the dump finds it among the
+  synced sequences.
+- **Tags are read one object at a time**: `TAG_REFERENCES` takes a constant name and
+  costs 0.4 s for each, in one query or in many. The sync skips it in an account
+  without tags.
+- **`ALTER DATABASE SET TAG` needs the database's name**, where `SET COMMENT` does
+  not, so the dump runs it in a block that reads `CURRENT_DATABASE()`.
+- **Snowflake itself drops a foreign key written `ON DELETE CASCADE`**: neither
+  `SHOW IMPORTED KEYS` nor `GET_DDL` states it.
+- **A streamlit's own statement does not run** until the app's files are in the
+  stage it names (`092825 Missing MAIN_FILE`), nor when its `main_file` starts with
+  a slash (`092843`). The dump keeps the statement; the corpus holds no streamlit.
+- **A secure view the role does not own** has a NULL `VIEW_DEFINITION`, though the
+  role can select from it. The dump holds a comment in its place.
+- `SHOW MATERIALIZED VIEWS` fails on Standard Edition (`0A000`), and
+  `SHOW JOIN POLICIES` and `SHOW PRIVACY POLICIES` do not parse there (`42000`). The
+  sync reads both as none.
+
+As an oracle, `GET_DDL('DATABASE')` was compared for the source and the restored
+database, without the packages policy. They differed only in the length of a
+`BINARY`, since fixed, and in the order of unnamed unique keys.
+
+Not verified, because the account refuses them or they bill: masking, row access,
+aggregation, projection, join and privacy policies and where they are set,
+tag propagation, an SNS topic of a pipe or a stage, materialized views, data metric
+functions, notebooks and Cortex search services.
+Not verified since the sync reads each object's parts, because only ACCOUNTADMIN can
+create it: a database another role owns.
 
 ## What is here, and what is missing
 
 | capability | state |
 | --- | --- |
-| `SyncDatabase` (schemas, tables, views, streams, tasks) | recorded, with a golden in `testdata/sync` |
+| `SyncDatabase` (every kind a dump holds) | recorded, with a golden in `testdata/sync` |
 | `Session.Query` (value kinds, limit, explain, streaming) | recorded |
 | `Execute` (one transaction, its rollback) | recorded |
-| `Dump` (the server's own `GET_DDL`) | recorded, with a golden in `testdata/dump` |
+| `Dump` (the synced metadata) | restored into a database of another name, with a golden in `testdata/dump` |
 | `SyncInstance` (version, databases, users) | passes live (`TestLiveSyncInstance`); **no tape**, because the answer names the account's users |
 | an inbound share left out of the database list | **unverified**: it needs a second account |
 | `CountAffectedRows` | **not implemented**: Snowflake's `EXPLAIN` states operations and no cardinality, and Bytebase's driver never answered one |
 
 The unit tests that do run cover the client configuration built from a
 `driver.Config`, the private key decoder, statement classification,
-the value conversions, the dump's text transforms, and the pure helpers
+the value conversions, the clauses a sync writes, and the pure helpers
 (the system-schema predicate, `YES`/`NO`, the stream/task vocabularies,
 `SHOW TASKS`'s predecessor array).
 
 ## Step 1 — the account
 
-Pin one dedicated, scratch-only account. The tests create tables and a stream
-and a task, `Execute` writes, and the dump reads DDL, so it must be an account
-nobody else uses. Either form works:
+Pin one dedicated, scratch-only account. The tests create and drop databases and
+`Execute` writes, so it must be an account nobody else uses. Either form works:
 
 - a Snowflake trial (30 days, a credit allowance, Enterprise-equivalent, so
   `ACCOUNT_USAGE`, streams, tasks and shares are all present);
@@ -71,7 +121,12 @@ The account must provide, and a recording fails without them:
 **A login.** `OMNI_RECORD`, created with `TYPE = SERVICE` and an
 `RSA_PUBLIC_KEY`, and a default warehouse and role. A password login fails where
 the account requires MFA, and a programmatic access token fails until the account
-has a network policy; a key pair needs neither.
+has a network policy; a key pair needs neither. A token works as the password of
+the DSN. `SHOW TASKS` names the user who created a task, so a recording writes
+`OMNI_LOGIN` in place of any login but `OMNI_RECORD`.
+
+`390144 JWT token is invalid` hides its cause. As ACCOUNTADMIN,
+`SELECT SYSTEM$GET_LOGIN_FAILURE_DETAILS('<the ID in the error>')` states it.
 
 **Privileges.** A role `OMNI_ROLE` with:
 
@@ -84,6 +139,9 @@ GRANT OWNERSHIP ON DATABASE OMNI_RECORD TO ROLE OMNI_ROLE;
 -- the instance sync reads both these views, and a role without this grant
 -- fails SyncInstance the way it failed Bytebase's
 GRANT IMPORTED PRIVILEGES ON DATABASE SNOWFLAKE TO ROLE OMNI_ROLE;
+-- TestDumpRestores creates its two databases and tags one
+GRANT CREATE DATABASE ON ACCOUNT TO ROLE OMNI_ROLE;
+GRANT APPLY TAG ON ACCOUNT TO ROLE OMNI_ROLE;
 GRANT ROLE OMNI_ROLE TO USER OMNI_RECORD;
 ALTER USER OMNI_RECORD SET DEFAULT_ROLE = OMNI_ROLE DEFAULT_WAREHOUSE = OMNI_WH;
 ```
@@ -129,18 +187,13 @@ account consumes a share, and skips naming the second account it needs when
 
 ## Step 2 — the fixtures
 
-Load one corpus into the scratch database before recording, because the sync
-reads whatever is there and a tape of an empty database pins nothing:
-
-```bash
-snowsql -c omni_record -o exit_on_error=true -f snowflake/driver/testdata/corpus.sql
-```
-
-The stream and the task are what make the two `GET_DDL` reads in the sync
-reachable, and the task's `SHOW TASKS` row is the only place a nullable
-`warehouse`/`schedule`/`condition` column and the JSON `predecessors` array are
-read. A `MODE = APPEND_ONLY` stream and a task with a predecessor each add a row
-to the same tape; add them if the account allows, and say so if it does not.
+`OMNI_RECORD` can be empty: the query and execute tests create what they need.
+`TestDumpRestores` creates two databases of its own, `OMNI_DUMP` and
+`Omni restored`, and drops both when it ends. Drop them by hand after a run that
+was killed. It fills the first from `testdata/dump/corpus.sql` and the second from
+the dump. The tasks and the alert stay
+suspended, and the dynamic table has a lag of seven days, so nothing in them bills
+on its own.
 
 The inbound-share branch of `getDatabaseNames` is the one path this corpus cannot
 reach: it needs a second account that shares a database in, which `SHOW SHARES`
@@ -169,27 +222,29 @@ run.
 
 | test | what it records |
 | --- | --- |
-| `TestSyncDatabase` | `SHOW SHARES`, `INFORMATION_SCHEMA`, `SHOW STREAMS`, `SHOW TASKS` and the two `GET_DDL` reads |
 | `TestQuery` | a query, the limit rewrite, a command, a plan and a refused statement |
 | `TestQueryValueKinds` | the answer for a value of each type |
 | `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` | a result of three batches, and a call that stops in the first |
 | `TestExecute` | one transaction, and the rollback of a failing script |
-| `TestDump` | `GET_DDL('DATABASE', ...)` and the four transforms |
+| `TestDumpRestores` | the corpus, a sync and a dump of it, the dump's restore, and a sync and a dump of that |
+
+The times and task IDs in what the dump test lists are new in every recording,
+which a recording over the committed tape refuses, so remove its tape first. `-update` writes its goldens.
 
 ```bash
-OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^Test(Sync|Query|Execute|Dump)' -count=1 -v
+rm snowflake/driver/testdata/tapes/TestDumpRestores.tape
+OMNI_RECORD=1 go test ./snowflake/driver/ -run '^TestDumpRestores$' -count=1 -update
+OMNI_RECORD=1 go test ./snowflake/driver/ -run '^Test(Query|Execute)' -count=1 -v
 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" go test ./snowflake/driver/ -run '^TestLive' -count=1 -v
 ```
 
-Then record everything twice and require byte-identical tapes. Two runs of one
-compiled test binary are deterministic; two `go test` runs are byte-identical in
-the tapes but not in a protojson golden, so compare the sync goldens as protos:
+Then record the query and execute tests twice and require byte-identical tapes:
 
 ```bash
 go test -c -o /tmp/snowflake-driver.test ./snowflake/driver/
-(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Sync|Query|Execute|Dump)' -test.count=1)
+(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Query|Execute)' -test.count=1)
 sha256sum snowflake/driver/testdata/tapes/*.tape > /tmp/snowflake-tapes.a
-(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Sync|Query|Execute|Dump)' -test.count=1)
+(cd snowflake/driver && OMNI_RECORD=1 SNOWFLAKE_DSN="$SNOWFLAKE_DSN" /tmp/snowflake-driver.test -test.run '^Test(Query|Execute)' -test.count=1)
 sha256sum snowflake/driver/testdata/tapes/*.tape | diff /tmp/snowflake-tapes.a -
 ```
 
@@ -209,17 +264,13 @@ Snowflake-specific hazards:
 - A `TIMESTAMP_LTZ` cell is rendered in the session's `TIMEZONE`, so the tape
   holds that rendering. Do not change the account's parameter between the two
   recordings.
-- `GET_DDL` states the account's own normalization: a comment, a `NUMBER(38,0)`
-  and a `constraint` line come back as the server writes them, not as the corpus
-  wrote them. That is what makes the dump worth recording and what makes its
-  golden a *server* answer rather than omni's opinion.
 
 ## Step 6 — the goldens
 
-A recording writes `testdata/sync/<database>.json`, the protojson of
-`SyncDatabase`'s output, compared with `proto.Equal` because protojson's spacing
-moves between builds, and `testdata/dump/<database>.sql`, the dump after its
-transforms. Read both diffs: a change there is a change in what a customer sees.
+`-update` writes `testdata/sync/OMNI_DUMP.json`, the protojson of the first sync,
+compared with `proto.Equal` because protojson's spacing moves between builds, and
+`testdata/dump/OMNI_DUMP.sql`, its dump. Read both diffs: a change there is a
+change in what a customer sees.
 
 ## Step 8 — the parity harness
 
@@ -254,7 +305,6 @@ tests' statements plus the sync's objects:
 | `SyncInstance(ctx)` | `SyncInstance(ctx)` | version text, the database names **as a set**, role names, and each role's attribute text |
 | `QueryConn(ctx, conn, sql, queryContext)` | `Session.Query(ctx, sql, queryOptions)` | one result per statement; column names and `TypeName`s; each cell's **text**; `AffectedRows`; the rewritten `Statement` text; the error's text and number |
 | `Execute(ctx, script, executeOptions)` | `Execute(ctx, script, executeOptions)` | total affected rows, and Bytebase's `TaskRunLog` against a recording `driver.ExecuteLogger` |
-| `Dump(ctx, w, schema)` | `Dump(ctx, w, schema)` | the two texts, byte for byte |
 
 What is expected to differ, and must not be "fixed" away:
 
@@ -285,15 +335,12 @@ Then mutation-check the harness, which is the only proof it can fail. Apply each
 mutation in the omni worktree, run the parity test, and require a failure; then
 `git checkout -- snowflake/`:
 
-1. drop `keepCreate`'s `or replace` replacement, so the dump restores with
-   `create or replace`;
-2. read a `FIXED` cell as a `String` even when it declares no scale, so every
+1. read a `FIXED` cell as a `String` even when it declares no scale, so every
    integer becomes text;
-3. return `false` from `returnsData` for a `SELECT`, so the statement runs as a
+2. return `false` from `returnsData` for a `SELECT`, so the statement runs as a
    command and reports no rows;
-4. map a `DELTA` stream to `TYPE_UNSPECIFIED`;
-5. invert `convertYesNo`, so every column's nullability flips;
-6. drop `dropPublicSchema`, so the dump creates `PUBLIC` again.
+3. map a `DELTA` stream to `TYPE_UNSPECIFIED`;
+4. invert `convertYesNo`, so every column's nullability flips.
 
 Each must fail both the replay and the harness. A mutation that fails only one
 means the harness is comparing something narrower than the driver does.
@@ -323,12 +370,11 @@ means the harness is comparing something narrower than the driver does.
 | autocommit `Execute` runs the whole script on one connection | a request of its own per statement would borrow a pooled connection each time, so a `USE SCHEMA` or a temporary table would not hold for the statements after it |
 | a string literal doubles a backslash | Snowflake reads a backslash as an escape inside a literal, so a name holding one reached `GET_DDL` as another name or did not resolve |
 | the sync's `INFORMATION_SCHEMA` path quotes the database once | the template quoted it too, so the query named `""DEMO_DB""` and the first schema read failed |
-| a dump's `CREATE OR REPLACE` and database qualifier are rewritten in the statement's head only | the earlier rewrite ran over the whole line, so a literal in a view's body that spelled either one came back changed |
+| a dump renders the synced metadata, and takes the database off each name by its tokens | Bytebase's asked the server and rewrote the text line by line, so it did not restore, and a literal that spelled the database's name came back changed |
 | a procedure call is read as a query, and its rows are withheld when the caller masks columns | `CALL` answers a value or a table, which the analysis counts as a statement that returns nothing; a masked caller traces columns, so it must not receive rows it cannot trace |
 | a statement omni cannot parse is refused when the caller masks columns | the driver runs such a statement as a query, which is a hint about how to send it; a caller that masks has to know the answer's columns, and an unparsed statement has none it can withhold |
 | a revoked role grant is not one of a user's roles | `GRANTS_TO_USERS` keeps a revoked grant with `DELETED_ON` set, so the instance sync reports what the user holds now |
 | the LIMIT wrapper starts a new line before its closing parenthesis | a trailing line comment in the statement would otherwise swallow the parenthesis and the outer limit |
-| the dump recognises the database's own header with or without `TRANSIENT`, and the default `PUBLIC` schema under the quoted identifier its DDL requires | a transient database's header was written back as `create transient database`, and a quoted database's `PUBLIC` survived as `create schema PUBLIC` |
 | a synced column carries its number's precision and scale, and a character type's length | `DATA_TYPE` states `NUMBER` or `TEXT` alone, so `NUMBER(12,2)` and `NUMBER(38,0)` synced alike |
 | a session's and a script's physical connection is discarded when it ends | a Snowflake connection keeps the database, schema, role, warehouse and transaction state its statements set, so the next borrower of that connection would inherit them |
 | a cell carries the contract's kind; Bytebase wrote every cell as text | its scan table names MySQL's and PostgreSQL's type names, which the client never reports, so the text fallback caught every column; a decimal still stays exact text |

@@ -6,24 +6,18 @@ import (
 	"encoding/pem"
 	"errors"
 	"os"
-	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/snowflakedb/gosnowflake/v2"
-	"google.golang.org/protobuf/encoding/protojson"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/enginetest"
-	metadatapb "github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/internal/testcontainer"
 )
 
 // The recorded tests replay tapes of one scratch account, and record against it
-// again under OMNI_RECORD=1 with SNOWFLAKE_DSN set. The corpus they read is
-// testdata/corpus.sql.
+// again under OMNI_RECORD=1 with SNOWFLAKE_DSN set.
 //
 // The TestLive* tests reach an account and skip with the variable's name when
 // none is set: TestLiveSyncInstance reads the account's users, whose names do not
@@ -135,61 +129,6 @@ func TestLiveSyncInstance(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("Databases does not hold %q", d.databaseName)
-	}
-}
-
-// TestSyncDatabase reads the schema of the database the driver connects to:
-// the queries a sync sends, and the metadata they produce.
-func TestSyncDatabase(t *testing.T) {
-	d := openTape(t)
-
-	database, err := d.SyncDatabase(context.Background())
-	if err != nil {
-		t.Fatalf("SyncDatabase: %v", err)
-	}
-	if database.Name != d.databaseName {
-		t.Errorf("Name = %q, want %q", database.Name, d.databaseName)
-	}
-	if len(database.Schemas) == 0 {
-		t.Fatal("Schemas is empty, want at least PUBLIC")
-	}
-	var foundPublic bool
-	for _, schema := range database.Schemas {
-		if schema.Name == "PUBLIC" {
-			foundPublic = true
-		}
-	}
-	if !foundPublic {
-		t.Error("Schemas does not hold PUBLIC")
-	}
-	checkGolden(t, filepath.Join("testdata", "sync", database.Name+".json"), protojson.Format(database), func(body string) bool {
-		want := &metadatapb.DatabaseSchemaMetadata{}
-		if err := protojson.Unmarshal([]byte(body), want); err != nil {
-			t.Fatalf("read the golden: %v", err)
-		}
-		return proto.Equal(database, want)
-	})
-}
-
-// checkGolden writes got to path in a recording, and holds it to the committed
-// file in a replay. same compares the file's content with it.
-func checkGolden(t *testing.T, path, got string, same func(body string) bool) {
-	t.Helper()
-	if enginetest.Recording(t) && !enginetest.Verifying(t) {
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(path, []byte(strings.TrimRight(got, "\n")+"\n"), 0o644); err != nil {
-			t.Fatal(err)
-		}
-		return
-	}
-	body, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatalf("read %s (record it): %v", path, err)
-	}
-	if !same(string(body)) {
-		t.Errorf("the answer differs from %s:\n%s", path, got)
 	}
 }
 
@@ -389,31 +328,4 @@ func TestExecute(t *testing.T) {
 	if len(results) != 1 || len(results[0].Rows) != 1 || results[0].Rows[0][0].Int64 != 2 {
 		t.Errorf("count = %+v, want 2 after the rollback", results)
 	}
-}
-
-// TestDump writes the database's own definition and checks the statements a
-// dump must not write: the CREATE DATABASE it opens with, and any CREATE OR
-// REPLACE that would replace an object the target holds.
-func TestDump(t *testing.T) {
-	d := openTape(t)
-
-	var out strings.Builder
-	if err := d.Dump(context.Background(), &out, nil); err != nil {
-		t.Fatalf("Dump: %v", err)
-	}
-	definition := out.String()
-	if definition == "" {
-		t.Fatal("Dump wrote nothing")
-	}
-	for _, unwanted := range []string{"create or replace", "CREATE OR REPLACE"} {
-		if strings.Contains(definition, unwanted) {
-			t.Errorf("the dump still holds %q:\n%s", unwanted, definition)
-		}
-	}
-	if strings.Contains(strings.ToLower(definition), "database "+strings.ToLower(d.databaseName)) {
-		t.Errorf("the dump still creates the database:\n%s", definition)
-	}
-	checkGolden(t, filepath.Join("testdata", "dump", d.databaseName+".sql"), definition, func(body string) bool {
-		return strings.TrimRight(body, "\n") == strings.TrimRight(definition, "\n")
-	})
 }
