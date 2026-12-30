@@ -258,9 +258,24 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	}, nil
 }
 
-// live answers one request from the pinned workspace. It reads the host and
-// token from the environment and refuses a host other than the pin's, so a
-// recording cannot write answers under the wrong pin.
+// credentials reads a recording's host and token from the environment. It
+// refuses a host other than the pin's, so a recording cannot write answers
+// under the wrong pin.
+func credentials(t testing.TB, pin enginetest.Pin) (host, token string) {
+	t.Helper()
+	host = strings.TrimRight(strings.TrimSpace(os.Getenv("DATABRICKS_HOST")), "/")
+	host = strings.TrimPrefix(host, "https://")
+	token = strings.TrimSpace(os.Getenv("DATABRICKS_TOKEN"))
+	if host == "" || token == "" {
+		t.Fatalf("testcontainer: recording needs DATABRICKS_HOST and DATABRICKS_TOKEN")
+	}
+	if host != pin.Image {
+		t.Fatalf("testcontainer: DATABRICKS_HOST names %q, but pins.tsv pins %q", host, pin.Image)
+	}
+	return host, token
+}
+
+// live answers one request from the pinned workspace.
 func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, error) {
 	t.Helper()
 	var req request
@@ -279,15 +294,7 @@ func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, 
 		b, err := json.Marshal(answer{Status: http.StatusOK, Gzip: compressed})
 		return string(b), err
 	}
-	host := strings.TrimRight(strings.TrimSpace(os.Getenv("DATABRICKS_HOST")), "/")
-	host = strings.TrimPrefix(host, "https://")
-	token := strings.TrimSpace(os.Getenv("DATABRICKS_TOKEN"))
-	if host == "" || token == "" {
-		t.Fatalf("testcontainer: recording needs DATABRICKS_HOST and DATABRICKS_TOKEN")
-	}
-	if host != pin.Image {
-		t.Fatalf("testcontainer: DATABRICKS_HOST names %q, but pins.tsv pins %q", host, pin.Image)
-	}
+	host, token := credentials(t, pin)
 	httpReq, err := http.NewRequest(req.Method, "https://"+host+req.Route, strings.NewReader(req.Body))
 	if err != nil {
 		return "", err
