@@ -35,7 +35,9 @@ Databricks SQL support in `omni`:
   every `SHOW` and `DESCRIBE` form are reads; maintenance, grants and file
   commands are not. The result limit is a field of the driver's request, so no
   statement is rewritten for it. `StatementTypes` names what a change does, and
-  a script does what the statements in it do. `CreateDatabase` writes a CREATE CATALOG.
+  a script does what the statements in it do. `ExtractChanges` lists the tables a
+  script changes and the DML to estimate, and `AffectedRowsQuery` writes the query
+  the driver estimates it by. `CreateDatabase` writes a CREATE CATALOG.
   `Accesses` names the tables a statement reads, and `QuerySpans` the columns
   each result column is made of, through views, SQL functions and CTEs. Both are
   held to the workspace's plans ([`analysis/testdata`](analysis/testdata/README.md)).
@@ -44,7 +46,8 @@ Databricks SQL support in `omni`:
   built-in functions from `internal/builtins/functions.tsv`, recorded from the workspace. What each
   clause sees is held to the workspace by `TestScopeMatchesTheServer`.
 - `databricks/driver`: Databricks SDK driver syncing Unity Catalog into
-  `omni/metadata`, running statements on a SQL warehouse, and dumping the synced
+  `omni/metadata`, running statements on a SQL warehouse, estimating the rows a
+  change affects (`EXPLAIN COST`, which runs nothing), and dumping the synced
   catalog.
 - `databricks/deparse`: renders synced metadata as the DDL that creates it.
 

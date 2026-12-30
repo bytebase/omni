@@ -14,9 +14,12 @@ func (p *Parser) parseUse() (Statement, error) {
 	}
 	if (p.isNamespace() || p.cur().Kind == kwCATALOG) && !p.isStatementEndAt(1) {
 		cp := p.save()
-		p.advance()
+		object := ""
+		if p.advance().Kind == kwCATALOG {
+			object = "CATALOG"
+		}
 		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtUse, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+			return p.stmtFrom(start, StmtUse, object, target), nil
 		}
 		p.restore(cp)
 	}
@@ -26,7 +29,7 @@ func (p *Parser) parseUse() (Statement, error) {
 		if err != nil {
 			return nil, err
 		}
-		return p.stmtFrom(start, StmtUse, "", target), nil
+		return p.stmtFrom(start, StmtUse, "CATALOG", target), nil
 	}
 	target, err := p.parseIdentifierReference()
 	if err != nil {
@@ -809,9 +812,13 @@ func (p *Parser) parseRefresh() (Statement, error) {
 	}
 	var target string
 	if forms := p.refreshDatabricksForms(&target); len(forms) > 0 {
+		object := strings.ToUpper(p.cur().Text)
+		if object != "TABLE" {
+			object += " " + strings.ToUpper(p.peek(1).Text)
+		}
 		cp := p.save()
 		if err := p.firstComplete(forms...); err == nil {
-			return p.stmtFrom(start, StmtRefresh, "", target), nil
+			return p.stmtFrom(start, StmtRefresh, object, target), nil
 		}
 		p.restore(cp)
 	}

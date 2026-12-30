@@ -11,12 +11,14 @@ func (p *Parser) parseDMLWithCTEs() (Statement, error) {
 	if _, _, err := p.parseCTEs(); err != nil {
 		return nil, err
 	}
+	with := p.from(start)
 	stmt, err := p.parseDMLStatementNoWith()
 	if err != nil {
 		return nil, err
 	}
 	if ps, ok := stmt.(*ParsedStmt); ok {
 		ps.Loc.Start = start
+		ps.With = with
 	}
 	return stmt, nil
 }
@@ -45,14 +47,14 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	target, err := p.parseInsertIntoWithTable(true)
 	if err == nil {
 		if err = p.parseInsertSource(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+			return p.insertStmt(start, target), nil
 		}
 	}
 	if !ambiguous {
 		if err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+		return p.insertStmt(start, target), nil
 	}
 	p.restore(cp)
 	target, err = p.parseInsertIntoWithTable(false)
@@ -62,7 +64,22 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	if err := p.parseInsertSource(); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return p.insertStmt(start, target), nil
+}
+
+// insertRows is what an INSERT writes and replaces, as ParsedStmt has it.
+type insertRows struct {
+	source, replaced, where ast.Loc
+	values                  int
+}
+
+// insertStmt builds the statement of the INSERT read last.
+func (p *Parser) insertStmt(start int, target string) *ParsedStmt {
+	stmt := p.stmtFrom(start, StmtInsert, "", target)
+	stmt.SchemaEvolution = p.schemaEvolution
+	stmt.Source, stmt.ValueRows = p.insert.source, p.insert.values
+	stmt.Replaced, stmt.Where = p.insert.replaced, p.insert.where
+	return stmt
 }
 
 func (p *Parser) parseMultiInsertQuery() (Statement, error) {
@@ -74,17 +91,18 @@ func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	count := 0
+	var inserts []*ParsedStmt
 	for p.cur().Kind == kwINSERT {
+		insert := p.cur().Start
 		cp := p.save()
 		ambiguous := p.hasAmbiguousInsertTableTarget()
-		_, err := p.parseInsertIntoWithTable(true)
+		target, err := p.parseInsertIntoWithTable(true)
 		if err == nil {
 			_, err = p.parseFromStatementBody()
 		}
 		if (err != nil || (!p.isStatementEnd() && p.cur().Kind != kwINSERT)) && ambiguous {
 			p.restore(cp)
-			if _, err = p.parseInsertIntoWithTable(false); err != nil {
+			if target, err = p.parseInsertIntoWithTable(false); err != nil {
 				return nil, err
 			}
 			if _, err = p.parseFromStatementBody(); err != nil {
@@ -93,12 +111,12 @@ func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 		} else if err != nil {
 			return nil, err
 		}
-		count++
+		inserts = append(inserts, p.insertStmt(insert, target))
 	}
-	if count == 0 {
+	if len(inserts) == 0 {
 		return nil, p.errorf("expected INSERT in multi-insert query")
 	}
-	return &ParsedStmt{Kind: StmtMultiInsert, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMultiInsert, Body: inserts, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // hasAmbiguousInsertTableTarget reports whether `INSERT (INTO|OVERWRITE) TABLE <kw>`
@@ -141,6 +159,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 		return "", err
 	}
 	p.replaceOn = false
+	p.insert = insertRows{}
 	if p.flowInsert != notFlowInsert && p.atWords("ONCE", "INTO") {
 		p.advance()
 	}
@@ -218,16 +237,19 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 		if allowOptionalTable && p.isOptionalInsertTableKeyword() {
 			p.advance()
 		}
+		start := p.cur().Start
 		target, err := p.parseNamedTable()
 		if err != nil {
 			return "", err
 		}
+		p.insert.replaced = p.from(start)
 		if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
 			if err := p.parseOptionsClause(); err != nil {
 				return "", err
 			}
 		}
 		if p.cur().Kind == kwPARTITION {
+			p.insert.replaced = ast.Loc{}
 			hasDynamic, err := p.parsePartitionSpecDynamic(false)
 			if err != nil {
 				return "", err
@@ -268,10 +290,12 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 	if allowOptionalTable && p.isOptionalInsertTableKeyword() {
 		p.advance()
 	}
+	start := p.cur().Start
 	target, err := p.parseNamedTable()
 	if err != nil {
 		return "", err
 	}
+	name := p.from(start)
 	if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
 		if err := p.parseOptionsClause(); err != nil {
 			return "", err
@@ -298,7 +322,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 	if listed && p.peek(1).Kind == kwUSING {
 		return "", p.errorf("REPLACE USING cannot follow a list of columns")
 	}
-	return target, p.parseInsertReplace()
+	return target, p.parseInsertReplace(name)
 }
 
 // parseInsertColumns parses [BY NAME | (columns)] before the source of an
@@ -343,8 +367,9 @@ func (p *Parser) matchReplaceAlias() bool {
 }
 
 // parseInsertReplace parses REPLACE WHERE condition, REPLACE USING (columns)
-// or REPLACE ON condition (sql-ref-syntax-dml-insert-into).
-func (p *Parser) parseInsertReplace() error {
+// or REPLACE ON condition (sql-ref-syntax-dml-insert-into) after the name of
+// the table.
+func (p *Parser) parseInsertReplace(name ast.Loc) error {
 	if _, err := p.expect(kwREPLACE); err != nil {
 		return err
 	}
@@ -352,6 +377,7 @@ func (p *Parser) parseInsertReplace() error {
 		_, err := p.parseIdentifierList()
 		return err
 	}
+	where := p.cur().Start
 	if p.replaceOn = p.match(kwON); !p.replaceOn && !p.match(kwWHERE) {
 		return p.errorf("expected WHERE, USING or ON after REPLACE, got %q", p.cur().Text)
 	}
@@ -359,6 +385,9 @@ func (p *Parser) parseInsertReplace() error {
 	p.sourceParen = p.findSourceParen()
 	defer func() { p.sourceParen = prev }()
 	_, err := p.parseBooleanExpression()
+	if !p.replaceOn {
+		p.insert.replaced, p.insert.where = name, p.from(where)
+	}
 	return err
 }
 
@@ -399,9 +428,16 @@ func (p *Parser) parseInsertSource() error {
 			end = p.pos + off + 1
 		}
 	}
-	replaceOn := p.replaceOn
-	if _, err := p.parseQuery(); err != nil {
+	replaceOn, insert, start := p.replaceOn, p.insert, p.cur().Start
+	query, err := p.parseQuery()
+	if err != nil {
 		return err
+	}
+	p.insert = insert
+	p.insert.source = p.from(start)
+	// The tree has no node for a sample after a pipe, which keeps fewer rows.
+	if values, ok := query.Body.(*ast.Values); ok && query.Tail == nil && values.End == p.prevEnd() {
+		p.insert.values = len(values.Rows)
 	}
 	if p.pos != end || p.isStatementEnd() || p.flowInsert != notFlowInsert {
 		return nil
@@ -410,7 +446,7 @@ func (p *Parser) parseInsertSource() error {
 		_, err := p.parseDMLTableAlias()
 		return err
 	}
-	_, err := p.parseTableAlias()
+	_, err = p.parseTableAlias()
 	return err
 }
 
@@ -452,19 +488,38 @@ func (p *Parser) parseDeleteFromTable() (Statement, error) {
 	if _, err := p.expect(kwFROM); err != nil {
 		return nil, err
 	}
-	target, err := p.parseNamedTable()
+	target, replaced, err := p.parseDMLTarget()
 	if err != nil {
 		return nil, err
 	}
-	if _, err := p.parseDMLTableAlias(); err != nil {
+	where, err := p.parseDMLWhere()
+	if err != nil {
 		return nil, err
 	}
-	if p.cur().Kind == kwWHERE {
-		if _, err := p.parseWhereClause(); err != nil {
-			return nil, err
-		}
+	return &ParsedStmt{Kind: StmtDelete, Target: target, Replaced: replaced, Where: where, Loc: p.from(start)}, nil
+}
+
+// parseDMLTarget parses the table a statement changes and its alias.
+func (p *Parser) parseDMLTarget() (string, ast.Loc, error) {
+	start := p.cur().Start
+	target, err := p.parseNamedTable()
+	if err != nil {
+		return "", ast.Loc{}, err
 	}
-	return &ParsedStmt{Kind: StmtDelete, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	if _, err := p.parseDMLTableAlias(); err != nil {
+		return "", ast.Loc{}, err
+	}
+	return target, p.from(start), nil
+}
+
+// parseDMLWhere parses the WHERE clause that may end a statement.
+func (p *Parser) parseDMLWhere() (ast.Loc, error) {
+	if p.cur().Kind != kwWHERE {
+		return ast.Loc{}, nil
+	}
+	start := p.cur().Start
+	_, err := p.parseWhereClause()
+	return p.from(start), err
 }
 
 func (p *Parser) parseUpdateTable() (Statement, error) {
@@ -472,11 +527,8 @@ func (p *Parser) parseUpdateTable() (Statement, error) {
 	if _, err := p.expect(kwUPDATE); err != nil {
 		return nil, err
 	}
-	target, err := p.parseNamedTable()
+	target, replaced, err := p.parseDMLTarget()
 	if err != nil {
-		return nil, err
-	}
-	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwSET); err != nil {
@@ -485,12 +537,11 @@ func (p *Parser) parseUpdateTable() (Statement, error) {
 	if err := p.parseAssignmentList(); err != nil {
 		return nil, err
 	}
-	if p.cur().Kind == kwWHERE {
-		if _, err := p.parseWhereClause(); err != nil {
-			return nil, err
-		}
+	where, err := p.parseDMLWhere()
+	if err != nil {
+		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtUpdate, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtUpdate, Target: target, Replaced: replaced, Where: where, Loc: p.from(start)}, nil
 }
 
 func (p *Parser) parseAssignmentList() error {
@@ -533,16 +584,14 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if _, err := p.expect(kwINTO); err != nil {
 		return nil, err
 	}
-	target, err := p.parseNamedTable()
+	target, name, err := p.parseDMLTarget()
 	if err != nil {
-		return nil, err
-	}
-	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwUSING); err != nil {
 		return nil, err
 	}
+	source := p.cur().Start
 	if p.match(tokLParen) {
 		if _, err := p.parseQuery(); err != nil {
 			return nil, err
@@ -555,6 +604,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 			return nil, err
 		}
 	}
+	sourceLoc := p.from(source)
 	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
@@ -564,12 +614,15 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if _, err := p.parseBooleanExpression(); err != nil {
 		return nil, err
 	}
+	matchingLoc := p.from(source)
+	var inserted, replaced, matching ast.Loc
 	// matchedClause* notMatchedClause* notMatchedBySourceClause*
 	// Every non-final clause of each kind must specify an AND condition,
 	// and at least one WHEN clause is required (Spark MERGE_WITHOUT_WHEN).
 	whenCount := 0
 	prevUnconditional := false
 	for p.cur().Kind == kwWHEN && p.peek(1).Kind == kwMATCHED {
+		replaced, matching = name, matchingLoc
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN MATCHED clause must have an AND condition")
 		}
@@ -594,6 +647,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	prevUnconditional = false
 	for p.cur().Kind == kwWHEN && p.isNotAt(1) && p.peek(2).Kind == kwMATCHED &&
 		!(p.peek(3).Kind == kwBY && p.peek(4).Kind == kwSOURCE) {
+		inserted = sourceLoc
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN NOT MATCHED clause must have an AND condition")
 		}
@@ -623,6 +677,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	prevUnconditional = false
 	for p.cur().Kind == kwWHEN && p.isNotAt(1) && p.peek(2).Kind == kwMATCHED &&
 		p.peek(3).Kind == kwBY && p.peek(4).Kind == kwSOURCE {
+		replaced, matching = name, ast.Loc{}
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN NOT MATCHED BY SOURCE clause must have an AND condition")
 		}
@@ -650,7 +705,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if whenCount == 0 {
 		return nil, p.errorf("MERGE statement requires at least one WHEN clause")
 	}
-	return &ParsedStmt{Kind: StmtMerge, Target: target, SchemaEvolution: p.schemaEvolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMerge, Target: target, Source: inserted, Replaced: replaced, Matching: matching, SchemaEvolution: p.schemaEvolution, Loc: p.from(start)}, nil
 }
 
 // isNotAt reports whether the token at offset is MERGE's errorCapturingNot

@@ -369,7 +369,7 @@ func (p *Parser) parseBloomFilterIndex(start int, kind StmtKind) (Statement, err
 	}, rest); err != nil {
 		return nil, err
 	}
-	return p.stmtFrom(start, kind, "", target), nil
+	return p.stmtFrom(start, kind, "BLOOMFILTER INDEX", target), nil
 }
 
 // parseCacheSelect parses CACHE SELECT columns FROM table [WHERE condition]
