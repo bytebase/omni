@@ -70,7 +70,7 @@ func TestQuerySpanResults(t *testing.T) {
 	}{
 		{"SELECT A AS X, T.D FROM T1 T", []string{"X<-DB.PUBLIC.T1.A plain", "D<-DB.PUBLIC.T1.D plain"}},
 		{"SELECT A + B AS S FROM T1", []string{"S<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
-		// An unaliased expression is named by its source text.
+		// An unaliased expression is named by its source text in upper case.
 		{"SELECT A + B FROM T1", []string{"A + B<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT UPPER(A) FROM T1", []string{"UPPER(A)<-DB.PUBLIC.T1.A"}},
 		{"SELECT * FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.F plain"}},
@@ -83,8 +83,8 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT ROW_NUMBER() OVER (PARTITION BY A ORDER BY B) AS N FROM T1", []string{"N<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT (SELECT MAX(E) FROM T3) AS M FROM T1", []string{"M<-DB.PUBLIC.T3.E"}},
 		// Positional references.
-		{"SELECT $2 FROM T3", []string{"F<-DB.PUBLIC.T3.F plain"}},
-		{"SELECT T.$1 FROM T1, T3 T", []string{"E<-DB.PUBLIC.T3.E plain"}},
+		{"SELECT $2 FROM T3", []string{"$2<-DB.PUBLIC.T3.F plain"}},
+		{"SELECT T.$1 FROM T1, T3 T", []string{"$1<-DB.PUBLIC.T3.E plain"}},
 		// NATURAL and USING joins emit each shared column once with both sides' lineage.
 		{"SELECT * FROM T1 NATURAL JOIN T2", []string{"A<-DB.PUBLIC.T1.A,DB.PUBLIC.T2.A plain", "B<-DB.PUBLIC.T1.B plain", "C<-DB.PUBLIC.T1.C,DB.PUBLIC.T2.C plain", "D<-DB.PUBLIC.T1.D,DB.PUBLIC.T2.D plain", "E<-DB.PUBLIC.T2.E plain"}},
 		{"SELECT * FROM T1 JOIN T3 USING (E)", []string{"E<-DB.PUBLIC.T3.E plain", "A<-DB.PUBLIC.T1.A plain", "B<-DB.PUBLIC.T1.B plain", "C<-DB.PUBLIC.T1.C plain", "D<-DB.PUBLIC.T1.D plain", "F<-DB.PUBLIC.T3.F plain"}},
@@ -133,7 +133,7 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT A FROM DB..T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		// IDENTIFIER of a string is the column named in it.
 		{"SELECT IDENTIFIER('a') FROM T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
-		{"SELECT IDENTIFIER('a')::INT FROM T1", []string{"A<-DB.PUBLIC.T1.A"}},
+		{"SELECT IDENTIFIER('a')::INT FROM T1", []string{"IDENTIFIER('A')::INT<-DB.PUBLIC.T1.A"}},
 		{"SELECT A FROM (SELECT IDENTIFIER('a') FROM T1)", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		{"SELECT IDENTIFIER('t.a') AS X FROM T1 T", []string{"X<-DB.PUBLIC.T1.A plain"}},
 		{`SELECT IDENTIFIER('"a"'), IDENTIFIER('a') AS X FROM "lower"`, []string{"a<-DB.PUBLIC.lower.a plain", "X<-DB.PUBLIC.lower.A plain"}},
@@ -144,7 +144,7 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT X FROM (SELECT IDENTIFIER('A') AS X FROM T1)", []string{"X<-DB.PUBLIC.T1.A plain"}},
 		// A quoted name is an ordinary function's.
 		{`SELECT "IDENTIFIER"(A) AS X FROM T1`, []string{"X<-DB.PUBLIC.T1.A"}},
-		// A table function exposes no columns.
+		// A table function's columns are known for a few built-in ones.
 		{"SELECT 1 AS ONE FROM TABLE(FLATTEN(input => PARSE_JSON('[1]')))", []string{"ONE<-"}},
 	}
 	for _, tc := range tests {
@@ -323,32 +323,24 @@ func TestQuerySpanErrors(t *testing.T) {
 	require.Equal(t, analysis.Select, resolveErr.Type)
 	require.Equal(t, "DB.PUBLIC.NOPE: table not found", err.Error())
 
-	// The result-pipe, PIVOT/UNPIVOT and MATCH_RECOGNIZE rows are documented
-	// limitations, pinned here rather than fixed: a result pipe's $1 has no
-	// resolvable schema, and the two table-source clauses project columns the
-	// resolver cannot enumerate offline. Failing the span is the fail-closed
-	// answer; guessing a projection would under-attribute for masking. A VALUES
-	// derived table reaches the generic unsupported-query arm, which also fails
-	// closed.
+	// A result pipe's $1, and a PIVOT whose values only the data says, have
+	// columns that the text does not state, so the span fails.
 	for sql, want := range map[string]string{
-		"SELECT NOPE FROM T1":                                 `failed to check whether the column "NOPE" is sensitive: no matching column`,
-		"SELECT IDENTIFIER('nope') FROM T1":                   `failed to check whether the column "NOPE" is sensitive: no matching column`,
-		"SELECT $5 FROM T3":                                   "column position $5 is invalid: the FROM clause only returns 2 columns",
-		"SELECT A FROM T1 UNION SELECT * FROM T3":             "the number of columns in the left part of the set operation returns 1 fields, but the right part returns 2 fields",
-		"SELECT A FROM T1 UNION SELECT NOPE FROM T3":          "failed to extract the right part of the set operation",
-		"WITH C (X, Y) AS (SELECT A FROM T1) SELECT * FROM C": `the number of columns in the CTE "C" returns 1 fields, but the column list returns 2 fields`,
-		"SELECT * FROM T1 PIVOT (SUM(A) FOR B IN ('x')) AS P": "PIVOT/UNPIVOT table sources are not supported",
-		"SELECT * FROM T1 UNPIVOT (V FOR K IN (A))":           "PIVOT/UNPIVOT table sources are not supported",
-		"SELECT * FROM T1 MATCH_RECOGNIZE (MEASURES FIRST(A) AS SECRET ONE ROW PER MATCH PATTERN (X) DEFINE X AS TRUE)":                  "MATCH_RECOGNIZE table sources are not supported",
-		"SELECT A FROM T1 MATCH_RECOGNIZE (MEASURES FIRST(A) AS SECRET ALL ROWS PER MATCH PATTERN (X) DEFINE X AS TRUE) M":               "MATCH_RECOGNIZE table sources are not supported",
-		"SELECT * FROM (SELECT A, B FROM T1) MATCH_RECOGNIZE (PARTITION BY B MEASURES LAST(A) AS SECRET PATTERN (X+) DEFINE X AS A > 0)": "MATCH_RECOGNIZE table sources are not supported",
-		"SELECT A FROM T1 WHERE A IN (SELECT $1 FROM @S)":                                                                                "stages, semantic views, RESAMPLE",
-		"SELECT M FROM SEMANTIC_VIEW(V METRICS M)":                                                                                       "stages, semantic views, RESAMPLE",
-		"SELECT * FROM T1 RESAMPLE (USING A INCREMENT BY 1)":                                                                             "stages, semantic views, RESAMPLE",
-		"SHOW TABLES ->> SELECT * FROM $1":                                                                                               "result-pipe (->>) statements are not supported",
-		"SELECT * FROM T1 ->> SELECT * FROM $1":                                                                                          "result-pipe (->>) statements are not supported",
-		"SELECT * FROM (VALUES (1, 2)) AS V(A, B)":                                                                                       "unsupported query node type",
-		"WITH R AS (SELECT A FROM T1 UNION ALL SELECT A, B FROM R) SELECT * FROM R":                                                      "recursive clause",
+		"SELECT NOPE FROM T1":                                                       `failed to check whether the column "NOPE" is sensitive: no matching column`,
+		"SELECT IDENTIFIER('nope') FROM T1":                                         `failed to check whether the column "NOPE" is sensitive: no matching column`,
+		"SELECT $5 FROM T3":                                                         "column position $5 is invalid: the FROM clause only returns 2 columns",
+		"SELECT A FROM T1 UNION SELECT * FROM T3":                                   "the number of columns in the left part of the set operation returns 1 fields, but the right part returns 2 fields",
+		"SELECT A FROM T1 UNION SELECT NOPE FROM T3":                                "failed to extract the right part of the set operation",
+		"WITH C (X, Y) AS (SELECT A FROM T1) SELECT * FROM C":                       `the number of columns in the CTE "C" returns 1 fields, but the column list returns 2 fields`,
+		"SELECT * FROM T1 PIVOT (SUM(A) FOR B IN (ANY))":                            "whose values the text does not list",
+		"SELECT * FROM T1 UNPIVOT (V FOR K IN (NOPE))":                              `no matching column "NOPE" in UNPIVOT`,
+		"SELECT ** T1.A FROM T1":                                                    "does not say how many columns",
+		"SELECT A FROM T1 WHERE A IN (SELECT $1 FROM @S)":                           "stages, semantic views, RESAMPLE",
+		"SELECT M FROM SEMANTIC_VIEW(V METRICS M)":                                  "stages, semantic views, RESAMPLE",
+		"SELECT * FROM T1 RESAMPLE (USING A INCREMENT BY 1)":                        "stages, semantic views, RESAMPLE",
+		"SHOW TABLES ->> SELECT * FROM $1":                                          "result-pipe (->>) statements are not supported",
+		"SELECT * FROM T1 ->> SELECT * FROM $1":                                     "result-pipe (->>) statements are not supported",
+		"WITH R AS (SELECT A FROM T1 UNION ALL SELECT A, B FROM R) SELECT * FROM R": "recursive clause",
 	} {
 		_, err := resolveSpan(t, sql)
 		require.ErrorAsf(t, err, &resolveErr, "%s", sql)

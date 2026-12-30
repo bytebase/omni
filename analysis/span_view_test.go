@@ -22,6 +22,7 @@ import (
 	oracle "github.com/bytebase/omni/oracle/analysis"
 	pg "github.com/bytebase/omni/pg/analysis"
 	redshift "github.com/bytebase/omni/redshift/analysis"
+	snowflake "github.com/bytebase/omni/snowflake/analysis"
 	spanner "github.com/bytebase/omni/spanner/analysis"
 	starrocks "github.com/bytebase/omni/starrocks/analysis"
 	tidb "github.com/bytebase/omni/tidb/analysis"
@@ -55,9 +56,6 @@ type viewSpanEngine struct {
 // never what the view reads, which goes to TablesBehindViews. Bytebase
 // authorizes a statement on SourceColumns, and a reader granted a view reads
 // it whatever the view reads.
-//
-// Snowflake is not here: its span resolves tables only, so a read of a view
-// never reaches this contract.
 func TestSpanNamesAViewAndNotItsTables(t *testing.T) {
 	mysqlFamily := func(r analysis.QuerySpanResolver, behind []string) viewSpanEngine {
 		return viewSpanEngine{resolver: r, db: "db", db2: "db2", crossFrom: "db.t", behind: behind}
@@ -76,6 +74,7 @@ func TestSpanNamesAViewAndNotItsTables(t *testing.T) {
 		"cockroachdb": {resolver: cockroachdb.Engine, db: "db", schema: "public"},
 		"mssql":       {resolver: mssql.Engine, db: "db", db2: "db2", schema: "dbo", crossFrom: "db.dbo.t", createView: true, behind: []string{"db.dbo.t"}},
 		"oracle":      {resolver: oracle.Engine, db: "DB", db2: "DB2", upper: true, crossFrom: "DB.T", behind: []string{"DB.T"}},
+		"snowflake":   {resolver: snowflake.Engine, db: "DB", db2: "DB2", schema: "PUBLIC", upper: true, crossFrom: "DB.PUBLIC.T", createView: true, behind: []string{"DB.PUBLIC.T"}},
 		"cassandra":   {resolver: cassandra.Engine, db: "db", materialized: true, behind: []string{"db.t"}},
 	}
 	for name, e := range engines {

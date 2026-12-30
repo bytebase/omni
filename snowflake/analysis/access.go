@@ -48,17 +48,8 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 		Unexpanded:        analysis.ColumnSet{},
 		HasConditions:     hasConditions(node),
 	}
-	// A query looks a name up along the search path, and a statement that
-	// writes looks in the current schema alone.
-	//
-	// https://docs.snowflake.com/en/sql-reference/name-resolution
-	running := node
-	if explain, ok := node.(*ast.ExplainStmt); ok {
-		running = explain.Stmt
-	}
-	searchesPublic := QueryTypeOf(running) == analysis.Select
 	for _, name := range sources.tables {
-		for _, r := range relations.first(ctx, q.candidates(name, searchesPublic)) {
+		for _, r := range relations.first(ctx, q.candidates(name, searchesPublic(node))) {
 			access.Tables[r] = true
 		}
 	}
@@ -66,7 +57,7 @@ func resolveAccess(ctx context.Context, statement string, opts resolveOptions, r
 	for _, name := range sources.functions {
 		// A table of a function's name says nothing of the function, and the
 		// schema whose overload takes the arguments is not known.
-		for _, r := range q.candidates(name, searchesPublic) {
+		for _, r := range q.candidates(name, searchesPublic(node)) {
 			access.Tables[r], access.Unexpanded[r] = true, true
 			delete(access.TablesBehindViews, r)
 		}
@@ -124,17 +115,28 @@ func (q *querySpanExtractor) resolvesLineage(node ast.Node, queryType analysis.Q
 	return err == nil
 }
 
+// searchesPublic reports whether node looks a name up along the search path, as
+// a query does. A statement that writes looks in the current schema alone.
+//
+// https://docs.snowflake.com/en/sql-reference/name-resolution
+func searchesPublic(node ast.Node) bool {
+	if explain, ok := node.(*ast.ExplainStmt); ok {
+		node = explain.Stmt
+	}
+	return QueryTypeOf(node) == analysis.Select
+}
+
 // candidates returns the objects name may be, in the order they are looked up.
-// With searchesPublic, an unqualified name is in the current schema or else in
-// PUBLIC, the default search path.
-func (q *querySpanExtractor) candidates(name *ast.ObjectName, searchesPublic bool) []analysis.ColumnResource {
+// Where public is searched, an unqualified name is in the current schema or else
+// in PUBLIC, the default search path.
+func (q *querySpanExtractor) candidates(name *ast.ObjectName, public bool) []analysis.ColumnResource {
 	current := tableResource(name, q.defaultDatbase, q.defaultSchema)
-	if !searchesPublic || !unqualified(name) || q.defaultSchema == publicSchema {
+	if !public || !unqualified(name) || q.defaultSchema == publicSchema {
 		return []analysis.ColumnResource{current}
 	}
-	public := current
-	public.Schema = publicSchema
-	return []analysis.ColumnResource{current, public}
+	inPublic := current
+	inPublic.Schema = publicSchema
+	return []analysis.ColumnResource{current, inPublic}
 }
 
 // relationLookup looks relations up in the catalog.

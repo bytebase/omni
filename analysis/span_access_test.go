@@ -36,8 +36,6 @@ type accessEngine struct {
 	schema string
 	// upper is set where an unquoted name is the upper-case one.
 	upper bool
-	// noViewSpans is set where a query of a view has no lineage.
-	noViewSpans bool
 	// use switches the session to the database named after it, by default USE.
 	use string
 	// guesses is set where QuerySpans answers for a query it cannot trace,
@@ -85,7 +83,7 @@ var accessResolvers = map[string]accessEngine{
 	"oracle":    {resolver: oracle.Engine, upper: true, guesses: true, use: "ALTER SESSION SET CURRENT_SCHEMA = "},
 	"pg":        {resolver: pg.Engine, schema: "public", guesses: true, noUse: true},
 	"redshift":  {resolver: redshift.Engine, schema: "public", guesses: true, noUse: true},
-	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, noViewSpans: true},
+	"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true},
 	"spanner":   {resolver: spanner.Engine, guesses: true, oneDatabase: true, noUse: true},
 	"bigquery":  {resolver: bigquery.Engine, guesses: true, noUse: true},
 	"trino":     {resolver: trino.Engine, schema: "public", guesses: true, noUse: true, queryViews: true},
@@ -166,9 +164,6 @@ func TestAccesses(t *testing.T) {
 			// noLineage is set for a query QuerySpans fails on or says it
 			// misses a name of, unless the engine lists some columns for it.
 			noLineage bool
-			// view is set for a query of a view that has lineage where the
-			// engine's spans read views.
-			view bool
 			// databases is set for a statement that names two databases.
 			databases bool
 		}{
@@ -177,8 +172,8 @@ func TestAccesses(t *testing.T) {
 			{statement: "WITH c AS (SELECT id FROM t) SELECT * FROM c", tables: in("db", "t")},
 			{statement: "INSERT INTO t (id) SELECT id FROM u", tables: in("db", "t", "u")},
 			// A view is named, and what it reads is not.
-			{statement: "SELECT * FROM v", tables: in("db", "v"), behind: in("db", "t"), view: true},
-			{statement: "SELECT v.id FROM v, t", tables: in("db", "t", "v"), view: true},
+			{statement: "SELECT * FROM v", tables: in("db", "v"), behind: in("db", "t")},
+			{statement: "SELECT v.id FROM v, t", tables: in("db", "t", "v")},
 			{statement: "INSERT INTO u (id) SELECT id FROM v", tables: in("db", "u", "v"), behind: in("db", "t")},
 			// A name the catalog does not have.
 			{statement: "SELECT * FROM created", tables: in("db", "created"), unexpanded: in("db", "created"), noLineage: true},
@@ -211,7 +206,7 @@ func TestAccesses(t *testing.T) {
 					return
 				}
 				spans, err := e.resolver.QuerySpans(context.Background(), accessRequest(e), accessStatements(tc.statement))
-				require.Equal(t, tc.noLineage || tc.view && e.noViewSpans, err != nil || spans[0].LookupFailure() != nil, "%v", err)
+				require.Equal(t, tc.noLineage, err != nil || spans[0].LookupFailure() != nil, "%v", err)
 			})
 		}
 	}
@@ -484,8 +479,7 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 		statement string
 		want      analysis.QueryType
 	}{
-		{all[:9], "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
-		{[]string{"snowflake"}, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.Select},
+		{all, "SELECT * FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{all, "SELECT * FROM mixedv", analysis.Select},
 		{[]string{"mysql", "mariadb", "oceanbase"}, "SELECT COUNT(*) INTO @n FROM INFORMATION_SCHEMA.TABLES", analysis.SelectInfoSchema},
 		{[]string{"mssql"}, "DECLARE @n INT = (SELECT COUNT(*) FROM sys.objects)", analysis.SelectInfoSchema},
@@ -502,11 +496,11 @@ func TestAccessesAllowSystemTables(t *testing.T) {
 	}
 }
 
-// TestSpansOfViewOverSystemTables holds MySQL, MariaDB and OceanBase to telling
-// a view that reads system tables alone, which has no lineage to trace, from one
-// whose definition the catalog lacks.
+// TestSpansOfViewOverSystemTables holds the engines to telling a view that reads
+// system tables alone, which has no lineage to trace, from one whose definition
+// the catalog lacks.
 func TestSpansOfViewOverSystemTables(t *testing.T) {
-	for _, name := range []string{"mysql", "mariadb", "oceanbase"} {
+	for _, name := range []string{"mysql", "mariadb", "oceanbase", "snowflake"} {
 		for _, view := range []string{"sysv", "oversysv"} {
 			t.Run(name+"/"+view, func(t *testing.T) {
 				e := accessResolvers[name]

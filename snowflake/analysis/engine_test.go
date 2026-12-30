@@ -124,14 +124,14 @@ func TestEngineQuerySpansMatchTheCatalogsSpellingExactly(t *testing.T) {
 		t.Fatalf("span = %+v, err = %v", span, err)
 	}
 	// A database that ignores case still needs the folded name spelled as synced.
-	if _, err := snowflakeQuerySpan(t, `SELECT B FROM t2`, ""); err == nil || err.Error() != "table DB1.PUBLIC.T2 is not found" {
-		t.Fatalf("err = %v", err)
+	if span, err := snowflakeQuerySpan(t, `SELECT B FROM t2`, ""); err != nil || span.NotFoundError == nil {
+		t.Fatalf("span = %+v, err = %v", span, err)
 	}
 	if _, err := snowflakeQuerySpan(t, `SELECT B FROM "t2"`, ""); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := snowflakeQuerySpan(t, `SELECT A FROM "public".T1`, ""); err == nil || err.Error() != "table DB1.public.T1 is not found" {
-		t.Fatalf("err = %v", err)
+	if span, err := snowflakeQuerySpan(t, `SELECT A FROM "public".T1`, ""); err != nil || span.NotFoundError == nil {
+		t.Fatalf("span = %+v, err = %v", span, err)
 	}
 }
 

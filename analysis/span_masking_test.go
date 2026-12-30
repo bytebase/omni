@@ -66,16 +66,15 @@ func TestSpanMaskingFields(t *testing.T) {
 		"redshift":  {resolver: redshift.Engine, schema: "public", text: "text"},
 		"mssql":     {resolver: mssql.Engine, schema: "dbo", text: "varchar(10)", createView: true},
 		"oracle":    {resolver: oracle.Engine, upper: true, text: "VARCHAR2(10)"},
-		"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, text: "VARCHAR"},
+		"snowflake": {resolver: snowflake.Engine, schema: "PUBLIC", upper: true, text: "VARCHAR", createView: true},
 		"trino":     {resolver: trino.Engine, schema: "public", text: "varchar"},
 		"cassandra": {resolver: cassandra.Engine, text: "text"},
 	}
 	// CQL reads one table, without joins, subqueries or set operations, and
 	// reads t.phone as a field of a user-defined type.
 	cql := []string{"cassandra"}
-	// Cassandra has only materialized views, and Snowflake's span resolves
-	// tables only.
-	noViews := []string{"cassandra", "snowflake"}
+	// Cassandra has only materialized views.
+	noViews := []string{"cassandra"}
 	plain, expression := []bool{true}, []bool{false}
 	cases := []maskingSpanCase{
 		{query: "SELECT phone FROM t", plain: plain},
