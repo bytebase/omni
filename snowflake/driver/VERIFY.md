@@ -159,17 +159,12 @@ renders, and the driver records that rendering. Leave the account's parameter at
 its default for the whole recording, and write the release's default into the PR
 so a replay reads as the same instant.
 
-Two environment variables reach the account. Use the same one for both:
+One environment variable reaches the account, for these tests and for the judge of
+`snowflake/parser`'s `compat.tsv`, which runs no statement and logs in as `PUBLIC`:
 
 ```bash
 export SNOWFLAKE_DSN='OMNI_RECORD@<account>/OMNI_RECORD?warehouse=OMNI_WH&role=OMNI_ROLE&authenticator=SNOWFLAKE_JWT&privateKey=<PKCS#8 DER in URL-safe base64>'
-export SNOWFLAKE_COMPAT_DSN="$SNOWFLAKE_DSN"
 ```
-
-`SNOWFLAKE_DSN` is what `live_test.go` reads; `SNOWFLAKE_COMPAT_DSN` is the
-variable omni's compatibility work already names for this engine. Pointing both
-at the same account is the point: the statements the driver sends, and the
-statements the docs' grammar accepts, are then judged by the same server.
 
 Run the live tests first. They are the cheapest way to learn that the account is
 not what Step 1 promised:
