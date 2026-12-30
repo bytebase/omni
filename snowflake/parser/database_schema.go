@@ -195,7 +195,7 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	}
 
 	switch {
-	case p.curIs(kwTABLE):
+	case p.startsAlterTable():
 		return p.parseAlterTableStmt()
 	case p.curIs(kwDATABASE):
 		// ALTER DATABASE ROLE ... (T4.6) vs ALTER DATABASE ... (T2.1). DATABASE ROLE
@@ -210,7 +210,6 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	case p.curIs(kwVIEW):
 		return p.parseAlterViewStmt()
 	case p.curIs(kwMATERIALIZED):
-		p.advance() // consume MATERIALIZED
 		return p.parseAlterMaterializedViewStmt()
 	case p.curIs(kwSTAGE):
 		// ALTER STAGE ... (T4.1).
@@ -244,7 +243,7 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	case p.curIs(kwEXTERNAL) && p.nextIs(kwTABLE):
 		return p.parseAlterExternalTableStmt()
 	case p.curIs(kwSEQUENCE):
-		// ALTER SEQUENCE ... (T4.4). (ALTER EVENT TABLE goes through ALTER TABLE.)
+		// ALTER SEQUENCE ... (T4.4).
 		return p.parseAlterSequenceStmt()
 	case p.curIs(kwWAREHOUSE):
 		// ALTER WAREHOUSE ... (gap-warehouse).
@@ -280,10 +279,6 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 		// SESSION POLICY went to the policies above.
 		return p.parseAlterSessionStmt()
 	default:
-		// ALTER ICEBERG TABLE: ICEBERG is not a keyword.
-		if p.startsAlterIcebergTable() {
-			return p.parseAlterIcebergTableStmt()
-		}
 		return p.unsupported("ALTER")
 	}
 }

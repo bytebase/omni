@@ -108,66 +108,23 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Tags {
-			if item != nil {
-				walkTagAssignment(v, item)
-			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.ClusterBy {
-			Walk(v, item)
-		}
 		for _, item := range n.MoreNames {
 			if item != nil {
 				Walk(v, item)
 			}
 		}
-		if n.PolicyName != nil {
-			Walk(v, n.PolicyName)
-		}
-		if n.AddPolicyName != nil {
-			Walk(v, n.AddPolicyName)
-		}
-		for _, item := range n.ColumnActions {
+		for _, item := range n.Actions {
 			if item != nil {
-				walkAlterViewColumnAction(v, item)
+				walkAlterTableAction(v, item)
 			}
 		}
-		Walk(v, n.FrozenWhere)
 	case *AlterExternalTableStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		for _, item := range n.Files {
+		for _, item := range n.Actions {
 			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Options {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		for _, item := range n.Tags {
-			if item != nil {
-				walkTagAssignment(v, item)
-			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
+				walkAlterTableAction(v, item)
 			}
 		}
 	case *AlterFileFormatStmt:
@@ -218,14 +175,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.ClusterBy {
-			Walk(v, item)
-		}
-		if n.DataMetric != nil {
-			walkDataMetricAction(v, n.DataMetric)
+		for _, item := range n.Actions {
+			if item != nil {
+				walkAlterTableAction(v, item)
+			}
 		}
 	case *AlterNetworkRuleStmt:
 		if n.Name != nil {
@@ -590,41 +543,10 @@ func walkChildren(v Visitor, node Node) {
 		if n.Name != nil {
 			Walk(v, n.Name)
 		}
-		if n.NewName != nil {
-			Walk(v, n.NewName)
-		}
-		for _, item := range n.Tags {
+		for _, item := range n.Actions {
 			if item != nil {
-				walkTagAssignment(v, item)
+				walkAlterTableAction(v, item)
 			}
-		}
-		for _, item := range n.UnsetTags {
-			if item != nil {
-				Walk(v, item)
-			}
-		}
-		if n.PolicyName != nil {
-			Walk(v, n.PolicyName)
-		}
-		if n.MaskingPolicy != nil {
-			Walk(v, n.MaskingPolicy)
-		}
-		for _, item := range n.ColumnActions {
-			if item != nil {
-				walkAlterViewColumnAction(v, item)
-			}
-		}
-		if n.AddPolicyName != nil {
-			Walk(v, n.AddPolicyName)
-		}
-		if n.DataMetric != nil {
-			walkDataMetricAction(v, n.DataMetric)
-		}
-		if n.ColumnType != nil {
-			Walk(v, n.ColumnType)
-		}
-		if n.ProjectionPolicy != nil {
-			Walk(v, n.ProjectionPolicy)
 		}
 	case *AlterWarehouseStmt:
 		if n.Name != nil {
@@ -895,9 +817,29 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.PartitionBy {
 			Walk(v, item)
 		}
-		Walk(v, n.StartAt)
+		if n.StartAt != nil {
+			walkCloneSource(v, n.StartAt)
+		}
+		if n.Backfill != nil {
+			walkCloneSource(v, n.Backfill)
+		}
 		if n.FromBackup != nil {
 			walkBackupSource(v, n.FromBackup)
+		}
+		for _, item := range n.Constraints {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Indexes {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Tags {
+			if item != nil {
+				walkTagAssignment(v, item)
+			}
 		}
 	case *CreateEventTableStmt:
 		if n.Name != nil {
@@ -924,6 +866,16 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 		for _, item := range n.Columns {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Constraints {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Indexes {
 			if item != nil {
 				Walk(v, item)
 			}
@@ -988,9 +940,14 @@ func walkChildren(v Visitor, node Node) {
 				walkViewColumn(v, item)
 			}
 		}
-		for _, item := range n.ViewCols {
+		for _, item := range n.Constraints {
 			if item != nil {
-				walkViewColumn(v, item)
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
 			}
 		}
 		for _, item := range n.ClusterBy {
@@ -1328,9 +1285,14 @@ func walkChildren(v Visitor, node Node) {
 				walkViewColumn(v, item)
 			}
 		}
-		for _, item := range n.ViewCols {
+		for _, item := range n.Constraints {
 			if item != nil {
-				walkViewColumn(v, item)
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.Options {
+			if item != nil {
+				Walk(v, item)
 			}
 		}
 		for _, item := range n.Tags {
@@ -1432,14 +1394,6 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Query)
 	case *ExplainStmt:
 		Walk(v, n.Stmt)
-	case *ExternalColumnDef:
-		if n.DataType != nil {
-			Walk(v, n.DataType)
-		}
-		Walk(v, n.Expr)
-		if n.Constraint != nil {
-			walkInlineConstraint(v, n.Constraint)
-		}
 	case *File:
 		for _, item := range n.Stmts {
 			Walk(v, item)
@@ -2111,41 +2065,6 @@ func walkLinkedCatalogUpdate(v Visitor, n *LinkedCatalogUpdate) {
 	}
 }
 
-func walkAlterViewColumnAction(v Visitor, n *AlterViewColumnAction) {
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
-	}
-	for _, item := range n.Tags {
-		if item != nil {
-			walkTagAssignment(v, item)
-		}
-	}
-	for _, item := range n.UnsetTags {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
-func walkDataMetricAction(v Visitor, n *DataMetricAction) {
-	for _, item := range n.Functions {
-		if item != nil {
-			walkDataMetricFunctionClause(v, item)
-		}
-	}
-}
-
-func walkSequenceClauses(v Visitor, n *SequenceClauses) {
-	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
-}
-
 func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 	if n.NewName != nil {
 		Walk(v, n.NewName)
@@ -2160,13 +2079,20 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 			walkColumnAlter(v, item)
 		}
 	}
+	if n.Index != nil {
+		Walk(v, n.Index)
+	}
 	if n.Constraint != nil {
 		Walk(v, n.Constraint)
 	}
 	for _, item := range n.ClusterBy {
 		Walk(v, item)
 	}
-	Walk(v, n.ReclusterWhere)
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
 	for _, item := range n.Tags {
 		if item != nil {
 			walkTagAssignment(v, item)
@@ -2180,24 +2106,36 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 	if n.PolicyName != nil {
 		Walk(v, n.PolicyName)
 	}
-	if n.MaskingPolicy != nil {
-		Walk(v, n.MaskingPolicy)
-	}
-	if n.ProjectionPolicy != nil {
-		Walk(v, n.ProjectionPolicy)
+	for _, item := range n.SearchOptOn {
+		Walk(v, item)
 	}
 	if n.DataMetric != nil {
 		walkDataMetricAction(v, n.DataMetric)
 	}
-	for _, item := range n.Options {
+	Walk(v, n.Where)
+	for _, item := range n.Files {
 		if item != nil {
 			Walk(v, item)
 		}
 	}
+	for _, item := range n.Partitions {
+		if item != nil {
+			Walk(v, item)
+		}
+	}
+	if n.Location != nil {
+		Walk(v, n.Location)
+	}
 	Walk(v, n.Partition)
 	Walk(v, n.NewPartition)
-	if n.VersionTag != nil {
-		Walk(v, n.VersionTag)
+	Walk(v, n.AsOf)
+}
+
+func walkSequenceClauses(v Visitor, n *SequenceClauses) {
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
+		}
 	}
 }
 
@@ -2241,6 +2179,9 @@ func walkViewColumn(v Visitor, n *ViewColumn) {
 		if item != nil {
 			walkTagAssignment(v, item)
 		}
+	}
+	if n.InlineConstraint != nil {
+		walkInlineConstraint(v, n.InlineConstraint)
 	}
 }
 
@@ -2358,6 +2299,30 @@ func walkUpdateSet(v Visitor, n *UpdateSet) {
 	Walk(v, n.Value)
 }
 
+func walkColumnAlter(v Visitor, n *ColumnAlter) {
+	if n.DataType != nil {
+		Walk(v, n.DataType)
+	}
+	Walk(v, n.DefaultExpr)
+}
+
+func walkDataMetricAction(v Visitor, n *DataMetricAction) {
+	for _, item := range n.Functions {
+		if item != nil {
+			walkDataMetricFunctionClause(v, item)
+		}
+	}
+}
+
+func walkWindowFrame(v Visitor, n *WindowFrame) {
+	walkWindowBound(v, &n.Start)
+	walkWindowBound(v, &n.End)
+}
+
+func walkStarReplace(v Visitor, n *StarReplace) {
+	Walk(v, n.Expr)
+}
+
 func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
 	if n.Name != nil {
 		Walk(v, n.Name)
@@ -2378,26 +2343,10 @@ func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
 	}
 }
 
-func walkColumnAlter(v Visitor, n *ColumnAlter) {
-	if n.DataType != nil {
-		Walk(v, n.DataType)
-	}
-	Walk(v, n.DefaultExpr)
-}
-
-func walkWindowFrame(v Visitor, n *WindowFrame) {
-	walkWindowBound(v, &n.Start)
-	walkWindowBound(v, &n.End)
-}
-
-func walkStarReplace(v Visitor, n *StarReplace) {
-	Walk(v, n.Expr)
+func walkWindowBound(v Visitor, n *WindowBound) {
+	Walk(v, n.Offset)
 }
 
 func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
 	Walk(v, n.Expr)
-}
-
-func walkWindowBound(v Visitor, n *WindowBound) {
-	Walk(v, n.Offset)
 }

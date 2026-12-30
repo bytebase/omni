@@ -1,1632 +1,930 @@
 package parser
 
-import (
-	"strings"
-
-	"github.com/bytebase/omni/snowflake/ast"
-)
+import "github.com/bytebase/omni/snowflake/ast"
 
 // ---------------------------------------------------------------------------
-// ALTER TABLE statement parser
+// ALTER of a table or a view
+// ---------------------------------------------------------------------------
+//
+// The server reads every ALTER of a table or a view as one action on one object,
+// and differs by the kind of the object only in which actions it takes. The pages
+// list more than one action in places, and the server refuses them.
 //
 //	https://docs.snowflake.com/en/sql-reference/sql/alter-table
 //	https://docs.snowflake.com/en/sql-reference/sql/alter-iceberg-table
-// ---------------------------------------------------------------------------
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-dynamic-table
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-external-table
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-view
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-materialized-view
 
-// parseAlterTableStmt parses ALTER TABLE [IF EXISTS] name action [, action ...].
-// The ALTER keyword has already been consumed.
+// tableAction is a set of the actions an ALTER of a kind of table or view takes.
+type tableAction uint64
+
+const (
+	actionRename           tableAction = 1 << iota // RENAME TO
+	actionSwap                                     // SWAP WITH
+	actionSuspend                                  // SUSPEND, RESUME
+	actionCluster                                  // CLUSTER BY, DROP CLUSTERING KEY, SUSPEND / RESUME RECLUSTER
+	actionRecluster                                // RECLUSTER
+	actionUnset                                    // UNSET <property>; every kind takes SET <property> = <value>
+	actionTag                                      // SET / UNSET TAG
+	actionContact                                  // SET / UNSET CONTACT
+	actionProject                                  // UNSET DCM PROJECT
+	actionSecure                                   // SET / UNSET SECURE
+	actionRowAccess                                // ADD / DROP ROW ACCESS POLICY
+	actionAggregation                              // SET / UNSET AGGREGATION POLICY
+	actionJoin                                     // SET / UNSET JOIN POLICY
+	actionLifecycle                                // ADD / DROP STORAGE LIFECYCLE POLICY
+	actionSearch                                   // ADD / DROP / SUSPEND / RESUME SEARCH OPTIMIZATION
+	actionDataMetric                               // ADD / DROP / MODIFY DATA METRIC FUNCTION
+	actionRefresh                                  // REFRESH
+	actionRefreshPath                              // REFRESH '<path>'
+	actionRefreshSession                           // REFRESH COPY SESSION
+	actionAddFiles                                 // ADD FILES
+	actionExternal                                 // REMOVE FILES, ADD / DROP PARTITION
+	actionAddColumn                                // ADD [ COLUMN ], ADD INDEX
+	actionDropColumn                               // DROP [ COLUMN ], RENAME COLUMN
+	actionConstraint                               // ADD / DROP / ALTER of a constraint
+	actionRenameConstraint                         // RENAME CONSTRAINT
+	actionColumnChange                             // ALTER [ COLUMN ] of a type, a default or NOT NULL
+	actionColumnMasking                            // ALTER [ COLUMN ] of a comment or a masking policy
+	actionColumnProjection                         // ALTER [ COLUMN ] of a projection policy
+	actionColumnTag                                // ALTER [ COLUMN ] of tags
+	actionDynamic                                  // SET / UNSET EXECUTE AS USER and { IMMUTABLE | FROZEN } WHERE
+	actionIceberg                                  // CONVERT, OPTIMIZE, PARTITION BY, VERSION_TAG and UPGRADE
+
+	actionsColumn = actionColumnMasking | actionColumnProjection | actionColumnTag
+
+	actionsTable = actionRename | actionSwap | actionCluster | actionRecluster | actionUnset | actionTag | actionContact |
+		actionProject | actionRowAccess | actionAggregation | actionJoin | actionLifecycle | actionSearch | actionDataMetric |
+		actionAddColumn | actionDropColumn | actionConstraint | actionRenameConstraint | actionColumnChange | actionsColumn
+	actionsIcebergTable = actionsTable&^(actionRecluster|actionProject) | actionRefresh | actionRefreshPath | actionAddFiles | actionIceberg
+	actionsDynamicTable = actionRename | actionSwap | actionSuspend | actionCluster | actionUnset | actionTag | actionProject |
+		actionRowAccess | actionAggregation | actionLifecycle | actionSearch | actionDataMetric | actionRefresh | actionRefreshSession |
+		actionConstraint | actionRenameConstraint | actionsColumn | actionDynamic
+	actionsExternalTable    = actionRename | actionUnset | actionRefresh | actionRefreshPath | actionAddFiles | actionExternal
+	actionsEventTable       = tableAction(0)
+	actionsInteractiveTable = actionSuspend | actionUnset | actionTag | actionLifecycle | actionRefresh | actionAddColumn |
+		actionColumnChange | actionColumnMasking
+	actionsView = actionRename | actionUnset | actionTag | actionContact | actionProject | actionSecure | actionRowAccess |
+		actionAggregation | actionJoin | actionDataMetric | actionConstraint | actionsColumn
+	actionsMaterializedView = actionRename | actionSuspend | actionCluster | actionRecluster | actionUnset | actionSecure
+)
+
+// startsAlterTable reports whether cur begins [ ICEBERG | EVENT | INTERACTIVE ]
+// TABLE.
+func (p *Parser) startsAlterTable() bool {
+	return p.curIs(kwTABLE) || p.atWords("ICEBERG", "TABLE") || p.atWords("EVENT", "TABLE") || p.atWords("INTERACTIVE", "TABLE")
+}
+
+// parseAlterTableStmt parses what startsAlterTable reported, after ALTER.
 func (p *Parser) parseAlterTableStmt() (ast.Node, error) {
-	altTok := p.advance() // consume TABLE
-	return p.parseAlterTableBody(altTok.Loc.Start, false)
-}
-
-// startsAlterIcebergTable reports whether cur begins ICEBERG TABLE (after
-// ALTER). ICEBERG is not a keyword, so it lexes as an identifier.
-func (p *Parser) startsAlterIcebergTable() bool {
-	return p.curIsWord("ICEBERG") && p.nextIs(kwTABLE)
-}
-
-// parseAlterIcebergTableStmt parses ALTER ICEBERG TABLE ..., modeled as an
-// AlterTableStmt with Iceberg set so the table review rules see it. The ALTER
-// keyword has already been consumed; cur is ICEBERG.
-func (p *Parser) parseAlterIcebergTableStmt() (ast.Node, error) {
-	icebergTok := p.advance() // consume ICEBERG
-	p.advance()               // consume TABLE
-	return p.parseAlterTableBody(icebergTok.Loc.Start, true)
-}
-
-// isAlterTableColumnActionKind reports whether k is an ALTER / MODIFY column
-// action, which a comma can follow with another column without repeating the
-// verb.
-func isAlterTableColumnActionKind(k ast.AlterTableActionKind) bool {
-	switch k {
-	case ast.AlterTableAlterColumn, ast.AlterTableSetMaskingPolicy, ast.AlterTableUnsetMaskingPolicy,
-		ast.AlterTableSetColumnTag, ast.AlterTableUnsetColumnTag,
-		ast.AlterTableSetProjectionPolicy, ast.AlterTableUnsetProjectionPolicy:
-		return true
+	stmt := &ast.AlterTableStmt{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	allowed := actionsTable
+	switch {
+	case p.acceptWords("ICEBERG"):
+		stmt.Iceberg, allowed = true, actionsIcebergTable
+	case p.acceptWords("EVENT"):
+		stmt.Event, allowed = true, actionsEventTable
+	case p.acceptWords("INTERACTIVE"):
+		stmt.Interactive, allowed = true, actionsInteractiveTable
 	}
-	return false
-}
-
-// parseAlterTableBody parses [IF EXISTS] name action [, action ...] after
-// ALTER [ICEBERG] TABLE.
-func (p *Parser) parseAlterTableBody(start int, iceberg bool) (ast.Node, error) {
-	stmt := &ast.AlterTableStmt{Iceberg: iceberg, Loc: ast.Loc{Start: start}}
-
-	// Optional IF EXISTS
-	if p.curIs(kwIF) {
-		if p.nextIs(kwEXISTS) {
-			p.advance() // consume IF
-			p.advance() // consume EXISTS
-			stmt.IfExists = true
-		}
-	}
-
-	// Table name
-	name, err := p.parseObjectName()
-	if err != nil {
+	p.advance() // consume TABLE
+	var err error
+	if stmt.Name, err = p.parseAlteredName(&stmt.IfExists); err != nil {
 		return nil, err
 	}
-	stmt.Name = name
-
-	// Parse one or more comma-separated actions.
-	// Not all action types allow comma-separated chaining, but we handle it
-	// generically at this level (the grammar allows multiple actions for ADD
-	// COLUMN, DROP COLUMN, etc.).
-	for {
-		action, err := p.parseAlterTableAction(iceberg)
-		if err != nil {
-			return nil, err
-		}
-		stmt.Actions = append(stmt.Actions, action)
-
-		// The column actions after ALTER / MODIFY are a comma-separated list
-		// that does not repeat the verb (ALTER a SET TAG t = 'v', b SET TAG t =
-		// 'v'), as the page's examples show. Each further column becomes its
-		// own action.
-		last := action
-		for p.curIs(',') && isAlterTableColumnActionKind(last.Kind) {
-			next := p.peekNext().Type
-			if p.isAlterTableActionKeyword(next) || !p.isAlterColumnStart(next) {
-				break
-			}
-			p.advance() // consume ','
-			last = &ast.AlterTableAction{Continuation: true, Loc: p.cur.Loc}
-			if err := p.parseAlterTableModifyAction(last, iceberg); err != nil {
-				return nil, err
-			}
-			last.Loc.End = p.prev.Loc.End
-			stmt.Actions = append(stmt.Actions, last)
-		}
-
-		// Some action forms allow comma-chaining (ADD COLUMN col, col; DROP COLUMN a, b...)
-		// but the top-level multi-action form (action , action) is handled here.
-		// We stop if the next token is not a comma that introduces a new top-level action.
-		// For ADD COLUMN and DROP COLUMN we allow comma continuations inside the action
-		// itself; at this level we stop on anything other than another action keyword.
-		if !p.curIs(',') {
-			break
-		}
-		// Peek ahead: if the comma is followed by an action keyword we continue;
-		// otherwise stop (it might be a semi-colon, EOF, etc.).
-		next := p.peekNext()
-		if !p.isAlterTableActionKeyword(next.Type) {
-			break
-		}
-		p.advance() // consume ','
+	if stmt.Actions, err = p.parseTableAction(allowed); err != nil {
+		return nil, err
 	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// isAlterTableActionKeyword returns true if tok starts a new ALTER TABLE action.
-func (p *Parser) isAlterTableActionKeyword(tokType int) bool {
-	switch tokType {
-	case kwRENAME, kwSWAP, kwADD, kwDROP, kwALTER, kwMODIFY,
-		kwCLUSTER, kwSUSPEND, kwRESUME, kwSET, kwUNSET, kwRECLUSTER:
-		return true
+// parseAlterDynamicTableStmt parses ALTER DYNAMIC TABLE, whose REFRESH takes a
+// list of tables. cur is DYNAMIC.
+func (p *Parser) parseAlterDynamicTableStmt() (ast.Node, error) {
+	stmt := &ast.AlterDynamicTableStmt{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	err := p.expectWords("DYNAMIC", "TABLE")
+	if err != nil {
+		return nil, err
 	}
-	return false
+	if stmt.Name, err = p.parseAlteredName(&stmt.IfExists); err != nil {
+		return nil, err
+	}
+	allowed := actionsDynamicTable
+	for p.curIs(',') {
+		p.advance() // consume ','
+		name, err := p.parseObjectName()
+		if err != nil {
+			return nil, err
+		}
+		stmt.MoreNames = append(stmt.MoreNames, name)
+		allowed = actionRefresh | actionRefreshSession
+		if !p.curIs(',') && !p.curIs(kwREFRESH) {
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	if stmt.Actions, err = p.parseTableAction(allowed); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
 }
 
-// parseAlterTableAction parses a single ALTER TABLE action and returns it.
-//
-// iceberg selects ALTER ICEBERG TABLE: its page adds REFRESH, CONVERT TO
-// MANAGED, OPTIMIZE, PARTITION BY evolution, version tags and UPGRADE, and
-// lacks RENAME TO, SWAP WITH, RECLUSTER, constraint actions, data metric
-// functions and storage lifecycle policies.
-func (p *Parser) parseAlterTableAction(iceberg bool) (*ast.AlterTableAction, error) {
-	action := &ast.AlterTableAction{Loc: p.cur.Loc}
-
-	if iceberg {
-		handled, err := p.parseAlterIcebergOnlyAction(action)
-		if err != nil {
-			return nil, err
-		}
-		if handled {
-			action.Loc.End = p.prev.Loc.End
-			return action, nil
-		}
-		switch {
-		case p.curIs(kwSWAP), p.curIs(kwRECLUSTER):
-			return nil, p.syntaxErrorAtCur()
-		case p.curIs(kwRENAME):
-			if next := p.peekNext().Type; next == kwTO || next == kwCONSTRAINT {
-				return nil, p.syntaxErrorAtCur()
-			}
-		}
+// parseAlterExternalTableStmt parses ALTER EXTERNAL TABLE. cur is EXTERNAL.
+func (p *Parser) parseAlterExternalTableStmt() (ast.Node, error) {
+	stmt := &ast.AlterExternalTableStmt{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	err := p.expectWords("EXTERNAL", "TABLE")
+	if err != nil {
+		return nil, err
 	}
+	if stmt.Name, err = p.parseAlteredName(&stmt.IfExists); err != nil {
+		return nil, err
+	}
+	if stmt.Actions, err = p.parseTableAction(actionsExternalTable); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
+}
 
+// parseAlterViewStmt parses ALTER VIEW. cur is VIEW.
+func (p *Parser) parseAlterViewStmt() (ast.Node, error) {
+	stmt := &ast.AlterViewStmt{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	var err error
+	if stmt.Name, err = p.parseAlteredName(&stmt.IfExists); err != nil {
+		return nil, err
+	}
+	if stmt.Actions, err = p.parseTableAction(actionsView); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
+}
+
+// parseAlterMaterializedViewStmt parses ALTER MATERIALIZED VIEW. cur is
+// MATERIALIZED.
+func (p *Parser) parseAlterMaterializedViewStmt() (ast.Node, error) {
+	stmt := &ast.AlterMaterializedViewStmt{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	err := p.expectWords("MATERIALIZED", "VIEW")
+	if err != nil {
+		return nil, err
+	}
+	if stmt.Name, err = p.parseAlteredName(&stmt.IfExists); err != nil {
+		return nil, err
+	}
+	if stmt.Actions, err = p.parseTableAction(actionsMaterializedView); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
+	return stmt, nil
+}
+
+// parseAlteredName reads [ IF EXISTS ] <name>.
+func (p *Parser) parseAlteredName(ifExists *bool) (*ast.ObjectName, error) {
+	if err := p.parseIfExists(ifExists); err != nil {
+		return nil, err
+	}
+	return p.parseObjectName()
+}
+
+// parseTableAction reads the one action of an ALTER, of those allowed. The
+// policies or tags of several columns, and a row access policy dropped for
+// another, come back as an action each.
+func (p *Parser) parseTableAction(allowed tableAction) ([]*ast.AlterTableAction, error) {
+	a := &ast.AlterTableAction{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	var err error
 	switch {
-	case p.curIs(kwRENAME):
-		p.advance() // consume RENAME
-		switch {
-		case p.curIs(kwTO):
-			// RENAME TO new_name
-			p.advance() // consume TO
-			newName, err := p.parseObjectName()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableRename
-			action.NewName = newName
-
-		case p.curIs(kwCOLUMN):
-			// RENAME COLUMN old TO new
-			p.advance() // consume COLUMN
-			oldName, err := p.parseIdent()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwTO); err != nil {
-				return nil, err
-			}
-			newCol, err := p.parseIdent()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableRenameColumn
-			action.OldName = oldName
-			action.NewColName = newCol
-
-		case p.curIs(kwCONSTRAINT):
-			// RENAME CONSTRAINT old TO new
-			p.advance() // consume CONSTRAINT
-			oldName, err := p.parseIdent()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(kwTO); err != nil {
-				return nil, err
-			}
-			newName, err := p.parseIdent()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableRenameConstraint
-			action.ConstraintName = oldName
-			action.NewConstraintName = newName
-
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwSWAP):
-		// SWAP WITH other_table
-		p.advance() // consume SWAP
-		if _, err := p.expect(kwWITH); err != nil {
-			return nil, err
-		}
-		otherName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		action.Kind = ast.AlterTableSwapWith
-		action.NewName = otherName
-
-	case p.curIs(kwADD), p.curIs(kwDROP), p.curIs(kwMODIFY):
-		verb := p.advance() // consume ADD / DROP / MODIFY
-		if p.startsDataMetricFunction() {
-			if iceberg {
-				return nil, p.syntaxErrorAtCur()
-			}
-			kind := ast.DataMetricAdd
-			switch verb.Type {
-			case kwDROP:
-				kind = ast.DataMetricDrop
-			case kwMODIFY:
-				kind = ast.DataMetricModify
-			}
-			dm, err := p.parseDataMetricFunctionAction(kind, verb.Loc.Start)
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableDataMetric
-			action.DataMetric = dm
-			break
-		}
-		var err error
-		switch verb.Type {
-		case kwADD:
-			err = p.parseAlterTableAddAction(action, iceberg)
-		case kwDROP:
-			err = p.parseAlterTableDropAction(action, iceberg)
-		default:
-			err = p.parseAlterTableModifyAction(action, iceberg)
-		}
-		if err != nil {
-			return nil, err
-		}
-
-	case p.curIs(kwALTER):
-		p.advance() // consume ALTER
-		if err := p.parseAlterTableModifyAction(action, iceberg); err != nil {
-			return nil, err
-		}
-
-	case p.curIs(kwCLUSTER):
-		// CLUSTER BY [LINEAR] (exprs)
-		p.advance() // consume CLUSTER
-		if _, err := p.expect(kwBY); err != nil {
-			return nil, err
-		}
-		if p.curIs(kwLINEAR) {
-			p.advance() // consume LINEAR
-			action.Linear = true
-		}
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		exprs, err := p.parseExprList()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		action.Kind = ast.AlterTableClusterBy
-		action.ClusterBy = exprs
-
-	case p.curIs(kwRECLUSTER):
-		// RECLUSTER [MAX_SIZE = n] [WHERE expr]
-		p.advance() // consume RECLUSTER
-		action.Kind = ast.AlterTableRecluster
-		if p.curIs(kwMAX_SIZE) {
-			p.advance() // consume MAX_SIZE
-			if p.curIs('=') {
-				p.advance()
-			}
-			tok, err := p.expect(tokInt)
-			if err != nil {
-				return nil, err
-			}
-			v := tok.Ival
-			action.ReclusterMaxSize = &v
-		}
-		if p.curIs(kwWHERE) {
-			p.advance() // consume WHERE
-			whereExpr, err := p.parseExpr()
-			if err != nil {
-				return nil, err
-			}
-			action.ReclusterWhere = whereExpr
-		}
-
-	case p.curIs(kwSUSPEND):
-		// SUSPEND RECLUSTER
-		p.advance() // consume SUSPEND
-		if p.curIs(kwRECLUSTER) {
-			p.advance() // consume RECLUSTER
-			action.Kind = ast.AlterTableSuspendRecluster
-		} else {
-			// plain SUSPEND (table suspend)
-			action.Kind = ast.AlterTableSuspendRecluster
-		}
-
-	case p.curIs(kwRESUME):
-		// RESUME RECLUSTER
-		p.advance() // consume RESUME
-		if p.curIs(kwRECLUSTER) {
-			p.advance() // consume RECLUSTER
-			action.Kind = ast.AlterTableResumeRecluster
-		} else {
-			action.Kind = ast.AlterTableResumeRecluster
-		}
-
+	case p.curIs(kwALTER), p.curWord("MODIFY"):
+		return p.parseAlterAction(allowed)
+	case p.curIs(kwDROP):
+		return p.parseDropAction(allowed)
+	case p.curIs(kwADD):
+		err = p.parseAddAction(a, allowed)
 	case p.curIs(kwSET):
-		setTok := p.advance() // consume SET
-		switch {
-		case p.curIs(kwTAG):
-			// SET TAG name = 'val' [, ...] | SET TAG (name = 'val', ...)
-			tags, err := p.parseSetTags()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableSetTag
-			action.Tags = tags
-		case p.startsDataMetricSchedule() && !iceberg:
-			// SET DATA_METRIC_SCHEDULE = '<schedule>'
-			dm, err := p.parseDataMetricSchedule(true, setTok.Loc.Start)
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableDataMetric
-			action.DataMetric = dm
-		case p.startsPolicyWord("AGGREGATION"):
-			// SET AGGREGATION POLICY name [ENTITY KEY (cols)] [FORCE]
-			name, keys, force, err := p.parseSetAggregationPolicy()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableSetAggregationPolicy
-			action.PolicyName = name
-			action.PolicyKeyCols = keys
-			action.PolicyForce = force
-		case p.curIs(kwJOIN):
-			// SET JOIN POLICY name [FORCE]
-			p.advance() // consume JOIN
-			if _, err := p.expect(kwPOLICY); err != nil {
-				return nil, err
-			}
-			name, err := p.parseObjectName()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableSetJoinPolicy
-			action.PolicyName = name
-			if p.curIs(kwFORCE) {
-				p.advance() // consume FORCE
-				action.PolicyForce = true
-			}
-		default:
-			// SET table properties
-			props, err := p.parseTableSetProps(iceberg)
-			if err != nil {
-				return nil, err
-			}
-			if len(props) == 0 {
-				return nil, p.syntaxErrorAtCur()
-			}
-			action.Kind = ast.AlterTableSet
-			action.Props = props
+		err = p.parseSetAction(a, allowed)
+	case allowed&actionUnset != 0 && p.curIs(kwUNSET):
+		err = p.parseUnsetAction(a, allowed)
+	case p.curWord("RENAME"):
+		err = p.parseRenameAction(a, allowed)
+	case p.curWord("SUSPEND"), p.curWord("RESUME"):
+		err = p.parseSuspendAction(a, allowed)
+	case allowed&actionSwap != 0 && p.acceptWords("SWAP", "WITH"):
+		a.Kind = ast.AlterTableSwapWith
+		a.NewName, err = p.parseObjectName()
+	case allowed&actionCluster != 0 && p.atWords("CLUSTER", "BY"):
+		a.Kind = ast.AlterTableClusterBy
+		err = p.parseClusterByInto(&a.ClusterBy, &a.Linear)
+	case allowed&actionRecluster != 0 && p.acceptWords("RECLUSTER"):
+		a.Kind = ast.AlterTableRecluster
+		if a.Options, err = p.parseProperties(); err != nil {
+			return nil, err
 		}
-
-	case p.curIs(kwUNSET):
-		unsetTok := p.advance() // consume UNSET
-		switch {
-		case p.curIs(kwTAG):
-			// UNSET TAG name [, ...] | UNSET TAG (name, ...)
-			names, err := p.parseUnsetTags()
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableUnsetTag
-			action.UnsetTags = names
-		case p.startsDataMetricSchedule() && !iceberg:
-			dm, err := p.parseDataMetricSchedule(false, unsetTok.Loc.Start)
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableDataMetric
-			action.DataMetric = dm
-		case p.startsPolicyWord("AGGREGATION"):
-			if err := p.expectPolicyWord(); err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableUnsetAggregationPolicy
-		case p.curIs(kwJOIN):
-			p.advance() // consume JOIN
-			if _, err := p.expect(kwPOLICY); err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableUnsetJoinPolicy
-		default:
-			// UNSET property_name [, ...]
-			props, err := p.parseTableUnsetProps(iceberg)
-			if err != nil {
-				return nil, err
-			}
-			action.Kind = ast.AlterTableUnset
-			action.UnsetProps = props
+		if _, ok := p.match(kwWHERE); ok {
+			a.Where, err = p.parseExpr()
 		}
-
+	case allowed&actionRefresh != 0 && p.acceptWords("REFRESH"):
+		a.Kind = ast.AlterTableRefresh
+		if allowed&actionRefreshPath != 0 && p.curIs(tokString) {
+			path := p.advance().Str
+			a.RefreshPath = &path
+		} else if allowed&actionRefreshSession != 0 {
+			a.CopySession = p.acceptWords("COPY", "SESSION")
+		}
+	case allowed&actionExternal != 0 && p.acceptWords("REMOVE", "FILES"):
+		a.Kind = ast.AlterTableRemoveFiles
+		a.Files, err = p.parseFilesList()
+	case allowed&actionIceberg != 0:
+		err = p.parseIcebergAction(a)
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
-
-	action.Loc.End = p.prev.Loc.End
-	return action, nil
+	if err != nil {
+		return nil, err
+	}
+	a.Loc.End = p.prev.Loc.End
+	return []*ast.AlterTableAction{a}, nil
 }
 
-// ---------------------------------------------------------------------------
-// ADD sub-actions
-// ---------------------------------------------------------------------------
-
-// parseAlterTableAddAction parses the portion after ADD in an ALTER TABLE action.
-func (p *Parser) parseAlterTableAddAction(action *ast.AlterTableAction, iceberg bool) error {
-	if p.curIs(kwSTORAGE) && p.peekIsWord("LIFECYCLE") && !iceberg {
-		// ADD STORAGE LIFECYCLE POLICY name ON (cols)
-		p.advance() // consume STORAGE
-		p.advance() // consume LIFECYCLE
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return err
-		}
-		name, err := p.parseObjectName()
-		if err != nil {
-			return err
-		}
-		if _, err := p.expect(kwON); err != nil {
-			return err
-		}
-		cols, err := p.parseIdentListInParens()
-		if err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableAddStorageLifecyclePolicy
-		action.PolicyName = name
-		action.PolicyCols = cols
-		return nil
-	}
+// parseRenameAction reads what an ALTER renames. cur is RENAME.
+func (p *Parser) parseRenameAction(a *ast.AlterTableAction, allowed tableAction) error {
+	p.advance() // consume RENAME
+	var err error
 	switch {
-	case p.curIs(kwCOLUMN), p.curIs(kwIF):
-		// ADD [COLUMN] [IF NOT EXISTS] col_def [, col_def ...]
-		// Optionally consume COLUMN keyword
-		if p.curIs(kwCOLUMN) {
-			p.advance()
-		}
-		if p.curIs(kwIF) {
-			if p.nextIs(kwNOT) {
-				p.advance() // consume IF
-				p.advance() // consume NOT
-				if _, err := p.expect(kwEXISTS); err != nil {
-					return err
-				}
-				action.IfNotExists = true
-			}
-		}
-		action.Kind = ast.AlterTableAddColumn
-		return p.parseAddColumnList(action)
-
-	case p.curIs(kwCONSTRAINT), p.curIs(kwPRIMARY), p.curIs(kwUNIQUE), p.curIs(kwFOREIGN), p.curIs(kwCHECK):
-		// ADD [CONSTRAINT name] PK/UK/FK/CHECK. ALTER ICEBERG TABLE takes
-		// constraints only inline, in ADD COLUMN.
-		if iceberg {
-			return p.syntaxErrorAtCur()
-		}
-		con, err := p.parseOutOfLineConstraint()
-		if err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableAddConstraint
-		action.Constraint = con
-		return nil
-
-	case p.curIs(kwROW):
-		// ADD ROW ACCESS POLICY name ON (cols)
-		p.advance() // consume ROW
-		if _, err := p.expect(kwACCESS); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return err
-		}
-		policyName, err := p.parseObjectName()
-		if err != nil {
-			return err
-		}
-		if _, err := p.expect(kwON); err != nil {
-			return err
-		}
-		cols, err := p.parseIdentListInParens()
-		if err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableAddRowAccessPolicy
-		action.PolicyName = policyName
-		action.PolicyCols = cols
-		return nil
-
-	case p.curIs(kwSEARCH):
-		// ADD SEARCH OPTIMIZATION [ON search_method(target), ...]
-		p.advance() // consume SEARCH
-		if _, err := p.expect(kwOPTIMIZATION); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableAddSearchOpt
-		if p.curIs(kwON) {
-			p.advance() // consume ON
-			on, err := p.parseSearchOptTargets(false)
-			if err != nil {
-				return err
-			}
-			action.SearchOptOn = on
-		}
-		return nil
-
+	case allowed&actionRename != 0 && p.acceptWords("TO"):
+		a.Kind = ast.AlterTableRename
+		a.NewName, err = p.parseObjectName()
+	case allowed&actionDropColumn != 0 && p.acceptWords("COLUMN"):
+		a.Kind = ast.AlterTableRenameColumn
+		a.OldName, a.NewColName, err = p.parseRenamed(a)
+	case allowed&actionRenameConstraint != 0 && p.acceptWords("CONSTRAINT"):
+		a.Kind = ast.AlterTableRenameConstraint
+		a.ConstraintName, a.NewConstraintName, err = p.parseRenamed(a)
 	default:
-		// ADD col_def (no COLUMN keyword, no IF NOT EXISTS)
-		// Check whether current token looks like the start of a column name
-		if p.curIs(tokIdent) || p.isNonReservedKeyword(p.cur.Type) {
-			action.Kind = ast.AlterTableAddColumn
-			return p.parseAddColumnList(action)
-		}
 		return p.syntaxErrorAtCur()
 	}
+	return err
 }
 
-// parseAddColumnList parses one or more column definitions for ADD COLUMN.
-// Called after ADD [COLUMN] [IF NOT EXISTS] has already been consumed.
-func (p *Parser) parseAddColumnList(action *ast.AlterTableAction) error {
-	col, err := p.parseColumnDef()
-	if err != nil {
-		return err
+// parseRenamed reads [ IF EXISTS ] <old> TO <new>.
+func (p *Parser) parseRenamed(a *ast.AlterTableAction) (from, to ast.Ident, err error) {
+	if err = p.parseIfExists(&a.IfExists); err != nil {
+		return from, to, err
 	}
-	action.Columns = append(action.Columns, col)
+	if from, err = p.parseIdent(); err != nil {
+		return from, to, err
+	}
+	if _, err = p.expect(kwTO); err != nil {
+		return from, to, err
+	}
+	to, err = p.parseIdent()
+	return from, to, err
+}
 
-	for p.curIs(',') {
-		// Peek ahead: if next is another column name (ident / non-reserved kw),
-		// keep going; otherwise stop (could be next top-level action).
-		next := p.peekNext()
-		if !p.isColumnNameToken(next.Type) {
-			break
+// parseSuspendAction reads { SUSPEND | RESUME } [ RECLUSTER | SEARCH OPTIMIZATION ].
+func (p *Parser) parseSuspendAction(a *ast.AlterTableAction, allowed tableAction) error {
+	suspend := p.acceptWords("SUSPEND")
+	if !suspend {
+		p.advance() // consume RESUME
+	}
+	kind := func(whenSuspend, whenResume ast.AlterTableActionKind) ast.AlterTableActionKind {
+		if suspend {
+			return whenSuspend
 		}
-		p.advance() // consume ','
-		col, err = p.parseColumnDef()
-		if err != nil {
-			return err
-		}
-		action.Columns = append(action.Columns, col)
+		return whenResume
+	}
+	switch {
+	case allowed&actionCluster != 0 && p.acceptWords("RECLUSTER"):
+		a.Kind = kind(ast.AlterTableSuspendRecluster, ast.AlterTableResumeRecluster)
+	case allowed&actionSearch != 0 && p.acceptWords("SEARCH", "OPTIMIZATION"):
+		a.Kind = kind(ast.AlterTableSuspendSearchOpt, ast.AlterTableResumeSearchOpt)
+	case allowed&actionSuspend != 0:
+		a.Kind = kind(ast.AlterTableSuspend, ast.AlterTableResume)
+	default:
+		return p.syntaxErrorAtCur()
 	}
 	return nil
 }
 
-// searchOptMethodCap bounds the comma-separated method list so a malformed
-// input can never spin.
-const searchOptMethodCap = 1024
+// ---------------------------------------------------------------------------
+// SET and UNSET
+// ---------------------------------------------------------------------------
 
-// parseSearchOptTargets parses the `ON <method>(<target> [, ...]) [, ...]` list
-// for SEARCH OPTIMIZATION. Each method (EQUALITY, SUBSTRING, GEO, or an
-// identifier) takes a parenthesized target that is either '*' or a
-// comma-separated list of column/path expressions (e.g.
-// EQUALITY(c1, c2, c3) or EQUALITY(src:user.id)). The whole methods list may be
-// comma-separated (e.g. EQUALITY(c1), EQUALITY(c2, c3)). The verbatim source of
-// each method clause is returned so the form round-trips.
-//
-// FULL_TEXT takes a trailing ANALYZER => '<analyzer>' argument. With drop set
-// (DROP SEARCH OPTIMIZATION ON ...), an entry may also be a bare column name or
-// expression ID, as the page's parameters say.
-func (p *Parser) parseSearchOptTargets(drop bool) ([]string, error) {
-	var out []string
-	for i := 0; ; i++ {
-		if i >= searchOptMethodCap {
-			return nil, p.syntaxErrorAtCur()
+// parseSetAction reads what follows SET: properties, or one of the few things
+// with words of its own. cur is SET.
+func (p *Parser) parseSetAction(a *ast.AlterTableAction, allowed tableAction) error {
+	p.advance() // consume SET
+	var err error
+	switch {
+	case p.startsProperty():
+		// TAG = 1 and the like set a property of that name.
+		a.Kind = ast.AlterTableSet
+		a.Options, err = p.parseSetProperties()
+	case allowed&actionTag != 0 && p.startsTag():
+		a.Kind = ast.AlterTableSetTag
+		a.Tags, err = p.parseSetTags()
+	case allowed&actionContact != 0 && p.startsContact():
+		a.Kind = ast.AlterTableSet
+		var contact *ast.CopyOption
+		contact, err = p.parseSetContacts()
+		a.Options = []*ast.CopyOption{contact}
+	case allowed&actionSecure != 0 && p.acceptWords("SECURE"):
+		a.Kind = ast.AlterTableSetSecure
+	case allowed&actionAggregation != 0 && p.acceptWords("AGGREGATION"):
+		a.Kind = ast.AlterTableSetAggregationPolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
+			return err
 		}
-		if drop && !p.nextIs('(') && (p.curIs(tokInt) || p.isColumnNameToken(p.cur.Type) || p.curIs(tokQuotedIdent)) {
-			// A column name or an expression ID (SHOW SEARCH OPTIMIZATION's id).
-			tok := p.advance()
-			out = append(out, p.srcSlice(tok.Loc.Start, tok.Loc.End))
-			if !p.curIs(',') || p.isAlterTableActionKeyword(p.peekNext().Type) {
-				break
+		if p.acceptWords("ENTITY", "KEY") {
+			if a.PolicyKeys, err = p.parseIdentListInParens(); err != nil {
+				return err
 			}
-			p.advance() // consume ','
-			continue
 		}
-		// method can be EQUALITY, SUBSTRING, GEO, or an identifier
-		var method string
-		switch {
-		case p.curIs(kwEQUALITY):
-			p.advance()
-			method = "EQUALITY"
-		case p.curIs(kwSUBSTRING):
-			p.advance()
-			method = "SUBSTRING"
-		case p.curIs(kwGEO):
-			p.advance()
-			method = "GEO"
-		case p.curIs(tokIdent):
-			tok := p.advance()
-			method = tok.Str
-		default:
-			return nil, p.syntaxErrorAtCur()
+		a.PolicyForce = p.acceptWords("FORCE")
+	case allowed&actionJoin != 0 && p.acceptWords("JOIN"):
+		a.Kind = ast.AlterTableSetJoinPolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
+			return err
 		}
-		// ( STAR | expr [, expr ...] [, ANALYZER => '<analyzer>'] )
-		if _, err := p.expect('('); err != nil {
-			return nil, err
+		a.PolicyForce = p.acceptWords("FORCE")
+		if p.acceptWords("ALLOWED", "JOIN", "KEYS") {
+			a.PolicyKeys, err = p.parseIdentListInParens()
 		}
-		// Capture the verbatim target text spanning the parenthesized content.
-		innerStart := p.cur.Loc.Start
-		var target string
-		if p.curIs('*') {
-			p.advance()
-			target = "*"
-			if p.curIs(',') && p.peekIsWord("ANALYZER") {
-				p.advance() // consume ','
-				if err := p.parseSearchOptAnalyzer(); err != nil {
-					return nil, err
-				}
-				target = p.srcSlice(innerStart, p.prev.Loc.End)
-			}
-		} else {
-			for j := 0; ; j++ {
-				if j >= searchOptMethodCap {
-					return nil, p.syntaxErrorAtCur()
-				}
-				if j > 0 && p.curIsWord("ANALYZER") && p.nextIs(tokAssoc) {
-					if err := p.parseSearchOptAnalyzer(); err != nil {
-						return nil, err
-					}
-					break // the analyzer closes the argument list
-				}
-				if _, err := p.parseExpr(); err != nil {
-					return nil, err
-				}
-				if !p.curIs(',') {
-					break
-				}
-				p.advance() // consume ',' between target columns
-			}
-			target = p.srcSlice(innerStart, p.prev.Loc.End)
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		out = append(out, method+"("+target+")")
-		if !p.curIs(',') {
-			break
-		}
-		p.advance() // consume ',' between methods
-	}
-	return out, nil
-}
-
-// parseSearchOptAnalyzer parses ANALYZER => '<analyzer>', the trailing
-// FULL_TEXT argument. cur is ANALYZER.
-func (p *Parser) parseSearchOptAnalyzer() error {
-	if !p.curIsWord("ANALYZER") {
+	case allowed&actionDynamic != 0 && p.atWords("EXECUTE", "AS"):
+		a.Kind = ast.AlterTableSetExecuteAsUser
+		a.ExecuteAs, err = p.parseExecuteAsUser()
+	case allowed&actionDynamic != 0 && p.startsImmutableWhere():
+		a.Kind = ast.AlterTableSetImmutableWhere
+		_, a.Where, err = p.parseImmutableWhere()
+	default:
 		return p.syntaxErrorAtCur()
 	}
-	p.advance() // consume ANALYZER
-	if _, err := p.expect(tokAssoc); err != nil {
-		return err
+	return err
+}
+
+// parseUnsetAction reads what follows UNSET: names of properties, or one of the
+// few things with words of its own. cur is UNSET.
+func (p *Parser) parseUnsetAction(a *ast.AlterTableAction, allowed tableAction) error {
+	p.advance() // consume UNSET
+	var err error
+	switch {
+	case allowed&actionTag != 0 && p.startsTag():
+		a.Kind = ast.AlterTableUnsetTag
+		a.UnsetTags, err = p.parseUnsetTags()
+	case allowed&actionContact != 0 && p.startsContact():
+		a.Kind = ast.AlterTableUnset
+		a.UnsetProps, err = p.parseUnsetContacts()
+	case allowed&actionProject != 0 && p.acceptWords("DCM", "PROJECT"):
+		a.Kind = ast.AlterTableUnset
+		a.UnsetProps = []string{"DCM PROJECT"}
+	case allowed&actionSecure != 0 && p.acceptWords("SECURE"):
+		a.Kind = ast.AlterTableUnsetSecure
+	case allowed&actionAggregation != 0 && p.acceptWords("AGGREGATION", "POLICY"):
+		a.Kind = ast.AlterTableUnsetAggregationPolicy
+	case allowed&actionJoin != 0 && p.acceptWords("JOIN", "POLICY"):
+		a.Kind = ast.AlterTableUnsetJoinPolicy
+	case allowed&actionDynamic != 0 && p.acceptWords("EXECUTE", "AS", "USER"):
+		a.Kind = ast.AlterTableUnsetExecuteAsUser
+	case allowed&actionDynamic != 0 && p.startsImmutableWhere():
+		p.advance() // consume IMMUTABLE or FROZEN
+		p.advance() // consume WHERE
+		a.Kind = ast.AlterTableUnsetImmutableWhere
+	default:
+		a.Kind = ast.AlterTableUnset
+		a.UnsetProps, err = p.parseUnsetProperties()
 	}
-	_, err := p.expect(tokString)
 	return err
 }
 
 // ---------------------------------------------------------------------------
-// DROP sub-actions
+// ADD and DROP
 // ---------------------------------------------------------------------------
 
-// parseAlterTableDropAction parses the portion after DROP in an ALTER TABLE action.
-func (p *Parser) parseAlterTableDropAction(action *ast.AlterTableAction, iceberg bool) error {
+// parseAddAction reads what an ALTER adds. The words that name what is added are
+// also names of columns, so they count only with what follows them. cur is ADD.
+func (p *Parser) parseAddAction(a *ast.AlterTableAction, allowed tableAction) error {
+	p.advance() // consume ADD
+	var err error
 	switch {
-	case p.curIs(kwSTORAGE) && p.peekIsWord("LIFECYCLE") && !iceberg:
-		// DROP STORAGE LIFECYCLE POLICY
-		p.advance() // consume STORAGE
-		p.advance() // consume LIFECYCLE
-		if _, err := p.expect(kwPOLICY); err != nil {
+	case allowed&actionRowAccess != 0 && p.atWords("ROW", "ACCESS"):
+		a.Kind = ast.AlterTableAddRowAccessPolicy
+		return p.parseAddedRowAccessPolicy(a)
+	case allowed&actionLifecycle != 0 && p.acceptWords("STORAGE", "LIFECYCLE"):
+		a.Kind = ast.AlterTableAddStorageLifecyclePolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
 			return err
 		}
-		action.Kind = ast.AlterTableDropStorageLifecyclePolicy
-		return nil
-	case iceberg && (p.curIs(kwCONSTRAINT) || p.curIs(kwUNIQUE) ||
-		(p.curIs(kwPRIMARY) || p.curIs(kwFOREIGN)) && p.nextIs(kwKEY)):
-		// ALTER ICEBERG TABLE has no constraint actions.
-		return p.syntaxErrorAtCur()
-	case p.curIs(kwCLUSTERING) && !p.nextIs(kwKEY),
-		p.curIs(kwSEARCH) && !p.nextIs(kwOPTIMIZATION):
-		// A column named CLUSTERING or SEARCH (neither is reserved).
-		action.Kind = ast.AlterTableDropColumn
-		return p.parseDropColumnList(action)
-	}
-	switch {
-	case p.curIs(kwCOLUMN), p.curIs(kwIF):
-		// DROP [COLUMN] [IF EXISTS] col [, col ...]
-		if p.curIs(kwCOLUMN) {
-			p.advance()
-		}
-		if p.curIs(kwIF) {
-			if p.nextIs(kwEXISTS) {
-				p.advance() // consume IF
-				p.advance() // consume EXISTS
-				action.IfExists = true
-			}
-		}
-		action.Kind = ast.AlterTableDropColumn
-		return p.parseDropColumnList(action)
-
-	case p.curIs(kwCONSTRAINT):
-		// DROP CONSTRAINT name [CASCADE|RESTRICT]
-		p.advance() // consume CONSTRAINT
-		cname, err := p.parseIdent()
-		if err != nil {
+		if _, err = p.expect(kwON); err != nil {
 			return err
 		}
-		action.Kind = ast.AlterTableDropConstraint
-		action.ConstraintName = cname
-		p.parseDropCascadeRestrict(action)
-		return nil
-
-	case p.curIs(kwPRIMARY):
-		// DROP PRIMARY KEY (cols)? [CASCADE|RESTRICT] — the column list is not
-		// in current docs but the legacy ANTLR parser tolerated it (real
-		// migrations use it), mirroring the UNIQUE/FOREIGN KEY forms. It was
-		// previously absorbed by the silent trailing-token drop; strict Parse
-		// (#303) made the gap visible.
-		p.advance() // consume PRIMARY
-		if _, err := p.expect(kwKEY); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropConstraint
-		action.IsPrimaryKey = true
-		if p.curIs('(') {
-			if err := p.skipParenthesized(); err != nil {
-				return err
-			}
-		}
-		p.parseDropCascadeRestrict(action)
-		return nil
-
-	case p.curIs(kwUNIQUE):
-		// DROP UNIQUE (cols)? [CASCADE|RESTRICT]
-		p.advance() // consume UNIQUE
-		action.Kind = ast.AlterTableDropConstraint
-		action.DropUnique = true
-		// optional column list
-		if p.curIs('(') {
-			if err := p.skipParenthesized(); err != nil {
-				return err
-			}
-		}
-		p.parseDropCascadeRestrict(action)
-		return nil
-
-	case p.curIs(kwFOREIGN):
-		// DROP FOREIGN KEY (cols)? [CASCADE|RESTRICT]
-		p.advance() // consume FOREIGN
-		if _, err := p.expect(kwKEY); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropConstraint
-		action.DropForeignKey = true
-		if p.curIs('(') {
-			if err := p.skipParenthesized(); err != nil {
-				return err
-			}
-		}
-		p.parseDropCascadeRestrict(action)
-		return nil
-
-	case p.curIs(kwCLUSTERING):
-		// DROP CLUSTERING KEY
-		p.advance() // consume CLUSTERING
-		if _, err := p.expect(kwKEY); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropClusterKey
-		return nil
-
-	case p.curIs(kwROW):
-		// DROP ROW ACCESS POLICY name
-		p.advance() // consume ROW
-		if _, err := p.expect(kwACCESS); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwPOLICY); err != nil {
-			return err
-		}
-		policyName, err := p.parseObjectName()
-		if err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropRowAccessPolicy
-		action.PolicyName = policyName
-
-		// Optional: , ADD ROW ACCESS POLICY name ON (cols)
-		// (combined drop+add form — treat as a separate grammar note,
-		// we just consume and discard the extra ADD for now)
-		if p.curIs(',') {
-			if p.nextIs(kwADD) {
-				p.advance() // consume ','
-				p.advance() // consume ADD
-				p.advance() // consume ROW
-				if _, err := p.expect(kwACCESS); err != nil {
-					return err
-				}
-				if _, err := p.expect(kwPOLICY); err != nil {
-					return err
-				}
-				if _, err := p.parseObjectName(); err != nil {
-					return err
-				}
-				if _, err := p.expect(kwON); err != nil {
-					return err
-				}
-				if err := p.skipParenthesized(); err != nil {
-					return err
-				}
-			}
-		}
-		return nil
-
-	case p.curIs(kwALL):
-		// DROP ALL ROW ACCESS POLICIES
-		p.advance() // consume ALL
-		p.advance() // consume ROW
-		if _, err := p.expect(kwACCESS); err != nil {
-			return err
-		}
-		if _, err := p.expect(kwPOLICIES); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropAllRowAccessPolicies
-		return nil
-
-	case p.curIs(kwSEARCH):
-		// DROP SEARCH OPTIMIZATION [ON search_method(target), ...]
-		p.advance() // consume SEARCH
-		if _, err := p.expect(kwOPTIMIZATION); err != nil {
-			return err
-		}
-		action.Kind = ast.AlterTableDropSearchOpt
-		if p.curIs(kwON) {
-			p.advance() // consume ON
-			on, err := p.parseSearchOptTargets(true)
-			if err != nil {
-				return err
-			}
-			action.SearchOptOn = on
-		}
-		return nil
-
-	default:
-		// DROP col [, col ...] — column name directly without COLUMN keyword
-		if p.curIs(tokIdent) || p.isNonReservedKeyword(p.cur.Type) {
-			action.Kind = ast.AlterTableDropColumn
-			return p.parseDropColumnList(action)
-		}
+		a.PolicyCols, err = p.parseIdentListInParens()
+		return err
+	case allowed&actionSearch != 0 && p.acceptWords("SEARCH", "OPTIMIZATION"):
+		a.Kind = ast.AlterTableAddSearchOpt
+		a.SearchOptOn, err = p.parseSearchOptTargets()
+		return err
+	case allowed&actionDataMetric != 0 && p.atWords("DATA", "METRIC"):
+		a.Kind = ast.AlterTableDataMetric
+		a.DataMetric, err = p.parseDataMetricAction(ast.DataMetricAdd)
+		return err
+	case allowed&actionAddFiles != 0 && p.curWord("FILES") && p.nextIs('('):
+		p.advance() // consume FILES
+		a.Kind = ast.AlterTableAddFiles
+		a.Files, err = p.parseFilesList()
+		return err
+	case allowed&actionExternal != 0 && p.acceptWords("PARTITION"):
+		a.Kind = ast.AlterTableAddPartition
+		return p.parseAddPartition(a)
+	case allowed&actionIceberg != 0 && p.acceptWords("PARTITION", "BY"):
+		a.Kind = ast.AlterTableAddPartitionBy
+		a.Partition, err = p.parseParenCondition()
+		return err
+	case allowed&actionConstraint != 0 && p.startsConstraint():
+		a.Kind = ast.AlterTableAddConstraint
+		a.Constraint, err = p.parseOutOfLineConstraint()
+		return err
+	case allowed&actionAddColumn == 0:
 		return p.syntaxErrorAtCur()
 	}
-}
-
-// parseDropColumnList parses a comma-separated list of column names after
-// DROP [COLUMN] [IF EXISTS].
-func (p *Parser) parseDropColumnList(action *ast.AlterTableAction) error {
-	col, err := p.parseIdent()
-	if err != nil {
+	if a.Index, err = p.tryParseTableIndex(false); err != nil {
 		return err
 	}
-	action.DropColumnNames = append(action.DropColumnNames, col)
-
-	for p.curIs(',') {
-		next := p.peekNext()
-		if !p.isColumnNameToken(next.Type) {
-			break
-		}
-		p.advance() // consume ','
-		col, err = p.parseIdent()
-		if err != nil {
-			return err
-		}
-		action.DropColumnNames = append(action.DropColumnNames, col)
+	if a.Index != nil {
+		a.Kind = ast.AlterTableAddIndex
+		return nil
 	}
-	return nil
-}
-
-// parseDropCascadeRestrict optionally consumes CASCADE or RESTRICT.
-func (p *Parser) parseDropCascadeRestrict(action *ast.AlterTableAction) {
-	switch {
-	case p.curIs(kwCASCADE):
-		p.advance()
-		action.Cascade = true
-	case p.curIs(kwRESTRICT):
-		p.advance()
-		action.Restrict = true
-	}
-}
-
-// ---------------------------------------------------------------------------
-// ALTER/MODIFY sub-actions
-// ---------------------------------------------------------------------------
-
-// parseAlterTableModifyAction parses the portion after ALTER/MODIFY in an
-// ALTER TABLE action (column modifications, masking / projection policies, tag
-// ops, constraint properties).
-func (p *Parser) parseAlterTableModifyAction(action *ast.AlterTableAction, iceberg bool) error {
-	if !iceberg && p.startsAlterConstraint() {
-		return p.parseAlterConstraintAction(action)
-	}
-	switch {
-	case p.curIs(kwCOLUMN):
-		// ALTER/MODIFY COLUMN col <specific-op>
-		p.advance() // consume COLUMN
-		colName, err := p.parseIdent()
-		if err != nil {
-			return err
-		}
-		return p.parseColumnSpecificOp(action, colName, iceberg)
-
-	default:
-		// ALTER/MODIFY col <specific-op> or
-		// ALTER/MODIFY (col_alter, col_alter, ...) or
-		// ALTER/MODIFY col_alter [, col_alter ...]
-		if p.curIs('(') {
-			// ALTER MODIFY (alter_column_clause, ...)
-			p.advance() // consume '('
-			if err := p.parseAlterColumnClauses(action, iceberg); err != nil {
-				return err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return err
-			}
-			return nil
-		}
-		// check if it looks like a column name (ident, quoted ident or non-reserved kw)
-		if p.curIs(tokIdent) || p.curIs(tokQuotedIdent) || p.isNonReservedKeyword(p.cur.Type) {
-			colName, err := p.parseIdent()
-			if err != nil {
-				return err
-			}
-			return p.parseColumnSpecificOp(action, colName, iceberg)
-		}
-		return p.syntaxErrorAtCur()
-	}
-}
-
-// startsAlterConstraint reports whether cur begins the constraint target of
-//
-//	{ ALTER | MODIFY } { CONSTRAINT <name> | PRIMARY KEY | UNIQUE | FOREIGN KEY } ( <col> [ , ... ] )
-//
-// PRIMARY and FOREIGN are not reserved, so KEY must follow them.
-func (p *Parser) startsAlterConstraint() bool {
-	switch {
-	case p.curIs(kwCONSTRAINT), p.curIs(kwUNIQUE):
-		return true
-	case p.curIs(kwPRIMARY), p.curIs(kwFOREIGN):
-		return p.nextIs(kwKEY)
-	}
-	return false
-}
-
-// parseAlterConstraintAction parses, after ALTER / MODIFY,
-//
-//	{ CONSTRAINT <name> | PRIMARY KEY | UNIQUE | FOREIGN KEY } ( <col> [ , ... ] )
-//	  [ [ NOT ] ENFORCED ] [ VALIDATE | NOVALIDATE ] [ RELY | NORELY ]
-func (p *Parser) parseAlterConstraintAction(action *ast.AlterTableAction) error {
-	switch {
-	case p.curIs(kwCONSTRAINT):
-		p.advance() // consume CONSTRAINT
-		name, err := p.parseIdent()
-		if err != nil {
-			return err
-		}
-		action.ConstraintName = name
-	case p.curIs(kwUNIQUE):
-		p.advance() // consume UNIQUE
-		action.ConstraintTarget = "UNIQUE"
-	case p.curIs(kwPRIMARY):
-		p.advance() // consume PRIMARY
-		p.advance() // consume KEY
-		action.ConstraintTarget = "PRIMARY KEY"
-	default: // kwFOREIGN
-		p.advance() // consume FOREIGN
-		p.advance() // consume KEY
-		action.ConstraintTarget = "FOREIGN KEY"
-	}
-	cols, err := p.parseIdentListInParens()
-	if err != nil {
-		return err
-	}
-	action.Kind = ast.AlterTableAlterConstraint
-	action.ConstraintCols = cols
-	if p.curIs(kwENFORCED) {
-		p.advance()
-		action.ConstraintProps = append(action.ConstraintProps, "ENFORCED")
-	} else if p.curIs(kwNOT) && p.nextIs(kwENFORCED) {
-		p.advance()
-		p.advance()
-		action.ConstraintProps = append(action.ConstraintProps, "NOT ENFORCED")
-	}
-	if p.curIs(kwVALIDATE) || p.curIs(kwNOVALIDATE) {
-		tok := p.advance()
-		action.ConstraintProps = append(action.ConstraintProps, TokenName(tok.Type))
-	}
-	if p.curIs(kwRELY) || p.curIs(kwNORELY) {
-		tok := p.advance()
-		action.ConstraintProps = append(action.ConstraintProps, TokenName(tok.Type))
-	}
-	return nil
-}
-
-// parseColumnSpecificOp handles ALTER/MODIFY COLUMN col <op>.
-// <op> is one of: SET MASKING POLICY, UNSET MASKING POLICY,
-// SET PROJECTION POLICY, UNSET PROJECTION POLICY,
-//
-//	SET TAG, UNSET TAG, or the standard alter_column_opts.
-func (p *Parser) parseColumnSpecificOp(action *ast.AlterTableAction, colName ast.Ident, iceberg bool) error {
-	switch {
-	case p.curIs(kwSET):
-		switch {
-		case p.nextIs(kwMASKING):
-			// SET MASKING POLICY name [USING (...)] [FORCE]
-			p.advance() // consume SET
-			p.advance() // consume MASKING
-			if _, err := p.expect(kwPOLICY); err != nil {
-				return err
-			}
-			policyName, err := p.parseObjectName()
-			if err != nil {
-				return err
-			}
-			if p.curIs(kwUSING) {
-				p.advance() // consume USING
-				if err := p.skipParenthesized(); err != nil {
-					return err
-				}
-			}
-			if p.curIs(kwFORCE) {
-				p.advance() // consume FORCE
-			}
-			action.Kind = ast.AlterTableSetMaskingPolicy
-			action.MaskColumn = colName
-			action.MaskingPolicy = policyName
-			return nil
-
-		case p.nextIs(kwTAG):
-			// SET TAG name = 'val' [, ...] | SET TAG (name = 'val', ...)
-			p.advance() // consume SET
-			tags, err := p.parseSetTags()
-			if err != nil {
-				return err
-			}
-			action.Kind = ast.AlterTableSetColumnTag
-			action.TagColumn = colName
-			action.Tags = tags
-			return nil
-
-		case p.peekIsWord("PROJECTION"):
-			// SET PROJECTION POLICY name [FORCE]
-			p.advance() // consume SET
-			if err := p.expectPolicyWord(); err != nil {
-				return err
-			}
-			policyName, err := p.parseObjectName()
-			if err != nil {
-				return err
-			}
-			action.Kind = ast.AlterTableSetProjectionPolicy
-			action.ProjectionColumn = colName
-			action.ProjectionPolicy = policyName
-			if p.curIs(kwFORCE) {
-				p.advance() // consume FORCE
-				action.PolicyForce = true
-			}
-			return nil
-
-		default:
-			// SET DEFAULT, SET NOT NULL, SET DATA TYPE handled below
-		}
-
-	case p.curIs(kwUNSET):
-		switch {
-		case p.nextIs(kwMASKING):
-			// UNSET MASKING POLICY
-			p.advance() // consume UNSET
-			p.advance() // consume MASKING
-			if _, err := p.expect(kwPOLICY); err != nil {
-				return err
-			}
-			action.Kind = ast.AlterTableUnsetMaskingPolicy
-			action.MaskColumn = colName
-			return nil
-
-		case p.nextIs(kwTAG):
-			// UNSET TAG name [, ...] | UNSET TAG (name, ...)
-			p.advance() // consume UNSET
-			names, err := p.parseUnsetTags()
-			if err != nil {
-				return err
-			}
-			action.Kind = ast.AlterTableUnsetColumnTag
-			action.TagColumn = colName
-			action.UnsetTags = names
-			return nil
-
-		case p.peekIsWord("PROJECTION"):
-			// UNSET PROJECTION POLICY
-			p.advance() // consume UNSET
-			if err := p.expectPolicyWord(); err != nil {
-				return err
-			}
-			action.Kind = ast.AlterTableUnsetProjectionPolicy
-			action.ProjectionColumn = colName
-			return nil
-
-		default:
-			// UNSET COMMENT handled below
-		}
-	}
-
-	// Standard alter_column_opts (inline, non-parenthesized form)
-	ca, err := p.parseAlterColumnOpts(colName, iceberg)
-	if err != nil {
-		return err
-	}
-	action.Kind = ast.AlterTableAlterColumn
-	action.ColumnAlters = append(action.ColumnAlters, ca)
-
-	// More column alters may follow, comma-separated (no parentheses). A
-	// following policy or tag column action is left to the statement loop,
-	// which makes it its own action.
-	for p.curIs(',') {
-		next := p.peekNext()
-		if !p.isAlterColumnStart(next.Type) || !p.commaStartsPlainColumnAlter() {
-			break
-		}
-		p.advance() // consume ','
-		// Optional COLUMN keyword
-		if p.curIs(kwCOLUMN) {
-			p.advance()
-		}
-		nextCol, err := p.parseIdent()
-		if err != nil {
-			return err
-		}
-		ca, err = p.parseAlterColumnOpts(nextCol, iceberg)
-		if err != nil {
-			return err
-		}
-		action.ColumnAlters = append(action.ColumnAlters, ca)
-	}
-	return nil
-}
-
-// commaStartsPlainColumnAlter reports whether the ',' at cur is followed by
-// `[COLUMN] <col>` and an alter_column_opts change rather than a masking
-// policy, projection policy or tag change.
-func (p *Parser) commaStartsPlainColumnAlter() bool {
-	snap := p.snapshot()
-	defer p.restore(snap)
-	p.advance() // consume ','
-	if p.curIs(kwCOLUMN) {
-		p.advance()
-	}
-	if _, err := p.parseIdent(); err != nil {
-		return false
-	}
-	if !p.curIs(kwSET) && !p.curIs(kwUNSET) {
-		return true
-	}
-	return !p.nextIs(kwMASKING) && !p.nextIs(kwTAG) && !p.peekIsWord("PROJECTION")
-}
-
-// parseAlterColumnClauses parses ALTER/MODIFY ( col_alter, ... ) — the
-// parenthesized multi-column form. Expects the opening '(' already consumed.
-func (p *Parser) parseAlterColumnClauses(action *ast.AlterTableAction, iceberg bool) error {
-	action.Kind = ast.AlterTableAlterColumn
-
-	for !p.curIs(')') && !p.curIs(tokEOF) {
-		// Optional COLUMN keyword
-		if p.curIs(kwCOLUMN) {
-			p.advance()
-		}
-		colName, err := p.parseIdent()
-		if err != nil {
-			return err
-		}
-		ca, err := p.parseAlterColumnOpts(colName, iceberg)
-		if err != nil {
-			return err
-		}
-		action.ColumnAlters = append(action.ColumnAlters, ca)
-
-		if p.curIs(',') {
-			p.advance() // consume ','
-		} else {
-			break
-		}
-	}
-	return nil
-}
-
-// parseAlterColumnOpts parses the alter_column_opts production for one column:
-//
-//	DROP DEFAULT
-//	SET DEFAULT obj.NEXTVAL
-//	SET NOT NULL | DROP NOT NULL
-//	(SET DATA)? TYPE? data_type  | just data_type
-//	COMMENT 'str'
-//	UNSET COMMENT
-//
-// ALTER ICEBERG TABLE adds SET WRITE DEFAULT expr, DROP WRITE DEFAULT, and
-// SET DATA TYPE data_type RENAME FIELDS.
-func (p *Parser) parseAlterColumnOpts(colName ast.Ident, iceberg bool) (*ast.ColumnAlter, error) {
-	ca := &ast.ColumnAlter{Column: colName}
-
-	if iceberg && (p.curIs(kwSET) || p.curIs(kwDROP)) && p.nextIs(kwWRITE) {
-		verb := p.advance() // consume SET / DROP
-		p.advance()         // consume WRITE
-		if _, err := p.expect(kwDEFAULT); err != nil {
-			return nil, err
-		}
-		if verb.Type == kwDROP {
-			ca.Kind = ast.ColumnAlterDropWriteDefault
-			return ca, nil
-		}
-		expr, err := p.parseExpr()
-		if err != nil {
-			return nil, err
-		}
-		ca.Kind = ast.ColumnAlterSetWriteDefault
-		ca.DefaultExpr = expr
-		return ca, nil
-	}
-
-	switch {
-	case p.curIs(kwDROP):
-		p.advance() // consume DROP
-		switch {
-		case p.curIs(kwDEFAULT):
-			p.advance()
-			ca.Kind = ast.ColumnAlterDropDefault
-
-		case p.curIs(kwNOT):
-			p.advance() // consume NOT
-			if _, err := p.expect(kwNULL); err != nil {
-				return nil, err
-			}
-			ca.Kind = ast.ColumnAlterDropNotNull
-
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		switch {
-		case p.curIs(kwDEFAULT):
-			// SET DEFAULT obj.NEXTVAL
-			p.advance() // consume DEFAULT
-			// Parse obj.NEXTVAL as an expression
-			expr, err := p.parseExpr()
-			if err != nil {
-				return nil, err
-			}
-			ca.Kind = ast.ColumnAlterSetDefault
-			ca.DefaultExpr = expr
-
-		case p.curIs(kwNOT):
-			// SET NOT NULL
-			p.advance() // consume NOT
-			if _, err := p.expect(kwNULL); err != nil {
-				return nil, err
-			}
-			ca.Kind = ast.ColumnAlterSetNotNull
-
-		case p.curIs(kwDATA):
-			// SET DATA TYPE data_type
-			p.advance() // consume DATA
-			if _, err := p.expect(kwTYPE); err != nil {
-				return nil, err
-			}
-			dt, err := p.parseDataType()
-			if err != nil {
-				return nil, err
-			}
-			ca.Kind = ast.ColumnAlterSetDataType
-			ca.DataType = dt
-			if iceberg && p.curIs(kwRENAME) && p.peekIsWord("FIELDS") {
-				p.advance() // consume RENAME
-				p.advance() // consume FIELDS
-				ca.RenameFields = true
-			}
-
-		default:
-			return nil, p.syntaxErrorAtCur()
-		}
-
-	case p.curIs(kwNOT):
-		// NOT NULL (shorthand, without SET)
-		p.advance() // consume NOT
-		if _, err := p.expect(kwNULL); err != nil {
-			return nil, err
-		}
-		ca.Kind = ast.ColumnAlterSetNotNull
-
-	case p.curIs(kwTYPE):
-		// TYPE data_type
-		p.advance() // consume TYPE
-		dt, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		ca.Kind = ast.ColumnAlterSetDataType
-		ca.DataType = dt
-
-	case p.curIs(kwCOMMENT):
-		// COMMENT 'str'
-		p.advance() // consume COMMENT
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return nil, err
-		}
-		s := tok.Str
-		ca.Kind = ast.ColumnAlterSetComment
-		ca.Comment = &s
-
-	case p.curIs(kwUNSET):
-		// UNSET COMMENT
-		p.advance() // consume UNSET
-		if _, err := p.expect(kwCOMMENT); err != nil {
-			return nil, err
-		}
-		ca.Kind = ast.ColumnAlterUnsetComment
-
-	default:
-		// data_type directly (no SET DATA TYPE prefix)
-		dt, err := p.parseDataType()
-		if err != nil {
-			return nil, err
-		}
-		ca.Kind = ast.ColumnAlterSetDataType
-		ca.DataType = dt
-	}
-
-	return ca, nil
-}
-
-// isAlterColumnStart returns true if tok can start a column alter inside
-// a multi-column ALTER MODIFY list.
-func (p *Parser) isAlterColumnStart(tokType int) bool {
-	switch tokType {
-	case tokIdent, tokQuotedIdent, kwCOLUMN:
-		return true
-	}
-	return p.isNonReservedKeyword(tokType)
-}
-
-// ---------------------------------------------------------------------------
-// SET / UNSET table properties
-// ---------------------------------------------------------------------------
-
-// parseTableSetProps parses the SET properties after ALTER TABLE ... SET.
-// Returns a slice of TableProp, consuming all recognized properties.
-func (p *Parser) parseTableSetProps(iceberg bool) ([]*ast.TableProp, error) {
-	var props []*ast.TableProp
+	a.Kind = ast.AlterTableAddColumn
+	_, paren := p.match('(')
 	for {
-		prop, ok, err := p.parseOneTableProp(iceberg)
+		p.match(kwCOLUMN)
+		if err := p.parseIfNotExists(&a.IfNotExists); err != nil {
+			return err
+		}
+		col, err := p.parseColumnDef(columnOfTable)
+		if err != nil {
+			return err
+		}
+		a.Columns = append(a.Columns, col)
+		if _, ok := p.match(','); !ok {
+			break
+		}
+	}
+	if paren {
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+	}
+	return needTypes(a.Columns)
+}
+
+// startsConstraint reports whether cur begins a constraint rather than a column
+// named PRIMARY or FOREIGN.
+func (p *Parser) startsConstraint() bool {
+	return p.curIs(kwCONSTRAINT) || p.curIs(kwUNIQUE) || p.curIs(kwCHECK) || p.atWords("PRIMARY", "KEY") || p.atWords("FOREIGN", "KEY")
+}
+
+// parseAddedRowAccessPolicy reads ROW ACCESS POLICY <name> ON ( ... ) into a.
+func (p *Parser) parseAddedRowAccessPolicy(a *ast.AlterTableAction) error {
+	policy, err := p.parseRowAccessPolicyClause()
+	if err != nil {
+		return err
+	}
+	a.PolicyName, a.PolicyCols = policy.PolicyName, policy.Columns
+	return nil
+}
+
+// parseAddPartition reads ( <col> = <value> [ , ... ] ) LOCATION { '<path>' | @<stage> }.
+func (p *Parser) parseAddPartition(a *ast.AlterTableAction) error {
+	if _, err := p.expect('('); err != nil {
+		return err
+	}
+	for {
+		if !p.startsProperty() {
+			return p.syntaxErrorAtCur()
+		}
+		value, err := p.parseProperty()
+		if err != nil {
+			return err
+		}
+		a.Partitions = append(a.Partitions, value)
+		if _, ok := p.match(','); !ok {
+			break
+		}
+	}
+	if _, err := p.expect(')'); err != nil {
+		return err
+	}
+	return p.parsePartitionLocation(a)
+}
+
+// parsePartitionLocation reads LOCATION { '<path>' | @<stage> }.
+func (p *Parser) parsePartitionLocation(a *ast.AlterTableAction) error {
+	if err := p.expectWords("LOCATION"); err != nil {
+		return err
+	}
+	var err error
+	if p.curIs(tokString) {
+		path := p.advance()
+		a.Location = &ast.StageLocation{Kind: ast.StageExternal, Raw: path.Str, Loc: path.Loc}
+	} else {
+		a.Location, err = p.parseStageRef()
+	}
+	return err
+}
+
+// parseFilesList reads ( '<file>' [ , ... ] ).
+func (p *Parser) parseFilesList() ([]*ast.Literal, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	var files []*ast.Literal
+	for {
+		tok, err := p.expect(tokString)
 		if err != nil {
 			return nil, err
 		}
-		if !ok {
+		files = append(files, &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc})
+		if _, ok := p.match(','); !ok {
 			break
 		}
-		props = append(props, prop)
 	}
-	return props, nil
+	_, err := p.expect(')')
+	return files, err
 }
 
-// parseOneTableProp attempts to parse a single known SET property.
-// Returns (prop, true, nil) on success, (nil, false, nil) if no property found.
-func (p *Parser) parseOneTableProp(iceberg bool) (*ast.TableProp, bool, error) {
-	if iceberg {
-		// Of the properties named below, ALTER ICEBERG TABLE's SET takes only
-		// DATA_RETENTION_TIME_IN_DAYS and CONTACT; the rest are in
-		// icebergTableSetProperties.
-		switch {
-		case p.curIs(kwMAX_DATA_EXTENSION_TIME_IN_DAYS), p.curIs(kwCHANGE_TRACKING), p.curIs(kwDEFAULT_DDL_COLLATION),
-			p.curIs(kwCOMMENT), p.curIs(kwSTAGE_FILE_FORMAT), p.curIs(kwSTAGE_COPY_OPTIONS):
-			return nil, false, nil
-		}
+// parseSearchOptTargets reads the optional ON <expr> [ , ... ] of a search
+// optimization. A page writes a method and its columns, EQUALITY(c); the server
+// takes any expressions.
+func (p *Parser) parseSearchOptTargets() ([]ast.Node, error) {
+	if _, ok := p.match(kwON); !ok {
+		return nil, nil
 	}
+	if p.curIs('*') {
+		return nil, p.syntaxErrorAtCur()
+	}
+	return p.parseExprList()
+}
+
+// parseDropAction reads what an ALTER drops, whose words are names of columns too
+// (parseAddAction). cur is DROP.
+func (p *Parser) parseDropAction(allowed tableAction) ([]*ast.AlterTableAction, error) {
+	a := &ast.AlterTableAction{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	actions := []*ast.AlterTableAction{a}
+	var err error
 	switch {
-	case p.curIs(kwDATA_RETENTION_TIME_IN_DAYS):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
+	case allowed&actionRowAccess != 0 && p.acceptWords("ROW", "ACCESS"):
+		a.Kind = ast.AlterTableDropRowAccessPolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
+			return nil, err
 		}
-		tok, err := p.expect(tokInt)
-		if err != nil {
-			return nil, false, err
+		a.Loc.End = p.prev.Loc.End
+		if _, ok := p.match(','); ok {
+			add := &ast.AlterTableAction{Kind: ast.AlterTableAddRowAccessPolicy, Loc: ast.Loc{Start: p.cur.Loc.Start}}
+			if _, err := p.expect(kwADD); err != nil {
+				return nil, err
+			}
+			if err := p.parseAddedRowAccessPolicy(add); err != nil {
+				return nil, err
+			}
+			add.Loc.End = p.prev.Loc.End
+			actions = append(actions, add)
 		}
-		return &ast.TableProp{Name: "DATA_RETENTION_TIME_IN_DAYS", Value: tok.Str}, true, nil
-
-	case p.curIs(kwMAX_DATA_EXTENSION_TIME_IN_DAYS):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
+		return actions, nil
+	case allowed&actionRowAccess != 0 && p.acceptWords("ALL", "ROW", "ACCESS", "POLICIES"):
+		a.Kind = ast.AlterTableDropAllRowAccessPolicies
+	case allowed&actionLifecycle != 0 && p.acceptWords("STORAGE", "LIFECYCLE", "POLICY"):
+		a.Kind = ast.AlterTableDropStorageLifecyclePolicy
+	case allowed&actionSearch != 0 && p.acceptWords("SEARCH", "OPTIMIZATION"):
+		a.Kind = ast.AlterTableDropSearchOpt
+		a.SearchOptOn, err = p.parseSearchOptTargets()
+	case allowed&actionDataMetric != 0 && p.atWords("DATA", "METRIC"):
+		a.Kind = ast.AlterTableDataMetric
+		a.DataMetric, err = p.parseDataMetricAction(ast.DataMetricDrop)
+	case allowed&actionCluster != 0 && p.acceptWords("CLUSTERING", "KEY"):
+		a.Kind = ast.AlterTableDropClusterKey
+	case allowed&actionExternal != 0 && p.acceptWords("PARTITION"):
+		a.Kind = ast.AlterTableDropPartition
+		err = p.parsePartitionLocation(a)
+	case allowed&actionIceberg != 0 && p.acceptWords("PARTITION", "BY"):
+		a.Kind = ast.AlterTableDropPartitionBy
+		a.Partition, err = p.parseParenCondition()
+	case allowed&actionIceberg != 0 && p.startsDropVersionTag():
+		p.advance() // consume VERSION_TAG
+		a.Kind = ast.AlterTableDropVersionTag
+		if err = p.parseIfExists(&a.IfExists); err == nil {
+			a.VersionTag, err = p.parseIdent()
 		}
-		tok, err := p.expect(tokInt)
-		if err != nil {
-			return nil, false, err
+	case allowed&actionConstraint != 0 && p.startsConstraint():
+		a.Kind = ast.AlterTableDropConstraint
+		switch {
+		case p.acceptWords("PRIMARY", "KEY"):
+			a.IsPrimaryKey = true
+		case p.acceptWords("UNIQUE"):
+			a.DropUnique = true
+			a.ConstraintCols, err = p.parseIdentListInParens()
+		case p.acceptWords("FOREIGN", "KEY"):
+			a.DropForeignKey = true
+			a.ConstraintCols, err = p.parseIdentListInParens()
+		case p.acceptWords("CONSTRAINT"):
+			a.ConstraintName, err = p.parseIdent()
+		default:
+			return nil, p.syntaxErrorAtCur()
 		}
-		return &ast.TableProp{Name: "MAX_DATA_EXTENSION_TIME_IN_DAYS", Value: tok.Str}, true, nil
-
-	case p.curIs(kwCHANGE_TRACKING):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
-		}
-		if p.curIs(kwTRUE) || p.curIs(kwFALSE) {
-			tok := p.advance()
-			return &ast.TableProp{Name: "CHANGE_TRACKING", Value: tok.Str}, true, nil
-		}
-		return nil, false, p.syntaxErrorAtCur()
-
-	case p.curIs(kwDEFAULT_DDL_COLLATION):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
-		}
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return nil, false, err
-		}
-		return &ast.TableProp{Name: "DEFAULT_DDL_COLLATION", Value: tok.Str}, true, nil
-
-	case p.curIs(kwCOMMENT):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
-		}
-		tok, err := p.expect(tokString)
-		if err != nil {
-			return nil, false, err
-		}
-		return &ast.TableProp{Name: "COMMENT", Value: tok.Str}, true, nil
-
-	case p.curIs(kwSTAGE_FILE_FORMAT):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
-		}
-		if err := p.skipParenthesized(); err != nil {
-			return nil, false, err
-		}
-		return &ast.TableProp{Name: "STAGE_FILE_FORMAT", Value: "(...)"}, true, nil
-
-	case p.curIs(kwSTAGE_COPY_OPTIONS):
-		p.advance()
-		if p.curIs('=') {
-			p.advance()
-		}
-		if err := p.skipParenthesized(); err != nil {
-			return nil, false, err
-		}
-		return &ast.TableProp{Name: "STAGE_COPY_OPTIONS", Value: "(...)"}, true, nil
-
+		p.parseCascade(a)
+	case allowed&actionDropColumn != 0:
+		a.Kind = ast.AlterTableDropColumn
+		err = p.parseDroppedColumns(a)
+		p.parseCascade(a)
 	default:
-		// CONTACT <purpose> = <contact> [, ...] | CONTACT ( ... ).
-		if p.curIsWord("CONTACT") {
-			val, err := p.parseContactValue()
-			if err != nil {
-				return nil, false, err
-			}
-			return &ast.TableProp{Name: "CONTACT", Value: val}, true, nil
-		}
-		// The other properties the page lists (ICEBERG_DEFAULT_DDL_COLLATION,
-		// ENABLE_SCHEMA_EVOLUTION, ERROR_LOGGING, ROW_TIMESTAMP, or the ALTER
-		// ICEBERG TABLE ones) are KEY = value pairs; parseAssignment holds each
-		// to its documented values (propertyValues). Value keeps the value's
-		// source text.
-		known := tableSetProperties
-		if iceberg {
-			known = icebergTableSetProperties
-		}
-		wantKeys(p, known)
-		if p.startsAssignment() && p.isColumnNameToken(p.cur.Type) && known[strings.ToUpper(p.cur.Str)] {
-			eq := p.peekNext()
-			opt, err := p.parseAssignment()
-			if err != nil {
-				return nil, false, err
-			}
-			return &ast.TableProp{Name: opt.Name, Value: strings.TrimSpace(p.srcSlice(eq.Loc.End, opt.Loc.End))}, true, nil
-		}
-		return nil, false, nil
+		return nil, p.syntaxErrorAtCur()
 	}
-}
-
-// tableUnsetProperties and icebergTableUnsetProperties are the properties the
-// ALTER TABLE and ALTER ICEBERG TABLE pages let UNSET name (CONTACT <purpose>
-// is handled apart, for ALTER TABLE only). STAGE_FILE_FORMAT and
-// STAGE_COPY_OPTIONS stay because omni's SET has always taken them.
-//
-//	https://docs.snowflake.com/en/sql-reference/sql/alter-table
-//	https://docs.snowflake.com/en/sql-reference/sql/alter-iceberg-table
-var (
-	tableUnsetProperties = map[string]bool{
-		"DATA_RETENTION_TIME_IN_DAYS":     true,
-		"MAX_DATA_EXTENSION_TIME_IN_DAYS": true,
-		"CHANGE_TRACKING":                 true,
-		"DEFAULT_DDL_COLLATION":           true,
-		"ICEBERG_DEFAULT_DDL_COLLATION":   true,
-		"ENABLE_SCHEMA_EVOLUTION":         true,
-		"ERROR_LOGGING":                   true,
-		"COMMENT":                         true,
-		"ROW_TIMESTAMP":                   true,
-		"STAGE_FILE_FORMAT":               true,
-		"STAGE_COPY_OPTIONS":              true,
-	}
-	icebergTableUnsetProperties = map[string]bool{
-		"REPLACE_INVALID_CHARACTERS":     true,
-		"PATH_LAYOUT":                    true,
-		"LOG_EVENT_LEVEL":                true,
-		"ERROR_LOGGING":                  true,
-		"ENABLE_DATA_COMPACTION":         true,
-		"ICEBERG_MERGE_ON_READ_BEHAVIOR": true,
-		"ENABLE_ICEBERG_MERGE_ON_READ":   true,
-		"ENABLE_SCHEMA_EVOLUTION":        true,
-		"ALLOW_V3_EXPRESSION_DEFAULTS":   true,
-	}
-)
-
-// parseTableUnsetProps parses the UNSET property names (one or more, comma-sep).
-func (p *Parser) parseTableUnsetProps(iceberg bool) ([]string, error) {
-	name, err := p.parseTableUnsetPropName(iceberg)
 	if err != nil {
 		return nil, err
 	}
-	names := []string{name}
-	for p.curIs(',') {
-		next := p.peekNext()
-		if !p.isTableUnsetPropToken(next.Type) {
+	a.Loc.End = p.prev.Loc.End
+	return actions, nil
+}
+
+// parseDroppedColumns reads [ COLUMN ] [ IF EXISTS ] <col> [ , ... ], all of which
+// parentheses may enclose.
+func (p *Parser) parseDroppedColumns(a *ast.AlterTableAction) error {
+	_, paren := p.match('(')
+	for {
+		p.match(kwCOLUMN)
+		if err := p.parseIfExists(&a.IfExists); err != nil {
+			return err
+		}
+		col, err := p.parseColumnName()
+		if err != nil {
+			return err
+		}
+		a.DropColumnNames = append(a.DropColumnNames, col)
+		if _, ok := p.match(','); !ok {
 			break
 		}
-		p.advance() // consume ','
-		name, err = p.parseTableUnsetPropName(iceberg)
+	}
+	if paren {
+		_, err := p.expect(')')
+		return err
+	}
+	return nil
+}
+
+// parseCascade reads [ CASCADE | RESTRICT ].
+func (p *Parser) parseCascade(a *ast.AlterTableAction) {
+	if a.Cascade = p.acceptWords("CASCADE"); !a.Cascade {
+		a.Restrict = p.acceptWords("RESTRICT")
+	}
+}
+
+// ---------------------------------------------------------------------------
+// ALTER and MODIFY
+// ---------------------------------------------------------------------------
+
+// parseAlterAction reads { ALTER | MODIFY } of a constraint or of columns. cur is
+// the verb.
+func (p *Parser) parseAlterAction(allowed tableAction) ([]*ast.AlterTableAction, error) {
+	a := &ast.AlterTableAction{Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	metric := allowed&actionDataMetric != 0 && p.atWords("MODIFY", "DATA", "METRIC")
+	versionTag := allowed&actionIceberg != 0 && p.startsAlterVersionTag()
+	p.advance() // consume ALTER or MODIFY
+	var err error
+	switch {
+	case metric:
+		a.Kind = ast.AlterTableDataMetric
+		a.DataMetric, err = p.parseDataMetricAction(ast.DataMetricModify)
+	case versionTag:
+		a.Kind = ast.AlterTableAlterVersionTag
+		err = p.parseAlterVersionTag(a)
+	case allowed&actionConstraint != 0 && p.startsConstraint():
+		err = p.parseAlterConstraint(a)
+	case allowed&(actionColumnChange|actionsColumn) != 0:
+		return p.parseColumnChanges(a.Loc.Start, allowed)
+	default:
+		return nil, p.syntaxErrorAtCur()
+	}
+	if err != nil {
+		return nil, err
+	}
+	a.Loc.End = p.prev.Loc.End
+	return []*ast.AlterTableAction{a}, nil
+}
+
+// parseAlterConstraint reads which constraint changes, and one or more of its
+// properties:
+//
+//	{ CONSTRAINT <name> | PRIMARY KEY | UNIQUE ( <cols> ) | FOREIGN KEY ( <cols> ) } <property> ...
+//	<property> ::= [ NOT ] ENFORCED | { ENABLE | DISABLE } [ VALIDATE | NOVALIDATE ] | RELY | NORELY | COMMENT '<string>'
+func (p *Parser) parseAlterConstraint(a *ast.AlterTableAction) error {
+	a.Kind = ast.AlterTableAlterConstraint
+	var err error
+	switch {
+	case p.acceptWords("CONSTRAINT"):
+		a.ConstraintName, err = p.parseIdent()
+	case p.acceptWords("PRIMARY", "KEY"):
+		a.ConstraintTarget = "PRIMARY KEY"
+	case p.acceptWords("UNIQUE"):
+		a.ConstraintTarget = "UNIQUE"
+		a.ConstraintCols, err = p.parseIdentListInParens()
+	case p.acceptWords("FOREIGN", "KEY"):
+		a.ConstraintTarget = "FOREIGN KEY"
+		a.ConstraintCols, err = p.parseIdentListInParens()
+	default:
+		return p.syntaxErrorAtCur()
+	}
+	if err != nil {
+		return err
+	}
+	start := p.cur.Loc.Start
+	for {
+		switch {
+		case p.acceptWords("NOT", "ENFORCED"), p.acceptWords("ENFORCED"), p.acceptWords("RELY"), p.acceptWords("NORELY"):
+		case p.acceptWords("ENABLE"), p.acceptWords("DISABLE"):
+			if !p.acceptWords("VALIDATE") {
+				p.acceptWords("NOVALIDATE")
+			}
+		case p.acceptWords("COMMENT"):
+			if _, err := p.expect(tokString); err != nil {
+				return err
+			}
+		case p.cur.Loc.Start == start:
+			return p.syntaxErrorAtCur()
+		default:
+			a.ConstraintProps = p.srcSlice(start, p.prev.Loc.End)
+			return nil
+		}
+	}
+}
+
+// parseColumnChanges reads what changes in one or more columns, which
+// parentheses may enclose:
+//
+//	[ COLUMN ] <col> <change> [ , [ COLUMN ] <col> <change> ... ]
+//
+// One ALTER makes one sort of change: the types, defaults, constraints and
+// comments of its columns, or their policies or tags of one kind.
+func (p *Parser) parseColumnChanges(start int, allowed tableAction) ([]*ast.AlterTableAction, error) {
+	_, paren := p.match('(')
+	if paren {
+		allowed &^= actionColumnProjection
+	}
+	var actions []*ast.AlterTableAction
+	for {
+		at := p.cur
+		_, column := p.match(kwCOLUMN)
+		col, err := p.parseColumnName()
 		if err != nil {
 			return nil, err
 		}
-		names = append(names, name)
+		a := &ast.AlterTableAction{Loc: ast.Loc{Start: at.Loc.Start}}
+		if len(actions) == 0 {
+			a.Loc.Start = start
+		}
+		if err := p.parseColumnChange(a, col, column, allowed); err != nil {
+			return nil, err
+		}
+		if len(actions) > 0 && actions[0].Kind != a.Kind {
+			return nil, &ParseError{Position: at.Loc.Start, End: at.Loc.End, Message: "syntax error: one ALTER makes one sort of change to columns"}
+		}
+		if len(actions) > 0 && a.Kind == ast.AlterTableAlterColumn {
+			actions[0].ColumnAlters = append(actions[0].ColumnAlters, a.ColumnAlters...)
+		} else {
+			actions = append(actions, a)
+		}
+		actions[len(actions)-1].Loc.End = p.prev.Loc.End
+		if _, ok := p.match(','); !ok {
+			break
+		}
 	}
-	return names, nil
+	if paren {
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
+		}
+		actions[len(actions)-1].Loc.End = p.prev.Loc.End
+	}
+	return actions, nil
 }
 
-// parseTableUnsetPropName parses a single UNSET property name: one the page
-// lists, or (ALTER TABLE only) CONTACT <purpose>.
-func (p *Parser) parseTableUnsetPropName(iceberg bool) (string, error) {
-	if !iceberg && p.curIsWord("CONTACT") && p.isColumnNameToken(p.peekNext().Type) {
-		// UNSET CONTACT <purpose>
-		return p.parseUnsetContact()
+// parseColumnChange reads what follows the column's name. column says that the
+// word COLUMN came before it, which UNSET of a masking policy or a tag needs.
+func (p *Parser) parseColumnChange(a *ast.AlterTableAction, col ast.Ident, column bool, allowed tableAction) error {
+	a.Column = col
+	var err error
+	switch {
+	case p.curIs(kwSET) && p.nextIs(kwMASKING):
+		p.advance() // consume SET
+		p.advance() // consume MASKING
+		a.Kind = ast.AlterTableSetMaskingPolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
+			return err
+		}
+		if _, ok := p.match(kwUSING); ok {
+			if a.PolicyCols, err = p.parseIdentListInParens(); err != nil {
+				return err
+			}
+		}
+		a.PolicyForce = p.acceptWords("FORCE")
+		return nil
+	case column && p.acceptWords("UNSET", "MASKING", "POLICY"):
+		a.Kind = ast.AlterTableUnsetMaskingPolicy
+		return nil
+	case allowed&actionColumnProjection != 0 && p.acceptWords("SET", "PROJECTION"):
+		a.Kind = ast.AlterTableSetProjectionPolicy
+		if a.PolicyName, err = p.parsePolicyName(); err != nil {
+			return err
+		}
+		a.PolicyForce = p.acceptWords("FORCE")
+		return nil
+	case allowed&actionColumnProjection != 0 && p.acceptWords("UNSET", "PROJECTION", "POLICY"):
+		a.Kind = ast.AlterTableUnsetProjectionPolicy
+		return nil
+	case allowed&actionColumnTag != 0 && p.curIs(kwSET) && p.nextIs(kwTAG):
+		p.advance() // consume SET
+		a.Kind = ast.AlterTableSetColumnTag
+		a.Tags, err = p.parseSetTags()
+		return err
+	case column && allowed&actionColumnTag != 0 && p.curIs(kwUNSET) && p.nextIs(kwTAG):
+		p.advance() // consume UNSET
+		a.Kind = ast.AlterTableUnsetColumnTag
+		a.UnsetTags, err = p.parseUnsetTags()
+		return err
 	}
-	known := tableUnsetProperties
-	if iceberg {
-		known = icebergTableUnsetProperties
-	}
-	name := strings.ToUpper(p.cur.Str)
-	if p.curIs(tokQuotedIdent) || !known[name] {
-		return "", p.syntaxErrorAtCur()
-	}
-	p.advance()
-	return name, nil
+	a.Kind, a.Column = ast.AlterTableAlterColumn, ast.Ident{}
+	change := &ast.ColumnAlter{Column: col}
+	a.ColumnAlters = []*ast.ColumnAlter{change}
+	return p.parsePlainColumnChange(change, allowed)
 }
 
-// isTableUnsetPropToken returns true if tok can be a TABLE UNSET prop name.
-func (p *Parser) isTableUnsetPropToken(tokType int) bool {
-	switch tokType {
-	case kwDATA_RETENTION_TIME_IN_DAYS, kwMAX_DATA_EXTENSION_TIME_IN_DAYS,
-		kwCHANGE_TRACKING, kwDEFAULT_DDL_COLLATION, kwCOMMENT:
-		return true
+// parsePlainColumnChange reads a change that is no policy's and no tag's:
+//
+//	COMMENT '<string>' | UNSET COMMENT
+//	[ SET ] NOT NULL | DROP NOT NULL
+//	[ SET ] [ WRITE ] DEFAULT <expr> | DROP [ WRITE ] DEFAULT
+//	[ [ SET DATA ] TYPE ] <type> [ COLLATE '<collation>' ] [ RENAME FIELDS ]
+func (p *Parser) parsePlainColumnChange(c *ast.ColumnAlter, allowed tableAction) error {
+	switch {
+	case p.curIs(kwCOMMENT) && p.nextIs(tokString):
+		p.advance() // consume COMMENT
+		comment := p.advance().Str
+		c.Kind, c.Comment = ast.ColumnAlterSetComment, &comment
+		return nil
+	case p.acceptWords("UNSET", "COMMENT"):
+		c.Kind = ast.ColumnAlterUnsetComment
+		return nil
+	case allowed&actionColumnChange == 0:
+		return p.syntaxErrorAtCur()
+	case p.acceptWords("DROP", "NOT", "NULL"):
+		c.Kind = ast.ColumnAlterDropNotNull
+		return nil
+	case p.acceptWords("DROP", "DEFAULT"):
+		c.Kind = ast.ColumnAlterDropDefault
+		return nil
+	case p.acceptWords("DROP", "WRITE", "DEFAULT"):
+		c.Kind = ast.ColumnAlterDropWriteDefault
+		return nil
 	}
-	return p.isColumnNameToken(tokType) && !p.isAlterTableActionKeyword(tokType)
+	_, set := p.match(kwSET)
+	var err error
+	switch {
+	case p.acceptWords("NOT", "NULL"):
+		c.Kind = ast.ColumnAlterSetNotNull
+		return nil
+	case p.acceptWords("DEFAULT"):
+		c.Kind = ast.ColumnAlterSetDefault
+		c.DefaultExpr, err = p.parseExpr()
+		return err
+	case p.acceptWords("WRITE", "DEFAULT"):
+		c.Kind = ast.ColumnAlterSetWriteDefault
+		c.DefaultExpr, err = p.parseExpr()
+		return err
+	case set:
+		if err := p.expectWords("DATA", "TYPE"); err != nil {
+			return err
+		}
+	default:
+		p.acceptWords("TYPE")
+	}
+	c.Kind = ast.ColumnAlterSetDataType
+	if c.DataType, err = p.parseDataType(); err != nil {
+		return err
+	}
+	if _, ok := p.match(kwCOLLATE); ok {
+		tok, err := p.expect(tokString)
+		if err != nil {
+			return err
+		}
+		c.Collate = tok.Str
+	}
+	c.RenameFields = p.acceptWords("RENAME", "FIELDS")
+	return nil
 }
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
-// isColumnNameToken returns true if tok could be a column name.
-func (p *Parser) isColumnNameToken(tokType int) bool {
-	if tokType == tokIdent {
-		return true
+// parseColumnName reads the name of a table's column. CONSTRAINT names one only
+// in quotes.
+func (p *Parser) parseColumnName() (ast.Ident, error) {
+	if p.curIs(kwCONSTRAINT) {
+		return ast.Ident{}, p.syntaxErrorAtCur()
 	}
-	return p.isNonReservedKeyword(tokType)
-}
-
-// isNonReservedKeyword returns true if tokType is a keyword that can be a name
-// without quotes. This is used to disambiguate comma-separated lists where the
-// next token could be a column name that happens to be a keyword.
-func (p *Parser) isNonReservedKeyword(tokType int) bool {
-	return tokType >= kwABORT && isNameToken(tokType)
+	return p.parseIdent()
 }

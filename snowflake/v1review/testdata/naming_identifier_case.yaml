@@ -116,9 +116,9 @@
         column: 0
       endposition: null
 - statement: |-
-    ALTER TABLE mytable RENAME COLUMN a TO "b",
-      RENAME COLUMN c TO D,
-      RENAME COLUMN e TO "f";
+    ALTER TABLE mytable RENAME COLUMN a TO "b";
+    ALTER TABLE mytable RENAME COLUMN c TO D;
+    ALTER TABLE mytable RENAME COLUMN e TO "f";
   want:
     - status: 2
       code: 309

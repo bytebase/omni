@@ -12,8 +12,8 @@ import (
 //   - ALTER TABLE ... RENAME TO, and ALTER TABLE ... SWAP WITH, which
 //     "renames two tables in a single transaction";
 //   - ALTER DYNAMIC TABLE ... RENAME TO and SWAP WITH;
-//   - ALTER VIEW, ALTER MATERIALIZED VIEW, and ALTER SEMANTIC VIEW ...
-//     RENAME TO;
+//   - ALTER VIEW, ALTER MATERIALIZED VIEW, ALTER SEMANTIC VIEW, and ALTER
+//     EXTERNAL TABLE ... RENAME TO, the last a form its page leaves out;
 //   - ALTER TABLE ... RENAME COLUMN.
 //
 // Renaming another object (a database, a schema, a sequence, a stage, a
@@ -51,19 +51,31 @@ func checkDisallowRename(s *statement, r *reporter) {
 				}
 			}
 		case *ast.AlterDynamicTableStmt:
-			switch v.Action {
-			case ast.AlterDynamicTableRename:
-				report(anchor(s, v, v.Loc), renames("dynamic table", v.Name, v.NewName))
-			case ast.AlterDynamicTableSwap:
-				report(anchor(s, v, v.Loc), swaps("dynamic tables", v.Name, v.NewName))
+			for _, a := range v.Actions {
+				switch a.Kind {
+				case ast.AlterTableRename:
+					report(anchor(s, v, v.Loc), renames("dynamic table", v.Name, a.NewName))
+				case ast.AlterTableSwapWith:
+					report(anchor(s, v, v.Loc), swaps("dynamic tables", v.Name, a.NewName))
+				}
+			}
+		case *ast.AlterExternalTableStmt:
+			for _, a := range v.Actions {
+				if a.Kind == ast.AlterTableRename {
+					report(anchor(s, v, v.Loc), renames("external table", v.Name, a.NewName))
+				}
 			}
 		case *ast.AlterViewStmt:
-			if v.Action == ast.AlterViewRename {
-				report(anchor(s, v, v.Loc), renames("view", v.Name, v.NewName))
+			for _, a := range v.Actions {
+				if a.Kind == ast.AlterTableRename {
+					report(anchor(s, v, v.Loc), renames("view", v.Name, a.NewName))
+				}
 			}
 		case *ast.AlterMaterializedViewStmt:
-			if v.Action == ast.AlterMVRename {
-				report(anchor(s, v, v.Loc), renames("materialized view", v.Name, v.NewName))
+			for _, a := range v.Actions {
+				if a.Kind == ast.AlterTableRename {
+					report(anchor(s, v, v.Loc), renames("materialized view", v.Name, a.NewName))
+				}
 			}
 		case *ast.AlterSemanticViewStmt:
 			if v.Action == ast.AlterSemanticViewRename {

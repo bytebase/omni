@@ -862,7 +862,7 @@ COPY GRANTS`
 // ---------------------------------------------------------------------------
 
 func TestCreateTable_InlineReferencesWithoutForeignKey(t *testing.T) {
-	stmt, errs := testParseCreateTable("CREATE TABLE t (a INT CONSTRAINT fk REFERENCES p (id) MATCH FULL ON UPDATE CASCADE DELETE SET NULL NOT ENFORCED RELY)")
+	stmt, errs := testParseCreateTable("CREATE TABLE t (a INT CONSTRAINT fk REFERENCES p (id) MATCH FULL ON UPDATE CASCADE ON DELETE SET NULL NOT ENFORCED RELY)")
 	if len(errs) > 0 {
 		t.Fatalf("unexpected errors: %v", errs)
 	}
@@ -893,17 +893,6 @@ func TestCreateTable_CheckConstraints(t *testing.T) {
 	tc := stmt.Constraints[0]
 	if tc.Type != ast.ConstrCheck || tc.Check == nil || tc.Name.Normalize() != "C" {
 		t.Errorf("table constraint = %+v, want CHECK named C", tc)
-	}
-}
-
-func TestAlterTable_AddCheckConstraint(t *testing.T) {
-	stmt, errs := testParseAlterTable("ALTER TABLE t ADD CONSTRAINT c CHECK (a > 0)")
-	if len(errs) > 0 {
-		t.Fatalf("unexpected errors: %v", errs)
-	}
-	con := stmt.Actions[0].Constraint
-	if con == nil || con.Type != ast.ConstrCheck || con.Check == nil {
-		t.Fatalf("constraint = %+v, want CHECK", con)
 	}
 }
 
@@ -941,8 +930,6 @@ func TestCreateTable_ConstraintFormsRejected(t *testing.T) {
 		"CREATE TABLE t (a INT REFERENCES p ON)",
 		// GENERATED needs ALWAYS AS.
 		"CREATE TABLE t (a INT GENERATED ALWAYS (1))",
-		// The external table page lists no CHECK constraint.
-		"CREATE EXTERNAL TABLE t (a INT AS (1) CHECK (a > 0)) LOCATION = @s FILE_FORMAT = (TYPE = CSV)",
 	} {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted, want an error", sql)

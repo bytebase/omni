@@ -1515,7 +1515,7 @@ type TagAssignment struct {
 type CloneSource struct {
 	Source   *ObjectName
 	AtBefore string // "AT" or "BEFORE"; empty if no time travel
-	Kind     string // "TIMESTAMP"/"OFFSET"/"STATEMENT"
+	Kind     string // "TIMESTAMP"/"OFFSET"/"STATEMENT"/"STREAM"/"VERSION"
 	Value    Node   // the time-travel value expression (e.g. a string literal or TO_TIMESTAMP_TZ(...))
 }
 
@@ -1569,7 +1569,6 @@ type CreateTableStmt struct {
 	Iceberg           bool          // CREATE [TRANSIENT] ICEBERG TABLE
 	PartitionBy       []Node        // PARTITION BY ( col | transform(...) , ... ); ColumnRef or FuncCallExpr items; nil if absent
 	CopyTags          bool          // COPY TAGS
-	Purge             bool          // PURGE
 	AggregationPolicy *ObjectName   // [WITH] AGGREGATION POLICY name; nil if absent
 	Contacts          []*CopyOption // WITH CONTACT ( purpose = contact [, ...] ); nil if absent
 	Loc
@@ -1627,6 +1626,7 @@ type TableIndex struct {
 	Name    Ident   // index name
 	Columns []Ident // indexed column names (one or more)
 	Include []Ident // INCLUDE ( <col> [, <col>...] ); nil if absent
+	Comment *string // COMMENT '<string>'; nil if absent
 	Loc
 }
 
@@ -2237,8 +2237,9 @@ type ViewColumn struct {
 	MaskingUsing  []Ident     // USING (col, ...); nil if absent
 	// ProjectionPolicy is [ WITH ] PROJECTION POLICY p; nil if absent.
 	ProjectionPolicy *ObjectName
-	Tags             []*TagAssignment // WITH TAG (...); nil if absent
-	Comment          *string          // COMMENT 'text'; nil if absent
+	Tags             []*TagAssignment  // WITH TAG (...); nil if absent
+	Comment          *string           // COMMENT 'text'; nil if absent
+	InlineConstraint *InlineConstraint // PRIMARY KEY, UNIQUE or REFERENCES; nil if absent
 	Loc              Loc
 }
 
@@ -2261,10 +2262,11 @@ type CreateViewStmt struct {
 	Recursive   bool
 	IfNotExists bool
 	Name        *ObjectName
-	Columns     []*ViewColumn // optional column list from ( col [COMMENT 'x'], ... )
-	ViewCols    []*ViewColumn // view_col* — column masking/tag bindings (outside parens)
+	Columns     []*ViewColumn      // optional column list from ( col [COMMENT 'x'], ... )
+	Constraints []*TableConstraint // out-of-line constraints after the columns; nil if absent
 	CopyGrants  bool
 	Comment     *string          // COMMENT = 'str'; nil if absent
+	Options     []*CopyOption    // the other properties, CHANGE_TRACKING = TRUE and the like
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
 	RowPolicy   *RowAccessPolicy // WITH ROW ACCESS POLICY ...; nil if absent
 	Query       Node             // the AS query body
@@ -2284,10 +2286,11 @@ type CreateMaterializedViewStmt struct {
 	Interactive bool // CREATE INTERACTIVE MATERIALIZED VIEW (INTERACTIVE modifier)
 	IfNotExists bool
 	Name        *ObjectName
-	Columns     []*ViewColumn // optional column list
-	ViewCols    []*ViewColumn // view_col* — column masking/tag bindings
+	Columns     []*ViewColumn      // optional column list
+	Constraints []*TableConstraint // out-of-line constraints after the columns; nil if absent
 	CopyGrants  bool
 	Comment     *string          // COMMENT = 'str'; nil if absent
+	Options     []*CopyOption    // the other properties
 	ClusterBy   []Node           // CLUSTER BY (exprs); nil if absent
 	Linear      bool             // CLUSTER BY LINEAR modifier
 	Tags        []*TagAssignment // WITH TAG (...); nil if absent
@@ -2299,148 +2302,24 @@ type CreateMaterializedViewStmt struct {
 var _ Node = (*CreateMaterializedViewStmt)(nil)
 
 // ---------------------------------------------------------------------------
-// ALTER VIEW — action enum and statement
+// ALTER VIEW and ALTER MATERIALIZED VIEW
 // ---------------------------------------------------------------------------
 
-// AlterViewAction discriminates the action variants of ALTER VIEW.
-type AlterViewAction int
-
-const (
-	AlterViewRename                      AlterViewAction = iota // RENAME TO
-	AlterViewSetComment                                         // SET COMMENT = '...'
-	AlterViewUnsetComment                                       // UNSET COMMENT
-	AlterViewSetSecure                                          // SET SECURE
-	AlterViewUnsetSecure                                        // UNSET SECURE
-	AlterViewSetTag                                             // SET TAG (...)
-	AlterViewUnsetTag                                           // UNSET TAG (...)
-	AlterViewAddRowAccessPolicy                                 // ADD ROW ACCESS POLICY
-	AlterViewDropRowAccessPolicy                                // DROP ROW ACCESS POLICY
-	AlterViewDropAllRowAccessPolicies                           // DROP ALL ROW ACCESS POLICIES
-	AlterViewColumnSetMaskingPolicy                             // ALTER COLUMN col SET MASKING POLICY
-	AlterViewColumnUnsetMaskingPolicy                           // ALTER COLUMN col UNSET MASKING POLICY
-	AlterViewColumnSetTag                                       // ALTER COLUMN col SET TAG (...)
-	AlterViewColumnUnsetTag                                     // ALTER COLUMN col UNSET TAG (...)
-	AlterViewSetAggregationPolicy                               // SET AGGREGATION POLICY name [ ENTITY KEY (...) ] [ FORCE ]
-	AlterViewUnsetAggregationPolicy                             // UNSET AGGREGATION POLICY
-	AlterViewSetJoinPolicy                                      // SET JOIN POLICY name [ ALLOWED/ENFORCED JOIN KEYS (...) ]
-	AlterViewUnsetJoinPolicy                                    // UNSET JOIN POLICY
-	AlterViewSetChangeTracking                                  // SET CHANGE_TRACKING = { TRUE | FALSE }
-	AlterViewSetContact                                         // SET CONTACT purpose = contact [, ...]
-	AlterViewUnsetContact                                       // UNSET CONTACT purpose
-	AlterViewDataMetric                                         // data metric function action (see DataMetric)
-	AlterViewColumnSetProjectionPolicy                          // ALTER COLUMN col SET PROJECTION POLICY p [FORCE]
-	AlterViewColumnUnsetProjectionPolicy                        // ALTER COLUMN col UNSET PROJECTION POLICY
-	AlterViewAddColumn                                          // ADD [COLUMN] [IF NOT EXISTS] col type [policies] [TAG (...)]
-)
-
-// AlterViewStmt represents ALTER VIEW ... (all action variants).
+// AlterViewStmt represents ALTER VIEW [ IF EXISTS ] <name> <action>.
 type AlterViewStmt struct {
-	IfExists      bool
-	Name          *ObjectName
-	Action        AlterViewAction
-	NewName       *ObjectName      // RENAME TO
-	Comment       *string          // SET COMMENT = '...'
-	Secure        bool             // true = SET SECURE; false = UNSET SECURE (check Action)
-	Tags          []*TagAssignment // SET TAG (...)
-	UnsetTags     []*ObjectName    // UNSET TAG (...)
-	PolicyName    *ObjectName      // ADD/DROP ROW ACCESS POLICY name; also SET {AGGREGATION|JOIN} POLICY name
-	PolicyCols    []Ident          // ON (col, ...) for ADD ROW ACCESS POLICY
-	PolicyKeyCols []Ident          // ENTITY KEY (...) / ALLOWED|ENFORCED JOIN KEYS (...) for SET {AGGREGATION|JOIN} POLICY
-	PolicyKeyKind string           // "ALLOWED" or "ENFORCED" for SET JOIN POLICY ... JOIN KEYS; "" if no keys clause
-	PolicyForce   bool             // FORCE for SET {AGGREGATION|JOIN} POLICY
-	Column        Ident            // ALTER COLUMN col name; ADD COLUMN col name
-	MaskingPolicy *ObjectName      // SET MASKING POLICY p
-	MaskingUsing  []Ident          // USING (col, ...)
-	// ColumnActions is the full comma-separated MODIFY/ALTER column action
-	// list — ALTER VIEW v MODIFY COLUMN a SET MASKING POLICY p, COLUMN b
-	// UNSET MASKING POLICY. It is populated (len >= 1) for every column
-	// action statement; the FIRST element is mirrored into the legacy
-	// single-action fields above (Action / Column / MaskingPolicy /
-	// MaskingUsing / Tags / UnsetTags) for backward compatibility.
-	ColumnActions []*AlterViewColumnAction
-	// AddPolicyName / AddPolicyCols carry the `, ADD ROW ACCESS POLICY p ON
-	// (cols)` tail of the documented drop-and-add combination form:
-	// ALTER VIEW v DROP ROW ACCESS POLICY p1, ADD ROW ACCESS POLICY p2 ON (c).
-	// They are set only when Action == AlterViewDropRowAccessPolicy.
-	AddPolicyName *ObjectName
-	AddPolicyCols []Ident
-	// ChangeTracking is the SET CHANGE_TRACKING value.
-	ChangeTracking bool
-	// Contact is the verbatim `purpose = contact [, ...]` of SET CONTACT, or
-	// the purpose of UNSET CONTACT.
-	Contact    string
-	DataMetric *DataMetricAction // AlterViewDataMetric
-	// ADD COLUMN: Column, ColumnType, IfNotExists, MaskingPolicy /
-	// MaskingUsing, ProjectionPolicy and Tags.
-	IfNotExists      bool
-	ColumnType       *TypeName
-	ProjectionPolicy *ObjectName
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
-}
-
-// AlterViewColumnAction is one element of an ALTER VIEW column action list:
-//
-//	{ALTER|MODIFY} [COLUMN] <col> SET MASKING POLICY <p> [USING (...)] [FORCE]
-//	                        | UNSET MASKING POLICY
-//	                        | SET PROJECTION POLICY <p> [FORCE]
-//	                        | UNSET PROJECTION POLICY
-//	                        | SET TAG <t> = '<v>' [, ...]
-//	                        | UNSET TAG <t> [, ...]
-//
-// Action is one of the AlterViewColumn* values. ALTER DYNAMIC TABLE's column
-// actions have the same grammar and use this type too.
-type AlterViewColumnAction struct {
-	Column           Ident
-	Action           AlterViewAction
-	MaskingPolicy    *ObjectName      // SET MASKING POLICY p
-	MaskingUsing     []Ident          // USING (col, ...)
-	ProjectionPolicy *ObjectName      // SET PROJECTION POLICY p
-	Force            bool             // FORCE after SET MASKING / PROJECTION POLICY
-	Tags             []*TagAssignment // SET TAG (...)
-	UnsetTags        []*ObjectName    // UNSET TAG (...)
-	Loc              Loc
 }
 
 var _ Node = (*AlterViewStmt)(nil)
 
-// ---------------------------------------------------------------------------
-// ALTER MATERIALIZED VIEW — action enum and statement
-// ---------------------------------------------------------------------------
-
-// AlterMaterializedViewAction discriminates the action variants of ALTER MATERIALIZED VIEW.
-type AlterMaterializedViewAction int
-
-const (
-	AlterMVRename            AlterMaterializedViewAction = iota // RENAME TO
-	AlterMVClusterBy                                            // CLUSTER BY (exprs)
-	AlterMVDropClusteringKey                                    // DROP CLUSTERING KEY
-	AlterMVSuspend                                              // SUSPEND
-	AlterMVResume                                               // RESUME
-	AlterMVSuspendRecluster                                     // SUSPEND RECLUSTER
-	AlterMVResumeRecluster                                      // RESUME RECLUSTER
-	AlterMVSetSecure                                            // SET SECURE
-	AlterMVUnsetSecure                                          // UNSET SECURE
-	AlterMVSetComment                                           // SET COMMENT = '...'
-	AlterMVUnsetComment                                         // UNSET COMMENT
-	AlterMVSetContact                                           // SET CONTACT purpose = contact [, ...] [COMMENT = '...']
-	AlterMVUnsetContact                                         // UNSET CONTACT purpose
-	AlterMVDataMetric                                           // SET / UNSET DATA_METRIC_SCHEDULE (see DataMetric)
-)
-
-// AlterMaterializedViewStmt represents ALTER MATERIALIZED VIEW ... (all action variants).
-// Note: the legacy grammar does NOT support IF EXISTS for ALTER MATERIALIZED VIEW.
+// AlterMaterializedViewStmt represents ALTER MATERIALIZED VIEW [ IF EXISTS ] <name> <action>.
 type AlterMaterializedViewStmt struct {
-	Name      *ObjectName
-	Action    AlterMaterializedViewAction
-	NewName   *ObjectName // RENAME TO
-	ClusterBy []Node      // CLUSTER BY (exprs)
-	Linear    bool        // CLUSTER BY LINEAR modifier
-	Comment   *string     // SET COMMENT = '...'
-	Secure    bool        // true = SET SECURE; false = UNSET SECURE (check Action)
-	// Contact is the verbatim `purpose = contact [, ...]` of SET [SECURE]
-	// CONTACT, or the purpose of UNSET CONTACT.
-	Contact    string
-	DataMetric *DataMetricAction // AlterMVDataMetric
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
 }
 
@@ -2450,7 +2329,8 @@ var _ Node = (*AlterMaterializedViewStmt)(nil)
 // ALTER TABLE DDL — enums, helpers, and statement node
 // ---------------------------------------------------------------------------
 
-// AlterTableActionKind discriminates the action variants of ALTER TABLE.
+// AlterTableActionKind is what an ALTER of a table or a view does. A kind of
+// table or view takes some of them only.
 type AlterTableActionKind int
 
 const (
@@ -2459,49 +2339,64 @@ const (
 	AlterTableAddColumn                                              // ADD [COLUMN] [IF NOT EXISTS] col_def [, ...]
 	AlterTableDropColumn                                             // DROP [COLUMN] [IF EXISTS] col [, ...]
 	AlterTableRenameColumn                                           // RENAME COLUMN old TO new
-	AlterTableAlterColumn                                            // ALTER/MODIFY COLUMN col ...
-	AlterTableAddConstraint                                          // ADD [CONSTRAINT name] PK/UK/FK
+	AlterTableAlterColumn                                            // ALTER/MODIFY [COLUMN] col ...
+	AlterTableAddIndex                                               // ADD INDEX i (cols)
+	AlterTableAddConstraint                                          // ADD [CONSTRAINT name] PK/UK/FK/CHECK
 	AlterTableDropConstraint                                         // DROP CONSTRAINT name | DROP PRIMARY KEY | DROP UNIQUE
 	AlterTableRenameConstraint                                       // RENAME CONSTRAINT old TO new
+	AlterTableAlterConstraint                                        // ALTER/MODIFY {CONSTRAINT n | PRIMARY KEY | UNIQUE (cols) | FOREIGN KEY (cols)} props
 	AlterTableClusterBy                                              // CLUSTER BY [LINEAR] (exprs)
 	AlterTableDropClusterKey                                         // DROP CLUSTERING KEY
-	AlterTableRecluster                                              // RECLUSTER [MAX_SIZE = n] [WHERE expr]
+	AlterTableRecluster                                              // RECLUSTER [properties] [WHERE expr]
 	AlterTableSuspendRecluster                                       // SUSPEND RECLUSTER
 	AlterTableResumeRecluster                                        // RESUME RECLUSTER
-	AlterTableSet                                                    // SET properties
-	AlterTableUnset                                                  // UNSET properties
-	AlterTableSetTag                                                 // SET TAG (...)
-	AlterTableUnsetTag                                               // UNSET TAG (...)
+	AlterTableSuspend                                                // SUSPEND
+	AlterTableResume                                                 // RESUME
+	AlterTableSet                                                    // SET properties | SET CONTACT ...
+	AlterTableUnset                                                  // UNSET properties | UNSET CONTACT ... | UNSET DCM PROJECT
+	AlterTableSetSecure                                              // SET SECURE
+	AlterTableUnsetSecure                                            // UNSET SECURE
+	AlterTableSetTag                                                 // SET TAG ...
+	AlterTableUnsetTag                                               // UNSET TAG ...
 	AlterTableAddRowAccessPolicy                                     // ADD ROW ACCESS POLICY name ON (cols)
 	AlterTableDropRowAccessPolicy                                    // DROP ROW ACCESS POLICY name
 	AlterTableDropAllRowAccessPolicies                               // DROP ALL ROW ACCESS POLICIES
-	AlterTableAddSearchOpt                                           // ADD SEARCH OPTIMIZATION [ON ...]
-	AlterTableDropSearchOpt                                          // DROP SEARCH OPTIMIZATION [ON ...]
-	AlterTableSetMaskingPolicy                                       // ALTER/MODIFY COLUMN col SET MASKING POLICY
-	AlterTableUnsetMaskingPolicy                                     // ALTER/MODIFY COLUMN col UNSET MASKING POLICY
-	AlterTableSetColumnTag                                           // ALTER/MODIFY col SET TAG (...)
-	AlterTableUnsetColumnTag                                         // ALTER/MODIFY col UNSET TAG (...)
-	AlterTableAlterConstraint                                        // ALTER/MODIFY {CONSTRAINT n | PRIMARY KEY | UNIQUE | FOREIGN KEY} (cols) props
 	AlterTableSetAggregationPolicy                                   // SET AGGREGATION POLICY p [ENTITY KEY (cols)] [FORCE]
 	AlterTableUnsetAggregationPolicy                                 // UNSET AGGREGATION POLICY
-	AlterTableSetJoinPolicy                                          // SET JOIN POLICY p [FORCE]
+	AlterTableSetJoinPolicy                                          // SET JOIN POLICY p [FORCE] [ALLOWED JOIN KEYS (cols)]
 	AlterTableUnsetJoinPolicy                                        // UNSET JOIN POLICY
-	AlterTableSetProjectionPolicy                                    // ALTER/MODIFY [COLUMN] col SET PROJECTION POLICY p [FORCE]
-	AlterTableUnsetProjectionPolicy                                  // ALTER/MODIFY [COLUMN] col UNSET PROJECTION POLICY
 	AlterTableAddStorageLifecyclePolicy                              // ADD STORAGE LIFECYCLE POLICY p ON (cols)
 	AlterTableDropStorageLifecyclePolicy                             // DROP STORAGE LIFECYCLE POLICY
-	AlterTableDataMetric                                             // data metric function action (see DataMetric)
-	AlterTableRefresh                                                // ICEBERG: REFRESH ['<path>']
-	AlterTableConvertToManaged                                       // ICEBERG: CONVERT TO MANAGED [options]
-	AlterTableOptimize                                               // ICEBERG: OPTIMIZE (REMOVE_POSITION_DELETES)
-	AlterTableAddPartitionBy                                         // ICEBERG: ADD PARTITION BY (expr)
-	AlterTableDropPartitionBy                                        // ICEBERG: DROP PARTITION BY (expr)
-	AlterTableReplacePartitionBy                                     // ICEBERG: REPLACE PARTITION BY (expr) WITH (expr)
-	AlterTableCreateVersionTag                                       // ICEBERG: CREATE [OR REPLACE] VERSION_TAG [IF NOT EXISTS] n [AS OF ...]
-	AlterTableAlterVersionTag                                        // ICEBERG: ALTER VERSION_TAG n AS OF ...
-	AlterTableReplaceVersionTag                                      // ICEBERG: REPLACE VERSION_TAG n AS OF ... [RETAIN ...]
-	AlterTableDropVersionTag                                         // ICEBERG: DROP VERSION_TAG [IF EXISTS] n
-	AlterTableUpgradeIcebergVersion                                  // ICEBERG: UPGRADE TO ICEBERG VERSION n
+	AlterTableSetMaskingPolicy                                       // ALTER/MODIFY [COLUMN] col SET MASKING POLICY p [USING (cols)] [FORCE]
+	AlterTableUnsetMaskingPolicy                                     // ALTER/MODIFY COLUMN col UNSET MASKING POLICY
+	AlterTableSetProjectionPolicy                                    // ALTER/MODIFY [COLUMN] col SET PROJECTION POLICY p [FORCE]
+	AlterTableUnsetProjectionPolicy                                  // ALTER/MODIFY [COLUMN] col UNSET PROJECTION POLICY
+	AlterTableSetColumnTag                                           // ALTER/MODIFY [COLUMN] col SET TAG ...
+	AlterTableUnsetColumnTag                                         // ALTER/MODIFY COLUMN col UNSET TAG ...
+	AlterTableAddSearchOpt                                           // ADD SEARCH OPTIMIZATION [ON ...]
+	AlterTableDropSearchOpt                                          // DROP SEARCH OPTIMIZATION [ON ...]
+	AlterTableSuspendSearchOpt                                       // SUSPEND SEARCH OPTIMIZATION
+	AlterTableResumeSearchOpt                                        // RESUME SEARCH OPTIMIZATION
+	AlterTableDataMetric                                             // ADD | DROP | MODIFY DATA METRIC FUNCTION (see DataMetric)
+	AlterTableRefresh                                                // REFRESH ['<path>' | COPY SESSION]
+	AlterTableAddFiles                                               // ADD FILES ('<path>', ...)
+	AlterTableRemoveFiles                                            // REMOVE FILES ('<path>', ...)
+	AlterTableAddPartition                                           // ADD PARTITION (col = value, ...) LOCATION '<path>'
+	AlterTableDropPartition                                          // DROP PARTITION LOCATION '<path>'
+	AlterTableSetExecuteAsUser                                       // SET EXECUTE AS USER u [USE SECONDARY ROLES ...]
+	AlterTableUnsetExecuteAsUser                                     // UNSET EXECUTE AS USER
+	AlterTableSetImmutableWhere                                      // SET {IMMUTABLE | FROZEN} WHERE (expr)
+	AlterTableUnsetImmutableWhere                                    // UNSET {IMMUTABLE | FROZEN} WHERE
+	AlterTableConvertToManaged                                       // CONVERT TO MANAGED [properties]
+	AlterTableOptimize                                               // OPTIMIZE (op, ...)
+	AlterTableAddPartitionBy                                         // ADD PARTITION BY (expr)
+	AlterTableDropPartitionBy                                        // DROP PARTITION BY (expr)
+	AlterTableReplacePartitionBy                                     // REPLACE PARTITION BY (expr) WITH (expr)
+	AlterTableCreateVersionTag                                       // CREATE [OR REPLACE] VERSION_TAG [IF NOT EXISTS] n [AS OF ... [RETAIN ...]]
+	AlterTableAlterVersionTag                                        // ALTER VERSION_TAG n AS OF ... [RETAIN ...]
+	AlterTableReplaceVersionTag                                      // REPLACE VERSION_TAG n AS OF ... [RETAIN ...]
+	AlterTableDropVersionTag                                         // DROP VERSION_TAG [IF EXISTS] n
+	AlterTableUpgradeIcebergVersion                                  // UPGRADE TO ICEBERG VERSION n
 )
 
 // ColumnAlterKind discriminates the sub-action inside ALTER/MODIFY COLUMN.
@@ -2515,8 +2410,8 @@ const (
 	ColumnAlterDropNotNull                             // DROP NOT NULL
 	ColumnAlterSetComment                              // COMMENT 'text'
 	ColumnAlterUnsetComment                            // UNSET COMMENT
-	ColumnAlterSetWriteDefault                         // ICEBERG: SET WRITE DEFAULT expr
-	ColumnAlterDropWriteDefault                        // ICEBERG: DROP WRITE DEFAULT
+	ColumnAlterSetWriteDefault                         // SET WRITE DEFAULT expr
+	ColumnAlterDropWriteDefault                        // DROP WRITE DEFAULT
 )
 
 // ColumnAlter holds the specification for a single ALTER/MODIFY COLUMN
@@ -2529,134 +2424,99 @@ type ColumnAlter struct {
 	DataType    *TypeName // for ColumnAlterSetDataType
 	DefaultExpr Node      // for ColumnAlterSetDefault / ColumnAlterSetWriteDefault
 	Comment     *string   // for ColumnAlterSetComment
-	// RenameFields is the ICEBERG SET DATA TYPE ... RENAME FIELDS suffix.
+	// RenameFields is the RENAME FIELDS after a data type.
 	RenameFields bool
+	Collate      string // COLLATE '<collation>' after a data type
 }
 
-// TableProp is a single SET property key=value pair used in ALTER TABLE SET.
-// It is NOT a Node.
-type TableProp struct {
-	Name  string // uppercased property name
-	Value string // raw value text
-}
-
-// AlterTableAction represents one action in an ALTER TABLE statement.
-// Only the fields relevant to the Kind are populated.
+// AlterTableAction is one action of an ALTER of a table or a view. Only the
+// fields its Kind needs are set.
 //
-// AlterTableAction is NOT a Node. It is owned by AlterTableStmt.
+// AlterTableAction is NOT a Node. It is owned by its statement.
 type AlterTableAction struct {
 	Kind AlterTableActionKind
 
-	// --- Rename / SwapWith ---
-	NewName *ObjectName // RENAME TO target / SWAP WITH target
+	NewName *ObjectName // RENAME TO / SWAP WITH
 
-	// --- AddColumn ---
-	Columns     []*ColumnDef // column definitions for ADD COLUMN
-	IfNotExists bool         // ADD COLUMN IF NOT EXISTS guard
+	Columns         []*ColumnDef   // ADD COLUMN
+	IfNotExists     bool           // ADD COLUMN IF NOT EXISTS, on any of the columns
+	DropColumnNames []Ident        // DROP COLUMN
+	IfExists        bool           // DROP COLUMN IF EXISTS, on any of the columns
+	OldName         Ident          // RENAME COLUMN old
+	NewColName      Ident          // RENAME COLUMN ... TO new
+	ColumnAlters    []*ColumnAlter // AlterColumn, one per column
+	Index           *TableIndex    // ADD INDEX
 
-	// --- DropColumn ---
-	DropColumnNames []Ident // column names for DROP COLUMN
-	IfExists        bool    // DROP COLUMN IF EXISTS guard
+	Constraint        *TableConstraint // ADD constraint
+	ConstraintName    Ident            // DROP / ALTER CONSTRAINT name, RENAME CONSTRAINT old
+	NewConstraintName Ident            // RENAME CONSTRAINT ... TO new
+	IsPrimaryKey      bool             // DROP / ALTER PRIMARY KEY
+	DropUnique        bool             // DROP UNIQUE
+	DropForeignKey    bool             // DROP FOREIGN KEY
+	Cascade           bool             // DROP ... CASCADE
+	Restrict          bool             // DROP ... RESTRICT
+	// ConstraintTarget is the "PRIMARY KEY", "UNIQUE" or "FOREIGN KEY" that ALTER
+	// or MODIFY names with no name, ConstraintCols its columns, and
+	// ConstraintProps the text of what changes.
+	ConstraintTarget string
+	ConstraintCols   []Ident
+	ConstraintProps  string
 
-	// --- RenameColumn ---
-	OldName    Ident // RENAME COLUMN old
-	NewColName Ident // RENAME COLUMN ... TO new
-
-	// --- AlterColumn ---
-	ColumnAlters []*ColumnAlter // one per ALTER/MODIFY COLUMN spec
-
-	// --- AddConstraint ---
-	Constraint *TableConstraint // reuse T2.2 TableConstraint
-
-	// --- DropConstraint / RenameConstraint ---
-	ConstraintName    Ident // DROP CONSTRAINT name / RENAME CONSTRAINT old
-	NewConstraintName Ident // RENAME CONSTRAINT ... TO new
-	IsPrimaryKey      bool  // DROP PRIMARY KEY (unnamed)
-	DropUnique        bool  // DROP UNIQUE
-	DropForeignKey    bool  // DROP FOREIGN KEY
-	Cascade           bool
-	Restrict          bool
-
-	// --- ClusterBy ---
 	ClusterBy []Node // CLUSTER BY expressions
 	Linear    bool   // CLUSTER BY LINEAR
 
-	// --- Recluster ---
-	ReclusterMaxSize *int64 // MAX_SIZE = n; nil if absent
-	ReclusterWhere   Node   // WHERE expr; nil if absent
+	// Options holds the properties of SET, RECLUSTER and CONVERT TO MANAGED. SET
+	// CONTACT is an option named CONTACT.
+	Options    []*CopyOption
+	UnsetProps []string         // UNSET: names, "CONTACT <purpose>" or "DCM PROJECT"
+	Tags       []*TagAssignment // SET TAG
+	UnsetTags  []*ObjectName    // UNSET TAG
 
-	// --- Set / Unset properties ---
-	Props      []*TableProp // SET property list
-	UnsetProps []string     // UNSET property names
+	// Column is the column whose policy or tags change, one action a column.
+	Column       Ident
+	PolicyName   *ObjectName
+	PolicyCols   []Ident // ON ( cols ), and a masking policy's USING ( cols )
+	PolicyKeys   []Ident // ENTITY KEY ( cols ) / ALLOWED JOIN KEYS ( cols )
+	PolicyForce  bool    // FORCE
+	SearchOptOn  []Node  // SEARCH OPTIMIZATION ON ...; nil without ON
+	DataMetric   *DataMetricAction
+	ExecuteAs    *ExecuteAsUser // SET EXECUTE AS USER
+	Where        Node           // RECLUSTER WHERE, SET { IMMUTABLE | FROZEN } WHERE
+	RefreshPath  *string        // REFRESH '<path>'
+	CopySession  bool           // REFRESH COPY SESSION
+	Files        []*Literal     // ADD / REMOVE FILES
+	Partitions   []*CopyOption  // ADD PARTITION ( col = value, ... )
+	Location     *StageLocation // ADD / DROP PARTITION LOCATION
+	OptimizeOps  []Ident        // OPTIMIZE ( op, ... )
+	Partition    Node           // PARTITION BY ( expr )
+	NewPartition Node           // REPLACE PARTITION BY (...) WITH ( expr )
 
-	// --- SetTag / UnsetTag ---
-	Tags      []*TagAssignment // SET TAG assignments
-	UnsetTags []*ObjectName    // UNSET TAG names
-
-	// --- Row access policy ---
-	PolicyName *ObjectName // ADD/DROP ROW ACCESS POLICY name
-	PolicyCols []Ident     // ADD ROW ACCESS POLICY ... ON (cols)
-
-	// --- Search optimization ---
-	SearchOptOn []string // ON targets (raw text); nil = no ON clause
-
-	// --- Masking policy (column-level) ---
-	MaskColumn    Ident       // column for SET/UNSET MASKING POLICY
-	MaskingPolicy *ObjectName // SET MASKING POLICY target
-
-	// --- Column tag (ALTER/MODIFY col SET/UNSET TAG) ---
-	TagColumn Ident // column for SetColumnTag / UnsetColumnTag
-
-	// Continuation marks a column action that continues the previous ALTER /
-	// MODIFY column list without repeating the verb: the second action of
-	// ALTER a SET TAG t = 'v', b UNSET TAG u.
-	Continuation bool
-
-	// --- AlterConstraint ---
-	// ConstraintTarget is "PRIMARY KEY", "UNIQUE" or "FOREIGN KEY"; it is empty
-	// when ConstraintName names the constraint.
-	ConstraintTarget string
-	ConstraintCols   []Ident  // (cols) after the target
-	ConstraintProps  []string // [NOT] ENFORCED, VALIDATE|NOVALIDATE, RELY|NORELY, uppercased
-
-	// --- Aggregation / join policy (PolicyName holds the name) ---
-	PolicyKeyCols []Ident // SET AGGREGATION POLICY ... ENTITY KEY (cols)
-	PolicyForce   bool    // trailing FORCE
-
-	// --- Projection policy (column-level) ---
-	ProjectionColumn Ident       // column for SET/UNSET PROJECTION POLICY
-	ProjectionPolicy *ObjectName // SET PROJECTION POLICY target
-
-	// --- Data metric functions ---
-	DataMetric *DataMetricAction
-
-	// --- ICEBERG ---
-	RefreshPath    *string       // REFRESH '<path>'
-	Options        []*CopyOption // CONVERT TO MANAGED options
-	OptimizeOps    []string      // OPTIMIZE (op, ...), uppercased
-	Partition      Node          // PARTITION BY ( expr ): a ColumnRef or a transform FuncCallExpr
-	NewPartition   Node          // REPLACE PARTITION BY (...) WITH ( new )
-	VersionTag     *ObjectName   // VERSION_TAG name
-	OrReplace      bool          // CREATE OR REPLACE VERSION_TAG
-	AsOfKind       string        // "VERSION" or "TIMESTAMP"; empty without AS OF
-	AsOfValue      string        // raw AS OF value
-	RetainCount    *int64        // RETAIN n
-	RetainUnit     string        // DAYS | HOURS | MINUTES
-	IcebergVersion string        // UPGRADE TO ICEBERG VERSION n
+	VersionTag     Ident  // VERSION_TAG name
+	OrReplace      bool   // CREATE OR REPLACE VERSION_TAG
+	AsOfKind       string // "VERSION" or "TIMESTAMP"; empty without AS OF
+	AsOf           Node   // AS OF value
+	RetainCount    *int64 // RETAIN n
+	RetainUnit     string // DAYS | HOURS | MINUTES
+	IcebergVersion string // UPGRADE TO ICEBERG VERSION n
 
 	Loc Loc
 }
 
-// DataMetricActionKind discriminates the data metric function actions that
-// ALTER TABLE, ALTER VIEW, ALTER DYNAMIC TABLE and ALTER MATERIALIZED VIEW share.
+// ExecuteAsUser is EXECUTE AS USER <user> [ USE SECONDARY ROLES { ALL | NONE |
+// <role> [ , ... ] } ]. It is NOT a Node.
+type ExecuteAsUser struct {
+	User         Ident
+	RolesKeyword string  // "ALL" or "NONE"
+	Roles        []Ident // the roles otherwise
+}
+
+// DataMetricActionKind is what an action does to data metric functions.
 type DataMetricActionKind int
 
 const (
-	DataMetricSetSchedule   DataMetricActionKind = iota // SET DATA_METRIC_SCHEDULE = '...'
-	DataMetricUnsetSchedule                             // UNSET DATA_METRIC_SCHEDULE
-	DataMetricAdd                                       // ADD DATA METRIC FUNCTION ...
-	DataMetricDrop                                      // DROP DATA METRIC FUNCTION ...
-	DataMetricModify                                    // MODIFY DATA METRIC FUNCTION ...
+	DataMetricAdd    DataMetricActionKind = iota // ADD DATA METRIC FUNCTION ...
+	DataMetricDrop                               // DROP DATA METRIC FUNCTION ...
+	DataMetricModify                             // MODIFY DATA METRIC FUNCTION ...
 )
 
 // DataMetricModifyKind is what a MODIFY DATA METRIC FUNCTION clause changes.
@@ -2676,19 +2536,17 @@ const (
 // DataMetricAction is a data metric function action. It is NOT a Node.
 type DataMetricAction struct {
 	Kind      DataMetricActionKind
-	Schedule  string                      // SET DATA_METRIC_SCHEDULE value (string contents)
 	Functions []*DataMetricFunctionClause // ADD / DROP / MODIFY clauses
 	Loc       Loc
 }
 
-// DataMetricFunctionClause is one `<metric> [ ON ( <args> ) ] ...` entry of an
+// DataMetricFunctionClause is one `<metric> ON ( <args> ) ...` entry of an
 // ADD, DROP or MODIFY DATA METRIC FUNCTION action. It is NOT a Node.
 type DataMetricFunctionClause struct {
 	Name         *ObjectName
-	HasOn        bool    // an ON ( ... ) argument list was written
 	Columns      []Ident // ON ( col, ... )
 	RefTable     *ObjectName
-	RefColumns   []Ident // ON ( ..., TABLE t ( col, ... ) )
+	RefColumns   []Ident // ON ( ..., TABLE ( t ( col, ... ) ) )
 	WithinGroup  []Ident // WITHIN GROUP ( col, ... )
 	GroupLimit   *int64  // GROUP LIMIT n
 	Filter       Node    // FILTER ( expr ); nil for FILTER ( )
@@ -2708,12 +2566,17 @@ type DataMetricExpectation struct {
 	Loc  Loc
 }
 
-// AlterTableStmt represents ALTER TABLE [IF EXISTS] name action [, action ...].
+// AlterTableStmt represents ALTER [ ICEBERG | EVENT | INTERACTIVE ] TABLE
+// [ IF EXISTS ] <name> <action>. There is more than one action only where one
+// ALTER changes the policies or tags of several columns, or drops one row access
+// policy and adds another.
 type AlterTableStmt struct {
-	Iceberg  bool // ALTER ICEBERG TABLE
-	IfExists bool
-	Name     *ObjectName
-	Actions  []*AlterTableAction
+	Iceberg     bool
+	Event       bool
+	Interactive bool
+	IfExists    bool
+	Name        *ObjectName
+	Actions     []*AlterTableAction
 	Loc
 }
 
@@ -5221,112 +5084,24 @@ type CreateDynamicTableStmt struct {
 	// MONTH / DAY / HOUR); nil if absent.
 	PartitionBy []Node
 	CopyGrants  bool // COPY GRANTS or COPY = ( ... GRANTS ... )
-	// StartAtKind is START AT's selector, "STREAM" / "TIMESTAMP" /
-	// "STATEMENT" / "OFFSET", and StartAt its value; empty / nil if absent.
-	StartAtKind string
-	StartAt     Node
-	// ExecuteAsUser is EXECUTE AS USER <user>; zero if absent.
-	ExecuteAsUser Ident
-	// USE SECONDARY ROLES { ALL | NONE | <role> [ , ... ] } after EXECUTE AS
-	// USER: SecondaryRolesKeyword is "ALL" or "NONE", or SecondaryRoles the
-	// roles; both empty if absent.
-	SecondaryRolesKeyword string
-	SecondaryRoles        []Ident
-	FromBackup            *BackupSource // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
+	// StartAt is START { AT | BEFORE } ( <kind> => <value> ), whose Source is nil,
+	// and Backfill is BACKFILL FROM <source> [ { AT | BEFORE } ( ... ) ].
+	StartAt     *CloneSource
+	Backfill    *CloneSource
+	ExecuteAs   *ExecuteAsUser
+	FromBackup  *BackupSource // FROM BACKUP SET <set> IDENTIFIER '<id>'; nil if absent
+	Constraints []*TableConstraint
+	Indexes     []*TableIndex
+	Tags        []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
-
-// AlterDynamicTableAction discriminates the action variants of ALTER DYNAMIC TABLE.
-type AlterDynamicTableAction int
-
-const (
-	AlterDynamicTableSuspend                    AlterDynamicTableAction = iota // SUSPEND
-	AlterDynamicTableResume                                                    // RESUME
-	AlterDynamicTableRefresh                                                   // REFRESH [ COPY SESSION ]
-	AlterDynamicTableRename                                                    // RENAME TO <new_name>
-	AlterDynamicTableSwap                                                      // SWAP WITH <other_name>
-	AlterDynamicTableSet                                                       // SET <settable params>
-	AlterDynamicTableUnset                                                     // UNSET <property> [, ...]
-	AlterDynamicTableSetTag                                                    // SET TAG <tag> = '<value>' [, ...]
-	AlterDynamicTableUnsetTag                                                  // UNSET TAG <tag> [, ...]
-	AlterDynamicTableClusterBy                                                 // CLUSTER BY ( exprs )
-	AlterDynamicTableDropClusteringKey                                         // DROP CLUSTERING KEY
-	AlterDynamicTableSuspendRecluster                                          // SUSPEND RECLUSTER
-	AlterDynamicTableResumeRecluster                                           // RESUME RECLUSTER
-	AlterDynamicTableAddRowAccessPolicy                                        // ADD ROW ACCESS POLICY p ON (cols)
-	AlterDynamicTableDropRowAccessPolicy                                       // DROP ROW ACCESS POLICY p [, ADD ROW ACCESS POLICY p2 ON (cols)]
-	AlterDynamicTableDropAllRowAccessPolicies                                  // DROP ALL ROW ACCESS POLICIES
-	AlterDynamicTableSetAggregationPolicy                                      // SET AGGREGATION POLICY p [ENTITY KEY (cols)] [FORCE]
-	AlterDynamicTableUnsetAggregationPolicy                                    // UNSET AGGREGATION POLICY
-	AlterDynamicTableColumn                                                    // { ALTER | MODIFY } column policy / tag actions
-	AlterDynamicTableAddSearchOpt                                              // ADD SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableDropSearchOpt                                             // DROP SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableSuspendSearchOpt                                          // SUSPEND SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableResumeSearchOpt                                           // RESUME SEARCH OPTIMIZATION [ON ...]
-	AlterDynamicTableAddStorageLifecyclePolicy                                 // ADD STORAGE LIFECYCLE POLICY p ON (cols)
-	AlterDynamicTableDropStorageLifecyclePolicy                                // DROP STORAGE LIFECYCLE POLICY
-)
 
 // AlterDynamicTableStmt represents ALTER DYNAMIC TABLE [ IF EXISTS ] <name> <action>.
-//
-//	{ SUSPEND | RESUME }
-//	REFRESH [ COPY SESSION ]
-//	RENAME TO <new_name>
-//	SWAP WITH <target_dynamic_table_name>
-//	SET <settable params>                      -- open-ended KEY = value
-//	UNSET <property> [ , ... ]
-//	SET TAG <tag> = '<value>' [ , ... ]
-//	UNSET TAG <tag> [ , ... ]
-//	CLUSTER BY ( <expr> [ , ... ] )
-//	DROP CLUSTERING KEY
-//
-// RefreshCopySession records the optional COPY SESSION on the REFRESH action.
 type AlterDynamicTableStmt struct {
-	IfExists           bool
-	Name               *ObjectName
-	Action             AlterDynamicTableAction
-	NewName            *ObjectName      // RENAME TO / SWAP WITH target
-	Options            []*CopyOption    // SET <settable params>; for AlterDynamicTableSet
-	Tags               []*TagAssignment // SET TAG assignments; for AlterDynamicTableSetTag
-	UnsetTags          []*ObjectName    // UNSET TAG names; for AlterDynamicTableUnsetTag
-	UnsetProps         []string         // UNSET <property> names; for AlterDynamicTableUnset
-	ClusterBy          []Node           // CLUSTER BY exprs; for AlterDynamicTableClusterBy
-	Linear             bool             // CLUSTER BY LINEAR modifier
-	RefreshCopySession bool             // REFRESH COPY SESSION; for AlterDynamicTableRefresh
-	// MoreNames are the further tables of ALTER DYNAMIC TABLE a, b REFRESH.
-	MoreNames []*ObjectName
-	// Row access / aggregation / storage lifecycle policies.
-	PolicyName    *ObjectName
-	PolicyCols    []Ident     // ON (cols)
-	AddPolicyName *ObjectName // DROP ROW ACCESS POLICY p, ADD ROW ACCESS POLICY p2 ON (cols)
-	AddPolicyCols []Ident
-	PolicyKeyCols []Ident // ENTITY KEY (cols)
-	PolicyForce   bool
-	// ColumnActions is the comma-separated { ALTER | MODIFY } column action
-	// list; for AlterDynamicTableColumn.
-	ColumnActions []*AlterViewColumnAction
-	SearchOptOn   []string // SEARCH OPTIMIZATION ON targets (verbatim); nil without ON
-	// SET properties that are not KEY = value pairs.
-	Contact        string   // CONTACT ( purpose = contact [, ...] ), verbatim
-	FrozenWhere    Node     // FROZEN WHERE ( expr )
-	ExecuteAsUser  *Ident   // EXECUTE AS USER u
-	SecondaryRoles []string // USE SECONDARY ROLES { ALL | NONE | r [, ...] }
-	Loc
-}
-
-// ExternalColumnDef represents one column of a CREATE EXTERNAL TABLE column list:
-//
-//	<col_name> <col_type> AS ( <expr> | <id> ) [ inlineConstraint ]
-//
-// Unlike an ordinary ColumnDef, an external-table column's value is always derived
-// from an AS expression over the staged file (the data type is required, and the
-// AS clause is mandatory). Expr holds the AS expression (parenthesized or not).
-type ExternalColumnDef struct {
-	Name       Ident
-	DataType   *TypeName         // required (per the docs / legacy grammar)
-	Expr       Node              // AS ( <expr> ) | AS <id>; the partition/derivation expression
-	NotNull    bool              // inline NOT NULL
-	Constraint *InlineConstraint // inline PRIMARY KEY / UNIQUE / FOREIGN KEY; nil if absent
+	IfExists  bool
+	Name      *ObjectName
+	MoreNames []*ObjectName // the further tables of ALTER DYNAMIC TABLE a, b REFRESH
+	Actions   []*AlterTableAction
 	Loc
 }
 
@@ -5359,61 +5134,23 @@ type CreateExternalTableStmt struct {
 	OrAlter       bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	IfNotExists   bool
 	Name          *ObjectName
-	Columns       []*ExternalColumnDef // explicit column list; nil for USING TEMPLATE
-	UsingTemplate Node                 // USING TEMPLATE ( <query> ); nil for the column-list form
-	PartitionBy   []Node               // PARTITION BY ( exprs ); nil if absent
-	Location      *StageLocation       // LOCATION = @stage; non-nil for a well-formed statement
-	Options       []*CopyOption        // REFRESH_ON_CREATE / AUTO_REFRESH / PATTERN / FILE_FORMAT / ...
-	CopyGrants    bool                 // COPY GRANTS
-	Tags          []*TagAssignment     // [WITH] TAG (...); nil if absent
+	Columns       []*ColumnDef // nil for USING TEMPLATE; a column's VirtualExpr is its AS ( <expr> )
+	Constraints   []*TableConstraint
+	Indexes       []*TableIndex
+	UsingTemplate Node             // USING TEMPLATE ( <query> ); nil for the column-list form
+	PartitionBy   []Node           // PARTITION BY ( exprs ); nil if absent
+	Location      *StageLocation   // LOCATION = @stage; nil if absent
+	Options       []*CopyOption    // REFRESH_ON_CREATE / AUTO_REFRESH / PATTERN / FILE_FORMAT / ...
+	CopyGrants    bool             // COPY GRANTS
+	Tags          []*TagAssignment // [WITH] TAG (...); nil if absent
 	Loc
 }
 
-// ExternalTablePartition is one `<col> = '<value>'` pair in an ALTER EXTERNAL
-// TABLE ADD PARTITION (...) clause.
-type ExternalTablePartition struct {
-	Column Ident
-	Value  string // the '<string>' partition value
-}
-
-// AlterExternalTableAction discriminates the action variants of ALTER EXTERNAL TABLE.
-type AlterExternalTableAction int
-
-const (
-	AlterExternalTableRefresh       AlterExternalTableAction = iota // REFRESH [ '<path>' ]
-	AlterExternalTableAddFiles                                      // ADD FILES ( '<f>' [, ...] )
-	AlterExternalTableRemoveFiles                                   // REMOVE FILES ( '<f>' [, ...] )
-	AlterExternalTableSet                                           // SET [ AUTO_REFRESH = ... ] [ TAG ... ]
-	AlterExternalTableUnsetTag                                      // UNSET TAG <tag> [, ...]
-	AlterExternalTableAddPartition                                  // ADD PARTITION ( col=val,... ) LOCATION '<path>'
-	AlterExternalTableDropPartition                                 // DROP PARTITION LOCATION '<path>'
-)
-
 // AlterExternalTableStmt represents ALTER EXTERNAL TABLE [ IF EXISTS ] <name> <action>.
-//
-//	REFRESH [ '<relative-path>' ]
-//	ADD FILES ( '<path>/<file>' [ , ... ] )
-//	REMOVE FILES ( '<path>/<file>' [ , ... ] )
-//	SET [ AUTO_REFRESH = { TRUE | FALSE } ] [ TAG <tag> = '<value>' [ , ... ] ]
-//	UNSET TAG <tag> [ , ... ]
-//	ADD PARTITION ( <col> = '<val>' [ , ... ] ) LOCATION '<path>'
-//	DROP PARTITION LOCATION '<path>'
-//
-// RefreshPath holds the optional REFRESH path; Files holds the ADD/REMOVE FILES
-// list; Options/Tags hold the SET params/tags; Partitions + Location hold the
-// ADD PARTITION pairs and path; DropLocation holds the DROP PARTITION path.
 type AlterExternalTableStmt struct {
-	IfExists     bool
-	Name         *ObjectName
-	Action       AlterExternalTableAction
-	RefreshPath  *string                   // REFRESH '<path>'; nil if bare REFRESH
-	Files        []*Literal                // ADD/REMOVE FILES list
-	Options      []*CopyOption             // SET [ AUTO_REFRESH = ... ]; for AlterExternalTableSet
-	Tags         []*TagAssignment          // SET ... TAG / for AlterExternalTableSet
-	UnsetTags    []*ObjectName             // UNSET TAG names; for AlterExternalTableUnsetTag
-	Partitions   []*ExternalTablePartition // ADD PARTITION pairs; for AlterExternalTableAddPartition
-	Location     *string                   // ADD PARTITION ... LOCATION '<path>'
-	DropLocation *string                   // DROP PARTITION LOCATION '<path>'
+	IfExists bool
+	Name     *ObjectName
+	Actions  []*AlterTableAction
 	Loc
 }
 
@@ -5493,7 +5230,6 @@ type AlterSequenceStmt struct {
 var (
 	_ Node = (*CreateDynamicTableStmt)(nil)
 	_ Node = (*AlterDynamicTableStmt)(nil)
-	_ Node = (*ExternalColumnDef)(nil)
 	_ Node = (*CreateExternalTableStmt)(nil)
 	_ Node = (*AlterExternalTableStmt)(nil)
 	_ Node = (*CreateEventTableStmt)(nil)

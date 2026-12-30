@@ -50,8 +50,8 @@ func TestNamingIdentifierCase(t *testing.T) {
 			want: []anchored{mismatch("address", `"address"`)},
 		},
 		{
-			name: "each rename column of one statement is judged",
-			sql:  "ALTER TABLE t RENAME COLUMN a TO \"b\",\n  RENAME TO \"tbl\",\n  RENAME COLUMN c TO D,\n  RENAME COLUMN e TO \"f\";",
+			name: "each rename column is judged",
+			sql:  "ALTER TABLE t RENAME COLUMN a TO \"b\";\nALTER TABLE t RENAME TO \"tbl\";\nALTER TABLE t RENAME COLUMN c TO D;\nALTER TABLE t RENAME COLUMN e TO \"f\";",
 			want: []anchored{mismatch("b", `"b"`), mismatch("f", `"f"`)},
 		},
 		{

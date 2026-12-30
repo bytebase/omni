@@ -569,13 +569,14 @@ func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 }
 
 // startsTypedLiteral reports whether cur is the type of a typed string
-// constant, which is a type word directly before a string:
+// constant, which is a type directly before a string:
 //
-//	{ DATE | TIME | TIMESTAMP } '<string>'
-//	DECFLOAT '<string>'
-//	IPADDRESS '<string>'
-//	UUID '<string>'
+//	<type> '<string>'
 //	PERIOD(<element_type>) '<string>'
+//
+// The pages write DATE, TIME, TIMESTAMP, DECFLOAT, IPADDRESS and UUID. The server
+// reads any word that may name a type, but those of noConstantTypes, so
+// FULL_TEXT(c, ANALYZER 'x') needs no grammar of its own.
 //
 // https://docs.snowflake.com/en/sql-reference/data-types-datetime
 // https://docs.snowflake.com/en/sql-reference/data-types-numeric
@@ -586,9 +587,11 @@ func (p *Parser) startsTypedLiteral() bool {
 	if p.startsPeriodLiteral() {
 		return true
 	}
-	return (p.curIs(kwDATE) || p.curIs(kwTIME) || p.curIs(kwTIMESTAMP) ||
-		p.curWord("DECFLOAT") || p.curWord("IPADDRESS") || p.curWord("UUID")) &&
-		p.nextIs(tokString)
+	if !p.isIdentToken() || p.curIs(tokQuotedIdent) || keywordReserved[p.cur.Type] {
+		return false
+	}
+	word := strings.ToUpper(p.cur.Str)
+	return !notTypes[word] && !noConstantTypes[word] && p.nextIs(tokString)
 }
 
 // startsPeriodLiteral reports whether cur is a PERIOD type directly before a

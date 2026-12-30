@@ -94,8 +94,16 @@ func predicates(root ast.Node) []ast.Node {
 		case *ast.AlterTableStmt:
 			for _, a := range v.Actions {
 				if a != nil {
-					add(a.ReclusterWhere)
+					add(a.Where)
 				}
+			}
+		case *ast.AlterDynamicTableStmt:
+			for _, a := range v.Actions {
+				add(a.Where)
+			}
+		case *ast.AlterMaterializedViewStmt:
+			for _, a := range v.Actions {
+				add(a.Where)
 			}
 		case *ast.CreateTaskStmt:
 			add(v.When)

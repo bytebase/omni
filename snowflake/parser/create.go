@@ -65,7 +65,7 @@ func registerCreate(words string, mods createMods, read func(p *Parser, start as
 	createKinds[k.words[0]] = append(createKinds[k.words[0]], k)
 }
 
-// registerCreateTable adds a kind read by parseCreateTableBody. set marks the
+// registerCreateTable adds a kind read by parseCreateTableStmt. set marks the
 // kind on the statement.
 func registerCreateTable(words string, mods createMods, set func(*ast.CreateTableStmt)) {
 	before := len(strings.Fields(words)) - 1 // the keywords before TABLE
@@ -79,7 +79,8 @@ func registerCreateTable(words string, mods createMods, set func(*ast.CreateTabl
 			Loc: ast.Loc{Start: start.Start},
 		}
 		set(stmt)
-		return p.parseCreateTableBody(stmt)
+		p.advance() // consume TABLE
+		return p.parseCreateTableStmt(stmt)
 	})
 }
 
@@ -99,7 +100,8 @@ func init() {
 	for _, words := range []string{"PROCEDURE SCOPED TEMP TABLE", "PROCEDURE SCOPED TEMPORARY TABLE"} {
 		registerCreateTable(words, modOrReplace, func(s *ast.CreateTableStmt) { s.Temporary, s.ProcedureScoped = true, true })
 	}
-	registerCreate("ICEBERG TABLE", modsTable&^modLocal, (*Parser).parseCreateIcebergTableStmt)
+	registerCreateTable("SCOPED TEMP TABLE", modOrReplace, func(s *ast.CreateTableStmt) { s.Temporary, s.ProcedureScoped = true, true })
+	registerCreateTable("ICEBERG TABLE", modsTable&^modLocal, func(s *ast.CreateTableStmt) { s.Iceberg = true })
 	for _, words := range []string{"DYNAMIC TABLE", "DYNAMIC ICEBERG TABLE"} {
 		registerCreate(words, modsObject|modTransient, func(p *Parser, start ast.Loc, m createMods) (ast.Node, error) {
 			return p.parseCreateDynamicTableStmt(start, m.has(modOrReplace), m.has(modOrAlter), m.has(modTransient))

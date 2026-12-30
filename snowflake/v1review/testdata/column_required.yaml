@@ -127,6 +127,6 @@
         column: 0
       endposition: null
 - statement: |-
-    ALTER TABLE t DROP COLUMN a,
-      DROP COLUMN id;
+    ALTER TABLE t DROP COLUMN a;
+    ALTER TABLE t DROP COLUMN id;
 - statement: ALTER TABLE t DROP COLUMN x, ID, created_ts;
