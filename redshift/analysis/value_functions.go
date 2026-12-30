@@ -7,43 +7,31 @@ import (
 	"github.com/bytebase/omni/redshift/ast"
 )
 
-// readsElsewhere reports whether node, a query run in the resolver's database,
-// has a parameter, or calls a function that may return what the query names no
-// table for: any that is not in valueFunctions, and one of a name the database
-// defines a function of too, since a call takes that one where its arguments
-// fit it better.
+// readsElsewhere reports whether node, a query, has a parameter or calls a
+// function that is not in valueFunctions, either of which may return what the
+// query names no table for.
 //
-// https://docs.aws.amazon.com/redshift/latest/dg/udf-naming-udfs.html
-func (q *querySpanResolver) readsElsewhere(node ast.Node) (bool, error) {
-	calls := map[string]bool{}
+// A database may define a function of a listed name for other argument types,
+// which the synced metadata does not tell. One in SQL has no FROM clause and one
+// in Python no access to the network, so they return what their arguments give;
+// one in Lambda is taken for the built-in function.
+//
+// https://docs.aws.amazon.com/redshift/latest/dg/r_CREATE_FUNCTION.html
+// https://docs.aws.amazon.com/redshift/latest/dg/udf-constraints.html
+func readsElsewhere(node ast.Node) bool {
 	found := false
 	ast.Inspect(node, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.FuncCall:
 			schema, name := functionCallName(n.Funcname)
 			found = found || schema != "" && schema != "pg_catalog" || !valueFunctions()[name]
-			calls[name] = calls[name] || schema == ""
 		case *ast.ParamRef:
 			found = true
 		default:
 		}
 		return !found
 	})
-	if found || len(calls) == 0 {
-		return found, nil
-	}
-	database, err := q.getDatabaseMetadata(q.defaultDatabase)
-	if err != nil {
-		return false, err
-	}
-	for _, schema := range database.GetSchemas() {
-		for _, function := range schema.GetFunctions() {
-			if calls[function.GetName()] {
-				return true, nil
-			}
-		}
-	}
-	return false, nil
+	return found
 }
 
 // valueFunctions holds the built-in functions whose result is made of their
