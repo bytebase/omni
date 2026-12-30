@@ -315,6 +315,12 @@ func TestTransformDMLToSelectBalancesTableRefs(t *testing.T) {
 	got, err = transform(t, "DELETE t1 FROM (t1 JOIN t2 ON t1.a = t2.c) JOIN t ON t.a = t1.a WHERE t2.d = ')'")
 	require.NoError(t, err)
 	require.True(t, strings.HasSuffix(got[0].Statement, "FROM (t1 JOIN t2 ON t1.a = t2.c) JOIN t ON t.a = t1.a WHERE t2.d = ')';"), got[0].Statement)
+	// The server starts a comment at "--" before any control byte.
+	for _, c := range []string{" ", "\f", "\x01", "\x7f"} {
+		got, err = transform(t, "UPDATE (t1 JOIN t2 ON t1.a = t2.c) --"+c+" :) /*\nJOIN t ON t.a = t1.a SET t1.b = 1")
+		require.NoError(t, err)
+		require.True(t, strings.HasSuffix(got[0].Statement, "FROM (t1 JOIN t2 ON t1.a = t2.c) --"+c+" :) /*\nJOIN t ON t.a = t1.a;"), got[0].Statement)
+	}
 }
 
 func TestTransformDMLToSelectResolvesEachDatabase(t *testing.T) {

@@ -217,6 +217,11 @@ func TestStripDatabaseContext(t *testing.T) {
 			want: "ALTER TABLE `bbcatalog` ADD COLUMN `c` int",
 		},
 		{
+			name: "comments_after_control_bytes",
+			in:   "CREATE EVENT --\f it's\n--\x7f it's\n`bbcatalog`.`e` ON SCHEDULE EVERY 1 DAY DO SELECT 1",
+			want: "CREATE EVENT --\f it's\n--\x7f it's\n`e` ON SCHEDULE EVERY 1 DAY DO SELECT 1",
+		},
+		{
 			name: "three_part_reference",
 			in:   "select `bbcatalog`.`t`.`c` from `bbcatalog`.`t`",
 			want: "select `t`.`c` from `t`",
