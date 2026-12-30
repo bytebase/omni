@@ -690,11 +690,18 @@ func (p *Parser) parseIdentExpr() (ast.Node, error) {
 	// Oracle-style outer-join marker, not a call, so leave it for the infix
 	// postfix loop to consume.
 	if p.curIs('(') && !p.atOuterJoinMarker() {
+		arg, inTableCall := p.peekNext(), p.inTableCall
 		call, err := p.parseFuncCall(ast.ObjectName{Name: first, Loc: first.Loc}, first.Loc)
 		if err != nil {
 			return nil, err
 		}
-		if first.Quoted || !strings.EqualFold(first.Name, "IDENTIFIER") || !p.curIs('(') || p.atOuterJoinMarker() {
+		if first.Quoted || !strings.EqualFold(first.Name, "IDENTIFIER") || inTableCall {
+			return call, nil // TABLE(IDENTIFIER(...)) calls a function of that name
+		}
+		if err := checkIdentifierCall(call, arg); err != nil {
+			return nil, err
+		}
+		if !p.curIs('(') || p.atOuterJoinMarker() {
 			return call, nil
 		}
 		// IDENTIFIER('f')(1) calls the function the string names. The name is
@@ -1481,6 +1488,7 @@ func (p *Parser) parseJsonLiteral() (*ast.JsonLiteralExpr, error) {
 // parseExprOrStar parses an expression, or a star with no filter yet:
 //
 //	[ <name>. [ ... ] ] *
+//	IDENTIFIER( ... ).*
 //
 // The server reads a star as an item of a SELECT list, an argument of a call and
 // in { }, and nowhere inside an expression.
@@ -1497,7 +1505,10 @@ func (p *Parser) parseExprOrStar() (ast.Node, error) {
 		case p.curIs('.') && len(qualifier) == 1:
 			name = publicIdent(p.cur) // db..t.*
 		case p.curIs(kwIDENTIFIER) && p.nextIs('(') && qualifier == nil:
-			name, err = p.parseIdentifierFuncPart()
+			name, err = p.parseIdentifierFuncPart(false)
+			if !p.nextIs('*') {
+				name = ast.Ident{} // no other name follows it
+			}
 		}
 		if qualifier = append(qualifier, name); err != nil || name.IsEmpty() || !p.curIs('.') || len(qualifier) > 3 {
 			p.restore(snap)

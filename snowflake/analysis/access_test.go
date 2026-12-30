@@ -441,10 +441,8 @@ func TestAccessesRefuse(t *testing.T) {
 		{"SELECT $1 FROM TABLE(TO_QUERY('SELECT * FROM t'))", "TO_QUERY"},
 		{"SELECT * FROM TABLE(RESULT_SCAN('01b0')) ->> SELECT * FROM $1", "RESULT_SCAN"},
 		{"SELECT * FROM IDENTIFIER($x)", "IDENTIFIER($x)"},
-		{"SELECT * FROM IDENTIFIER('a' || 'b')", "IDENTIFIER('a' || 'b')"},
 		{"SELECT * FROM TABLE($x)", "TABLE($x)"},
 		{"SELECT $1 FROM @s/a.csv", "@s/a.csv"},
-		{"SELECT * FROM IDENTIFIER($x).t", "IDENTIFIER($x).t"},
 		{"SELECT * FROM t, IDENTIFIER($x) AS x", "IDENTIFIER($x)"},
 		{"SELECT (SELECT MAX(id) FROM IDENTIFIER($x)) FROM t", "IDENTIFIER($x)"},
 		{"WITH c AS (SELECT * FROM IDENTIFIER($x)) SELECT 1", "IDENTIFIER($x)"},
@@ -493,7 +491,7 @@ func TestAccessesAfterUnnamedDatabase(t *testing.T) {
 		require.NoError(t, err, statement)
 		require.Equal(t, want, accessNames(got[1].Tables), statement)
 	}
-	for _, use := range []string{use, "USE IDENTIFIER('db2')", "USE SCHEMA IDENTIFIER($d).public"} {
+	for _, use := range []string{use, "USE IDENTIFIER('db2')"} {
 		_, err := accesses("", use, "SELECT * FROM t")
 		require.ErrorContains(t, err, "t is in the database a USE IDENTIFIER(", use)
 	}

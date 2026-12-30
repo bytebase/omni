@@ -219,7 +219,7 @@ func (p *Parser) parsePropertyWord() (string, error) {
 		p.advance()
 		return "NULL", nil
 	case p.curIs(kwIDENTIFIER) && p.nextIs('('):
-		name, err := p.parseIdentifierFuncPart()
+		name, err := p.parseIdentifierFuncPart(false)
 		if err != nil {
 			return "", err
 		}
