@@ -227,9 +227,9 @@ func (p *Parser) parseMergeSource() error {
 }
 
 // recordRoutineRef records the name of a routine called, where it is written out.
-func (p *Parser) recordRoutineRef(parts []string, loc Loc) {
+func (p *Parser) recordRoutineRef(kind NameKind, parts []string, loc Loc) {
 	if len(parts) > 0 {
-		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Routine: true})
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Kind: kind})
 	}
 }
 

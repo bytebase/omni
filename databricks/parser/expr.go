@@ -1997,7 +1997,7 @@ func (p *Parser) parseFunctionCall() error {
 	for i := start; i < p.pos; i += 2 {
 		parts = append(parts, unquoteIdentPart(p.toks[i].Text))
 	}
-	p.recordRoutineRef(parts, Loc{Start: p.toks[start].Start, End: p.prevEnd()})
+	p.recordRoutineRef(NameFunction, parts, Loc{Start: p.toks[start].Start, End: p.prevEnd()})
 	if err := p.parseFunctionCallArgList(); err != nil {
 		return err
 	}

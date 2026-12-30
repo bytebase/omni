@@ -31,9 +31,20 @@ type ParseResult struct {
 // NameRef is one name a statement uses.
 type NameRef struct {
 	TableRef
-	// Routine is true for the name of a function or procedure called.
-	Routine bool
+	Kind NameKind
 }
+
+// NameKind is what a name is used as. The three resolve by rules of their own.
+type NameKind int
+
+const (
+	// NameTable is a table or view.
+	NameTable NameKind = iota
+	// NameFunction is a function an expression or a FROM clause calls.
+	NameFunction
+	// NameProcedure is a procedure CALL runs.
+	NameProcedure
+)
 
 // Statement is implemented by every top-level Databricks SQL statement node.
 type Statement interface {

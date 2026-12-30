@@ -1469,7 +1469,7 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 	if isDyn && p.cur().Kind != tokLParen {
 		return false, p.parseTableSuffix()
 	}
-	p.recordRoutineRef(parts, loc)
+	p.recordRoutineRef(NameFunction, parts, loc)
 	if _, err := p.expect(tokLParen); err != nil {
 		return false, err
 	}

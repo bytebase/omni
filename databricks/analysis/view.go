@@ -15,18 +15,18 @@ import (
 // that resolve in the session that wrote it. resolve returns the full name of
 // one, or none to leave it as written. Text the parser does not accept is
 // returned unchanged, and reads nothing.
-func QualifyReads(statement string, resolve func(parts []string, routine bool) []string) (qualified string, reads []string) {
+func QualifyReads(statement string, resolve func(parts []string, kind parser.NameKind) []string) (qualified string, reads []string) {
 	return qualify("", statement, resolve)
 }
 
 // QualifyExpression is QualifyReads for the text of one expression.
-func QualifyExpression(expression string, resolve func(parts []string, routine bool) []string) string {
+func QualifyExpression(expression string, resolve func(parts []string, kind parser.NameKind) []string) string {
 	qualified, _ := qualify("SELECT ", expression, resolve)
 	return qualified
 }
 
 // qualify is QualifyReads for text that is a statement after prefix.
-func qualify(prefix, text string, resolve func(parts []string, routine bool) []string) (qualified string, reads []string) {
+func qualify(prefix, text string, resolve func(parts []string, kind parser.NameKind) []string) (qualified string, reads []string) {
 	res, err := parser.Parse(prefix + text)
 	if err != nil || len(res.Statements) != 1 {
 		return text, nil
@@ -42,7 +42,7 @@ func qualify(prefix, text string, resolve func(parts []string, routine bool) []s
 		}
 		full := ref.Parts
 		if len(full) < 3 {
-			if full = resolve(ref.Parts, ref.Routine); full == nil {
+			if full = resolve(ref.Parts, ref.Kind); full == nil {
 				continue
 			}
 			if start, end := ref.Loc.Start-len(prefix), ref.Loc.End-len(prefix); start >= kept && end > start {
@@ -51,7 +51,7 @@ func qualify(prefix, text string, resolve func(parts []string, routine bool) []s
 				kept = end
 			}
 		}
-		if !ref.Routine {
+		if ref.Kind == parser.NameTable {
 			reads = append(reads, strings.ToLower(strings.Join(full, ".")))
 		}
 	}

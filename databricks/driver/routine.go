@@ -14,6 +14,7 @@ import (
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
 	"github.com/bytebase/omni/databricks/deparse"
+	"github.com/bytebase/omni/databricks/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -84,8 +85,9 @@ func (d *Driver) readRoutineNames(ctx context.Context, routinesInfo []catalogapi
 // calls, written in a session on catalog and schema, or none for a name that
 // reaches no such routine. The routines of another catalog are not known, so of
 // those only a name with a schema is completed. anySchema looks in every schema, for a statement whose
-// session is not known, and takes a name only one of them has.
-func (l *listedCatalog) routineName(own, catalog, schema string, anySchema bool, parts []string) []string {
+// session is not known, and takes a name only one of them has. A function of the
+// system comes before a schema's, but CALL runs none.
+func (l *listedCatalog) routineName(own, catalog, schema string, anySchema bool, kind parser.NameKind, parts []string) []string {
 	name := parts[len(parts)-1]
 	schemas := l.routineSchemas[strings.ToLower(name)]
 	switch {
@@ -99,7 +101,7 @@ func (l *listedCatalog) routineName(own, catalog, schema string, anySchema bool,
 		return []string{catalog, parts[0], name}
 	case len(parts) == 2:
 		schema = parts[0]
-	case l.builtins[strings.ToLower(name)]:
+	case kind == parser.NameFunction && l.builtins[strings.ToLower(name)]:
 		return nil
 	case anySchema:
 		if len(schemas) != 1 {
@@ -119,10 +121,10 @@ func (l *listedCatalog) routineName(own, catalog, schema string, anySchema bool,
 // create a temporary table.
 func (l *listedCatalog) routineResolver(own string, properties map[string]string) resolver {
 	catalog, schema := properties["catalogAndNamespace.part.0"], properties["catalogAndNamespace.part.1"]
-	return func(parts []string, routine bool) []string {
+	return func(parts []string, kind parser.NameKind) []string {
 		switch {
-		case routine:
-			return l.routineName(own, catalog, schema, false, parts)
+		case kind != parser.NameTable:
+			return l.routineName(own, catalog, schema, false, kind, parts)
 		case catalog == "":
 			return nil
 		case len(parts) == 2:
@@ -239,7 +241,7 @@ func isProcedure(info *catalogapi.FunctionInfo) bool { return info.FullDataType 
 
 // resolver returns the full name of a table, view or routine a statement names,
 // or none to leave the name as written.
-type resolver = func(parts []string, routine bool) []string
+type resolver = func(parts []string, kind parser.NameKind) []string
 
 // functionDefinition writes the statement that creates a function, or none for
 // one it would lose a part of: one in a language other than SQL and Python, or

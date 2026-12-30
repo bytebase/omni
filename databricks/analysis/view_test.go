@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+
+	"github.com/bytebase/omni/databricks/parser"
 )
 
 func TestQualifyReads(t *testing.T) {
@@ -79,11 +81,11 @@ func TestQualifyReads(t *testing.T) {
 		{name: "nothing", query: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, reads := QualifyReads(tc.query, func(parts []string, routine bool) []string {
+			got, reads := QualifyReads(tc.query, func(parts []string, kind parser.NameKind) []string {
 				switch {
-				case routine && parts[0] == "abs":
+				case kind == parser.NameFunction && parts[0] == "abs":
 					return nil
-				case routine && len(parts) == 1:
+				case kind != parser.NameTable && len(parts) == 1:
 					return []string{"cat", "fn", parts[0]}
 				case len(parts) == 2:
 					return []string{"cat", parts[0], parts[1]}
@@ -108,7 +110,7 @@ func TestQualifyReads(t *testing.T) {
 }
 
 func TestQualifyExpression(t *testing.T) {
-	resolve := func(parts []string, routine bool) []string { return append([]string{"c", "s"}, parts...) }
+	resolve := func(parts []string, kind parser.NameKind) []string { return append([]string{"c", "s"}, parts...) }
 	for expression, want := range map[string]string{
 		"a + f(b) -- why\n * 2":                "a + `c`.`s`.`f`(b) -- why\n * 2",
 		"(SELECT max(x) FROM t) + 1":           "(SELECT `c`.`s`.`max`(x) FROM `c`.`s`.`t`) + 1",

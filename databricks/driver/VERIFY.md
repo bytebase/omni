@@ -274,7 +274,8 @@ What the recordings settled:
   view's. A procedure that runs as its invoker resolves them in the caller's
   session, so its body stays as written.
 - A function's name alone reaches one of the system's functions first, so it is
-  completed only where `SHOW SYSTEM FUNCTIONS` does not have it.
+  completed only where `SHOW SYSTEM FUNCTIONS` does not have it. `CALL` runs none
+  of those, so it takes no such check.
 - A scalar function's body that is a query is stated inside parentheses of the
   service's own. The sync takes them off, or each restore would add a pair.
 - A dollar quote's tag takes letters only: `$a1$` is a syntax error.

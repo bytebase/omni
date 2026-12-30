@@ -1905,7 +1905,7 @@ func TestNames(t *testing.T) {
 	for sql, want := range map[string][]string{
 		"SELECT f(a), CAST(b AS INT), s.g(h(1)) FROM t, tf(1) WHERE EXISTS (SELECT 1 FROM c.s.u)":   {"f()", "s.g()", "h()", "t", "tf()", "c.s.u"},
 		"WITH q AS (SELECT 1) SELECT * FROM q JOIN `odd.name`":                                      {"odd.name"},
-		"BEGIN IF f() THEN INSERT INTO t SELECT * FROM u; END IF; CALL p(1); END":                   {"f()", "t", "u", "p()"},
+		"BEGIN IF f() THEN INSERT INTO t SELECT * FROM u; END IF; CALL p(1); END":                   {"f()", "t", "u", "CALL p"},
 		"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE; DELETE FROM d":                 {"t", "s", "d"},
 		"WITH s AS (SELECT 1 AS a FROM u) MERGE INTO s USING s ON s.a = 1 WHEN MATCHED THEN DELETE": {"u", "s"},
 		"WITH s AS (SELECT 1 AS a) MERGE INTO t USING d.s ON s.a = 1 WHEN MATCHED THEN DELETE":      {"t", "d.s"},
@@ -1925,8 +1925,12 @@ func TestNames(t *testing.T) {
 			if text := strings.ReplaceAll(sql[ref.Loc.Start:ref.Loc.End], "`", ""); text != name {
 				t.Errorf("%s: %s is at %q", sql, name, text)
 			}
-			if ref.Routine {
+			switch ref.Kind {
+			case NameFunction:
 				name += "()"
+			case NameProcedure:
+				name = "CALL " + name
+			default:
 			}
 			got = append(got, name)
 		}

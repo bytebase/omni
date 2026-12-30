@@ -938,7 +938,7 @@ func (p *Parser) parseCall() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	p.recordRoutineRef(parts, loc)
+	p.recordRoutineRef(NameProcedure, parts, loc)
 	if target == dynamicIdentifier && p.isStatementEnd() {
 		// The workspace reads CALL IDENTIFIER(1) as a call of its own.
 		return p.stmtFrom(start, StmtCall, "", target), nil

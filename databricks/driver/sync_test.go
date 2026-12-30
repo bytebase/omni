@@ -286,7 +286,7 @@ func TestSyncDatabaseKeepsRoutines(t *testing.T) {
 		routine("bare", "BIGINT", "(SELECT max(id) FROM m)", ""),
 		routine("scalar", "BIGINT", "((SELECT max(id) FROM m))", ""),
 		routine("abs", "INT", "abs(a) + scalar(a) + sch.scalar(a) + other.scalar(a)", ""),
-		routine("structs", "VOID", "BEGIN INSERT INTO m SELECT * FROM temporary; CALL invoker(); END", ""),
+		routine("structs", "VOID", "BEGIN INSERT INTO m SELECT abs(1) FROM temporary; CALL abs(1); CALL invoker(); END", ""),
 	}}
 	w.parameters = [][]*string{
 		cells("sch", "abs", "IN", "0", "a", "decimal(12,2)", "scalar(1)", "the 'a'"),
@@ -322,7 +322,7 @@ func TestSyncDatabaseKeepsRoutines(t *testing.T) {
 	require.Equal(t, "it's", schema.Functions[5].Comment)
 	require.Empty(t, cmp.Diff([]*metadatapb.ProcedureMetadata{
 		{Name: "invoker", Signature: "invoker()", Comment: "p", Definition: "CREATE PROCEDURE `cat`.`sch`.`invoker`()\nLANGUAGE SQL\nSQL SECURITY INVOKER\nCOMMENT 'p'\nAS BEGIN SELECT scalar(1) FROM m; END"},
-		{Name: "structs", Signature: "structs(STRUCT<`x y`: INT NOT NULL>, BIGINT)", Definition: "CREATE PROCEDURE `cat`.`sch`.`structs`(\n  `a` STRUCT<`x y`: INT NOT NULL> DEFAULT NULL COMMENT 'it\\'s',\n  OUT `b` BIGINT)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN INSERT INTO `cat`.`sch`.`m` SELECT * FROM temporary; CALL `cat`.`sch`.`invoker`(); END"},
+		{Name: "structs", Signature: "structs(STRUCT<`x y`: INT NOT NULL>, BIGINT)", Definition: "CREATE PROCEDURE `cat`.`sch`.`structs`(\n  `a` STRUCT<`x y`: INT NOT NULL> DEFAULT NULL COMMENT 'it\\'s',\n  OUT `b` BIGINT)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN INSERT INTO `cat`.`sch`.`m` SELECT abs(1) FROM temporary; CALL `cat`.`sch`.`abs`(1); CALL `cat`.`sch`.`invoker`(); END"},
 	}, schema.Procedures, protocmp.Transform()))
 	require.True(t, strings.HasSuffix(schema.Views[1].Definition, "AS SELECT abs(1), `cat`.`sch`.`abs`(2), `cat`.`sch`.`scalar`(3)"), schema.Views[1].Definition)
 }
@@ -338,9 +338,9 @@ func TestRoutineNameOfAnotherCatalog(t *testing.T) {
 		{[]string{"SESSION", "g"}, nil},
 		{[]string{"g"}, nil},
 	} {
-		require.Equal(t, tc.want, listed.routineName("cat", "source", "s", false, tc.name), tc.name)
+		require.Equal(t, tc.want, listed.routineName("cat", "source", "s", false, parser.NameFunction, tc.name), tc.name)
 	}
-	require.Nil(t, listed.routineName("cat", "", "", false, []string{"s", "g"}))
+	require.Nil(t, listed.routineName("cat", "", "", false, parser.NameFunction, []string{"s", "g"}))
 }
 
 func TestDollarQuote(t *testing.T) {

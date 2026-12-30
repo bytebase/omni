@@ -16,6 +16,7 @@ import (
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
 	"github.com/bytebase/omni/databricks/deparse"
+	"github.com/bytebase/omni/databricks/parser"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -329,9 +330,9 @@ func (l *listedCatalog) resolver(info *catalogapi.TableInfo) resolver {
 	if materialized {
 		catalog = info.CatalogName
 	}
-	return func(parts []string, routine bool) []string {
-		if routine {
-			return l.routineName(info.CatalogName, catalog, schema, materialized, parts)
+	return func(parts []string, kind parser.NameKind) []string {
+		if kind != parser.NameTable {
+			return l.routineName(info.CatalogName, catalog, schema, materialized, kind, parts)
 		}
 		if catalog == "" {
 			return nil
@@ -437,7 +438,7 @@ func (d *Driver) showCreateTable(ctx context.Context, info *catalogapi.TableInfo
 // the listing states, and its joins', which only its YAML does.
 func metricViewReads(info *catalogapi.TableInfo) []string {
 	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
-	resolve := func(parts []string, _ bool) []string {
+	resolve := func(parts []string, _ parser.NameKind) []string {
 		return slices.Concat([]string{catalog, schema}[:3-len(parts)], parts)
 	}
 	var reads []string
