@@ -2061,6 +2061,23 @@
       "name":  "omni_dump",
       "tables":  [
         {
+          "name":  "a_masked",
+          "columns":  [
+            {
+              "name":  "id",
+              "nullable":  true,
+              "type":  "INT"
+            },
+            {
+              "name":  "label",
+              "position":  1,
+              "nullable":  true,
+              "type":  "STRING"
+            }
+          ],
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`a_masked` (\n  `id` INT,\n  `label` STRING COLLATE UTF8_BINARY MASK `workspace`.`omni_dump_z`.`z_mask`)\nUSING DELTA\nWITH ROW FILTER `workspace`.`omni_dump_z`.`z_filter` ON (`id`)\nCLUSTER BY AUTO\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+        },
+        {
           "name":  "clone",
           "columns":  [
             {
@@ -2104,7 +2121,7 @@
               "type":  "STRUCT<a: INT, b: ARRAY<STRING>>"
             }
           ],
-          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`clone` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `clone_pk` PRIMARY KEY (`id`))\nUSING DELTA\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`clone` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `clone_pk` PRIMARY KEY (`id`))\nUSING DELTA\nCLUSTER BY AUTO\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
         },
         {
           "name":  "clus-tered",
@@ -2233,11 +2250,28 @@
               "type":  "STRUCT<a: INT, b: ARRAY<STRING>>"
             }
           ],
-          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`lookup` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))\nUSING DELTA\nCOMMENT 'a synced comment'\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')",
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`lookup` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))\nUSING DELTA\nCOMMENT 'a synced comment'\nCLUSTER BY AUTO\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')",
           "comment":  "a synced comment"
         }
       ],
       "views":  [
+        {
+          "name":  "a_calls",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_calls` (\n  `facts`,\n  `id`)\nWITH SCHEMA COMPENSATION\nAS SELECT `workspace`.`omni_dump`.`f_count`() AS facts, abs(r.id) AS id FROM `workspace`.`omni_dump`.`f_rows`() r",
+          "columns":  [
+            {
+              "name":  "facts",
+              "nullable":  true,
+              "type":  "BIGINT"
+            },
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "BIGINT"
+            }
+          ]
+        },
         {
           "name":  "a_cte",
           "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_cte` (\n  `id`,\n  `label` COMMENT 'it\\'s a \"label\"')\nWITH SCHEMA COMPENSATION\nAS WITH parent AS (SELECT * FROM `workspace`.`omni_dump_z`.`parent`)\n  SELECT parent.id, omni_dump.lookup.label FROM parent JOIN `workspace`.`omni_dump`.`lookup` ON omni_dump.lookup.id = parent.id",
@@ -2354,6 +2388,56 @@
           ]
         }
       ],
+      "functions":  [
+        {
+          "name":  "f_chosen",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`f_chosen`()\nRETURNS DOUBLE\nDETERMINISTIC\nRETURN rand()",
+          "signature":  "f_chosen()"
+        },
+        {
+          "name":  "f_count",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`f_count`()\nRETURNS BIGINT\nDETERMINISTIC\nDEFAULT COLLATION UTF8_LCASE\nRETURN SELECT count(*) FROM `workspace`.`omni_dump`.`f_rows`(1) WHERE `la bel` = 'A'",
+          "signature":  "f_count()"
+        },
+        {
+          "name":  "f_parts",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`f_parts`(\n  `parts` STRUCT<`a b`: INT COMMENT 'x', `c`: STRING COLLATE UNICODE>)\nRETURNS STRUCT<`a b`: INT>\nDETERMINISTIC\nRETURN named_struct('a b', parts.`a b`)",
+          "signature":  "f_parts(STRUCT<`a b`: INT COMMENT 'x', `c`: STRING COLLATE UNICODE>)"
+        },
+        {
+          "name":  "f_rows",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`f_rows`(\n  `top` INT DEFAULT 5,\n  `names` ARRAY<STRING> DEFAULT array('a'))\nRETURNS TABLE (\n  `id` BIGINT COMMENT 'the fact',\n  `la bel` STRING)\nDETERMINISTIC\nRETURN SELECT id, label FROM `workspace`.`omni_dump`.`a_recent` LIMIT 5",
+          "signature":  "f_rows(INT, ARRAY<STRING>)"
+        },
+        {
+          "name":  "f_session",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`f_session`(\n  `a` INT DEFAULT abs(-1))\nRETURNS STRING\nDETERMINISTIC\nRETURN (SELECT max(region) FROM `workspace`.`omni_dump_z`.`parent` WHERE id > a) || `workspace`.`omni_dump_z`.`z_mask`('x')",
+          "signature":  "f_session(INT)"
+        },
+        {
+          "name":  "p_rows",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`p_rows`(\n  `n` INT)\nRETURNS TABLE (\n  `a` INT,\n  `b` STRING)\nLANGUAGE PYTHON\nHANDLER 'Rows'\nNOT DETERMINISTIC\nAS $$\nclass Rows:\n  def eval(self, n):\n    for i in range(n):\n      yield i, str(i)\n$$",
+          "signature":  "p_rows(INT)"
+        },
+        {
+          "name":  "p_scalar",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump`.`p_scalar`(\n  `a` STRING)\nRETURNS STRING\nLANGUAGE PYTHON\nNOT DETERMINISTIC\nAS $body$\nreturn a + '$$' + \"\\n;\"  # it's\n$body$",
+          "signature":  "p_scalar(STRING)"
+        }
+      ],
+      "procedures":  [
+        {
+          "name":  "r_definer",
+          "definition":  "CREATE PROCEDURE `workspace`.`omni_dump`.`r_definer`(\n  `a` INT DEFAULT 1)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN\n  INSERT INTO `workspace`.`omni_dump`.`a_masked` SELECT id, label FROM `workspace`.`omni_dump`.`lookup` WHERE id = a;\n  SELECT `workspace`.`omni_dump`.`f_count`();\nEND",
+          "signature":  "r_definer(INT)"
+        },
+        {
+          "name":  "r_invoker",
+          "definition":  "CREATE PROCEDURE `workspace`.`omni_dump`.`r_invoker`(\n  `a` INT,\n  INOUT `b` STRING,\n  OUT `c` BIGINT)\nLANGUAGE SQL\nSQL SECURITY INVOKER\nCOMMENT 'it\\'s'\nAS BEGIN\n  -- the caller's names\n  SET c = (SELECT count(*) FROM lookup) + a;\nEND",
+          "signature":  "r_invoker(INT, STRING, BIGINT)",
+          "comment":  "it's"
+        }
+      ],
       "materializedViews":  [
         {
           "name":  "a_stream",
@@ -2448,6 +2532,19 @@
               "type":  "INT"
             }
           ]
+        }
+      ],
+      "functions":  [
+        {
+          "name":  "z_filter",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump_z`.`z_filter`(\n  `id` INT)\nRETURNS BOOLEAN\nDETERMINISTIC\nRETURN EXISTS (SELECT 1 FROM `workspace`.`omni_dump`.`lookup` l WHERE l.id = z_filter.id)",
+          "signature":  "z_filter(INT)"
+        },
+        {
+          "name":  "z_mask",
+          "definition":  "CREATE FUNCTION `workspace`.`omni_dump_z`.`z_mask`(\n  `label` STRING COMMENT 'it\\'s')\nRETURNS STRING\nDETERMINISTIC\nCOMMENT 'hides; \"it\"'\nRETURN IF(is_account_group_member('all'), label, '*')",
+          "signature":  "z_mask(STRING)",
+          "comment":  "hides; \"it\""
         }
       ]
     }

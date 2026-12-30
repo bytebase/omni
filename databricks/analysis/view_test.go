@@ -46,7 +46,7 @@ func TestQualifyReads(t *testing.T) {
 		{
 			name:  "a union, a TABLE shorthand and a table function's argument",
 			query: "SELECT * FROM a UNION ALL TABLE b UNION ALL SELECT * FROM f(TABLE(c))",
-			want:  "SELECT * FROM `cat`.`sch`.`a` UNION ALL TABLE `cat`.`sch`.`b` UNION ALL SELECT * FROM f(TABLE(`cat`.`sch`.`c`))",
+			want:  "SELECT * FROM `cat`.`sch`.`a` UNION ALL TABLE `cat`.`sch`.`b` UNION ALL SELECT * FROM `cat`.`fn`.`f`(TABLE(`cat`.`sch`.`c`))",
 			reads: []string{"cat.sch.a", "cat.sch.b", "cat.sch.c"},
 		},
 		{
@@ -61,14 +61,30 @@ func TestQualifyReads(t *testing.T) {
 			want:  "SELECT * FROM delta.`/mnt/t` JOIN `cat`.`sch`.`h`@v3 JOIN IDENTIFIER('t')",
 			reads: []string{"cat.sch.h"},
 		},
-		{name: "a statement that is not a query", query: "DROP TABLE t"},
+		{name: "a statement that names no table it reads", query: "DROP TABLE t"},
+		{
+			name:  "functions, which are not read",
+			query: "SELECT f(a, s.g(b)), abs(c), `odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM t, tf(1, TABLE(u)) x WHERE f(1) > 0",
+			want:  "SELECT `cat`.`fn`.`f`(a, `cat`.`s`.`g`(b)), abs(c), `cat`.`fn`.`odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM `cat`.`sch`.`t`, `cat`.`fn`.`tf`(1, TABLE(`cat`.`sch`.`u`)) x WHERE `cat`.`fn`.`f`(1) > 0",
+			reads: []string{"cat.sch.t", "cat.sch.u"},
+		},
+		{
+			name:  "a script",
+			query: "BEGIN DECLARE x INT DEFAULT f(1); INSERT INTO t SELECT * FROM u; IF x > 0 THEN MERGE INTO m USING n ON m.a = n.a WHEN MATCHED THEN DELETE; END IF; CALL p(g(1)); UPDATE w SET a = 1; DELETE FROM w; TRUNCATE TABLE w; END",
+			want:  "BEGIN DECLARE x INT DEFAULT `cat`.`fn`.`f`(1); INSERT INTO `cat`.`sch`.`t` SELECT * FROM `cat`.`sch`.`u`; IF x > 0 THEN MERGE INTO `cat`.`sch`.`m` USING `cat`.`sch`.`n` ON m.a = n.a WHEN MATCHED THEN DELETE; END IF; CALL `cat`.`fn`.`p`(`cat`.`fn`.`g`(1)); UPDATE `cat`.`sch`.`w` SET a = 1; DELETE FROM `cat`.`sch`.`w`; TRUNCATE TABLE `cat`.`sch`.`w`; END",
+			reads: []string{"cat.sch.m", "cat.sch.n", "cat.sch.t", "cat.sch.u", "cat.sch.w"},
+		},
 		{name: "two queries", query: "SELECT * FROM t; SELECT * FROM t"},
 		{name: "text the parser does not accept", query: "SELECT 1 + FROM t WHERE"},
 		{name: "nothing", query: ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, reads := QualifyReads(tc.query, func(parts []string) []string {
+			got, reads := QualifyReads(tc.query, func(parts []string, routine bool) []string {
 				switch {
+				case routine && parts[0] == "abs":
+					return nil
+				case routine && len(parts) == 1:
+					return []string{"cat", "fn", parts[0]}
 				case len(parts) == 2:
 					return []string{"cat", parts[0], parts[1]}
 				case parts[0] == "unknown":
@@ -88,6 +104,31 @@ func TestQualifyReads(t *testing.T) {
 				t.Errorf("reads (-want +got):\n%s", diff)
 			}
 		})
+	}
+}
+
+func TestQualifyExpression(t *testing.T) {
+	resolve := func(parts []string, routine bool) []string { return append([]string{"c", "s"}, parts...) }
+	for expression, want := range map[string]string{
+		"a + f(b) -- why\n * 2":                "a + `c`.`s`.`f`(b) -- why\n * 2",
+		"(SELECT max(x) FROM t) + 1":           "(SELECT `c`.`s`.`max`(x) FROM `c`.`s`.`t`) + 1",
+		"CASE WHEN a > 0 THEN f(1) ELSE 2 END": "CASE WHEN a > 0 THEN `c`.`s`.`f`(1) ELSE 2 END",
+		"f(1":                                  "f(1",
+	} {
+		if got := QualifyExpression(expression, resolve); got != want {
+			t.Errorf("QualifyExpression(%q) = %q, want %q", expression, got, want)
+		}
+	}
+}
+
+func TestIsQuery(t *testing.T) {
+	for text, want := range map[string]bool{
+		"SELECT 1": true, "WITH q AS (SELECT 1) SELECT * FROM q": true, "(SELECT 1)": true, "VALUES (1)": true,
+		"a": false, "SELECT 1) + (SELECT 2": false, "": false, "SELECT 1; SELECT 2": false, "DROP TABLE t": false,
+	} {
+		if got := IsQuery(text); got != want {
+			t.Errorf("IsQuery(%q) = %t, want %t", text, got, want)
+		}
 	}
 }
 

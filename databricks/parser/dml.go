@@ -213,7 +213,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 		if allowOptionalTable && p.isOptionalInsertTableKeyword() {
 			p.advance()
 		}
-		target, err := p.parseIdentifierReference()
+		target, err := p.parseNamedTable()
 		if err != nil {
 			return "", err
 		}
@@ -263,7 +263,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 	if allowOptionalTable && p.isOptionalInsertTableKeyword() {
 		p.advance()
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return "", err
 	}
@@ -443,7 +443,7 @@ func (p *Parser) parseDeleteFromTable() (Statement, error) {
 	if _, err := p.expect(kwFROM); err != nil {
 		return nil, err
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}
@@ -463,7 +463,7 @@ func (p *Parser) parseUpdateTable() (Statement, error) {
 	if _, err := p.expect(kwUPDATE); err != nil {
 		return nil, err
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}
@@ -522,7 +522,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if _, err := p.expect(kwINTO); err != nil {
 		return nil, err
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}
@@ -540,7 +540,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 			return nil, err
 		}
 	} else {
-		if _, err := p.parseIdentifierReference(); err != nil {
+		if _, err := p.parseNamedTable(); err != nil {
 			return nil, err
 		}
 	}
@@ -759,7 +759,7 @@ func (p *Parser) parseLoadData() (Statement, error) {
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}
@@ -779,7 +779,7 @@ func (p *Parser) parseTruncateTable() (Statement, error) {
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
 	}
-	target, err := p.parseIdentifierReference()
+	target, err := p.parseNamedTable()
 	if err != nil {
 		return nil, err
 	}

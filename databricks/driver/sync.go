@@ -46,8 +46,9 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	return instance, nil
 }
 
-// SyncDatabase reads the catalog the driver was opened on. An empty catalog
-// answers nothing, as Bytebase's sync did.
+// SyncDatabase reads the catalog the driver was opened on: its schemas, tables,
+// views, functions and procedures. An empty catalog answers nothing, as
+// Bytebase's sync did.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	if d.catalog == "" {
 		return nil, nil
@@ -67,6 +68,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 
 	schemas := make([]*metadatapb.SchemaMetadata, len(schemasInfo))
 	tables := make([][]catalogapi.TableInfo, len(schemasInfo))
+	routines := make([][]catalogapi.FunctionInfo, len(schemasInfo))
 	if err := driver.ForEach(ctx, len(schemasInfo), d.parallel, func(ctx context.Context, i int) error {
 		schemas[i] = &metadatapb.SchemaMetadata{Name: schemasInfo[i].Name}
 		var err error
@@ -79,23 +81,47 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}); err != nil {
 		return nil, wrapError("failed to list tables", err)
 	}
+	if err := driver.ForEach(ctx, len(schemasInfo), d.parallel, func(ctx context.Context, i int) error {
+		if !deparse.HasStatements(d.catalog, schemasInfo[i].Name) {
+			return nil
+		}
+		var err error
+		routines[i], err = d.client.Functions.ListAll(ctx, catalogapi.ListFunctionsRequest{
+			CatalogName: d.catalog,
+			SchemaName:  schemasInfo[i].Name,
+		})
+		slices.SortFunc(routines[i], func(a, b catalogapi.FunctionInfo) int { return cmp.Compare(a.Name, b.Name) })
+		return err
+	}); err != nil {
+		return nil, wrapError("failed to list functions", err)
+	}
 
 	tablesInfo := slices.Concat(tables...)
 	listed, err := d.readConstraints(ctx, tablesInfo)
 	if err != nil {
 		return nil, err
 	}
-	objects := make([]proto.Message, len(tablesInfo))
-	if err := driver.ForEach(ctx, len(tablesInfo), d.parallel, func(ctx context.Context, i int) error {
+	routinesInfo := slices.Concat(routines...)
+	if err := d.readRoutineNames(ctx, routinesInfo, listed); err != nil {
+		return nil, err
+	}
+	objects := make([]proto.Message, len(tablesInfo)+len(routinesInfo))
+	if err := driver.ForEach(ctx, len(objects), d.parallel, func(ctx context.Context, i int) error {
 		var err error
-		objects[i], err = d.readObject(ctx, &tablesInfo[i], listed)
+		if i < len(tablesInfo) {
+			objects[i], err = d.readObject(ctx, &tablesInfo[i], listed)
+		} else {
+			objects[i], err = d.readRoutine(ctx, &routinesInfo[i-len(tablesInfo)], listed)
+		}
 		return err
 	}); err != nil {
 		return nil, err
 	}
+	routineObjects := objects[len(tablesInfo):]
 	for i, schema := range schemas {
 		appendObjects(schema, objects[:len(tables[i])])
-		objects = objects[len(tables[i]):]
+		appendObjects(schema, routineObjects[:len(routines[i])])
+		objects, routineObjects = objects[len(tables[i]):], routineObjects[len(routines[i]):]
 	}
 	return &metadatapb.DatabaseSchemaMetadata{Name: d.catalog, Schemas: schemas}, nil
 }
@@ -207,8 +233,13 @@ type listedCatalog struct {
 	// constraints are the keys of the tables that have any, by table. A table
 	// whose keys could not be read has none here.
 	constraints map[string][]string
-	// schemas are the schemas that have an object of a name.
-	schemas map[string][]string
+	// schemas are the schemas that have an object of a name, and routineSchemas
+	// the ones that have a function or procedure of one.
+	schemas, routineSchemas map[string][]string
+	// parameters are the routines' own, by routine.
+	parameters map[string]*parameterList
+	// builtins are the names a call alone reaches before a schema's functions.
+	builtins map[string]bool
 }
 
 func tableKey(schema, name string) string { return strings.ToLower(schema + "." + name) }
@@ -218,7 +249,7 @@ func tableKey(schema, name string) string { return strings.ToLower(schema + "." 
 // RELY and TIMESERIES; SHOW TABLE EXTENDED states them whole, for many tables of
 // a schema at a time.
 func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.TableInfo) (*listedCatalog, error) {
-	listed := &listedCatalog{constraints: map[string][]string{}, schemas: map[string][]string{}}
+	listed := &listedCatalog{constraints: map[string][]string{}, schemas: map[string][]string{}, routineSchemas: map[string][]string{}}
 	// Only Delta has them.
 	hasTables := false
 	for i := range tablesInfo {
@@ -292,13 +323,16 @@ func (l *listedCatalog) constraintsOf(info *catalogapi.TableInfo) ([]string, err
 // view's does not, nor does a streaming table's: their record names the schema
 // default whichever it was, so a name alone is completed only where one schema
 // of the catalog has an object of that name.
-func (l *listedCatalog) resolver(info *catalogapi.TableInfo) func(parts []string) []string {
+func (l *listedCatalog) resolver(info *catalogapi.TableInfo) resolver {
 	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
 	materialized := info.TableType == catalogapi.TableTypeMaterializedView || info.TableType == catalogapi.TableTypeStreamingTable
 	if materialized {
 		catalog = info.CatalogName
 	}
-	return func(parts []string) []string {
+	return func(parts []string, routine bool) []string {
+		if routine {
+			return l.routineName(info.CatalogName, catalog, schema, materialized, parts)
+		}
 		if catalog == "" {
 			return nil
 		}
@@ -403,7 +437,7 @@ func (d *Driver) showCreateTable(ctx context.Context, info *catalogapi.TableInfo
 // the listing states, and its joins', which only its YAML does.
 func metricViewReads(info *catalogapi.TableInfo) []string {
 	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
-	resolve := func(parts []string) []string {
+	resolve := func(parts []string, _ bool) []string {
 		return slices.Concat([]string{catalog, schema}[:3-len(parts)], parts)
 	}
 	var reads []string
@@ -513,6 +547,10 @@ func appendObjects(schema *metadatapb.SchemaMetadata, objects []proto.Message) {
 			schema.Views = append(schema.Views, object)
 		case *metadatapb.MaterializedViewMetadata:
 			schema.MaterializedViews = append(schema.MaterializedViews, object)
+		case *metadatapb.FunctionMetadata:
+			schema.Functions = append(schema.Functions, object)
+		case *metadatapb.ProcedureMetadata:
+			schema.Procedures = append(schema.Procedures, object)
 		default:
 		}
 	}
@@ -543,7 +581,7 @@ func convertToColumnMetadata(columnInfo []catalogapi.ColumnInfo) []*metadatapb.C
 // columnType writes a column's type as SQL, such as DECIMAL(12,2). The API's own
 // name for it, DECIMAL, is what remains of a type this package does not know.
 func columnType(column *catalogapi.ColumnInfo) string {
-	field, err := parseField(column)
+	field, err := parseField(column.Name, column.TypeJson)
 	if err != nil {
 		return string(column.TypeName)
 	}
@@ -555,7 +593,7 @@ func columnType(column *catalogapi.ColumnInfo) string {
 }
 
 func columnDefault(column *catalogapi.ColumnInfo) string {
-	field, err := parseField(column)
+	field, err := parseField(column.Name, column.TypeJson)
 	if err != nil {
 		return ""
 	}

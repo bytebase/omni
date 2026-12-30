@@ -62,14 +62,17 @@ func TestDumpRestores(t *testing.T) {
 	t.Cleanup(func() { dropCorpus(t, d) })
 	dropCorpus(t, d)
 	execute(t, d, string(corpus))
-	// A view whose names resolve in the schema of the session that wrote it.
+	// A view and a function whose names resolve in the schema of the session that wrote it.
 	session, err := d.Session(context.Background())
 	require.NoError(t, err)
 	defer func() { _ = session.Close() }()
-	results, err := session.Query(context.Background(), "CREATE VIEW omni_dump.a_session AS SELECT recent.id FROM recent JOIN parent USING (id)", driver.QueryOptions{Schema: "omni_dump_z"})
+	results, err := session.Query(context.Background(), "CREATE VIEW omni_dump.a_session AS SELECT recent.id FROM recent JOIN parent USING (id);"+
+		"CREATE FUNCTION omni_dump.f_session(a INT DEFAULT abs(-1)) RETURNS STRING RETURN (SELECT max(region) FROM parent WHERE id > a) || z_mask('x')", driver.QueryOptions{Schema: "omni_dump_z"})
 	require.NoError(t, err)
-	require.Len(t, results, 1)
-	require.NoError(t, results[0].Err)
+	require.Len(t, results, 2)
+	for _, result := range results {
+		require.NoError(t, result.Err)
+	}
 
 	source := syncCorpus(t, d)
 	dumped := dump(t, d, source)

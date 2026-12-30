@@ -395,6 +395,16 @@ func narrow(links *links, route, contentType string, body []byte, status int) ([
 		if ok {
 			return narrowed, "application/json"
 		}
+	case path == "/api/2.1/unity-catalog/functions":
+		narrowed, ok := narrowRoutines(body)
+		if ok {
+			return narrowed, "application/json"
+		}
+	case strings.HasPrefix(path, "/api/2.1/unity-catalog/functions/"):
+		narrowed, ok := narrowRoutine(body)
+		if ok {
+			return narrowed, "application/json"
+		}
 	case path == "/api/2.0/sql/sessions", strings.HasPrefix(path, "/api/2.0/sql/sessions/"):
 		narrowed, ok := narrowSession(body)
 		if ok {
@@ -622,6 +632,79 @@ func (t *table) keepProperties() {
 	maps.DeleteFunc(t.Properties, func(name, _ string) bool {
 		return slices.ContainsFunc(madeUpProperties, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
 	})
+}
+
+// routine is a function or procedure, without its owner, its IDs and the settings
+// of the session that wrote it.
+type routine struct {
+	Name              string             `json:"name"`
+	CatalogName       string             `json:"catalog_name,omitempty"`
+	SchemaName        string             `json:"schema_name,omitempty"`
+	DataType          string             `json:"data_type,omitempty"`
+	FullDataType      string             `json:"full_data_type,omitempty"`
+	RoutineBody       string             `json:"routine_body,omitempty"`
+	RoutineDefinition string             `json:"routine_definition,omitempty"`
+	ExternalLanguage  string             `json:"external_language,omitempty"`
+	ParameterStyle    string             `json:"parameter_style,omitempty"`
+	IsDeterministic   bool               `json:"is_deterministic,omitempty"`
+	SQLDataAccess     string             `json:"sql_data_access,omitempty"`
+	SecurityType      string             `json:"security_type,omitempty"`
+	Comment           string             `json:"comment,omitempty"`
+	Properties        string             `json:"properties,omitempty"`
+	InputParams       *routineParameters `json:"input_params,omitempty"`
+	ReturnParams      *routineParameters `json:"return_params,omitempty"`
+}
+
+type routineParameters struct {
+	Parameters []struct {
+		Name             string `json:"name"`
+		TypeText         string `json:"type_text,omitempty"`
+		TypeJSON         string `json:"type_json,omitempty"`
+		Position         int    `json:"position"`
+		ParameterDefault string `json:"parameter_default,omitempty"`
+		Comment          string `json:"comment,omitempty"`
+	} `json:"parameters,omitempty"`
+}
+
+func (r *routine) keepProperties() error {
+	if r.Properties == "" {
+		return nil
+	}
+	properties := map[string]string{}
+	if err := json.Unmarshal([]byte(r.Properties), &properties); err != nil {
+		return err
+	}
+	maps.DeleteFunc(properties, func(name, _ string) bool { return strings.HasPrefix(name, "sqlConfig.") })
+	kept, err := json.Marshal(properties)
+	r.Properties = string(kept)
+	return err
+}
+
+func narrowRoutines(body []byte) ([]byte, bool) {
+	var response struct {
+		Functions     []routine `json:"functions"`
+		NextPageToken string    `json:"next_page_token,omitempty"`
+	}
+	if err := json.Unmarshal(body, &response); err != nil {
+		return nil, false
+	}
+	for i := range response.Functions {
+		if err := response.Functions[i].keepProperties(); err != nil {
+			return nil, false
+		}
+	}
+	sort.Slice(response.Functions, func(i, j int) bool { return response.Functions[i].Name < response.Functions[j].Name })
+	narrowed, err := json.Marshal(response)
+	return narrowed, err == nil
+}
+
+func narrowRoutine(body []byte) ([]byte, bool) {
+	var response routine
+	if json.Unmarshal(body, &response) != nil || response.Name == "" || response.keepProperties() != nil {
+		return nil, false
+	}
+	narrowed, err := json.Marshal(response)
+	return narrowed, err == nil
 }
 
 // narrowSession keeps the session's ID, which the tape replaces.

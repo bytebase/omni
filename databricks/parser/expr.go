@@ -1989,9 +1989,15 @@ func (p *Parser) parseFunctionCall() error {
 		return p.parseFunctionCallSuffixes()
 	}
 
+	start := p.pos
 	if _, err := p.parseQualifiedName(); err != nil {
 		return err
 	}
+	var parts []string
+	for i := start; i < p.pos; i += 2 {
+		parts = append(parts, unquoteIdentPart(p.toks[i].Text))
+	}
+	p.recordRoutineRef(parts, Loc{Start: p.toks[start].Start, End: p.prevEnd()})
 	if err := p.parseFunctionCallArgList(); err != nil {
 		return err
 	}

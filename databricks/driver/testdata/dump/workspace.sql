@@ -2,6 +2,79 @@ CREATE CATALOG `workspace`;
 CREATE SCHEMA `workspace`.`omni_dump`;
 CREATE SCHEMA `workspace`.`omni_dump_z`;
 --
+-- FUNCTION structure for `workspace`.`omni_dump_z`.`z_mask`
+--
+CREATE FUNCTION `workspace`.`omni_dump_z`.`z_mask`(
+  `label` STRING COMMENT 'it\'s')
+RETURNS STRING
+DETERMINISTIC
+COMMENT 'hides; "it"'
+RETURN IF(is_account_group_member('all'), label, '*');
+--
+-- MANAGED TABLE structure for `workspace`.`omni_dump`.`lookup`
+--
+CREATE TABLE `workspace`.`omni_dump`.`lookup` (
+  `id` INT NOT NULL,
+  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\'s a "label"',
+  `amount` DECIMAL(12,2),
+  `flag` BOOLEAN,
+  `seen` TIMESTAMP,
+  `payload` BINARY,
+  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,
+  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))
+USING DELTA
+COMMENT 'a synced comment'
+CLUSTER BY AUTO
+TBLPROPERTIES (
+  'delta.checkpoint.writeStatsAsJson' = 'false',
+  'delta.checkpoint.writeStatsAsStruct' = 'true',
+  'delta.checkpointPolicy' = 'v2',
+  'delta.enableDeletionVectors' = 'true',
+  'delta.enableInCommitTimestamps' = 'true',
+  'delta.enableRowTracking' = 'true',
+  'delta.feature.appendOnly' = 'supported',
+  'delta.feature.deletionVectors' = 'supported',
+  'delta.feature.inCommitTimestamp' = 'supported',
+  'delta.feature.invariants' = 'supported',
+  'delta.feature.rowTracking' = 'supported',
+  'delta.feature.v2Checkpoint' = 'supported',
+  'delta.parquet.compression.codec' = 'zstd',
+  'delta.parquet.format.version' = '2.12.0',
+  'delta.parquet.format.version.afe.internal' = '2.12.0');
+--
+-- FUNCTION structure for `workspace`.`omni_dump_z`.`z_filter`
+--
+CREATE FUNCTION `workspace`.`omni_dump_z`.`z_filter`(
+  `id` INT)
+RETURNS BOOLEAN
+DETERMINISTIC
+RETURN EXISTS (SELECT 1 FROM `workspace`.`omni_dump`.`lookup` l WHERE l.id = z_filter.id);
+--
+-- MANAGED TABLE structure for `workspace`.`omni_dump`.`a_masked`
+--
+CREATE TABLE `workspace`.`omni_dump`.`a_masked` (
+  `id` INT,
+  `label` STRING COLLATE UTF8_BINARY MASK `workspace`.`omni_dump_z`.`z_mask`)
+USING DELTA
+WITH ROW FILTER `workspace`.`omni_dump_z`.`z_filter` ON (`id`)
+CLUSTER BY AUTO
+TBLPROPERTIES (
+  'delta.checkpoint.writeStatsAsJson' = 'false',
+  'delta.checkpoint.writeStatsAsStruct' = 'true',
+  'delta.checkpointPolicy' = 'v2',
+  'delta.enableDeletionVectors' = 'true',
+  'delta.enableInCommitTimestamps' = 'true',
+  'delta.enableRowTracking' = 'true',
+  'delta.feature.appendOnly' = 'supported',
+  'delta.feature.deletionVectors' = 'supported',
+  'delta.feature.inCommitTimestamp' = 'supported',
+  'delta.feature.invariants' = 'supported',
+  'delta.feature.rowTracking' = 'supported',
+  'delta.feature.v2Checkpoint' = 'supported',
+  'delta.parquet.compression.codec' = 'zstd',
+  'delta.parquet.format.version' = '2.12.0',
+  'delta.parquet.format.version.afe.internal' = '2.12.0');
+--
 -- MANAGED TABLE structure for `workspace`.`omni_dump`.`clone`
 --
 CREATE TABLE `workspace`.`omni_dump`.`clone` (
@@ -14,18 +87,20 @@ CREATE TABLE `workspace`.`omni_dump`.`clone` (
   `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,
   CONSTRAINT `clone_pk` PRIMARY KEY (`id`))
 USING DELTA
+CLUSTER BY AUTO
 TBLPROPERTIES (
   'delta.checkpoint.writeStatsAsJson' = 'false',
   'delta.checkpoint.writeStatsAsStruct' = 'true',
+  'delta.checkpointPolicy' = 'v2',
   'delta.enableDeletionVectors' = 'true',
+  'delta.enableInCommitTimestamps' = 'true',
   'delta.enableRowTracking' = 'true',
   'delta.feature.appendOnly' = 'supported',
   'delta.feature.deletionVectors' = 'supported',
-  'delta.feature.domainMetadata' = 'supported',
+  'delta.feature.inCommitTimestamp' = 'supported',
   'delta.feature.invariants' = 'supported',
   'delta.feature.rowTracking' = 'supported',
-  'delta.minReaderVersion' = '3',
-  'delta.minWriterVersion' = '7',
+  'delta.feature.v2Checkpoint' = 'supported',
   'delta.parquet.compression.codec' = 'zstd',
   'delta.parquet.format.version' = '2.12.0',
   'delta.parquet.format.version.afe.internal' = '2.12.0');
@@ -105,35 +180,6 @@ TBLPROPERTIES (
   'delta.enableRowTracking' = 'false',
   'omni.note' = 'i');
 --
--- MANAGED TABLE structure for `workspace`.`omni_dump`.`lookup`
---
-CREATE TABLE `workspace`.`omni_dump`.`lookup` (
-  `id` INT NOT NULL,
-  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\'s a "label"',
-  `amount` DECIMAL(12,2),
-  `flag` BOOLEAN,
-  `seen` TIMESTAMP,
-  `payload` BINARY,
-  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,
-  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))
-USING DELTA
-COMMENT 'a synced comment'
-TBLPROPERTIES (
-  'delta.checkpoint.writeStatsAsJson' = 'false',
-  'delta.checkpoint.writeStatsAsStruct' = 'true',
-  'delta.enableDeletionVectors' = 'true',
-  'delta.enableRowTracking' = 'true',
-  'delta.feature.appendOnly' = 'supported',
-  'delta.feature.deletionVectors' = 'supported',
-  'delta.feature.domainMetadata' = 'supported',
-  'delta.feature.invariants' = 'supported',
-  'delta.feature.rowTracking' = 'supported',
-  'delta.minReaderVersion' = '3',
-  'delta.minWriterVersion' = '7',
-  'delta.parquet.compression.codec' = 'zstd',
-  'delta.parquet.format.version' = '2.12.0',
-  'delta.parquet.format.version.afe.internal' = '2.12.0');
---
 -- MANAGED TABLE structure for `workspace`.`omni_dump_z`.`parent`
 --
 CREATE TABLE `workspace`.`omni_dump_z`.`parent` (
@@ -162,14 +208,12 @@ TBLPROPERTIES (
 ALTER TABLE `workspace`.`omni_dump`.`facts` ADD CONSTRAINT `facts_parent` FOREIGN KEY (`parent_id`, `region`) REFERENCES `workspace`.`omni_dump_z`.`parent` (`id`, `region`);
 ALTER TABLE `workspace`.`omni_dump`.`facts` ADD CONSTRAINT `facts_lookup` FOREIGN KEY (`lookup_id`) REFERENCES `workspace`.`omni_dump`.`lookup` (`id`);
 --
--- VIEW structure for `workspace`.`omni_dump`.`a_cte`
+-- FUNCTION structure for `workspace`.`omni_dump`.`f_chosen`
 --
-CREATE VIEW `workspace`.`omni_dump`.`a_cte` (
-  `id`,
-  `label` COMMENT 'it\'s a "label"')
-WITH SCHEMA COMPENSATION
-AS WITH parent AS (SELECT * FROM `workspace`.`omni_dump_z`.`parent`)
-  SELECT parent.id, omni_dump.lookup.label FROM parent JOIN `workspace`.`omni_dump`.`lookup` ON omni_dump.lookup.id = parent.id;
+CREATE FUNCTION `workspace`.`omni_dump`.`f_chosen`()
+RETURNS DOUBLE
+DETERMINISTIC
+RETURN rand();
 --
 -- VIEW structure for `workspace`.`omni_dump_z`.`recent`
 --
@@ -181,6 +225,119 @@ TBLPROPERTIES (
   'omni.note' = 'v')
 WITH SCHEMA COMPENSATION
 AS SELECT id, lookup_id FROM `workspace`.`omni_dump`.`facts` WHERE id > 0;
+--
+-- VIEW structure for `workspace`.`omni_dump`.`a_recent`
+--
+CREATE VIEW `workspace`.`omni_dump`.`a_recent` (
+  `id` COMMENT 'the fact',
+  `label` COMMENT 'it\'s a "label"')
+WITH SCHEMA COMPENSATION
+AS SELECT r.id, l.label FROM `workspace`.`omni_dump_z`.`recent` r JOIN `workspace`.`omni_dump`.`lookup` l ON l.id = r.lookup_id;
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`f_rows`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`f_rows`(
+  `top` INT DEFAULT 5,
+  `names` ARRAY<STRING> DEFAULT array('a'))
+RETURNS TABLE (
+  `id` BIGINT COMMENT 'the fact',
+  `la bel` STRING)
+DETERMINISTIC
+RETURN SELECT id, label FROM `workspace`.`omni_dump`.`a_recent` LIMIT 5;
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`f_count`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`f_count`()
+RETURNS BIGINT
+DETERMINISTIC
+DEFAULT COLLATION UTF8_LCASE
+RETURN SELECT count(*) FROM `workspace`.`omni_dump`.`f_rows`(1) WHERE `la bel` = 'A';
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`f_parts`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`f_parts`(
+  `parts` STRUCT<`a b`: INT COMMENT 'x', `c`: STRING COLLATE UNICODE>)
+RETURNS STRUCT<`a b`: INT>
+DETERMINISTIC
+RETURN named_struct('a b', parts.`a b`);
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`f_session`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`f_session`(
+  `a` INT DEFAULT abs(-1))
+RETURNS STRING
+DETERMINISTIC
+RETURN (SELECT max(region) FROM `workspace`.`omni_dump_z`.`parent` WHERE id > a) || `workspace`.`omni_dump_z`.`z_mask`('x');
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`p_rows`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`p_rows`(
+  `n` INT)
+RETURNS TABLE (
+  `a` INT,
+  `b` STRING)
+LANGUAGE PYTHON
+HANDLER 'Rows'
+NOT DETERMINISTIC
+AS $$
+class Rows:
+  def eval(self, n):
+    for i in range(n):
+      yield i, str(i)
+$$;
+--
+-- FUNCTION structure for `workspace`.`omni_dump`.`p_scalar`
+--
+CREATE FUNCTION `workspace`.`omni_dump`.`p_scalar`(
+  `a` STRING)
+RETURNS STRING
+LANGUAGE PYTHON
+NOT DETERMINISTIC
+AS $body$
+return a + '$$' + "\n;"  # it's
+$body$;
+--
+-- PROCEDURE structure for `workspace`.`omni_dump`.`r_definer`
+--
+CREATE PROCEDURE `workspace`.`omni_dump`.`r_definer`(
+  `a` INT DEFAULT 1)
+LANGUAGE SQL
+SQL SECURITY DEFINER
+AS BEGIN
+  INSERT INTO `workspace`.`omni_dump`.`a_masked` SELECT id, label FROM `workspace`.`omni_dump`.`lookup` WHERE id = a;
+  SELECT `workspace`.`omni_dump`.`f_count`();
+END;
+--
+-- PROCEDURE structure for `workspace`.`omni_dump`.`r_invoker`
+--
+CREATE PROCEDURE `workspace`.`omni_dump`.`r_invoker`(
+  `a` INT,
+  INOUT `b` STRING,
+  OUT `c` BIGINT)
+LANGUAGE SQL
+SQL SECURITY INVOKER
+COMMENT 'it\'s'
+AS BEGIN
+  -- the caller's names
+  SET c = (SELECT count(*) FROM lookup) + a;
+END;
+--
+-- VIEW structure for `workspace`.`omni_dump`.`a_calls`
+--
+CREATE VIEW `workspace`.`omni_dump`.`a_calls` (
+  `facts`,
+  `id`)
+WITH SCHEMA COMPENSATION
+AS SELECT `workspace`.`omni_dump`.`f_count`() AS facts, abs(r.id) AS id FROM `workspace`.`omni_dump`.`f_rows`() r;
+--
+-- VIEW structure for `workspace`.`omni_dump`.`a_cte`
+--
+CREATE VIEW `workspace`.`omni_dump`.`a_cte` (
+  `id`,
+  `label` COMMENT 'it\'s a "label"')
+WITH SCHEMA COMPENSATION
+AS WITH parent AS (SELECT * FROM `workspace`.`omni_dump_z`.`parent`)
+  SELECT parent.id, omni_dump.lookup.label FROM parent JOIN `workspace`.`omni_dump`.`lookup` ON omni_dump.lookup.id = parent.id;
 --
 -- VIEW structure for `workspace`.`omni_dump`.`a_metric`
 --
@@ -199,14 +356,6 @@ measures:
   - name: facts
     expr: count(1)
 $$;
---
--- VIEW structure for `workspace`.`omni_dump`.`a_recent`
---
-CREATE VIEW `workspace`.`omni_dump`.`a_recent` (
-  `id` COMMENT 'the fact',
-  `label` COMMENT 'it\'s a "label"')
-WITH SCHEMA COMPENSATION
-AS SELECT r.id, l.label FROM `workspace`.`omni_dump_z`.`recent` r JOIN `workspace`.`omni_dump`.`lookup` l ON l.id = r.lookup_id;
 --
 -- VIEW structure for `workspace`.`omni_dump`.`a_session`
 --

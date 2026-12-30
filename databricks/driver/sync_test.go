@@ -27,6 +27,10 @@ type fakeCatalog struct {
 	t *testing.T
 	// tables are the listings by schema.
 	tables map[string][]catalogapi.TableInfo
+	// routines are the functions and procedures by schema, and parameters the
+	// rows information_schema has of theirs.
+	routines   map[string][]catalogapi.FunctionInfo
+	parameters [][]*string
 	// constraints are what SHOW TABLE EXTENDED states of a table, by its name.
 	constraints map[string]string
 	// refused is an object whose statement the workspace refuses.
@@ -54,6 +58,13 @@ func (w *fakeCatalog) RoundTrip(r *http.Request) (*http.Response, error) {
 		return jsonResponse(r, http.StatusOK, answer)
 	case root + "tables":
 		return jsonResponse(r, http.StatusOK, catalogapi.ListTablesResponse{Tables: w.tables[r.URL.Query().Get("schema_name")]})
+	case root + "functions":
+		return jsonResponse(r, http.StatusOK, catalogapi.ListFunctionsResponse{Functions: w.routines[r.URL.Query().Get("schema_name")]})
+	case root + "functions/cat.sch.structs":
+		return jsonResponse(r, http.StatusOK, catalogapi.FunctionInfo{InputParams: &catalogapi.FunctionParameterInfos{Parameters: []catalogapi.FunctionParameterInfo{
+			{Name: "b", Position: 1, TypeJson: `{"name":"b","type":"long","nullable":true,"metadata":{"mode":"OUT"}}`},
+			{Name: "a", ParameterDefault: "NULL", Comment: "it's", TypeJson: `{"name":"a","type":{"type":"struct","fields":[{"name":"x y","type":"integer","nullable":false,"metadata":{}}]},"nullable":true,"metadata":{}}`},
+		}}})
 	default:
 	}
 	var request statementRequest
@@ -65,6 +76,12 @@ func (w *fakeCatalog) RoundTrip(r *http.Request) (*http.Response, error) {
 			columns[i] = dbsql.ColumnInfo{Name: name, TypeName: dbsql.ColumnInfoTypeNameString}
 		}
 		return columns
+	}
+	if request.Statement == "SHOW SYSTEM FUNCTIONS" {
+		return jsonResponse(r, http.StatusOK, newFakeWorkspace(text("function"), [][]*string{cells("abs"), cells("max")}).response)
+	}
+	if strings.Contains(request.Statement, "routine_columns") {
+		return jsonResponse(r, http.StatusOK, newFakeWorkspace(text("schema", "name", "mode", "position", "parameter", "type", "default", "comment"), w.parameters).response)
 	}
 	if strings.Contains(request.Statement, "table_constraints") {
 		var rows [][]*string
@@ -210,8 +227,12 @@ func TestSyncDatabaseAsksNothingForEachTable(t *testing.T) {
 	w.tables = map[string][]catalogapi.TableInfo{"sch": nil}
 	w.constraints = map[string]string{}
 	const count = 3 * constraintsPerStatement
+	function := catalogapi.FunctionInfo{CatalogName: "cat", SchemaName: "sch", FullDataType: "INT", RoutineDefinition: "a", IsDeterministic: true}
+	w.routines = map[string][]catalogapi.FunctionInfo{}
 	for i := range count {
-		managed.Name, view.Name = fmt.Sprintf("t%d", i), fmt.Sprintf("v%d", i)
+		managed.Name, view.Name, function.Name = fmt.Sprintf("t%d", i), fmt.Sprintf("v%d", i), fmt.Sprintf("f%d", i)
+		w.routines["sch"] = append(w.routines["sch"], function)
+		w.parameters = append(w.parameters, cells("sch", function.Name, "IN", "0", "a", "int", "", ""))
 		w.tables["sch"] = append(w.tables["sch"], managed, view)
 		w.constraints[managed.Name] = "(" + managed.Name + "_pk,PRIMARY KEY (`a`))"
 	}
@@ -219,13 +240,90 @@ func TestSyncDatabaseAsksNothingForEachTable(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got.Schemas[0].Tables, count)
 	require.Len(t, got.Schemas[0].Views, count)
+	require.Len(t, got.Schemas[0].Functions, count)
+	for _, function := range got.Schemas[0].Functions {
+		require.Equal(t, "CREATE FUNCTION `cat`.`sch`.`"+function.Name+"`(\n  `a` INT)\nRETURNS INT\nDETERMINISTIC\nRETURN a", function.Definition)
+	}
 	for _, table := range got.Schemas[0].Tables {
 		require.Contains(t, table.CreateOptions, "CONSTRAINT `"+table.Name+"_pk` PRIMARY KEY (`a`)")
 	}
-	// The catalogs, the schemas, the tables, the names of the constraints, and
-	// the constraints of 200 tables at a time.
-	require.Equal(t, 7, w.requests)
-	require.Len(t, w.statements, 4)
+	// The catalogs, the schemas, the tables, the functions, the names of the
+	// constraints, the constraints of 200 tables at a time, the parameters, and
+	// the system's functions.
+	require.Equal(t, 10, w.requests)
+	require.Len(t, w.statements, 6)
+}
+
+func TestSyncDatabaseKeepsRoutines(t *testing.T) {
+	const session = `{"catalogAndNamespace.part.0":"cat","catalogAndNamespace.part.1":"sch"`
+	w := newFakeCatalog(t)
+	routine := func(name, returns, body, properties string) catalogapi.FunctionInfo {
+		return catalogapi.FunctionInfo{
+			CatalogName: "cat", SchemaName: "sch", Name: name, FullDataType: returns, RoutineDefinition: body,
+			RoutineBody: catalogapi.FunctionInfoRoutineBodySql, SecurityType: catalogapi.FunctionInfoSecurityTypeDefiner,
+			IsDeterministic: returns != "VOID", Properties: session + properties + "}",
+		}
+	}
+	external := func(name, body, properties string) catalogapi.FunctionInfo {
+		info := routine(name, "STRING", body, properties)
+		info.RoutineBody, info.ExternalLanguage, info.IsDeterministic = catalogapi.FunctionInfoRoutineBodyExternal, "Python", false
+		return info
+	}
+	rows := routine("rows", "(id INT)", "SELECT id FROM m, other.twice WHERE id < n", "")
+	rows.DataType = catalogapi.ColumnTypeNameTableType
+	random := routine("random", "DOUBLE", "rand()", `,"collation":"UTF8_LCASE"`)
+	random.IsDeterministic, random.Comment = false, "it's"
+	pandas := external("pandas", "x = '$$'", `,"pythonUDF.handler":"h"`)
+	pandas.ParameterStyle, pandas.IsDeterministic = "P", true
+	invoker := routine("invoker", "VOID", "BEGIN SELECT scalar(1) FROM m; END", "")
+	invoker.SecurityType, invoker.ExternalLanguage, invoker.Comment = "INVOKER", "SQL", "p"
+	w.routines = map[string][]catalogapi.FunctionInfo{"sch": {
+		rows, random, pandas, invoker,
+		external("python", "\nreturn a", `,"environment.dependencies":"[\"a\"]","environment.internal_environment_version":"5"`),
+		routine("browsed", "INT", "", ""),
+		external("unknown", "x", `,"environment.new_clause":"s"`),
+		routine("bare", "BIGINT", "(SELECT max(id) FROM m)", ""),
+		routine("scalar", "BIGINT", "((SELECT max(id) FROM m))", ""),
+		routine("abs", "INT", "abs(a) + scalar(a) + sch.scalar(a) + other.scalar(a)", ""),
+		routine("structs", "VOID", "BEGIN INSERT INTO m SELECT * FROM temporary; CALL invoker(); END", ""),
+	}}
+	w.parameters = [][]*string{
+		cells("sch", "abs", "IN", "0", "a", "decimal(12,2)", "scalar(1)", "the 'a'"),
+		cells("sch", "abs", "IN", "1", "b c", "map<string collate UTF8_LCASE,int>", "", ""),
+		cells("sch", "rows", "IN", "0", "n", "int", "", ""),
+		cells("sch", "rows", "COLUMN", "0", "id", "int", "", "c"),
+		cells("sch", "structs", "IN", "0", "a", "struct<x y:int>", "", ""),
+	}
+	// A view and a materialized view call them too.
+	w.tables["sch"][0].ViewDefinition = "SELECT abs(1), sch.abs(2), scalar(3)"
+	w.tables["sch"][0].Properties["view.catalogAndNamespace.part.1"] = "sch"
+
+	got, err := w.sync("cat")
+	require.NoError(t, err)
+	schema := got.Schemas[3]
+	definitions := map[string]string{}
+	for _, function := range schema.Functions {
+		definitions[function.Name] = function.Definition
+	}
+	create := func(name string) string { return "CREATE FUNCTION `cat`.`sch`.`" + name + "`" }
+	require.Equal(t, map[string]string{
+		"abs":     create("abs") + "(\n  `a` DECIMAL(12,2) DEFAULT `cat`.`sch`.`scalar`(1) COMMENT 'the \\'a\\'',\n  `b c` MAP<STRING COLLATE UTF8_LCASE,INT>)\nRETURNS INT\nDETERMINISTIC\nRETURN abs(a) + `cat`.`sch`.`scalar`(a) + `cat`.`sch`.`scalar`(a) + other.scalar(a)",
+		"pandas":  create("pandas") + "()\nRETURNS STRING\nLANGUAGE PYTHON\nPARAMETER STYLE PANDAS\nHANDLER 'h'\nDETERMINISTIC\nAS $body$x = '$$'$body$",
+		"python":  create("python") + "()\nRETURNS STRING\nLANGUAGE PYTHON\nNOT DETERMINISTIC\nENVIRONMENT (dependencies = '[\"a\"]')\nAS $$\nreturn a$$",
+		"browsed": "",
+		"unknown": "",
+		"bare":    create("bare") + "()\nRETURNS BIGINT\nDETERMINISTIC\nRETURN SELECT max(id) FROM `cat`.`sch`.`m`",
+		"random":  create("random") + "()\nRETURNS DOUBLE\nNOT DETERMINISTIC\nCOMMENT 'it\\'s'\nDEFAULT COLLATION UTF8_LCASE\nRETURN rand()",
+		"rows":    create("rows") + "(\n  `n` INT)\nRETURNS TABLE (\n  `id` INT COMMENT 'c')\nDETERMINISTIC\nRETURN SELECT id FROM `cat`.`sch`.`m`, `cat`.`other`.`twice` WHERE id < n",
+		"scalar":  create("scalar") + "()\nRETURNS BIGINT\nDETERMINISTIC\nRETURN (SELECT max(id) FROM `cat`.`sch`.`m`)",
+	}, definitions)
+	require.Equal(t, "abs(DECIMAL(12,2), MAP<STRING COLLATE UTF8_LCASE,INT>)", schema.Functions[0].Signature)
+	require.Equal(t, "it's", schema.Functions[5].Comment)
+	require.Empty(t, cmp.Diff([]*metadatapb.ProcedureMetadata{
+		{Name: "invoker", Signature: "invoker()", Comment: "p", Definition: "CREATE PROCEDURE `cat`.`sch`.`invoker`()\nLANGUAGE SQL\nSQL SECURITY INVOKER\nCOMMENT 'p'\nAS BEGIN SELECT scalar(1) FROM m; END"},
+		{Name: "structs", Signature: "structs(STRUCT<`x y`: INT NOT NULL>, BIGINT)", Definition: "CREATE PROCEDURE `cat`.`sch`.`structs`(\n  `a` STRUCT<`x y`: INT NOT NULL> DEFAULT NULL COMMENT 'it\\'s',\n  OUT `b` BIGINT)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN INSERT INTO `cat`.`sch`.`m` SELECT * FROM temporary; CALL `cat`.`sch`.`invoker`(); END"},
+	}, schema.Procedures, protocmp.Transform()))
+	require.True(t, strings.HasSuffix(schema.Views[1].Definition, "AS SELECT abs(1), `cat`.`sch`.`abs`(2), `cat`.`sch`.`scalar`(3)"), schema.Views[1].Definition)
 }
 
 func TestParseConstraints(t *testing.T) {
