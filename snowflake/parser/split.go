@@ -75,8 +75,8 @@ func Split(input string) []Segment {
 	state := stateTop
 	depth := 0
 	// prevSig is the previous significant token type inside a block, used to
-	// disambiguate a loop FOR from a CURSOR FOR (the latter must not be counted
-	// as a construct opener). awaitBodyDepth records the block depth at which a
+	// tell a loop's FOR, which starts a statement, from the FOR of a clause
+	// (CURSOR FOR, FOR UPDATE, PIVOT). awaitBodyDepth records the block depth at which a
 	// FOR/WHILE header was opened and is still waiting for its body opener
 	// (DO / LOOP); it is -1 when no header is pending. Matching the body opener
 	// on depth (rather than a bare flag) keeps a construct nested INSIDE the
@@ -171,7 +171,7 @@ func Split(input string) []Segment {
 			// regardless of whether a CASE closes with bare `END` or `END CASE`.
 			//
 			// Two keyword overloads are excluded from the opener count:
-			//   - FOR in `CURSOR FOR <query>` (a declaration clause, not a loop).
+			//   - FOR that does not start a statement (CURSOR FOR, FOR UPDATE).
 			//   - LOOP / DO acting as a FOR/WHILE body opener (not a standalone
 			//     LOOP construct).
 			switch {
@@ -188,7 +188,7 @@ func Split(input string) []Segment {
 				awaitBodyDepth = depth // WHILE ( cond ) { DO | LOOP }
 				afterEnd = false
 			case tok.Type == kwFOR:
-				if prevSig != kwSCRIPT_CURSOR {
+				if startsStatementAfter(prevSig) {
 					depth++
 					awaitBodyDepth = depth // FOR ... { DO | LOOP }
 				}
@@ -239,6 +239,16 @@ func Split(input string) []Segment {
 func isTCLBeginFollower(tok Token) bool {
 	switch tok.Type {
 	case int(';'), tokEOF, kwTRANSACTION, kwWORK, kwNAME:
+		return true
+	}
+	return false
+}
+
+// startsStatementAfter reports whether a statement of a block starts after a
+// token of type prev.
+func startsStatementAfter(prev int) bool {
+	switch prev {
+	case int(';'), kwBEGIN, kwTHEN, kwELSE, kwDO, kwSCRIPT_LOOP, kwSCRIPT_REPEAT:
 		return true
 	}
 	return false

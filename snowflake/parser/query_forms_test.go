@@ -27,6 +27,7 @@ var queryForms = []struct {
 	{"CREATE VIEW v AS (SELECT a FROM t) ORDER BY a", []string{"QueryExpr (SELECT a FROM t) ORDER BY a"}},
 	// https://docs.snowflake.com/en/sql-reference/constructs/for-update
 	{"SELECT * FROM t FOR UPDATE", []string{"QueryExpr SELECT * FROM t FOR UPDATE"}},
+	{"BEGIN SELECT * FROM t FOR UPDATE; END", []string{"QueryExpr SELECT * FROM t FOR UPDATE"}},
 	{"SELECT * FROM t LIMIT 1 FOR UPDATE WAIT 5", []string{"QueryExpr SELECT * FROM t LIMIT 1 FOR UPDATE WAIT 5"}},
 	// https://docs.snowflake.com/en/sql-reference/sql/call-with
 	{"WITH p AS PROCEDURE (x INT) RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN x; END' CALL p(1) INTO :r", []string{"CallStmt WITH p AS PROCEDURE (x INT) RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN x; END' CALL p(1) INTO :r"}},
@@ -62,6 +63,7 @@ var queryForms = []struct {
 	{"SELECT a FROM t CONNECT BY PRIOR a = b START WITH a = 1", nil},
 
 	// FROM: https://docs.snowflake.com/en/user-guide/querying-stage
+	{"SELECT $1 FROM @db.s.declare/$$/begin", []string{"StageLocation @db.s.declare/$$/begin"}},
 	{"SELECT $1 FROM @db.s.st/dt=2024-01-01//a-b.csv (FILE_FORMAT => 'f', PATTERN => 'x') q", []string{"StageLocation @db.s.st/dt=2024-01-01//a-b.csv"}},
 	{"SELECT $1 FROM (@~/a) q", []string{"StageLocation @~/a"}},
 	{"SELECT $1 FROM 's3://b/a' (FILE_FORMAT => 'f')", []string{"StageLocation 's3://b/a'"}},

@@ -125,6 +125,8 @@ func (l *Lexer) nextTokenInner() Token {
 	ch := l.input[l.pos]
 
 	switch {
+	case l.pos < l.stageEnd && ch != '"':
+		return l.scanStagePart()
 	case ch == '\'':
 		return l.scanString()
 	case ch == '"':
@@ -245,6 +247,24 @@ func stageRefEnd(input string, start int) int {
 		i++
 	}
 	return i
+}
+
+// scanStagePart scans a part of a stage reference that is not quoted: a name,
+// whatever it spells, a mark between names, or the whole path as one '/'.
+func (l *Lexer) scanStagePart() Token {
+	ch := l.input[l.pos]
+	switch {
+	case ch == '/':
+		l.pos = l.stageEnd
+	case isIdentCont(ch):
+		for l.pos < l.stageEnd && isIdentCont(l.input[l.pos]) {
+			l.pos++
+		}
+		return Token{Type: tokIdent, Str: l.input[l.start:l.pos], Loc: ast.Loc{Start: l.start, End: l.pos}}
+	default:
+		l.pos++
+	}
+	return Token{Type: int(ch), Loc: ast.Loc{Start: l.start, End: l.pos}}
 }
 
 // afterColon reports whether the byte immediately before l.pos is ':'.

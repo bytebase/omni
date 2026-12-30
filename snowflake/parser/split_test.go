@@ -225,7 +225,16 @@ func TestSplit_Comments(t *testing.T) {
 			{"SELECT 1", 0, 8},
 			{" -- done", 9, 17},
 		}},
-		// No comment starts in a stage's path.
+		// A stage's name and path hold no comment, keyword or literal.
+		{"keywords in a stage", "LIST @declare;LIST @s/declare;LIST @a.begin/x;", []Segment{
+			{"LIST @declare", 0, 13},
+			{"LIST @s/declare", 14, 29},
+			{"LIST @a.begin/x", 30, 45},
+		}},
+		{"dollars in a stage path", "LIST @s/$$;SELECT 1", []Segment{
+			{"LIST @s/$$", 0, 10},
+			{"SELECT 1", 11, 19},
+		}},
 		{"slashes in a stage path", "SELECT $1 FROM @s/a//b; SELECT 1;", []Segment{
 			{"SELECT $1 FROM @s/a//b", 0, 22},
 			{" SELECT 1", 23, 32},
@@ -298,6 +307,24 @@ func TestSplit_ScriptingBegin(t *testing.T) {
 		}},
 	}
 	runSplitCases(t, cases)
+}
+
+// TestSplit_ForInBlock counts a FOR as a loop only where a statement starts.
+func TestSplit_ForInBlock(t *testing.T) {
+	for _, block := range []string{
+		"BEGIN SELECT * FROM t FOR UPDATE; END",
+		"BEGIN SELECT * FROM t PIVOT(SUM(a) FOR b IN (1)); END",
+		"BEGIN SELECT * FROM t UNPIVOT(a FOR b IN (c)); END",
+		"DECLARE c CURSOR FOR SELECT 1; BEGIN FOR r IN c DO x := 1; END FOR; END",
+		"BEGIN LET c CURSOR FOR SELECT 1; FOR r IN c DO FOR q IN c DO x := 1; END FOR; END FOR; END",
+		"BEGIN IF (a) THEN FOR i IN 1 TO 3 LOOP x := 1; END LOOP; ELSE FOR r IN c DO x := 1; END FOR; END IF; END",
+		"BEGIN LOOP FOR r IN c DO x := 1; END FOR; END LOOP; REPEAT FOR r IN c DO x := 1; END FOR; UNTIL (a) END REPEAT; END",
+		"BEGIN x := 1; EXCEPTION WHEN OTHER THEN FOR r IN c DO x := 1; END FOR; END",
+	} {
+		if got := Split(block + ";SELECT 1"); len(got) != 2 || got[0].Text != block {
+			t.Errorf("Split(%q) = %+v, want the block and SELECT 1", block+";SELECT 1", got)
+		}
+	}
 }
 
 func TestSplit_DeclareBegin(t *testing.T) {
