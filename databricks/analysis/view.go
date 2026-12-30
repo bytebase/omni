@@ -37,7 +37,7 @@ func qualify(prefix, text string, resolve func(parts []string, kind parser.NameK
 	var b strings.Builder
 	kept := 0
 	for _, ref := range names {
-		if !isName(ref.Parts) {
+		if ref.Kind == parser.NamePath || !isName(ref.Parts) {
 			continue
 		}
 		full := ref.Parts

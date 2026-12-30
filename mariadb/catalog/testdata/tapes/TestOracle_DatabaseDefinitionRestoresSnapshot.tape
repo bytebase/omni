@@ -8511,7 +8511,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -16131,7 +16131,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -24395,7 +24395,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+| CREATE EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -36372,7 +36372,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:29' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:29' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -43992,7 +43992,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:29' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:29' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -51840,7 +51840,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+| CREATE EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -68107,7 +68107,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -78571,7 +78571,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:31' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:31' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -87889,7 +87889,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+| CREATE EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -104156,7 +104156,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:31' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:31' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -114620,7 +114620,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:32' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+| CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:32' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
 |     DELETE FROM system_stats
 |     WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
 | END
@@ -124675,7 +124675,7 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+| CREATE EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone

@@ -1,6 +1,10 @@
 package parser
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 // What Databricks adds to Spark's tables and views: constraints, masks, row
 // filters, schedules, clones, temporary tables, materialized views, streaming
@@ -113,11 +117,11 @@ func (p *Parser) parseKeyConstraint() error {
 		}
 	case p.match(kwUNIQUE):
 		options = checkOptions
-		if err := p.parseIdentifierList(); err != nil {
+		if _, err := p.parseIdentifierList(); err != nil {
 			return err
 		}
 	case p.matchWords("FOREIGN", "KEY"):
-		if err := p.parseIdentifierList(); err != nil {
+		if _, err := p.parseIdentifierList(); err != nil {
 			return err
 		}
 		return p.parseReferences()
@@ -155,7 +159,7 @@ func (p *Parser) parseReferences() error {
 		return err
 	}
 	if p.cur().Kind == tokLParen {
-		if err := p.parseIdentifierList(); err != nil {
+		if _, err := p.parseIdentifierList(); err != nil {
 			return err
 		}
 	}
@@ -217,7 +221,7 @@ func (p *Parser) parseParenthesizedCondition() error {
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
-	if err := p.parseBooleanExpression(); err != nil {
+	if _, err := p.parseBooleanExpression(); err != nil {
 		return err
 	}
 	_, err := p.expect(tokRParen)
@@ -460,7 +464,7 @@ func (p *Parser) parseClone() error {
 	if err := p.expectWords("CLONE"); err != nil {
 		return err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
+	if _, err := p.parseNamedTable(); err != nil {
 		return err
 	}
 	if !p.matchTableVersion() && p.isTemporalClauseStart() {
@@ -535,7 +539,7 @@ func (p *Parser) parseCreateTempTable(start int, kind StmtKind) (Statement, erro
 		if hasColumns {
 			return nil, p.errorf("CREATE TABLE AS SELECT cannot specify a column list")
 		}
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
 	}
@@ -620,7 +624,7 @@ func (p *Parser) parseCreateRefreshed(object *refreshedObject) (Statement, error
 		}
 	default:
 		p.match(kwAS)
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
 	}
@@ -751,11 +755,11 @@ func (p *Parser) parseTableFlow() error {
 	switch {
 	case p.matchWords("INSERT"):
 	case p.matchWords("REPLACE", "WHERE"):
-		if err := p.parseBooleanExpression(); err != nil {
+		if _, err := p.parseBooleanExpression(); err != nil {
 			return err
 		}
 	case p.matchWords("REPLACE", "USING"):
-		if err := p.parseIdentifierList(); err != nil {
+		if _, err := p.parseIdentifierList(); err != nil {
 			return err
 		}
 		if err := p.parseSequenceBy(); err != nil {
@@ -772,14 +776,16 @@ func (p *Parser) parseTableFlow() error {
 	if err := p.expectWords("BY", "NAME"); err != nil {
 		return err
 	}
-	return p.parseQuery()
+	_, err := p.parseQuery()
+	return err
 }
 
 func (p *Parser) parseSequenceBy() error {
 	if err := p.expectWords("SEQUENCE", "BY"); err != nil {
 		return err
 	}
-	return p.parseExpression()
+	_, err := p.parseExpression()
+	return err
 }
 
 // parseAutoCDC parses what follows AUTO CDC [INTO table]: the source and the
@@ -788,7 +794,7 @@ func (p *Parser) parseSequenceBy() error {
 func (p *Parser) parseAutoCDC() error {
 	if p.atSnapshotQuery() {
 		p.matchWords("FROM", "SNAPSHOT", "(")
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -804,7 +810,7 @@ func (p *Parser) parseAutoCDC() error {
 	}
 	prev := p.keysClause
 	p.keysClause = p.findKeysClause()
-	err := p.parseRelation(false)
+	_, err := p.parseRelation(p.cur().Start, nil, false)
 	p.keysClause = prev
 	if err != nil {
 		return err
@@ -815,7 +821,7 @@ func (p *Parser) parseAutoCDC() error {
 	p.matchWords("IGNORE", "NULL", "UPDATES")
 	for _, what := range []string{"DELETE", "TRUNCATE"} {
 		if p.matchWords("APPLY", "AS", what, "WHEN") {
-			if err := p.parseBooleanExpression(); err != nil {
+			if _, err := p.parseBooleanExpression(); err != nil {
 				return err
 			}
 		}
@@ -859,7 +865,8 @@ func (p *Parser) parseCDCKeys() error {
 	if err := p.expectWords("KEYS"); err != nil {
 		return err
 	}
-	return p.parseMultipartIdentifierParenList()
+	_, err := p.parseMultipartIdentifierParenList()
+	return err
 }
 
 // parseCDCStorage parses [STORED AS SCD TYPE 1 | 2 [TRACK HISTORY ON columns]].
@@ -884,23 +891,27 @@ func (p *Parser) parseCDCStorage() error {
 // parseCDCColumns parses columns, in parentheses or not, or * EXCEPT (columns).
 func (p *Parser) parseCDCColumns() error {
 	if p.match(tokAsterisk) {
-		return p.parseExceptClause()
+		_, err := p.parseExceptClause()
+		return err
 	}
 	if p.cur().Kind == tokLParen {
-		return p.parseMultipartIdentifierParenList()
+		_, err := p.parseMultipartIdentifierParenList()
+		return err
 	}
-	return p.parseMultipartIdentifierList()
+	_, err := p.parseMultipartIdentifierList()
+	return err
 }
 
-func (p *Parser) parseMultipartIdentifierParenList() error {
+func (p *Parser) parseMultipartIdentifierParenList() ([]*ast.ColumnRef, error) {
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseMultipartIdentifierList(); err != nil {
-		return err
+	columns, err := p.parseMultipartIdentifierList()
+	if err != nil {
+		return nil, err
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	_, err = p.expect(tokRParen)
+	return columns, err
 }
 
 // parseCreateFlow parses CREATE FLOW name AS (INSERT ... | MERGE INTO ... |
@@ -1043,7 +1054,8 @@ func (p *Parser) parseAlterRefreshedAction() error {
 		_, err := p.parseMultipartIdentifier()
 		return err
 	case p.match(kwAS):
-		return p.parseQuery()
+		_, err := p.parseQuery()
+		return err
 	case p.match(kwALTER):
 		column := func(tags bool) error {
 			if _, err := p.parseMultipartIdentifier(); err != nil {
@@ -1140,7 +1152,8 @@ func (p *Parser) parseAlterTableDatabricks() (bool, error) {
 		return true, nil
 	case p.matchWords("DROP", "FOREIGN", "KEY"):
 		p.matchIfExists()
-		return true, p.parseIdentifierList()
+		_, err := p.parseIdentifierList()
+		return true, err
 	case p.matchWords("DROP", "CONSTRAINT"):
 		p.matchIfExists()
 		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
@@ -1266,10 +1279,12 @@ func (p *Parser) parseRelationship() error {
 		}
 	}
 	if p.match(kwON) {
-		return p.parseBooleanExpression()
+		_, err := p.parseBooleanExpression()
+		return err
 	}
 	if _, err := p.expect(kwUSING); err != nil {
 		return err
 	}
-	return p.parseIdentifierList()
+	_, err := p.parseIdentifierList()
+	return err
 }

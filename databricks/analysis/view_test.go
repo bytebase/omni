@@ -59,15 +59,21 @@ func TestQualifyReads(t *testing.T) {
 		},
 		{
 			name:  "a version, and not files or a dynamic name",
-			query: "SELECT * FROM delta.`/mnt/t` JOIN h@v3 JOIN IDENTIFIER('t')",
-			want:  "SELECT * FROM delta.`/mnt/t` JOIN `cat`.`sch`.`h`@v3 JOIN IDENTIFIER('t')",
+			query: "SELECT * FROM delta.`/mnt/t` JOIN h@v3 JOIN IDENTIFIER('t' || x)",
+			want:  "SELECT * FROM delta.`/mnt/t` JOIN `cat`.`sch`.`h`@v3 JOIN IDENTIFIER('t' || x)",
 			reads: []string{"cat.sch.h"},
+		},
+		{
+			name:  "a name that IDENTIFIER writes out, and a table with its schema after it",
+			query: "BEGIN SELECT * FROM IDENTIFIER('t'), STREAM(u); SHOW COLUMNS IN t IN sch; END",
+			want:  "BEGIN SELECT * FROM `cat`.`sch`.`t`, STREAM(`cat`.`sch`.`u`); SHOW COLUMNS IN `cat`.`sch`.`t`; END",
+			reads: []string{"cat.sch.t", "cat.sch.u"},
 		},
 		{name: "a statement that names no table it reads", query: "DROP TABLE t"},
 		{
 			name:  "functions, which are not read",
 			query: "SELECT f(a, s.g(b)), abs(c), `odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM t, tf(1, TABLE(u)) x WHERE f(1) > 0",
-			want:  "SELECT `cat`.`fn`.`f`(a, `cat`.`s`.`g`(b)), abs(c), `cat`.`fn`.`odd name`(1), c.d.e(2), IDENTIFIER('f')(1) FROM `cat`.`sch`.`t`, `cat`.`fn`.`tf`(1, TABLE(`cat`.`sch`.`u`)) x WHERE `cat`.`fn`.`f`(1) > 0",
+			want:  "SELECT `cat`.`fn`.`f`(a, `cat`.`s`.`g`(b)), abs(c), `cat`.`fn`.`odd name`(1), c.d.e(2), `cat`.`fn`.`f`(1) FROM `cat`.`sch`.`t`, `cat`.`fn`.`tf`(1, TABLE(`cat`.`sch`.`u`)) x WHERE `cat`.`fn`.`f`(1) > 0",
 			reads: []string{"cat.sch.t", "cat.sch.u"},
 		},
 		{

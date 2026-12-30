@@ -334,7 +334,7 @@ func (p *Parser) parseCreatePolicy(start int) (Statement, error) {
 		return nil, p.errorf("unexpected token %q after FOR in CREATE POLICY", p.cur().Text)
 	}
 	if p.match(kwWHEN) {
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return nil, err
 		}
 	}
@@ -364,7 +364,7 @@ func (p *Parser) parsePolicyPrincipals() error {
 func (p *Parser) parsePolicyColumns(columnMask bool) error {
 	if p.matchWords("MATCH", "COLUMNS") {
 		for {
-			if err := p.parseExpression(); err != nil {
+			if _, err := p.parseExpression(); err != nil {
 				return err
 			}
 			if p.match(kwAS) {

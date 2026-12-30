@@ -4744,11 +4744,16 @@
       - events:
           - characterSetClient: utf8mb4
             collationConnection: utf8mb4_general_ci
-            definition: |-
-              CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-14 11:18:13' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+            body: |-
+              BEGIN
                   DELETE FROM system_stats
                   WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
               END
+            definer: 'root@%'
+            intervalField: DAY
+            intervalValue: "1"
+            starts: "2026-11-14 11:18:13"
+            status: STATUS_ENABLED
             name: evt_cleanup_old_stats
             sqlMode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
             timeZone: SYSTEM
@@ -8874,11 +8879,16 @@
       - events:
           - characterSetClient: utf8mb4
             collationConnection: utf8mb4_general_ci
-            definition: |-
-              CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-14 11:18:16' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+            body: |-
+              BEGIN
                   DELETE FROM system_stats
                   WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
               END
+            definer: 'root@%'
+            intervalField: DAY
+            intervalValue: "1"
+            starts: "2026-11-14 11:18:16"
+            status: STATUS_ENABLED
             name: evt_cleanup_old_stats
             sqlMode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
             timeZone: SYSTEM

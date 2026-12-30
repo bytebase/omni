@@ -203,3 +203,16 @@ func TestPinNamesTheRecordedWorkspace(t *testing.T) {
 		t.Errorf("pin source tag %q does not name catalog %q", pin.Tag, Catalog)
 	}
 }
+
+func TestNarrowPlan(t *testing.T) {
+	plan := "== Parsed Logical Plan ==\n'UnresolvedRelation [t]\n\n== Analyzed Logical Plan ==\na: int\nProject [a#0]\n" +
+		"+- SubqueryAlias c.s.v\n   +- View (`c`.`s`.`v`, [a#0])\n      +- Relation c.s.t[a#0] parquet\nOwner: secret\nLocation: s3://secret\n\n" +
+		"== Optimized Logical Plan ==\nRelation secret"
+	want := "== Analyzed Logical Plan ==\n+- SubqueryAlias c.s.v\n   +- View (`c`.`s`.`v`\n      +- Relation c.s.t"
+	if got := narrowPlan(plan); got != want {
+		t.Errorf("narrowPlan = %q, want %q", got, want)
+	}
+	if physical := "== Physical Plan ==\nLocalTableScan"; narrowPlan(physical) != physical {
+		t.Errorf("a physical plan changed: %q", narrowPlan(physical))
+	}
+}

@@ -626,10 +626,24 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	return databaseMetadata, nil
 }
 
+// getEventList reads events from information_schema.EVENTS, except the body:
+// EVENT_DEFINITION unescapes the body's string literals (mysql:8.0.46,
+// mariadb:11.4.13), and SHOW CREATE EVENT keeps it as written.
 func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*metadatapb.EventMetadata, error) {
+	// A caller may open its connection with parseTime, which returns a temporal
+	// column as a time.Time; the cast keeps the scan on a string.
 	const listEventsQuery = `
 	SELECT
 		EVENT_NAME,
+		DEFINER,
+		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+		IFNULL(INTERVAL_VALUE, ''),
+		IFNULL(INTERVAL_FIELD, ''),
+		IFNULL(CAST(STARTS AS CHAR), ''),
+		IFNULL(CAST(ENDS AS CHAR), ''),
+		STATUS,
+		ON_COMPLETION,
+		EVENT_COMMENT,
 		TIME_ZONE,
 		SQL_MODE,
 		CHARACTER_SET_CLIENT,
@@ -644,16 +658,35 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	}
 	defer rows.Close()
 
-	type eventRow struct {
-		name, timeZone, sqlMode, charsetClient, collationConnection string
-	}
-	var rawEvents []eventRow
+	var listed []*metadatapb.EventMetadata
+	var names []string
 	for rows.Next() {
-		var r eventRow
-		if err := rows.Scan(&r.name, &r.timeZone, &r.sqlMode, &r.charsetClient, &r.collationConnection); err != nil {
+		event := &metadatapb.EventMetadata{}
+		var status, onCompletion string
+		if err := rows.Scan(
+			&event.Name,
+			&event.Definer,
+			&event.ExecuteAt,
+			&event.IntervalValue,
+			&event.IntervalField,
+			&event.Starts,
+			&event.Ends,
+			&status,
+			&onCompletion,
+			&event.Comment,
+			&event.TimeZone,
+			&event.SqlMode,
+			&event.CharacterSetClient,
+			&event.CollationConnection,
+		); err != nil {
 			return nil, err
 		}
-		rawEvents = append(rawEvents, r)
+		// The value of a compound unit is stated with its quotes: '1:30'.
+		event.IntervalValue = strings.Trim(event.IntervalValue, "'")
+		event.Status = eventStatus(status)
+		event.OnCompletionPreserve = onCompletion == "PRESERVE"
+		listed = append(listed, event)
+		names = append(names, event.Name)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", listEventsQuery, err)
@@ -661,24 +694,32 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	_ = rows.Close()
 
 	var events []*metadatapb.EventMetadata
-	names := make([]string, len(rawEvents))
-	for i, r := range rawEvents {
-		names[i] = r.name
-	}
-	if err := d.showCreate(ctx, "EVENT", names, func(i int, def string) {
-		r := rawEvents[i]
-		events = append(events, &metadatapb.EventMetadata{
-			Name:                r.name,
-			TimeZone:            r.timeZone,
-			Definition:          def,
-			SqlMode:             r.sqlMode,
-			CharacterSetClient:  r.charsetClient,
-			CollationConnection: r.collationConnection,
-		})
+	if err := d.showCreate(ctx, "EVENT", names, func(i int, statement string) {
+		event := listed[i]
+		event.Body = catalog.EventBody(statement)
+		if event.Body == "" {
+			// A dump fails on an event that holds a statement, and does not
+			// lose it.
+			event.Definition = statement
+		}
+		events = append(events, event)
 	}); err != nil {
 		return nil, err
 	}
 	return events, nil
+}
+
+// eventStatus reads the STATUS of information_schema.EVENTS, whose third value
+// is SLAVESIDE_DISABLED, or REPLICA_SIDE_DISABLED from MySQL 8.4.
+func eventStatus(status string) metadatapb.EventMetadata_Status {
+	switch {
+	case status == "DISABLED":
+		return metadatapb.EventMetadata_STATUS_DISABLED
+	case strings.HasSuffix(status, "SIDE_DISABLED"):
+		return metadatapb.EventMetadata_STATUS_REPLICA_DISABLED
+	default:
+		return metadatapb.EventMetadata_STATUS_ENABLED
+	}
 }
 
 func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[string][]*metadatapb.TriggerMetadata, error) {

@@ -77,6 +77,60 @@ func (SnowflakeMetadata_Missing) EnumDescriptor() ([]byte, []int) {
 	return file_omni_metadata_database_proto_rawDescGZIP(), []int{9, 0}
 }
 
+type EventMetadata_Status int32
+
+const (
+	EventMetadata_STATUS_UNSPECIFIED EventMetadata_Status = 0
+	EventMetadata_STATUS_ENABLED     EventMetadata_Status = 1
+	EventMetadata_STATUS_DISABLED    EventMetadata_Status = 2
+	// Runs on the source and not on this replica: DISABLE ON SLAVE, which
+	// MySQL 8.4 writes DISABLE ON REPLICA.
+	EventMetadata_STATUS_REPLICA_DISABLED EventMetadata_Status = 3
+)
+
+// Enum value maps for EventMetadata_Status.
+var (
+	EventMetadata_Status_name = map[int32]string{
+		0: "STATUS_UNSPECIFIED",
+		1: "STATUS_ENABLED",
+		2: "STATUS_DISABLED",
+		3: "STATUS_REPLICA_DISABLED",
+	}
+	EventMetadata_Status_value = map[string]int32{
+		"STATUS_UNSPECIFIED":      0,
+		"STATUS_ENABLED":          1,
+		"STATUS_DISABLED":         2,
+		"STATUS_REPLICA_DISABLED": 3,
+	}
+)
+
+func (x EventMetadata_Status) Enum() *EventMetadata_Status {
+	p := new(EventMetadata_Status)
+	*p = x
+	return p
+}
+
+func (x EventMetadata_Status) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (EventMetadata_Status) Descriptor() protoreflect.EnumDescriptor {
+	return file_omni_metadata_database_proto_enumTypes[1].Descriptor()
+}
+
+func (EventMetadata_Status) Type() protoreflect.EnumType {
+	return &file_omni_metadata_database_proto_enumTypes[1]
+}
+
+func (x EventMetadata_Status) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use EventMetadata_Status.Descriptor instead.
+func (EventMetadata_Status) EnumDescriptor() ([]byte, []int) {
+	return file_omni_metadata_database_proto_rawDescGZIP(), []int{29, 0}
+}
+
 type TaskMetadata_State int32
 
 const (
@@ -110,11 +164,11 @@ func (x TaskMetadata_State) String() string {
 }
 
 func (TaskMetadata_State) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[1].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[2].Descriptor()
 }
 
 func (TaskMetadata_State) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[1]
+	return &file_omni_metadata_database_proto_enumTypes[2]
 }
 
 func (x TaskMetadata_State) Number() protoreflect.EnumNumber {
@@ -156,11 +210,11 @@ func (x StreamMetadata_Type) String() string {
 }
 
 func (StreamMetadata_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[2].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[3].Descriptor()
 }
 
 func (StreamMetadata_Type) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[2]
+	return &file_omni_metadata_database_proto_enumTypes[3]
 }
 
 func (x StreamMetadata_Type) Number() protoreflect.EnumNumber {
@@ -208,11 +262,11 @@ func (x StreamMetadata_Mode) String() string {
 }
 
 func (StreamMetadata_Mode) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[3].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[4].Descriptor()
 }
 
 func (StreamMetadata_Mode) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[3]
+	return &file_omni_metadata_database_proto_enumTypes[4]
 }
 
 func (x StreamMetadata_Mode) Number() protoreflect.EnumNumber {
@@ -286,11 +340,11 @@ func (x TablePartitionMetadata_Type) String() string {
 }
 
 func (TablePartitionMetadata_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[4].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[5].Descriptor()
 }
 
 func (TablePartitionMetadata_Type) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[4]
+	return &file_omni_metadata_database_proto_enumTypes[5]
 }
 
 func (x TablePartitionMetadata_Type) Number() protoreflect.EnumNumber {
@@ -335,11 +389,11 @@ func (x ColumnMetadata_IdentityGeneration) String() string {
 }
 
 func (ColumnMetadata_IdentityGeneration) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[5].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[6].Descriptor()
 }
 
 func (ColumnMetadata_IdentityGeneration) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[5]
+	return &file_omni_metadata_database_proto_enumTypes[6]
 }
 
 func (x ColumnMetadata_IdentityGeneration) Number() protoreflect.EnumNumber {
@@ -384,11 +438,11 @@ func (x GenerationMetadata_Type) String() string {
 }
 
 func (GenerationMetadata_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_omni_metadata_database_proto_enumTypes[6].Descriptor()
+	return file_omni_metadata_database_proto_enumTypes[7].Descriptor()
 }
 
 func (GenerationMetadata_Type) Type() protoreflect.EnumType {
-	return &file_omni_metadata_database_proto_enumTypes[6]
+	return &file_omni_metadata_database_proto_enumTypes[7]
 }
 
 func (x GenerationMetadata_Type) Number() protoreflect.EnumNumber {
@@ -3172,20 +3226,47 @@ func (x *CompositeTypeAttribute) GetComment() string {
 	return ""
 }
 
+// EventMetadata is a scheduled event of MySQL, MariaDB or OceanBase. Its
+// schedule is either execute_at, for an event that runs once, or
+// interval_value and interval_field, with starts and ends where they bound it.
 type EventMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the event.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The schedule of the event.
+	// The whole CREATE EVENT statement, which a sync stored before the fields
+	// below. It is empty for an event whose parts are stated, and a dump of an
+	// event whose statement omni cannot read fails.
+	//
+	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The time zone of the event.
+	// The time zone of the event, which its times are in.
 	TimeZone            string `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
 	SqlMode             string `protobuf:"bytes,4,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,5,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,6,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	Comment             string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	// The account the event runs as, as user@host. A dump leaves it out: an
+	// ordinary account may not create an event for another one.
+	Definer string `protobuf:"bytes,8,opt,name=definer,proto3" json:"definer,omitempty"`
+	// When a one-time event runs, as YYYY-MM-DD hh:mm:ss. This, starts and ends
+	// are an expression in the metadata of a script, where no server evaluated
+	// it.
+	ExecuteAt string `protobuf:"bytes,9,opt,name=execute_at,json=executeAt,proto3" json:"execute_at,omitempty"`
+	// How often a recurring event runs: the value, such as 1 or 1:30, without
+	// quotes, and its unit, such as DAY or MINUTE_SECOND.
+	IntervalValue string `protobuf:"bytes,10,opt,name=interval_value,json=intervalValue,proto3" json:"interval_value,omitempty"`
+	IntervalField string `protobuf:"bytes,11,opt,name=interval_field,json=intervalField,proto3" json:"interval_field,omitempty"`
+	// When a recurring event first and last may run, or empty.
+	Starts string `protobuf:"bytes,12,opt,name=starts,proto3" json:"starts,omitempty"`
+	Ends   string `protobuf:"bytes,13,opt,name=ends,proto3" json:"ends,omitempty"`
+	// Whether the event runs.
+	Status EventMetadata_Status `protobuf:"varint,14,opt,name=status,proto3,enum=omni.metadata.EventMetadata_Status" json:"status,omitempty"`
+	// Whether the event is kept after its last run (ON COMPLETION PRESERVE).
+	OnCompletionPreserve bool `protobuf:"varint,15,opt,name=on_completion_preserve,json=onCompletionPreserve,proto3" json:"on_completion_preserve,omitempty"`
+	// The statement the event runs. Empty where the account may not read it.
+	Body          string `protobuf:"bytes,16,opt,name=body,proto3" json:"body,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *EventMetadata) Reset() {
@@ -3225,6 +3306,7 @@ func (x *EventMetadata) GetName() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 func (x *EventMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
@@ -3263,6 +3345,69 @@ func (x *EventMetadata) GetCollationConnection() string {
 func (x *EventMetadata) GetComment() string {
 	if x != nil {
 		return x.Comment
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetDefiner() string {
+	if x != nil {
+		return x.Definer
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetExecuteAt() string {
+	if x != nil {
+		return x.ExecuteAt
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetIntervalValue() string {
+	if x != nil {
+		return x.IntervalValue
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetIntervalField() string {
+	if x != nil {
+		return x.IntervalField
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetStarts() string {
+	if x != nil {
+		return x.Starts
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetEnds() string {
+	if x != nil {
+		return x.Ends
+	}
+	return ""
+}
+
+func (x *EventMetadata) GetStatus() EventMetadata_Status {
+	if x != nil {
+		return x.Status
+	}
+	return EventMetadata_STATUS_UNSPECIFIED
+}
+
+func (x *EventMetadata) GetOnCompletionPreserve() bool {
+	if x != nil {
+		return x.OnCompletionPreserve
+	}
+	return false
+}
+
+func (x *EventMetadata) GetBody() string {
+	if x != nil {
+		return x.Body
 	}
 	return ""
 }
@@ -10339,17 +10484,33 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x1c\n" +
 	"\tcollation\x18\x03 \x01(\tR\tcollation\x12\x18\n" +
-	"\acomment\x18\x04 \x01(\tR\acomment\"\xfa\x01\n" +
+	"\acomment\x18\x04 \x01(\tR\acomment\"\xa0\x05\n" +
 	"\rEventMetadata\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\"\n" +
 	"\n" +
-	"definition\x18\x02 \x01(\tR\n" +
+	"definition\x18\x02 \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x1b\n" +
 	"\ttime_zone\x18\x03 \x01(\tR\btimeZone\x12\x19\n" +
 	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\x120\n" +
 	"\x14character_set_client\x18\x05 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x06 \x01(\tR\x13collationConnection\x12\x18\n" +
-	"\acomment\x18\a \x01(\tR\acomment\"\x84\x05\n" +
+	"\acomment\x18\a \x01(\tR\acomment\x12\x18\n" +
+	"\adefiner\x18\b \x01(\tR\adefiner\x12\x1d\n" +
+	"\n" +
+	"execute_at\x18\t \x01(\tR\texecuteAt\x12%\n" +
+	"\x0einterval_value\x18\n" +
+	" \x01(\tR\rintervalValue\x12%\n" +
+	"\x0einterval_field\x18\v \x01(\tR\rintervalField\x12\x16\n" +
+	"\x06starts\x18\f \x01(\tR\x06starts\x12\x12\n" +
+	"\x04ends\x18\r \x01(\tR\x04ends\x12;\n" +
+	"\x06status\x18\x0e \x01(\x0e2#.omni.metadata.EventMetadata.StatusR\x06status\x124\n" +
+	"\x16on_completion_preserve\x18\x0f \x01(\bR\x14onCompletionPreserve\x12\x12\n" +
+	"\x04body\x18\x10 \x01(\tR\x04body\"f\n" +
+	"\x06Status\x12\x16\n" +
+	"\x12STATUS_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eSTATUS_ENABLED\x10\x01\x12\x13\n" +
+	"\x0fSTATUS_DISABLED\x10\x02\x12\x1b\n" +
+	"\x17STATUS_REPLICA_DISABLED\x10\x03\"\x84\x05\n" +
 	"\x10SequenceMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1b\n" +
 	"\tdata_type\x18\x02 \x01(\tR\bdataType\x12\x14\n" +
@@ -11145,268 +11306,270 @@ func file_omni_metadata_database_proto_rawDescGZIP() []byte {
 	return file_omni_metadata_database_proto_rawDescData
 }
 
-var file_omni_metadata_database_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_omni_metadata_database_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
 var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 95)
 var file_omni_metadata_database_proto_goTypes = []any{
 	(SnowflakeMetadata_Missing)(0),             // 0: omni.metadata.SnowflakeMetadata.Missing
-	(TaskMetadata_State)(0),                    // 1: omni.metadata.TaskMetadata.State
-	(StreamMetadata_Type)(0),                   // 2: omni.metadata.StreamMetadata.Type
-	(StreamMetadata_Mode)(0),                   // 3: omni.metadata.StreamMetadata.Mode
-	(TablePartitionMetadata_Type)(0),           // 4: omni.metadata.TablePartitionMetadata.Type
-	(ColumnMetadata_IdentityGeneration)(0),     // 5: omni.metadata.ColumnMetadata.IdentityGeneration
-	(GenerationMetadata_Type)(0),               // 6: omni.metadata.GenerationMetadata.Type
-	(*DatabaseSchemaMetadata)(nil),             // 7: omni.metadata.DatabaseSchemaMetadata
-	(*PlacementMetadata)(nil),                  // 8: omni.metadata.PlacementMetadata
-	(*LocalityGroupMetadata)(nil),              // 9: omni.metadata.LocalityGroupMetadata
-	(*DatabaseRoleMetadata)(nil),               // 10: omni.metadata.DatabaseRoleMetadata
-	(*GrantMetadata)(nil),                      // 11: omni.metadata.GrantMetadata
-	(*ForeignDataWrapperMetadata)(nil),         // 12: omni.metadata.ForeignDataWrapperMetadata
-	(*ForeignServerMetadata)(nil),              // 13: omni.metadata.ForeignServerMetadata
-	(*LinkedDatabaseMetadata)(nil),             // 14: omni.metadata.LinkedDatabaseMetadata
-	(*SchemaMetadata)(nil),                     // 15: omni.metadata.SchemaMetadata
-	(*SnowflakeMetadata)(nil),                  // 16: omni.metadata.SnowflakeMetadata
-	(*ObjectMetadata)(nil),                     // 17: omni.metadata.ObjectMetadata
-	(*ChangeStreamMetadata)(nil),               // 18: omni.metadata.ChangeStreamMetadata
-	(*ChangeStreamTableMetadata)(nil),          // 19: omni.metadata.ChangeStreamTableMetadata
-	(*ModelMetadata)(nil),                      // 20: omni.metadata.ModelMetadata
-	(*PropertyGraphMetadata)(nil),              // 21: omni.metadata.PropertyGraphMetadata
-	(*GraphElementMetadata)(nil),               // 22: omni.metadata.GraphElementMetadata
-	(*GraphLabelMetadata)(nil),                 // 23: omni.metadata.GraphLabelMetadata
-	(*GraphPropertyMetadata)(nil),              // 24: omni.metadata.GraphPropertyMetadata
-	(*GraphNodeReferenceMetadata)(nil),         // 25: omni.metadata.GraphNodeReferenceMetadata
-	(*RowPolicyMetadata)(nil),                  // 26: omni.metadata.RowPolicyMetadata
-	(*UserDefinedTypeMetadata)(nil),            // 27: omni.metadata.UserDefinedTypeMetadata
-	(*DomainMetadata)(nil),                     // 28: omni.metadata.DomainMetadata
-	(*SchemaIndexMetadata)(nil),                // 29: omni.metadata.SchemaIndexMetadata
-	(*RangeTypeMetadata)(nil),                  // 30: omni.metadata.RangeTypeMetadata
-	(*CollationMetadata)(nil),                  // 31: omni.metadata.CollationMetadata
-	(*SynonymMetadata)(nil),                    // 32: omni.metadata.SynonymMetadata
-	(*EnumTypeMetadata)(nil),                   // 33: omni.metadata.EnumTypeMetadata
-	(*CompositeTypeMetadata)(nil),              // 34: omni.metadata.CompositeTypeMetadata
-	(*CompositeTypeAttribute)(nil),             // 35: omni.metadata.CompositeTypeAttribute
-	(*EventMetadata)(nil),                      // 36: omni.metadata.EventMetadata
-	(*SequenceMetadata)(nil),                   // 37: omni.metadata.SequenceMetadata
-	(*TriggerMetadata)(nil),                    // 38: omni.metadata.TriggerMetadata
-	(*RuleMetadata)(nil),                       // 39: omni.metadata.RuleMetadata
-	(*TaskMetadata)(nil),                       // 40: omni.metadata.TaskMetadata
-	(*StreamMetadata)(nil),                     // 41: omni.metadata.StreamMetadata
-	(*TableMetadata)(nil),                      // 42: omni.metadata.TableMetadata
-	(*TableLayoutMetadata)(nil),                // 43: omni.metadata.TableLayoutMetadata
-	(*ClickHouseTableMetadata)(nil),            // 44: omni.metadata.ClickHouseTableMetadata
-	(*ClickHouseProjectionMetadata)(nil),       // 45: omni.metadata.ClickHouseProjectionMetadata
-	(*ClickHouseDictionaryMetadata)(nil),       // 46: omni.metadata.ClickHouseDictionaryMetadata
-	(*ClickHouseMaterializedViewMetadata)(nil), // 47: omni.metadata.ClickHouseMaterializedViewMetadata
-	(*ClickHouseColumnMetadata)(nil),           // 48: omni.metadata.ClickHouseColumnMetadata
-	(*DatabricksTableMetadata)(nil),            // 49: omni.metadata.DatabricksTableMetadata
-	(*DatabricksPolicyMetadata)(nil),           // 50: omni.metadata.DatabricksPolicyMetadata
-	(*DatabricksConstraintMetadata)(nil),       // 51: omni.metadata.DatabricksConstraintMetadata
-	(*DatabricksColumnMetadata)(nil),           // 52: omni.metadata.DatabricksColumnMetadata
-	(*HiveTableMetadata)(nil),                  // 53: omni.metadata.HiveTableMetadata
-	(*HiveSortColumnMetadata)(nil),             // 54: omni.metadata.HiveSortColumnMetadata
-	(*HiveSkewedValuesMetadata)(nil),           // 55: omni.metadata.HiveSkewedValuesMetadata
-	(*HiveConstraintMetadata)(nil),             // 56: omni.metadata.HiveConstraintMetadata
-	(*HivePartitionMetadata)(nil),              // 57: omni.metadata.HivePartitionMetadata
-	(*DistributionMetadata)(nil),               // 58: omni.metadata.DistributionMetadata
-	(*InterleaveMetadata)(nil),                 // 59: omni.metadata.InterleaveMetadata
-	(*UniqueConstraintMetadata)(nil),           // 60: omni.metadata.UniqueConstraintMetadata
-	(*ColumnFamilyMetadata)(nil),               // 61: omni.metadata.ColumnFamilyMetadata
-	(*SystemTimeMetadata)(nil),                 // 62: omni.metadata.SystemTimeMetadata
-	(*PeriodMetadata)(nil),                     // 63: omni.metadata.PeriodMetadata
-	(*PolicyMetadata)(nil),                     // 64: omni.metadata.PolicyMetadata
-	(*CheckConstraintMetadata)(nil),            // 65: omni.metadata.CheckConstraintMetadata
-	(*ExcludeConstraintMetadata)(nil),          // 66: omni.metadata.ExcludeConstraintMetadata
-	(*ExternalTableMetadata)(nil),              // 67: omni.metadata.ExternalTableMetadata
-	(*TablePartitionMetadata)(nil),             // 68: omni.metadata.TablePartitionMetadata
-	(*ColumnMetadata)(nil),                     // 69: omni.metadata.ColumnMetadata
-	(*NotNullConstraintMetadata)(nil),          // 70: omni.metadata.NotNullConstraintMetadata
-	(*GenerationMetadata)(nil),                 // 71: omni.metadata.GenerationMetadata
-	(*ViewMetadata)(nil),                       // 72: omni.metadata.ViewMetadata
-	(*DependencyColumn)(nil),                   // 73: omni.metadata.DependencyColumn
-	(*MaterializedViewMetadata)(nil),           // 74: omni.metadata.MaterializedViewMetadata
-	(*DependencyTable)(nil),                    // 75: omni.metadata.DependencyTable
-	(*FunctionMetadata)(nil),                   // 76: omni.metadata.FunctionMetadata
-	(*ProcedureMetadata)(nil),                  // 77: omni.metadata.ProcedureMetadata
-	(*PackageMetadata)(nil),                    // 78: omni.metadata.PackageMetadata
-	(*PackageBodyMetadata)(nil),                // 79: omni.metadata.PackageBodyMetadata
-	(*IndexMetadata)(nil),                      // 80: omni.metadata.IndexMetadata
-	(*IndexConstraintMetadata)(nil),            // 81: omni.metadata.IndexConstraintMetadata
-	(*SpatialIndexConfig)(nil),                 // 82: omni.metadata.SpatialIndexConfig
-	(*TessellationConfig)(nil),                 // 83: omni.metadata.TessellationConfig
-	(*BoundingBox)(nil),                        // 84: omni.metadata.BoundingBox
-	(*GridLevel)(nil),                          // 85: omni.metadata.GridLevel
-	(*StorageConfig)(nil),                      // 86: omni.metadata.StorageConfig
-	(*DimensionalConfig)(nil),                  // 87: omni.metadata.DimensionalConfig
-	(*ExtensionMetadata)(nil),                  // 88: omni.metadata.ExtensionMetadata
-	(*EventTriggerMetadata)(nil),               // 89: omni.metadata.EventTriggerMetadata
-	(*ForeignKeyMetadata)(nil),                 // 90: omni.metadata.ForeignKeyMetadata
-	nil,                                        // 91: omni.metadata.TableLayoutMetadata.PropertiesEntry
-	nil,                                        // 92: omni.metadata.ClickHouseTableMetadata.SettingsEntry
-	nil,                                        // 93: omni.metadata.ClickHouseColumnMetadata.SettingsEntry
-	nil,                                        // 94: omni.metadata.DatabricksTableMetadata.OptionsEntry
-	nil,                                        // 95: omni.metadata.DatabricksTableMetadata.PropertiesEntry
-	nil,                                        // 96: omni.metadata.HiveTableMetadata.SerdePropertiesEntry
-	nil,                                        // 97: omni.metadata.HiveTableMetadata.PropertiesEntry
-	nil,                                        // 98: omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
-	nil,                                        // 99: omni.metadata.IndexMetadata.ParserPropertiesEntry
-	nil,                                        // 100: omni.metadata.IndexMetadata.PropertiesEntry
-	nil,                                        // 101: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	(EventMetadata_Status)(0),                  // 1: omni.metadata.EventMetadata.Status
+	(TaskMetadata_State)(0),                    // 2: omni.metadata.TaskMetadata.State
+	(StreamMetadata_Type)(0),                   // 3: omni.metadata.StreamMetadata.Type
+	(StreamMetadata_Mode)(0),                   // 4: omni.metadata.StreamMetadata.Mode
+	(TablePartitionMetadata_Type)(0),           // 5: omni.metadata.TablePartitionMetadata.Type
+	(ColumnMetadata_IdentityGeneration)(0),     // 6: omni.metadata.ColumnMetadata.IdentityGeneration
+	(GenerationMetadata_Type)(0),               // 7: omni.metadata.GenerationMetadata.Type
+	(*DatabaseSchemaMetadata)(nil),             // 8: omni.metadata.DatabaseSchemaMetadata
+	(*PlacementMetadata)(nil),                  // 9: omni.metadata.PlacementMetadata
+	(*LocalityGroupMetadata)(nil),              // 10: omni.metadata.LocalityGroupMetadata
+	(*DatabaseRoleMetadata)(nil),               // 11: omni.metadata.DatabaseRoleMetadata
+	(*GrantMetadata)(nil),                      // 12: omni.metadata.GrantMetadata
+	(*ForeignDataWrapperMetadata)(nil),         // 13: omni.metadata.ForeignDataWrapperMetadata
+	(*ForeignServerMetadata)(nil),              // 14: omni.metadata.ForeignServerMetadata
+	(*LinkedDatabaseMetadata)(nil),             // 15: omni.metadata.LinkedDatabaseMetadata
+	(*SchemaMetadata)(nil),                     // 16: omni.metadata.SchemaMetadata
+	(*SnowflakeMetadata)(nil),                  // 17: omni.metadata.SnowflakeMetadata
+	(*ObjectMetadata)(nil),                     // 18: omni.metadata.ObjectMetadata
+	(*ChangeStreamMetadata)(nil),               // 19: omni.metadata.ChangeStreamMetadata
+	(*ChangeStreamTableMetadata)(nil),          // 20: omni.metadata.ChangeStreamTableMetadata
+	(*ModelMetadata)(nil),                      // 21: omni.metadata.ModelMetadata
+	(*PropertyGraphMetadata)(nil),              // 22: omni.metadata.PropertyGraphMetadata
+	(*GraphElementMetadata)(nil),               // 23: omni.metadata.GraphElementMetadata
+	(*GraphLabelMetadata)(nil),                 // 24: omni.metadata.GraphLabelMetadata
+	(*GraphPropertyMetadata)(nil),              // 25: omni.metadata.GraphPropertyMetadata
+	(*GraphNodeReferenceMetadata)(nil),         // 26: omni.metadata.GraphNodeReferenceMetadata
+	(*RowPolicyMetadata)(nil),                  // 27: omni.metadata.RowPolicyMetadata
+	(*UserDefinedTypeMetadata)(nil),            // 28: omni.metadata.UserDefinedTypeMetadata
+	(*DomainMetadata)(nil),                     // 29: omni.metadata.DomainMetadata
+	(*SchemaIndexMetadata)(nil),                // 30: omni.metadata.SchemaIndexMetadata
+	(*RangeTypeMetadata)(nil),                  // 31: omni.metadata.RangeTypeMetadata
+	(*CollationMetadata)(nil),                  // 32: omni.metadata.CollationMetadata
+	(*SynonymMetadata)(nil),                    // 33: omni.metadata.SynonymMetadata
+	(*EnumTypeMetadata)(nil),                   // 34: omni.metadata.EnumTypeMetadata
+	(*CompositeTypeMetadata)(nil),              // 35: omni.metadata.CompositeTypeMetadata
+	(*CompositeTypeAttribute)(nil),             // 36: omni.metadata.CompositeTypeAttribute
+	(*EventMetadata)(nil),                      // 37: omni.metadata.EventMetadata
+	(*SequenceMetadata)(nil),                   // 38: omni.metadata.SequenceMetadata
+	(*TriggerMetadata)(nil),                    // 39: omni.metadata.TriggerMetadata
+	(*RuleMetadata)(nil),                       // 40: omni.metadata.RuleMetadata
+	(*TaskMetadata)(nil),                       // 41: omni.metadata.TaskMetadata
+	(*StreamMetadata)(nil),                     // 42: omni.metadata.StreamMetadata
+	(*TableMetadata)(nil),                      // 43: omni.metadata.TableMetadata
+	(*TableLayoutMetadata)(nil),                // 44: omni.metadata.TableLayoutMetadata
+	(*ClickHouseTableMetadata)(nil),            // 45: omni.metadata.ClickHouseTableMetadata
+	(*ClickHouseProjectionMetadata)(nil),       // 46: omni.metadata.ClickHouseProjectionMetadata
+	(*ClickHouseDictionaryMetadata)(nil),       // 47: omni.metadata.ClickHouseDictionaryMetadata
+	(*ClickHouseMaterializedViewMetadata)(nil), // 48: omni.metadata.ClickHouseMaterializedViewMetadata
+	(*ClickHouseColumnMetadata)(nil),           // 49: omni.metadata.ClickHouseColumnMetadata
+	(*DatabricksTableMetadata)(nil),            // 50: omni.metadata.DatabricksTableMetadata
+	(*DatabricksPolicyMetadata)(nil),           // 51: omni.metadata.DatabricksPolicyMetadata
+	(*DatabricksConstraintMetadata)(nil),       // 52: omni.metadata.DatabricksConstraintMetadata
+	(*DatabricksColumnMetadata)(nil),           // 53: omni.metadata.DatabricksColumnMetadata
+	(*HiveTableMetadata)(nil),                  // 54: omni.metadata.HiveTableMetadata
+	(*HiveSortColumnMetadata)(nil),             // 55: omni.metadata.HiveSortColumnMetadata
+	(*HiveSkewedValuesMetadata)(nil),           // 56: omni.metadata.HiveSkewedValuesMetadata
+	(*HiveConstraintMetadata)(nil),             // 57: omni.metadata.HiveConstraintMetadata
+	(*HivePartitionMetadata)(nil),              // 58: omni.metadata.HivePartitionMetadata
+	(*DistributionMetadata)(nil),               // 59: omni.metadata.DistributionMetadata
+	(*InterleaveMetadata)(nil),                 // 60: omni.metadata.InterleaveMetadata
+	(*UniqueConstraintMetadata)(nil),           // 61: omni.metadata.UniqueConstraintMetadata
+	(*ColumnFamilyMetadata)(nil),               // 62: omni.metadata.ColumnFamilyMetadata
+	(*SystemTimeMetadata)(nil),                 // 63: omni.metadata.SystemTimeMetadata
+	(*PeriodMetadata)(nil),                     // 64: omni.metadata.PeriodMetadata
+	(*PolicyMetadata)(nil),                     // 65: omni.metadata.PolicyMetadata
+	(*CheckConstraintMetadata)(nil),            // 66: omni.metadata.CheckConstraintMetadata
+	(*ExcludeConstraintMetadata)(nil),          // 67: omni.metadata.ExcludeConstraintMetadata
+	(*ExternalTableMetadata)(nil),              // 68: omni.metadata.ExternalTableMetadata
+	(*TablePartitionMetadata)(nil),             // 69: omni.metadata.TablePartitionMetadata
+	(*ColumnMetadata)(nil),                     // 70: omni.metadata.ColumnMetadata
+	(*NotNullConstraintMetadata)(nil),          // 71: omni.metadata.NotNullConstraintMetadata
+	(*GenerationMetadata)(nil),                 // 72: omni.metadata.GenerationMetadata
+	(*ViewMetadata)(nil),                       // 73: omni.metadata.ViewMetadata
+	(*DependencyColumn)(nil),                   // 74: omni.metadata.DependencyColumn
+	(*MaterializedViewMetadata)(nil),           // 75: omni.metadata.MaterializedViewMetadata
+	(*DependencyTable)(nil),                    // 76: omni.metadata.DependencyTable
+	(*FunctionMetadata)(nil),                   // 77: omni.metadata.FunctionMetadata
+	(*ProcedureMetadata)(nil),                  // 78: omni.metadata.ProcedureMetadata
+	(*PackageMetadata)(nil),                    // 79: omni.metadata.PackageMetadata
+	(*PackageBodyMetadata)(nil),                // 80: omni.metadata.PackageBodyMetadata
+	(*IndexMetadata)(nil),                      // 81: omni.metadata.IndexMetadata
+	(*IndexConstraintMetadata)(nil),            // 82: omni.metadata.IndexConstraintMetadata
+	(*SpatialIndexConfig)(nil),                 // 83: omni.metadata.SpatialIndexConfig
+	(*TessellationConfig)(nil),                 // 84: omni.metadata.TessellationConfig
+	(*BoundingBox)(nil),                        // 85: omni.metadata.BoundingBox
+	(*GridLevel)(nil),                          // 86: omni.metadata.GridLevel
+	(*StorageConfig)(nil),                      // 87: omni.metadata.StorageConfig
+	(*DimensionalConfig)(nil),                  // 88: omni.metadata.DimensionalConfig
+	(*ExtensionMetadata)(nil),                  // 89: omni.metadata.ExtensionMetadata
+	(*EventTriggerMetadata)(nil),               // 90: omni.metadata.EventTriggerMetadata
+	(*ForeignKeyMetadata)(nil),                 // 91: omni.metadata.ForeignKeyMetadata
+	nil,                                        // 92: omni.metadata.TableLayoutMetadata.PropertiesEntry
+	nil,                                        // 93: omni.metadata.ClickHouseTableMetadata.SettingsEntry
+	nil,                                        // 94: omni.metadata.ClickHouseColumnMetadata.SettingsEntry
+	nil,                                        // 95: omni.metadata.DatabricksTableMetadata.OptionsEntry
+	nil,                                        // 96: omni.metadata.DatabricksTableMetadata.PropertiesEntry
+	nil,                                        // 97: omni.metadata.HiveTableMetadata.SerdePropertiesEntry
+	nil,                                        // 98: omni.metadata.HiveTableMetadata.PropertiesEntry
+	nil,                                        // 99: omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
+	nil,                                        // 100: omni.metadata.IndexMetadata.ParserPropertiesEntry
+	nil,                                        // 101: omni.metadata.IndexMetadata.PropertiesEntry
+	nil,                                        // 102: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
 }
 var file_omni_metadata_database_proto_depIdxs = []int32{
-	15,  // 0: omni.metadata.DatabaseSchemaMetadata.schemas:type_name -> omni.metadata.SchemaMetadata
-	88,  // 1: omni.metadata.DatabaseSchemaMetadata.extensions:type_name -> omni.metadata.ExtensionMetadata
-	14,  // 2: omni.metadata.DatabaseSchemaMetadata.linked_databases:type_name -> omni.metadata.LinkedDatabaseMetadata
-	89,  // 3: omni.metadata.DatabaseSchemaMetadata.event_triggers:type_name -> omni.metadata.EventTriggerMetadata
-	32,  // 4: omni.metadata.DatabaseSchemaMetadata.public_synonyms:type_name -> omni.metadata.SynonymMetadata
-	13,  // 5: omni.metadata.DatabaseSchemaMetadata.foreign_servers:type_name -> omni.metadata.ForeignServerMetadata
-	12,  // 6: omni.metadata.DatabaseSchemaMetadata.foreign_data_wrappers:type_name -> omni.metadata.ForeignDataWrapperMetadata
-	8,   // 7: omni.metadata.DatabaseSchemaMetadata.placements:type_name -> omni.metadata.PlacementMetadata
-	9,   // 8: omni.metadata.DatabaseSchemaMetadata.locality_groups:type_name -> omni.metadata.LocalityGroupMetadata
-	10,  // 9: omni.metadata.DatabaseSchemaMetadata.roles:type_name -> omni.metadata.DatabaseRoleMetadata
-	11,  // 10: omni.metadata.DatabaseSchemaMetadata.grants:type_name -> omni.metadata.GrantMetadata
-	16,  // 11: omni.metadata.DatabaseSchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	42,  // 12: omni.metadata.SchemaMetadata.tables:type_name -> omni.metadata.TableMetadata
-	67,  // 13: omni.metadata.SchemaMetadata.external_tables:type_name -> omni.metadata.ExternalTableMetadata
-	72,  // 14: omni.metadata.SchemaMetadata.views:type_name -> omni.metadata.ViewMetadata
-	76,  // 15: omni.metadata.SchemaMetadata.functions:type_name -> omni.metadata.FunctionMetadata
-	77,  // 16: omni.metadata.SchemaMetadata.procedures:type_name -> omni.metadata.ProcedureMetadata
-	41,  // 17: omni.metadata.SchemaMetadata.streams:type_name -> omni.metadata.StreamMetadata
-	40,  // 18: omni.metadata.SchemaMetadata.tasks:type_name -> omni.metadata.TaskMetadata
-	74,  // 19: omni.metadata.SchemaMetadata.materialized_views:type_name -> omni.metadata.MaterializedViewMetadata
-	37,  // 20: omni.metadata.SchemaMetadata.sequences:type_name -> omni.metadata.SequenceMetadata
-	78,  // 21: omni.metadata.SchemaMetadata.packages:type_name -> omni.metadata.PackageMetadata
-	36,  // 22: omni.metadata.SchemaMetadata.events:type_name -> omni.metadata.EventMetadata
-	33,  // 23: omni.metadata.SchemaMetadata.enum_types:type_name -> omni.metadata.EnumTypeMetadata
-	34,  // 24: omni.metadata.SchemaMetadata.composite_types:type_name -> omni.metadata.CompositeTypeMetadata
-	32,  // 25: omni.metadata.SchemaMetadata.synonyms:type_name -> omni.metadata.SynonymMetadata
-	31,  // 26: omni.metadata.SchemaMetadata.collations:type_name -> omni.metadata.CollationMetadata
-	30,  // 27: omni.metadata.SchemaMetadata.range_types:type_name -> omni.metadata.RangeTypeMetadata
-	29,  // 28: omni.metadata.SchemaMetadata.other_indexes:type_name -> omni.metadata.SchemaIndexMetadata
-	28,  // 29: omni.metadata.SchemaMetadata.domains:type_name -> omni.metadata.DomainMetadata
-	27,  // 30: omni.metadata.SchemaMetadata.user_defined_types:type_name -> omni.metadata.UserDefinedTypeMetadata
-	26,  // 31: omni.metadata.SchemaMetadata.row_policies:type_name -> omni.metadata.RowPolicyMetadata
-	18,  // 32: omni.metadata.SchemaMetadata.change_streams:type_name -> omni.metadata.ChangeStreamMetadata
-	20,  // 33: omni.metadata.SchemaMetadata.models:type_name -> omni.metadata.ModelMetadata
-	21,  // 34: omni.metadata.SchemaMetadata.property_graphs:type_name -> omni.metadata.PropertyGraphMetadata
-	16,  // 35: omni.metadata.SchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	17,  // 36: omni.metadata.SchemaMetadata.other_objects:type_name -> omni.metadata.ObjectMetadata
+	16,  // 0: omni.metadata.DatabaseSchemaMetadata.schemas:type_name -> omni.metadata.SchemaMetadata
+	89,  // 1: omni.metadata.DatabaseSchemaMetadata.extensions:type_name -> omni.metadata.ExtensionMetadata
+	15,  // 2: omni.metadata.DatabaseSchemaMetadata.linked_databases:type_name -> omni.metadata.LinkedDatabaseMetadata
+	90,  // 3: omni.metadata.DatabaseSchemaMetadata.event_triggers:type_name -> omni.metadata.EventTriggerMetadata
+	33,  // 4: omni.metadata.DatabaseSchemaMetadata.public_synonyms:type_name -> omni.metadata.SynonymMetadata
+	14,  // 5: omni.metadata.DatabaseSchemaMetadata.foreign_servers:type_name -> omni.metadata.ForeignServerMetadata
+	13,  // 6: omni.metadata.DatabaseSchemaMetadata.foreign_data_wrappers:type_name -> omni.metadata.ForeignDataWrapperMetadata
+	9,   // 7: omni.metadata.DatabaseSchemaMetadata.placements:type_name -> omni.metadata.PlacementMetadata
+	10,  // 8: omni.metadata.DatabaseSchemaMetadata.locality_groups:type_name -> omni.metadata.LocalityGroupMetadata
+	11,  // 9: omni.metadata.DatabaseSchemaMetadata.roles:type_name -> omni.metadata.DatabaseRoleMetadata
+	12,  // 10: omni.metadata.DatabaseSchemaMetadata.grants:type_name -> omni.metadata.GrantMetadata
+	17,  // 11: omni.metadata.DatabaseSchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	43,  // 12: omni.metadata.SchemaMetadata.tables:type_name -> omni.metadata.TableMetadata
+	68,  // 13: omni.metadata.SchemaMetadata.external_tables:type_name -> omni.metadata.ExternalTableMetadata
+	73,  // 14: omni.metadata.SchemaMetadata.views:type_name -> omni.metadata.ViewMetadata
+	77,  // 15: omni.metadata.SchemaMetadata.functions:type_name -> omni.metadata.FunctionMetadata
+	78,  // 16: omni.metadata.SchemaMetadata.procedures:type_name -> omni.metadata.ProcedureMetadata
+	42,  // 17: omni.metadata.SchemaMetadata.streams:type_name -> omni.metadata.StreamMetadata
+	41,  // 18: omni.metadata.SchemaMetadata.tasks:type_name -> omni.metadata.TaskMetadata
+	75,  // 19: omni.metadata.SchemaMetadata.materialized_views:type_name -> omni.metadata.MaterializedViewMetadata
+	38,  // 20: omni.metadata.SchemaMetadata.sequences:type_name -> omni.metadata.SequenceMetadata
+	79,  // 21: omni.metadata.SchemaMetadata.packages:type_name -> omni.metadata.PackageMetadata
+	37,  // 22: omni.metadata.SchemaMetadata.events:type_name -> omni.metadata.EventMetadata
+	34,  // 23: omni.metadata.SchemaMetadata.enum_types:type_name -> omni.metadata.EnumTypeMetadata
+	35,  // 24: omni.metadata.SchemaMetadata.composite_types:type_name -> omni.metadata.CompositeTypeMetadata
+	33,  // 25: omni.metadata.SchemaMetadata.synonyms:type_name -> omni.metadata.SynonymMetadata
+	32,  // 26: omni.metadata.SchemaMetadata.collations:type_name -> omni.metadata.CollationMetadata
+	31,  // 27: omni.metadata.SchemaMetadata.range_types:type_name -> omni.metadata.RangeTypeMetadata
+	30,  // 28: omni.metadata.SchemaMetadata.other_indexes:type_name -> omni.metadata.SchemaIndexMetadata
+	29,  // 29: omni.metadata.SchemaMetadata.domains:type_name -> omni.metadata.DomainMetadata
+	28,  // 30: omni.metadata.SchemaMetadata.user_defined_types:type_name -> omni.metadata.UserDefinedTypeMetadata
+	27,  // 31: omni.metadata.SchemaMetadata.row_policies:type_name -> omni.metadata.RowPolicyMetadata
+	19,  // 32: omni.metadata.SchemaMetadata.change_streams:type_name -> omni.metadata.ChangeStreamMetadata
+	21,  // 33: omni.metadata.SchemaMetadata.models:type_name -> omni.metadata.ModelMetadata
+	22,  // 34: omni.metadata.SchemaMetadata.property_graphs:type_name -> omni.metadata.PropertyGraphMetadata
+	17,  // 35: omni.metadata.SchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	18,  // 36: omni.metadata.SchemaMetadata.other_objects:type_name -> omni.metadata.ObjectMetadata
 	0,   // 37: omni.metadata.SnowflakeMetadata.missing:type_name -> omni.metadata.SnowflakeMetadata.Missing
-	19,  // 38: omni.metadata.ChangeStreamMetadata.tables:type_name -> omni.metadata.ChangeStreamTableMetadata
-	69,  // 39: omni.metadata.ModelMetadata.inputs:type_name -> omni.metadata.ColumnMetadata
-	69,  // 40: omni.metadata.ModelMetadata.outputs:type_name -> omni.metadata.ColumnMetadata
-	22,  // 41: omni.metadata.PropertyGraphMetadata.nodes:type_name -> omni.metadata.GraphElementMetadata
-	22,  // 42: omni.metadata.PropertyGraphMetadata.edges:type_name -> omni.metadata.GraphElementMetadata
-	23,  // 43: omni.metadata.GraphElementMetadata.labels:type_name -> omni.metadata.GraphLabelMetadata
-	25,  // 44: omni.metadata.GraphElementMetadata.source:type_name -> omni.metadata.GraphNodeReferenceMetadata
-	25,  // 45: omni.metadata.GraphElementMetadata.destination:type_name -> omni.metadata.GraphNodeReferenceMetadata
-	24,  // 46: omni.metadata.GraphLabelMetadata.properties:type_name -> omni.metadata.GraphPropertyMetadata
-	69,  // 47: omni.metadata.UserDefinedTypeMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	80,  // 48: omni.metadata.UserDefinedTypeMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	65,  // 49: omni.metadata.UserDefinedTypeMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	65,  // 50: omni.metadata.DomainMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	80,  // 51: omni.metadata.SchemaIndexMetadata.index:type_name -> omni.metadata.IndexMetadata
-	35,  // 52: omni.metadata.CompositeTypeMetadata.attributes:type_name -> omni.metadata.CompositeTypeAttribute
-	1,   // 53: omni.metadata.TaskMetadata.state:type_name -> omni.metadata.TaskMetadata.State
-	2,   // 54: omni.metadata.StreamMetadata.type:type_name -> omni.metadata.StreamMetadata.Type
-	3,   // 55: omni.metadata.StreamMetadata.mode:type_name -> omni.metadata.StreamMetadata.Mode
-	16,  // 56: omni.metadata.StreamMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	69,  // 57: omni.metadata.TableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	80,  // 58: omni.metadata.TableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	90,  // 59: omni.metadata.TableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
-	68,  // 60: omni.metadata.TableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	65,  // 61: omni.metadata.TableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	38,  // 62: omni.metadata.TableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	39,  // 63: omni.metadata.TableMetadata.rules:type_name -> omni.metadata.RuleMetadata
-	66,  // 64: omni.metadata.TableMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
-	63,  // 65: omni.metadata.TableMetadata.application_period:type_name -> omni.metadata.PeriodMetadata
-	64,  // 66: omni.metadata.TableMetadata.policies:type_name -> omni.metadata.PolicyMetadata
-	62,  // 67: omni.metadata.TableMetadata.system_time:type_name -> omni.metadata.SystemTimeMetadata
-	61,  // 68: omni.metadata.TableMetadata.column_families:type_name -> omni.metadata.ColumnFamilyMetadata
-	75,  // 69: omni.metadata.TableMetadata.inherits:type_name -> omni.metadata.DependencyTable
-	60,  // 70: omni.metadata.TableMetadata.unique_constraints:type_name -> omni.metadata.UniqueConstraintMetadata
-	59,  // 71: omni.metadata.TableMetadata.interleave:type_name -> omni.metadata.InterleaveMetadata
-	16,  // 72: omni.metadata.TableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	43,  // 73: omni.metadata.TableMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
-	44,  // 74: omni.metadata.TableMetadata.clickhouse:type_name -> omni.metadata.ClickHouseTableMetadata
-	53,  // 75: omni.metadata.TableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 76: omni.metadata.TableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	58,  // 77: omni.metadata.TableLayoutMetadata.distribution:type_name -> omni.metadata.DistributionMetadata
-	91,  // 78: omni.metadata.TableLayoutMetadata.properties:type_name -> omni.metadata.TableLayoutMetadata.PropertiesEntry
-	92,  // 79: omni.metadata.ClickHouseTableMetadata.settings:type_name -> omni.metadata.ClickHouseTableMetadata.SettingsEntry
-	45,  // 80: omni.metadata.ClickHouseTableMetadata.projections:type_name -> omni.metadata.ClickHouseProjectionMetadata
-	65,  // 81: omni.metadata.ClickHouseTableMetadata.assumptions:type_name -> omni.metadata.CheckConstraintMetadata
-	46,  // 82: omni.metadata.ClickHouseTableMetadata.dictionary:type_name -> omni.metadata.ClickHouseDictionaryMetadata
-	47,  // 83: omni.metadata.ClickHouseTableMetadata.materialized_view:type_name -> omni.metadata.ClickHouseMaterializedViewMetadata
-	93,  // 84: omni.metadata.ClickHouseColumnMetadata.settings:type_name -> omni.metadata.ClickHouseColumnMetadata.SettingsEntry
-	94,  // 85: omni.metadata.DatabricksTableMetadata.options:type_name -> omni.metadata.DatabricksTableMetadata.OptionsEntry
-	50,  // 86: omni.metadata.DatabricksTableMetadata.row_filter:type_name -> omni.metadata.DatabricksPolicyMetadata
-	95,  // 87: omni.metadata.DatabricksTableMetadata.properties:type_name -> omni.metadata.DatabricksTableMetadata.PropertiesEntry
-	51,  // 88: omni.metadata.DatabricksTableMetadata.constraints:type_name -> omni.metadata.DatabricksConstraintMetadata
-	50,  // 89: omni.metadata.DatabricksColumnMetadata.mask:type_name -> omni.metadata.DatabricksPolicyMetadata
-	54,  // 90: omni.metadata.HiveTableMetadata.sort_columns:type_name -> omni.metadata.HiveSortColumnMetadata
-	55,  // 91: omni.metadata.HiveTableMetadata.skewed_values:type_name -> omni.metadata.HiveSkewedValuesMetadata
-	96,  // 92: omni.metadata.HiveTableMetadata.serde_properties:type_name -> omni.metadata.HiveTableMetadata.SerdePropertiesEntry
-	97,  // 93: omni.metadata.HiveTableMetadata.properties:type_name -> omni.metadata.HiveTableMetadata.PropertiesEntry
-	56,  // 94: omni.metadata.HiveTableMetadata.constraints:type_name -> omni.metadata.HiveConstraintMetadata
-	98,  // 95: omni.metadata.HivePartitionMetadata.serde_properties:type_name -> omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
-	69,  // 96: omni.metadata.ExternalTableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	65,  // 97: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	38,  // 98: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	68,  // 99: omni.metadata.ExternalTableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	16,  // 100: omni.metadata.ExternalTableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	53,  // 101: omni.metadata.ExternalTableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 102: omni.metadata.ExternalTableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	80,  // 103: omni.metadata.ExternalTableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	90,  // 104: omni.metadata.ExternalTableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
-	4,   // 105: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
-	68,  // 106: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
-	80,  // 107: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	65,  // 108: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
-	66,  // 109: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
-	68,  // 110: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
-	70,  // 111: omni.metadata.TablePartitionMetadata.not_null_constraints:type_name -> omni.metadata.NotNullConstraintMetadata
-	57,  // 112: omni.metadata.TablePartitionMetadata.hive:type_name -> omni.metadata.HivePartitionMetadata
-	71,  // 113: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
-	5,   // 114: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
-	16,  // 115: omni.metadata.ColumnMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	48,  // 116: omni.metadata.ColumnMetadata.clickhouse:type_name -> omni.metadata.ClickHouseColumnMetadata
-	52,  // 117: omni.metadata.ColumnMetadata.databricks:type_name -> omni.metadata.DatabricksColumnMetadata
-	6,   // 118: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
-	73,  // 119: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	69,  // 120: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	38,  // 121: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	39,  // 122: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
-	80,  // 123: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	16,  // 124: omni.metadata.ViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	53,  // 125: omni.metadata.ViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 126: omni.metadata.ViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	73,  // 127: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
-	38,  // 128: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
-	80,  // 129: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	69,  // 130: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
-	68,  // 131: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	16,  // 132: omni.metadata.MaterializedViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	43,  // 133: omni.metadata.MaterializedViewMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
-	53,  // 134: omni.metadata.MaterializedViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 135: omni.metadata.MaterializedViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	75,  // 136: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
-	16,  // 137: omni.metadata.FunctionMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	16,  // 138: omni.metadata.ProcedureMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	79,  // 139: omni.metadata.PackageMetadata.body:type_name -> omni.metadata.PackageBodyMetadata
-	81,  // 140: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
-	82,  // 141: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
-	99,  // 142: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
-	100, // 143: omni.metadata.IndexMetadata.properties:type_name -> omni.metadata.IndexMetadata.PropertiesEntry
-	83,  // 144: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
-	86,  // 145: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
-	87,  // 146: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
-	101, // 147: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
-	84,  // 148: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
-	85,  // 149: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
-	150, // [150:150] is the sub-list for method output_type
-	150, // [150:150] is the sub-list for method input_type
-	150, // [150:150] is the sub-list for extension type_name
-	150, // [150:150] is the sub-list for extension extendee
-	0,   // [0:150] is the sub-list for field type_name
+	20,  // 38: omni.metadata.ChangeStreamMetadata.tables:type_name -> omni.metadata.ChangeStreamTableMetadata
+	70,  // 39: omni.metadata.ModelMetadata.inputs:type_name -> omni.metadata.ColumnMetadata
+	70,  // 40: omni.metadata.ModelMetadata.outputs:type_name -> omni.metadata.ColumnMetadata
+	23,  // 41: omni.metadata.PropertyGraphMetadata.nodes:type_name -> omni.metadata.GraphElementMetadata
+	23,  // 42: omni.metadata.PropertyGraphMetadata.edges:type_name -> omni.metadata.GraphElementMetadata
+	24,  // 43: omni.metadata.GraphElementMetadata.labels:type_name -> omni.metadata.GraphLabelMetadata
+	26,  // 44: omni.metadata.GraphElementMetadata.source:type_name -> omni.metadata.GraphNodeReferenceMetadata
+	26,  // 45: omni.metadata.GraphElementMetadata.destination:type_name -> omni.metadata.GraphNodeReferenceMetadata
+	25,  // 46: omni.metadata.GraphLabelMetadata.properties:type_name -> omni.metadata.GraphPropertyMetadata
+	70,  // 47: omni.metadata.UserDefinedTypeMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	81,  // 48: omni.metadata.UserDefinedTypeMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	66,  // 49: omni.metadata.UserDefinedTypeMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	66,  // 50: omni.metadata.DomainMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	81,  // 51: omni.metadata.SchemaIndexMetadata.index:type_name -> omni.metadata.IndexMetadata
+	36,  // 52: omni.metadata.CompositeTypeMetadata.attributes:type_name -> omni.metadata.CompositeTypeAttribute
+	1,   // 53: omni.metadata.EventMetadata.status:type_name -> omni.metadata.EventMetadata.Status
+	2,   // 54: omni.metadata.TaskMetadata.state:type_name -> omni.metadata.TaskMetadata.State
+	3,   // 55: omni.metadata.StreamMetadata.type:type_name -> omni.metadata.StreamMetadata.Type
+	4,   // 56: omni.metadata.StreamMetadata.mode:type_name -> omni.metadata.StreamMetadata.Mode
+	17,  // 57: omni.metadata.StreamMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	70,  // 58: omni.metadata.TableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	81,  // 59: omni.metadata.TableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	91,  // 60: omni.metadata.TableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	69,  // 61: omni.metadata.TableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	66,  // 62: omni.metadata.TableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	39,  // 63: omni.metadata.TableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	40,  // 64: omni.metadata.TableMetadata.rules:type_name -> omni.metadata.RuleMetadata
+	67,  // 65: omni.metadata.TableMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
+	64,  // 66: omni.metadata.TableMetadata.application_period:type_name -> omni.metadata.PeriodMetadata
+	65,  // 67: omni.metadata.TableMetadata.policies:type_name -> omni.metadata.PolicyMetadata
+	63,  // 68: omni.metadata.TableMetadata.system_time:type_name -> omni.metadata.SystemTimeMetadata
+	62,  // 69: omni.metadata.TableMetadata.column_families:type_name -> omni.metadata.ColumnFamilyMetadata
+	76,  // 70: omni.metadata.TableMetadata.inherits:type_name -> omni.metadata.DependencyTable
+	61,  // 71: omni.metadata.TableMetadata.unique_constraints:type_name -> omni.metadata.UniqueConstraintMetadata
+	60,  // 72: omni.metadata.TableMetadata.interleave:type_name -> omni.metadata.InterleaveMetadata
+	17,  // 73: omni.metadata.TableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	44,  // 74: omni.metadata.TableMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
+	45,  // 75: omni.metadata.TableMetadata.clickhouse:type_name -> omni.metadata.ClickHouseTableMetadata
+	54,  // 76: omni.metadata.TableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	50,  // 77: omni.metadata.TableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
+	59,  // 78: omni.metadata.TableLayoutMetadata.distribution:type_name -> omni.metadata.DistributionMetadata
+	92,  // 79: omni.metadata.TableLayoutMetadata.properties:type_name -> omni.metadata.TableLayoutMetadata.PropertiesEntry
+	93,  // 80: omni.metadata.ClickHouseTableMetadata.settings:type_name -> omni.metadata.ClickHouseTableMetadata.SettingsEntry
+	46,  // 81: omni.metadata.ClickHouseTableMetadata.projections:type_name -> omni.metadata.ClickHouseProjectionMetadata
+	66,  // 82: omni.metadata.ClickHouseTableMetadata.assumptions:type_name -> omni.metadata.CheckConstraintMetadata
+	47,  // 83: omni.metadata.ClickHouseTableMetadata.dictionary:type_name -> omni.metadata.ClickHouseDictionaryMetadata
+	48,  // 84: omni.metadata.ClickHouseTableMetadata.materialized_view:type_name -> omni.metadata.ClickHouseMaterializedViewMetadata
+	94,  // 85: omni.metadata.ClickHouseColumnMetadata.settings:type_name -> omni.metadata.ClickHouseColumnMetadata.SettingsEntry
+	95,  // 86: omni.metadata.DatabricksTableMetadata.options:type_name -> omni.metadata.DatabricksTableMetadata.OptionsEntry
+	51,  // 87: omni.metadata.DatabricksTableMetadata.row_filter:type_name -> omni.metadata.DatabricksPolicyMetadata
+	96,  // 88: omni.metadata.DatabricksTableMetadata.properties:type_name -> omni.metadata.DatabricksTableMetadata.PropertiesEntry
+	52,  // 89: omni.metadata.DatabricksTableMetadata.constraints:type_name -> omni.metadata.DatabricksConstraintMetadata
+	51,  // 90: omni.metadata.DatabricksColumnMetadata.mask:type_name -> omni.metadata.DatabricksPolicyMetadata
+	55,  // 91: omni.metadata.HiveTableMetadata.sort_columns:type_name -> omni.metadata.HiveSortColumnMetadata
+	56,  // 92: omni.metadata.HiveTableMetadata.skewed_values:type_name -> omni.metadata.HiveSkewedValuesMetadata
+	97,  // 93: omni.metadata.HiveTableMetadata.serde_properties:type_name -> omni.metadata.HiveTableMetadata.SerdePropertiesEntry
+	98,  // 94: omni.metadata.HiveTableMetadata.properties:type_name -> omni.metadata.HiveTableMetadata.PropertiesEntry
+	57,  // 95: omni.metadata.HiveTableMetadata.constraints:type_name -> omni.metadata.HiveConstraintMetadata
+	99,  // 96: omni.metadata.HivePartitionMetadata.serde_properties:type_name -> omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
+	70,  // 97: omni.metadata.ExternalTableMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	66,  // 98: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	39,  // 99: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	69,  // 100: omni.metadata.ExternalTableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	17,  // 101: omni.metadata.ExternalTableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	54,  // 102: omni.metadata.ExternalTableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	50,  // 103: omni.metadata.ExternalTableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
+	81,  // 104: omni.metadata.ExternalTableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	91,  // 105: omni.metadata.ExternalTableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	5,   // 106: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
+	69,  // 107: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
+	81,  // 108: omni.metadata.TablePartitionMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	66,  // 109: omni.metadata.TablePartitionMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
+	67,  // 110: omni.metadata.TablePartitionMetadata.exclude_constraints:type_name -> omni.metadata.ExcludeConstraintMetadata
+	69,  // 111: omni.metadata.TablePartitionMetadata.subpartition_template:type_name -> omni.metadata.TablePartitionMetadata
+	71,  // 112: omni.metadata.TablePartitionMetadata.not_null_constraints:type_name -> omni.metadata.NotNullConstraintMetadata
+	58,  // 113: omni.metadata.TablePartitionMetadata.hive:type_name -> omni.metadata.HivePartitionMetadata
+	72,  // 114: omni.metadata.ColumnMetadata.generation:type_name -> omni.metadata.GenerationMetadata
+	6,   // 115: omni.metadata.ColumnMetadata.identity_generation:type_name -> omni.metadata.ColumnMetadata.IdentityGeneration
+	17,  // 116: omni.metadata.ColumnMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	49,  // 117: omni.metadata.ColumnMetadata.clickhouse:type_name -> omni.metadata.ClickHouseColumnMetadata
+	53,  // 118: omni.metadata.ColumnMetadata.databricks:type_name -> omni.metadata.DatabricksColumnMetadata
+	7,   // 119: omni.metadata.GenerationMetadata.type:type_name -> omni.metadata.GenerationMetadata.Type
+	74,  // 120: omni.metadata.ViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	70,  // 121: omni.metadata.ViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	39,  // 122: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	40,  // 123: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
+	81,  // 124: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	17,  // 125: omni.metadata.ViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	54,  // 126: omni.metadata.ViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	50,  // 127: omni.metadata.ViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
+	74,  // 128: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
+	39,  // 129: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
+	81,  // 130: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	70,  // 131: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
+	69,  // 132: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
+	17,  // 133: omni.metadata.MaterializedViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	44,  // 134: omni.metadata.MaterializedViewMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
+	54,  // 135: omni.metadata.MaterializedViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	50,  // 136: omni.metadata.MaterializedViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
+	76,  // 137: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
+	17,  // 138: omni.metadata.FunctionMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	17,  // 139: omni.metadata.ProcedureMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	80,  // 140: omni.metadata.PackageMetadata.body:type_name -> omni.metadata.PackageBodyMetadata
+	82,  // 141: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
+	83,  // 142: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
+	100, // 143: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
+	101, // 144: omni.metadata.IndexMetadata.properties:type_name -> omni.metadata.IndexMetadata.PropertiesEntry
+	84,  // 145: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
+	87,  // 146: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
+	88,  // 147: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
+	102, // 148: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	85,  // 149: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
+	86,  // 150: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
+	151, // [151:151] is the sub-list for method output_type
+	151, // [151:151] is the sub-list for method input_type
+	151, // [151:151] is the sub-list for extension type_name
+	151, // [151:151] is the sub-list for extension extendee
+	0,   // [0:151] is the sub-list for field type_name
 }
 
 func init() { file_omni_metadata_database_proto_init() }
@@ -11424,7 +11587,7 @@ func file_omni_metadata_database_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_omni_metadata_database_proto_rawDesc), len(file_omni_metadata_database_proto_rawDesc)),
-			NumEnums:      7,
+			NumEnums:      8,
 			NumMessages:   95,
 			NumExtensions: 0,
 			NumServices:   0,

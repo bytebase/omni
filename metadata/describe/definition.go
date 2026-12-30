@@ -603,6 +603,41 @@ func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
 	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
 }
 
+// plainEvent writes a scheduled event. One that an older sync stored as its
+// statement is that statement.
+func plainEvent(schemaName string, event *metadata.EventMetadata) string {
+	if event.GetDefinition() != "" {
+		return event.GetDefinition()
+	}
+	var b strings.Builder
+	fmt.Fprintf(&b, "EVENT %s", qualify(schemaName, event.GetName()))
+	if event.GetExecuteAt() != "" {
+		fmt.Fprintf(&b, " AT %s", event.GetExecuteAt())
+	} else if event.GetIntervalValue() != "" {
+		fmt.Fprintf(&b, " EVERY %s %s", event.GetIntervalValue(), event.GetIntervalField())
+	}
+	if event.GetStarts() != "" {
+		fmt.Fprintf(&b, " STARTS %s", event.GetStarts())
+	}
+	if event.GetEnds() != "" {
+		fmt.Fprintf(&b, " ENDS %s", event.GetEnds())
+	}
+	if event.GetOnCompletionPreserve() {
+		b.WriteString(" ON COMPLETION PRESERVE")
+	}
+	switch event.GetStatus() {
+	case metadata.EventMetadata_STATUS_DISABLED:
+		b.WriteString(" DISABLED")
+	case metadata.EventMetadata_STATUS_REPLICA_DISABLED:
+		b.WriteString(" DISABLED ON REPLICA")
+	default:
+	}
+	if event.GetBody() != "" {
+		fmt.Fprintf(&b, "\n%s", event.GetBody())
+	}
+	return join(b.String(), plainFact("DEFINER", event.GetDefiner()))
+}
+
 // plainStream writes a stream whose sync states its parts and not its DDL.
 func plainStream(schemaName string, stream *metadata.StreamMetadata) string {
 	if stream.GetDefinition() != "" {

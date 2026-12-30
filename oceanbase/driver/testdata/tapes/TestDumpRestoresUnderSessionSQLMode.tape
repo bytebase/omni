@@ -509,7 +509,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -528,7 +528,7 @@
 | omni_dump_session_sql_mode
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -544,7 +544,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -1129,7 +1129,7 @@
 | SET time_zone = DEFAULT
 < ok 0 0
 > exec
-| CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DO DELETE FROM t WHERE id < 0
+| CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO DELETE FROM t WHERE id < 0
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -1644,7 +1644,7 @@
 |
 | 		SELECT
 | 			EVENT_NAME,
-| 			EVENT_TYPE,
+| 			IFNULL(DEFINER, ''),
 | 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 | 			IFNULL(INTERVAL_VALUE, ''),
 | 			IFNULL(INTERVAL_FIELD, ''),
@@ -1663,7 +1663,7 @@
 | omni_dump_session_sql_mode
 < result
 < column "EVENT_NAME" "VARCHAR"
-< column "EVENT_TYPE" "VARCHAR" "string"
+< column "IFNULL(DEFINER, '')" "VARCHAR"
 < column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR"
 < column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR"
 < column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR"
@@ -1679,7 +1679,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes
@@ -1706,7 +1706,7 @@
 : bytes
 | e
 : bytes
-| RECURRING
+| root@%
 : bytes
 |
 : bytes

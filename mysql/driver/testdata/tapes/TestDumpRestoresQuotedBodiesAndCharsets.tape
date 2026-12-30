@@ -449,6 +449,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -461,6 +470,15 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -850,37 +868,37 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_1
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_1
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_2
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_2
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_3
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_3
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_4
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_4
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_5
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_5
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_6
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_6
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted
+| omni_sync_quoted_roundtrip/fts_000000000000048c_being_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted_cache
+| omni_sync_quoted_roundtrip/fts_000000000000048c_being_deleted_cache
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_config
+| omni_sync_quoted_roundtrip/fts_000000000000048c_config
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted
+| omni_sync_quoted_roundtrip/fts_000000000000048c_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted_cache
+| omni_sync_quoted_roundtrip/fts_000000000000048c_deleted_cache
 < row
 : bytes
 | omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
@@ -1489,6 +1507,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1501,6 +1528,15 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1890,37 +1926,37 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_1
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_1
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_2
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_2
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_3
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_3
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_4
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_4
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_5
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_5
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_6
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_6
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_being_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted_cache
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_being_deleted_cache
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_config
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_config
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted_cache
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_deleted_cache
 < row
 : bytes
 | omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
@@ -2425,6 +2461,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -2437,6 +2482,15 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2826,37 +2880,37 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_1
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_1
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_2
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_2
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_3
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_3
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_4
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_4
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_5
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_5
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_000000000000011f_index_6
+| omni_sync_quoted_roundtrip/fts_000000000000048c_0000000000000121_index_6
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted
+| omni_sync_quoted_roundtrip/fts_000000000000048c_being_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_being_deleted_cache
+| omni_sync_quoted_roundtrip/fts_000000000000048c_being_deleted_cache
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_config
+| omni_sync_quoted_roundtrip/fts_000000000000048c_config
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted
+| omni_sync_quoted_roundtrip/fts_000000000000048c_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000048a_deleted_cache
+| omni_sync_quoted_roundtrip/fts_000000000000048c_deleted_cache
 < row
 : bytes
 | omni_sync_quoted_roundtrip/sp#p#p0#sp#s0
@@ -3465,6 +3519,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3477,6 +3540,15 @@
 | omni_sync_quoted_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -3866,37 +3938,37 @@
 < column "TABLESPACE_NAME" "VARCHAR" "string"
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_1
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_1
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_2
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_2
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_3
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_3
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_4
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_4
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_5
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_5
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_0000000000000135_index_6
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_0000000000000137_index_6
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_being_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_being_deleted_cache
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_being_deleted_cache
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_config
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_config
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_deleted
 < row
 : bytes
-| omni_sync_quoted_roundtrip/fts_000000000000049e_deleted_cache
+| omni_sync_quoted_roundtrip/fts_00000000000004a0_deleted_cache
 < row
 : bytes
 | omni_sync_quoted_roundtrip/sp#p#p0#sp#s0

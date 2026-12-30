@@ -12869,6 +12869,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -12881,6 +12890,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -15036,37 +15054,37 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -26695,6 +26713,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -26707,6 +26734,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -28862,37 +28898,37 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -40555,6 +40591,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -40567,6 +40612,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -42722,70 +42776,70 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_1
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_2
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_3
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_4
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_5
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_6
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -54510,6 +54564,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -54522,6 +54585,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -56677,70 +56749,70 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_1
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_2
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_3
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_4
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_5
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_0000000000001bdf_index_6
+| entsdl_sf_6/fts_0000000000000c74_0000000000001c24_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -68508,6 +68580,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -68520,6 +68601,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -70701,52 +70791,52 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -82406,6 +82496,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -82418,6 +82517,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -84599,52 +84707,52 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -96390,6 +96498,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -96402,6 +96519,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -98632,34 +98758,34 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -110174,6 +110300,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -110186,6 +110321,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -112203,19 +112347,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -123923,6 +124067,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -123935,6 +124088,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -126165,34 +126327,34 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -137937,6 +138099,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -137949,6 +138120,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -140267,34 +140447,34 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -152025,6 +152205,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -152037,6 +152226,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -154355,34 +154553,34 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted
+| entsdl_sf_6/fts_0000000000000c74_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_config
+| entsdl_sf_6/fts_0000000000000c74_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted
+| entsdl_sf_6/fts_0000000000000c74_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c41_deleted_cache
+| entsdl_sf_6/fts_0000000000000c74_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -167316,6 +167514,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -167328,6 +167535,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -169457,37 +169673,37 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -181099,6 +181315,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -181111,6 +181336,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -183240,37 +183474,37 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -194933,6 +195167,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -194945,6 +195188,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -196988,70 +197240,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -208662,6 +208914,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -208674,6 +208935,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -210691,19 +210961,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -222328,6 +222598,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -222340,6 +222619,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -224383,70 +224671,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -236198,6 +236486,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -236210,6 +236507,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -238253,70 +238559,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -250055,6 +250361,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -250067,6 +250382,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -252110,70 +252434,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -263987,6 +264311,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -263999,6 +264332,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -266068,70 +266410,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -277928,6 +278270,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -277940,6 +278291,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -280009,70 +280369,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -291933,6 +292293,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -291945,6 +292314,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -294011,70 +294389,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -305914,6 +306292,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -305926,6 +306313,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -307992,70 +308388,70 @@
 | entsdl_sf_7/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -320014,6 +320410,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -320026,6 +320431,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -322182,136 +322596,136 @@
 | entsdl_sf_7/ent_sf_vis#p#p3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_1
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_2
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_3
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_4
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_5
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_6
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_being_deleted
+| entsdl_sf_7/fts_0000000000000cee_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cee_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_config
+| entsdl_sf_7/fts_0000000000000cee_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_deleted
+| entsdl_sf_7/fts_0000000000000cee_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_deleted_cache
+| entsdl_sf_7/fts_0000000000000cee_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_1
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_2
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_3
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_4
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_5
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_6
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_being_deleted
+| entsdl_sf_7/fts_0000000000000cfa_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cfa_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_config
+| entsdl_sf_7/fts_0000000000000cfa_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_deleted
+| entsdl_sf_7/fts_0000000000000cfa_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_deleted_cache
+| entsdl_sf_7/fts_0000000000000cfa_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -334300,6 +334714,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -334312,6 +334735,15 @@
 | entsdl_sf_7
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -336468,136 +336900,136 @@
 | entsdl_sf_7/ent_sf_vis#p#p3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_1
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_2
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_3
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_4
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_5
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_0000000000001cfd_index_6
+| entsdl_sf_7/fts_0000000000000cce_0000000000001d42_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted
+| entsdl_sf_7/fts_0000000000000cce_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_config
+| entsdl_sf_7/fts_0000000000000cce_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted
+| entsdl_sf_7/fts_0000000000000cce_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000c9b_deleted_cache
+| entsdl_sf_7/fts_0000000000000cce_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_1
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_2
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_3
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_4
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_5
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_0000000000001d14_index_6
+| entsdl_sf_7/fts_0000000000000cdf_0000000000001d59_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_config
+| entsdl_sf_7/fts_0000000000000cdf_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted
+| entsdl_sf_7/fts_0000000000000cdf_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cac_deleted_cache
+| entsdl_sf_7/fts_0000000000000cdf_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_1
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_2
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_3
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_4
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_5
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_0000000000001d30_index_6
+| entsdl_sf_7/fts_0000000000000cee_0000000000001d75_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_being_deleted
+| entsdl_sf_7/fts_0000000000000cee_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cee_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_config
+| entsdl_sf_7/fts_0000000000000cee_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_deleted
+| entsdl_sf_7/fts_0000000000000cee_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cbb_deleted_cache
+| entsdl_sf_7/fts_0000000000000cee_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_1
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_1
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_2
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_2
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_3
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_3
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_4
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_4
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_5
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_5
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_0000000000001d42_index_6
+| entsdl_sf_7/fts_0000000000000cfa_0000000000001d87_index_6
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_being_deleted
+| entsdl_sf_7/fts_0000000000000cfa_being_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_being_deleted_cache
+| entsdl_sf_7/fts_0000000000000cfa_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_config
+| entsdl_sf_7/fts_0000000000000cfa_config
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_deleted
+| entsdl_sf_7/fts_0000000000000cfa_deleted
 < row
 : bytes
-| entsdl_sf_7/fts_0000000000000cc7_deleted_cache
+| entsdl_sf_7/fts_0000000000000cfa_deleted_cache
 < row
 : bytes
 | entsdl_sf_7/host_rtdata
@@ -349706,6 +350138,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -349718,6 +350159,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -351847,37 +352297,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -363489,6 +363939,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -363501,6 +363960,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -365630,37 +366098,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -377306,6 +377774,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -377318,6 +377795,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -379447,37 +379933,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -391106,6 +391592,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -391118,6 +391613,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -393247,37 +393751,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -404787,6 +405291,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -404799,6 +405312,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -406790,19 +407312,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -418430,6 +418952,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -418442,6 +418973,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -420485,37 +421025,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -432139,6 +432679,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -432151,6 +432700,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -434194,37 +434752,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -445956,6 +446514,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -445968,6 +446535,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -448034,37 +448610,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -459771,6 +460347,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -459783,6 +460368,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -461849,37 +462443,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -473586,6 +474180,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -473598,6 +474201,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -475724,37 +476336,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -487443,6 +488055,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -487455,6 +488076,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -489581,37 +490211,37 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -501134,6 +501764,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -501146,6 +501785,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -503137,19 +503785,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -514838,6 +515486,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -514850,6 +515507,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -516950,70 +517616,70 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_1
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_2
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_3
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_4
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_5
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_6
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_being_deleted
+| entsdl_sf_8/fts_0000000000000d66_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d66_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_config
+| entsdl_sf_8/fts_0000000000000d66_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_deleted
+| entsdl_sf_8/fts_0000000000000d66_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_deleted_cache
+| entsdl_sf_8/fts_0000000000000d66_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -528799,6 +529465,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -528811,6 +529486,15 @@
 | entsdl_sf_8
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -530911,70 +531595,70 @@
 | entsdl_sf_8/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_1
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_2
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_3
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_4
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_5
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_0000000000001e58_index_6
+| entsdl_sf_8/fts_0000000000000d4f_0000000000001e9d_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_config
+| entsdl_sf_8/fts_0000000000000d4f_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted
+| entsdl_sf_8/fts_0000000000000d4f_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d1c_deleted_cache
+| entsdl_sf_8/fts_0000000000000d4f_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_1
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_1
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_2
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_2
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_3
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_3
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_4
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_4
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_5
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_5
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_0000000000001e7f_index_6
+| entsdl_sf_8/fts_0000000000000d66_0000000000001ec4_index_6
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_being_deleted
+| entsdl_sf_8/fts_0000000000000d66_being_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_being_deleted_cache
+| entsdl_sf_8/fts_0000000000000d66_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_config
+| entsdl_sf_8/fts_0000000000000d66_config
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_deleted
+| entsdl_sf_8/fts_0000000000000d66_deleted
 < row
 : bytes
-| entsdl_sf_8/fts_0000000000000d33_deleted_cache
+| entsdl_sf_8/fts_0000000000000d66_deleted_cache
 < row
 : bytes
 | entsdl_sf_8/host_rtdata
@@ -544005,6 +544689,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -544017,6 +544710,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -546146,37 +546848,37 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_1
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_2
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_3
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_4
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_5
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_6
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -557788,6 +558490,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -557800,6 +558511,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -559929,37 +560649,37 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_1
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_2
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_3
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_4
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_5
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_0000000000001f85_index_6
+| entsdl_sf_9/fts_0000000000000db7_0000000000001fca_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -571507,6 +572227,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -571519,6 +572248,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -573711,19 +574449,19 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -585236,6 +585974,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -585248,6 +585995,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -587440,19 +588196,19 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -598969,6 +599725,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -598981,6 +599746,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -601088,19 +601862,19 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -612567,6 +613341,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -612579,6 +613362,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -614686,19 +615478,19 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -626211,6 +627003,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -626223,6 +627024,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -628330,52 +629140,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -639918,6 +640728,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -639930,6 +640749,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -642037,52 +642865,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -653656,6 +654484,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -653668,6 +654505,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -655749,52 +656595,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -667354,6 +668200,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -667366,6 +668221,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -669447,52 +670311,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -681086,6 +681950,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -681098,6 +681971,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -683179,52 +684061,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -694797,6 +695679,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -694809,6 +695700,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -696800,19 +697700,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -708327,6 +709227,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -708339,6 +709248,15 @@
 | entsdl_sf_9
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -710420,52 +711338,52 @@
 | entsdl_sf_9/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted
+| entsdl_sf_9/fts_0000000000000db7_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_config
+| entsdl_sf_9/fts_0000000000000db7_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted
+| entsdl_sf_9/fts_0000000000000db7_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d84_deleted_cache
+| entsdl_sf_9/fts_0000000000000db7_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_1
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_1
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_2
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_2
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_3
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_3
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_4
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_4
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_5
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_5
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_0000000000001fb3_index_6
+| entsdl_sf_9/fts_0000000000000dcf_0000000000001ff8_index_6
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_being_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_config
+| entsdl_sf_9/fts_0000000000000dcf_config
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted
+| entsdl_sf_9/fts_0000000000000dcf_deleted
 < row
 : bytes
-| entsdl_sf_9/fts_0000000000000d9c_deleted_cache
+| entsdl_sf_9/fts_0000000000000dcf_deleted_cache
 < row
 : bytes
 | entsdl_sf_9/host_rtdata
@@ -723453,6 +724371,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -723465,6 +724392,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -725594,37 +726530,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -737236,6 +738172,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -737248,6 +738193,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -739377,37 +740331,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -751084,6 +752038,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -751096,6 +752059,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -753187,37 +754159,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -764869,6 +765841,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -764881,6 +765862,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -766972,37 +767962,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -778639,6 +779629,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -778651,6 +779650,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -780742,37 +781750,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -792308,6 +793316,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -792320,6 +793337,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -794311,19 +795337,19 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -805922,6 +806948,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -805934,6 +806969,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -808025,37 +809069,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -819665,6 +820709,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -819677,6 +820730,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -821643,37 +822705,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -833266,6 +834328,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -833278,6 +834349,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -835244,37 +836324,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -846828,6 +847908,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -846840,6 +847929,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -848783,37 +849881,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -860350,6 +861448,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -860362,6 +861469,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -862305,37 +863421,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -873828,6 +874944,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -873840,6 +874965,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -875799,37 +876933,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -887291,6 +888425,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -887303,6 +888446,15 @@
 | entsdl_sf_10
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -889262,37 +890414,37 @@
 | entsdl_sf_10/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_1
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_1
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_2
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_2
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_3
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_3
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_4
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_4
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_5
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_5
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_00000000000020c4_index_6
+| entsdl_sf_10/fts_0000000000000e22_0000000000002109_index_6
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted
+| entsdl_sf_10/fts_0000000000000e22_being_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_being_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_config
+| entsdl_sf_10/fts_0000000000000e22_config
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted
+| entsdl_sf_10/fts_0000000000000e22_deleted
 < row
 : bytes
-| entsdl_sf_10/fts_0000000000000def_deleted_cache
+| entsdl_sf_10/fts_0000000000000e22_deleted_cache
 < row
 : bytes
 | entsdl_sf_10/host_rtdata
@@ -902252,6 +903404,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -902264,6 +903425,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -904393,37 +905563,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -916035,6 +917205,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -916047,6 +917226,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -918176,37 +919364,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -929804,6 +930992,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -929816,6 +931013,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -931945,37 +933151,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -943560,6 +944766,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -943572,6 +944787,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -945701,37 +946925,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -957246,6 +958470,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -957258,6 +958491,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -959364,37 +960606,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -970892,6 +972134,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -970904,6 +972155,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -973010,37 +974270,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -984652,6 +985912,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -984664,6 +985933,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -986793,37 +988071,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -999756,6 +1001034,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -999768,6 +1001055,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1001874,37 +1003170,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1013478,6 +1014774,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1013490,6 +1014795,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1015596,37 +1016910,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1027239,6 +1028553,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1027251,6 +1028574,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1029357,37 +1030689,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1040987,6 +1042319,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1040999,6 +1042340,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1043105,37 +1044455,37 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_1
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_1
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_2
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_2
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_3
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_3
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_4
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_4
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_5
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_5
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_00000000000021e5_index_6
+| entsdl_sf_11/fts_0000000000000e7e_000000000000222a_index_6
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1054742,6 +1056092,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1054754,6 +1056113,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1056774,19 +1058142,19 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1068351,6 +1069719,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1068363,6 +1069740,15 @@
 | entsdl_sf_11
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1070383,19 +1071769,19 @@
 | entsdl_sf_11/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_being_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_config
+| entsdl_sf_11/fts_0000000000000e7e_config
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted
+| entsdl_sf_11/fts_0000000000000e7e_deleted
 < row
 : bytes
-| entsdl_sf_11/fts_0000000000000e4b_deleted_cache
+| entsdl_sf_11/fts_0000000000000e7e_deleted_cache
 < row
 : bytes
 | entsdl_sf_11/host_rtdata
@@ -1081999,6 +1083385,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1082011,6 +1083406,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1084140,37 +1085544,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+| entsdl_sf_2/fts_0000000000000ace_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_config
+| entsdl_sf_2/fts_0000000000000ace_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted
+| entsdl_sf_2/fts_0000000000000ace_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1097112,6 +1098516,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1097124,6 +1098537,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1099253,37 +1100675,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1110895,6 +1112317,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1110907,6 +1112338,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1113036,37 +1114476,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1124761,6 +1126201,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1124773,6 +1126222,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1126902,37 +1128360,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1138606,6 +1140064,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1138618,6 +1140085,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1140747,37 +1142223,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1152507,6 +1153983,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1152519,6 +1154004,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1154562,37 +1156056,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1166297,6 +1167791,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1166309,6 +1167812,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1168352,37 +1169864,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1180019,6 +1181531,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1180031,6 +1181552,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1182160,37 +1183690,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+| entsdl_sf_2/fts_0000000000000ace_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_config
+| entsdl_sf_2/fts_0000000000000ace_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted
+| entsdl_sf_2/fts_0000000000000ace_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1193949,6 +1195479,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1193961,6 +1195500,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1195978,37 +1197526,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1207767,6 +1209315,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1207779,6 +1209336,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1209796,37 +1211362,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1221619,6 +1223185,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1221631,6 +1223206,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1223711,37 +1225295,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1235508,6 +1237092,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1235520,6 +1237113,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1237600,37 +1239202,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1249475,6 +1251077,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1249487,6 +1251098,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1251528,37 +1253148,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1263382,6 +1265002,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1263394,6 +1265023,15 @@
 | entsdl_sf_12
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1265435,37 +1267073,37 @@
 | entsdl_sf_12/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_1
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_1
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_2
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_2
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_3
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_3
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_4
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_4
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_5
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_5
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_00000000000022fd_index_6
+| entsdl_sf_12/fts_0000000000000ed8_0000000000002342_index_6
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_being_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_config
+| entsdl_sf_12/fts_0000000000000ed8_config
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted
+| entsdl_sf_12/fts_0000000000000ed8_deleted
 < row
 : bytes
-| entsdl_sf_12/fts_0000000000000ea5_deleted_cache
+| entsdl_sf_12/fts_0000000000000ed8_deleted_cache
 < row
 : bytes
 | entsdl_sf_12/host_rtdata
@@ -1277152,6 +1278790,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1277164,6 +1278811,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1279404,37 +1281060,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+| entsdl_sf_2/fts_0000000000000ace_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_config
+| entsdl_sf_2/fts_0000000000000ace_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted
+| entsdl_sf_2/fts_0000000000000ace_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1291086,6 +1292742,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1291098,6 +1292763,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1293338,37 +1295012,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_1
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_2
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_3
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_4
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_5
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_0000000000001714_index_6
+| entsdl_sf_2/fts_0000000000000ace_0000000000001759_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted
+| entsdl_sf_2/fts_0000000000000ace_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_config
+| entsdl_sf_2/fts_0000000000000ace_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted
+| entsdl_sf_2/fts_0000000000000ace_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000a9b_deleted_cache
+| entsdl_sf_2/fts_0000000000000ace_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1305058,6 +1306732,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1305070,6 +1306753,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1307310,37 +1309002,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1319010,6 +1320702,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1319022,6 +1320723,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1321262,37 +1322972,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1332926,6 +1334636,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1332938,6 +1334657,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1335067,37 +1336795,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -1346826,6 +1348554,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1346838,6 +1348575,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1349016,37 +1350762,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1360776,6 +1362522,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1360788,6 +1362543,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1362966,37 +1364730,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1374742,6 +1376506,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1374754,6 +1376527,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1376820,37 +1378602,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1388571,6 +1390353,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1388583,6 +1390374,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1390649,37 +1392449,37 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1402430,6 +1404230,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1402442,6 +1404251,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1404482,70 +1406300,70 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_1
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_2
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_3
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_4
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_5
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_6
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_being_deleted
+| entsdl_sf_2/fts_0000000000000af6_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000af6_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_config
+| entsdl_sf_2/fts_0000000000000af6_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_deleted
+| entsdl_sf_2/fts_0000000000000af6_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_deleted_cache
+| entsdl_sf_2/fts_0000000000000af6_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1416337,6 +1418155,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1416349,6 +1418176,15 @@
 | entsdl_sf_2
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1418389,70 +1420225,70 @@
 | entsdl_sf_2/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_1
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_2
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_3
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_4
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_5
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_0000000000001739_index_6
+| entsdl_sf_2/fts_0000000000000ae7_000000000000177e_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_config
+| entsdl_sf_2/fts_0000000000000ae7_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted
+| entsdl_sf_2/fts_0000000000000ae7_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ab4_deleted_cache
+| entsdl_sf_2/fts_0000000000000ae7_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_1
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_1
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_2
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_2
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_3
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_3
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_4
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_4
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_5
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_5
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_000000000000174d_index_6
+| entsdl_sf_2/fts_0000000000000af6_0000000000001792_index_6
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_being_deleted
+| entsdl_sf_2/fts_0000000000000af6_being_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_being_deleted_cache
+| entsdl_sf_2/fts_0000000000000af6_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_config
+| entsdl_sf_2/fts_0000000000000af6_config
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_deleted
+| entsdl_sf_2/fts_0000000000000af6_deleted
 < row
 : bytes
-| entsdl_sf_2/fts_0000000000000ac3_deleted_cache
+| entsdl_sf_2/fts_0000000000000af6_deleted_cache
 < row
 : bytes
 | entsdl_sf_2/host_rtdata
@@ -1431476,6 +1433312,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1431488,6 +1433333,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1433617,37 +1435471,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1445259,6 +1447113,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1445271,6 +1447134,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1447400,37 +1449272,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1459077,6 +1460949,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1459089,6 +1460970,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1461244,37 +1463134,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1472904,6 +1474794,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1472916,6 +1474815,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1475071,37 +1476979,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1486770,6 +1488678,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1486782,6 +1488699,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1488937,37 +1490863,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1500619,6 +1502545,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1500631,6 +1502566,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1502786,37 +1504730,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1514537,6 +1516481,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1514549,6 +1516502,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1516779,37 +1518741,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1528421,6 +1530383,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1528433,6 +1530404,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1530536,37 +1532516,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -1542263,6 +1544243,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1542275,6 +1544264,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1544505,37 +1546503,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1556202,6 +1558200,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1556214,6 +1558221,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1558418,37 +1560434,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1570086,6 +1572102,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1570098,6 +1572123,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1572302,37 +1574336,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1583978,6 +1586012,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1583990,6 +1586033,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1586282,37 +1588334,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1597936,6 +1599988,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1597948,6 +1600009,15 @@
 | entsdl_sf_3
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1600240,37 +1602310,37 @@
 | entsdl_sf_3/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_1
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_1
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_2
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_2
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_3
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_3
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_4
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_4
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_5
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_5
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_0000000000001853_index_6
+| entsdl_sf_3/fts_0000000000000b47_0000000000001898_index_6
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted
+| entsdl_sf_3/fts_0000000000000b47_being_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_being_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_config
+| entsdl_sf_3/fts_0000000000000b47_config
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted
+| entsdl_sf_3/fts_0000000000000b47_deleted
 < row
 : bytes
-| entsdl_sf_3/fts_0000000000000b14_deleted_cache
+| entsdl_sf_3/fts_0000000000000b47_deleted_cache
 < row
 : bytes
 | entsdl_sf_3/host_rtdata
@@ -1613221,6 +1615291,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1613233,6 +1615312,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1615362,37 +1617450,37 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_1
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_2
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_3
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_4
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_5
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_6
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1627004,6 +1629092,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1627016,6 +1629113,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1629119,37 +1631225,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -1640761,6 +1642867,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1640773,6 +1642888,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1642902,37 +1645026,37 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_1
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_2
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_3
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_4
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_5
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_6
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1654609,6 +1656733,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1654621,6 +1656754,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1656776,37 +1658918,37 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_1
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_2
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_3
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_4
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_5
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_6
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1668462,6 +1670604,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1668474,6 +1670625,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1670629,37 +1672789,37 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_1
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_1
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_2
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_2
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_3
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_3
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_4
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_4
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_5
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_5
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_0000000000001978_index_6
+| entsdl_sf_4/fts_0000000000000ba7_00000000000019bd_index_6
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1682288,6 +1684448,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1682300,6 +1684469,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1684455,19 +1686633,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1696066,6 +1698244,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1696078,6 +1698265,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1698233,19 +1700429,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1709960,6 +1712156,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1709972,6 +1712177,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1712176,19 +1714390,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1723878,6 +1726092,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1723890,6 +1726113,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1726094,19 +1728326,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1737870,6 +1740102,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1737882,6 +1740123,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1740086,19 +1742336,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1751832,6 +1754082,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1751844,6 +1754103,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1754048,19 +1756316,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1765924,6 +1768192,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1765936,6 +1768213,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1768200,19 +1770486,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1780046,6 +1782332,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1780058,6 +1782353,15 @@
 | entsdl_sf_4
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1782322,19 +1784626,19 @@
 | entsdl_sf_4/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_being_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_config
+| entsdl_sf_4/fts_0000000000000ba7_config
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted
+| entsdl_sf_4/fts_0000000000000ba7_deleted
 < row
 : bytes
-| entsdl_sf_4/fts_0000000000000b74_deleted_cache
+| entsdl_sf_4/fts_0000000000000ba7_deleted_cache
 < row
 : bytes
 | entsdl_sf_4/host_rtdata
@@ -1795268,6 +1797572,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1795280,6 +1797593,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1797409,37 +1799731,37 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_1
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_1
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_2
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_2
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_3
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_3
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_4
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_4
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_5
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_5
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_6
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_6
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1809051,6 +1811373,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1809063,6 +1811394,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1811192,37 +1813532,37 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_1
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_1
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_2
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_2
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_3
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_3
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_4
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_4
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_5
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_5
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_0000000000001aa3_index_6
+| entsdl_sf_5/fts_0000000000000c06_0000000000001ae8_index_6
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1822776,6 +1825116,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1822788,6 +1825137,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1824891,37 +1827249,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -1836523,6 +1838881,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1836535,6 +1838902,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1838664,19 +1841040,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1850240,6 +1852616,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1850252,6 +1852637,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1852381,19 +1854775,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1864003,6 +1866397,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1864015,6 +1866418,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1866144,19 +1868556,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1877745,6 +1880157,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1877757,6 +1880178,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1879886,19 +1882316,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1891523,6 +1893953,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1891535,6 +1893974,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1893664,19 +1896112,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1905288,6 +1907736,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1905300,6 +1907757,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1907429,19 +1909895,19 @@
 | entsdl_sf_5/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted
+| entsdl_sf_5/fts_0000000000000c06_being_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_being_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_config
+| entsdl_sf_5/fts_0000000000000c06_config
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted
+| entsdl_sf_5/fts_0000000000000c06_deleted
 < row
 : bytes
-| entsdl_sf_5/fts_0000000000000bd3_deleted_cache
+| entsdl_sf_5/fts_0000000000000c06_deleted_cache
 < row
 : bytes
 | entsdl_sf_5/host_rtdata
@@ -1918996,6 +1921462,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1919008,6 +1921483,15 @@
 | entsdl_sf_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1921111,37 +1923595,37 @@
 | entsdl_sf_1/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_1
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_1
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_2
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_2
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_3
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_3
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_4
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_4
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_5
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_5
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_00000000000015fd_index_6
+| entsdl_sf_1/fts_0000000000000a75_0000000000001642_index_6
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted
+| entsdl_sf_1/fts_0000000000000a75_being_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_being_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_config
+| entsdl_sf_1/fts_0000000000000a75_config
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted
+| entsdl_sf_1/fts_0000000000000a75_deleted
 < row
 : bytes
-| entsdl_sf_1/fts_0000000000000a42_deleted_cache
+| entsdl_sf_1/fts_0000000000000a75_deleted_cache
 < row
 : bytes
 | entsdl_sf_1/host_rtdata
@@ -1932770,6 +1935254,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1932782,6 +1935275,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1946606,6 +1949108,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1946618,6 +1949129,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1960405,6 +1962925,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1960417,6 +1962946,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1974130,6 +1976668,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1974142,6 +1976689,15 @@
 | entsdl_sf_5
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1989239,6 +1991795,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1989251,6 +1991816,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1991380,37 +1993954,37 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata
@@ -2003022,6 +2005596,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -2003034,6 +2005617,15 @@
 | entsdl_sf_6
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2005163,37 +2007755,37 @@
 | entsdl_sf_6/ent_sf_vis
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_1
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_1
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_2
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_2
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_3
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_3
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_4
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_4
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_5
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_5
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_0000000000001bc0_index_6
+| entsdl_sf_6/fts_0000000000000c61_0000000000001c05_index_6
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted
+| entsdl_sf_6/fts_0000000000000c61_being_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_being_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_being_deleted_cache
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_config
+| entsdl_sf_6/fts_0000000000000c61_config
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted
+| entsdl_sf_6/fts_0000000000000c61_deleted
 < row
 : bytes
-| entsdl_sf_6/fts_0000000000000c2e_deleted_cache
+| entsdl_sf_6/fts_0000000000000c61_deleted_cache
 < row
 : bytes
 | entsdl_sf_6/host_rtdata

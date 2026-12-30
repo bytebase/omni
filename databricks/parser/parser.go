@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 // checkpoint stores parser cursor state for LL(k) backtracking.
@@ -16,11 +18,12 @@ type checkpoint struct {
 	windowSpecSeen bool
 	queryDepth     int
 	hasTransform   bool
+	hasConditions  bool
 	hasEmptyPipe   bool
 	hasPipe        bool
-	limitLoc       Loc
+	limitLoc       ast.Loc
 	limitAll       bool
-	offsetLoc      Loc
+	offsetLoc      ast.Loc
 	tableRefCount  int
 	nameCount      int
 	cteScopeCount  int
@@ -72,14 +75,15 @@ type Parser struct {
 	queryDepth            int
 	hasTransform          bool
 	hasEmptyPipe          bool
+	hasConditions         bool
 	hasPipe               bool
 	replaceOn             bool // the INSERT read last is a REPLACE ON
 	sourceParen           int  // token that opens an INSERT's source, see findSourceParen
 	keysClause            int  // KEYS after an AUTO CDC source, see findKeysClause
 	flowInsert            flowInsert
-	limitLoc              Loc
+	limitLoc              ast.Loc
 	limitAll              bool
-	offsetLoc             Loc
+	offsetLoc             ast.Loc
 	tableRefs             []TableRef
 	names                 []NameRef
 	cteScopes             []map[string]struct{}
@@ -155,6 +159,7 @@ func (p *Parser) save() checkpoint {
 		queryDepth:     p.queryDepth,
 		hasTransform:   p.hasTransform,
 		hasEmptyPipe:   p.hasEmptyPipe,
+		hasConditions:  p.hasConditions,
 		hasPipe:        p.hasPipe,
 		limitLoc:       p.limitLoc,
 		limitAll:       p.limitAll,
@@ -175,6 +180,7 @@ func (p *Parser) restore(cp checkpoint) {
 	p.queryDepth = cp.queryDepth
 	p.hasTransform = cp.hasTransform
 	p.hasEmptyPipe = cp.hasEmptyPipe
+	p.hasConditions = cp.hasConditions
 	p.hasPipe = cp.hasPipe
 	p.limitLoc = cp.limitLoc
 	p.limitAll = cp.limitAll
@@ -191,10 +197,11 @@ func (p *Parser) restore(cp checkpoint) {
 func (p *Parser) resetQueryMeta() {
 	p.hasTransform = false
 	p.hasEmptyPipe = false
+	p.hasConditions = false
 	p.hasPipe = false
-	p.limitLoc = Loc{}
+	p.limitLoc = ast.Loc{}
 	p.limitAll = false
-	p.offsetLoc = Loc{}
+	p.offsetLoc = ast.Loc{}
 	p.tableRefs = nil
 	p.cteScopes = nil
 }
@@ -222,42 +229,150 @@ func (p *Parser) isCTEInScope(name string) bool {
 	return false
 }
 
-func (p *Parser) recordTableRef(parts []string, loc Loc) {
-	if len(parts) == 0 {
-		return
-	}
+func (p *Parser) recordTableRef(parts []string, loc ast.Loc) {
 	if len(parts) == 1 && p.isCTEInScope(parts[0]) {
 		return
 	}
 	ref := TableRef{Parts: parts, Loc: loc}
-	p.tableRefs = append(p.tableRefs, ref)
+	if len(parts) > 0 {
+		p.tableRefs = append(p.tableRefs, ref)
+	}
 	p.names = append(p.names, NameRef{TableRef: ref})
+}
+
+// parseTableRef parses and records the name of a table or view a query reads.
+func (p *Parser) parseTableRef() (*ast.Table, error) {
+	start := p.pos
+	_, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err != nil {
+		return nil, err
+	}
+	if parts == nil {
+		parts = p.literalName(start, p.pos)
+	}
+	p.recordTableRef(parts, loc)
+	return &ast.Table{Loc: loc, Name: parts}, nil
 }
 
 // parseMergeSource parses and records the name of the table a MERGE reads, which
 // can be a CTE of its WITH.
 func (p *Parser) parseMergeSource() error {
-	_, parts, loc, _, err := p.parseIdentifierReferenceParts()
-	if err == nil && len(parts) > 0 && (len(parts) > 1 || !p.isCTEInScope(parts[0])) {
-		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
-	}
+	count := len(p.tableRefs)
+	_, err := p.parseTableRef()
+	p.tableRefs = p.tableRefs[:min(count, len(p.tableRefs))]
 	return err
 }
 
 // recordRoutineRef records the name of a routine called, where it is written out.
-func (p *Parser) recordRoutineRef(kind NameKind, parts []string, loc Loc) {
+func (p *Parser) recordRoutineRef(kind NameKind, parts []string, loc ast.Loc) {
 	if len(parts) > 0 {
 		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Kind: kind})
 	}
 }
 
-// parseNamedTable parses and records the name of a table a DML statement is on.
+// recordRowsRef records the name of a function whose rows a query reads.
+func (p *Parser) recordRowsRef(parts []string, loc ast.Loc) {
+	p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Kind: NameFunction, Rows: true})
+}
+
+// recordWrapped records what TABLE(...) or STREAM(...) in FROM reads, its
+// argument in the tokens from lo up to hi: a function's rows, whose name is
+// recorded already among those from count on, or a table's.
+func (p *Parser) recordWrapped(lo, hi, count int) {
+	start := p.toks[lo].Start
+	if p.toks[lo].Kind == kwTABLE && p.toks[lo+1].Kind == tokLParen {
+		return // TABLE(name), which has recorded its own
+	}
+	for i, ref := range p.names[count:] {
+		if ref.Loc.Start == start && ref.Kind == NameFunction {
+			p.names[count+i].Rows = true
+			return
+		}
+	}
+	p.recordTableRef(p.literalName(lo, hi), ast.Loc{Start: start, End: p.toks[hi-1].End})
+}
+
+// literalName returns the parts of the name the tokens from lo up to hi write,
+// where every IDENTIFIER clause in it holds string literals alone, and nil for
+// anything else.
+func (p *Parser) literalName(lo, hi int) []string {
+	var parts []string
+	for i := lo; i < hi; i++ {
+		switch {
+		case p.toks[i].Kind == kwIDENTIFIER && i+1 < hi && p.toks[i+1].Kind == tokLParen:
+			var text strings.Builder
+			i += 2
+			for ; i < hi && (p.toks[i].Kind == tokString || p.toks[i].Kind == tokDoubleQuoted); i++ {
+				text.WriteString(unquoteStringLit(p.toks[i].Text))
+			}
+			if i == hi || p.toks[i].Kind != tokRParen {
+				return nil
+			}
+			toks, err := lex(text.String())
+			if err != nil {
+				return nil
+			}
+			inner := &Parser{src: text.String(), toks: toks}
+			_, named, _, err := inner.parseMultipartIdentifierParts()
+			if err != nil || inner.cur().Kind != tokEOF {
+				return nil
+			}
+			parts = append(parts, named...)
+		case p.toks[i].Kind.isIdentifier():
+			parts = append(parts, unquoteIdentPart(p.toks[i].Text))
+		default:
+			return nil
+		}
+		if i++; i < hi && p.toks[i].Kind != tokDot {
+			return nil
+		}
+	}
+	return parts
+}
+
+// parseNamedTable parses and records the name of a table a statement is on.
 func (p *Parser) parseNamedTable() (string, error) {
+	start := p.pos
 	raw, parts, loc, _, err := p.parseIdentifierReferenceParts()
-	if err == nil && len(parts) > 0 {
+	if err == nil {
+		if parts == nil {
+			parts = p.literalName(start, p.pos)
+		}
 		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
 	}
 	return raw, err
+}
+
+// parsePath parses and records a path, a string of one or more literals.
+func (p *Parser) parsePath() error {
+	start := p.pos
+	if err := p.parseStringLit(); err != nil {
+		return err
+	}
+	ref := NameRef{TableRef: TableRef{Loc: ast.Loc{Start: p.toks[start].Start, End: p.prevEnd()}}, Kind: NamePath}
+	var path strings.Builder
+	for _, tok := range p.toks[start:p.pos] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			p.names = append(p.names, ref)
+			return nil
+		}
+		path.WriteString(unquoteStringLit(tok.Text))
+	}
+	ref.Parts = []string{path.String()}
+	p.names = append(p.names, ref)
+	return nil
+}
+
+// condition notes that the tokens from start on are of a clause that keeps some
+// rows and drops others, unless they are constants alone.
+func (p *Parser) condition(start int) {
+	for _, tok := range p.toks[start:p.pos] {
+		switch tok.Kind {
+		case kwNULL, kwTRUE, kwFALSE, kwAND, kwOR, kwNOT, kwIS, kwIN, kwBETWEEN, kwLIKE:
+		default:
+			p.hasConditions = p.hasConditions || tok.Kind.isIdentifier() || tok.Kind == tokIdent
+		}
+	}
 }
 
 func (p *Parser) cur() Token {
@@ -535,7 +650,7 @@ func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 		return nil, err
 	}
 	end := p.prevEnd()
-	return &ParsedStmt{Kind: StmtCompound, Loc: Loc{Start: start, End: end}}, nil
+	return &ParsedStmt{Kind: StmtCompound, Loc: ast.Loc{Start: start, End: end}}, nil
 }
 
 // parseBeginEndCompoundBlock implements:
@@ -853,7 +968,7 @@ func (p *Parser) parseSetStatementInsideSqlScript() error {
 	}
 	if p.cur().Kind == tokLParen {
 		p.advance()
-		if err := p.parseMultipartIdentifierList(); err != nil {
+		if _, err := p.parseMultipartIdentifierList(); err != nil {
 			return err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -865,7 +980,7 @@ func (p *Parser) parseSetStatementInsideSqlScript() error {
 		if _, err := p.expect(tokLParen); err != nil {
 			return err
 		}
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return err
 		}
 		_, err := p.expect(tokRParen)
@@ -1028,7 +1143,7 @@ func (p *Parser) parseWhileStatement() error {
 	if _, err := p.expect(kwWHILE); err != nil {
 		return err
 	}
-	if err := p.parseBooleanExpression(); err != nil {
+	if _, err := p.parseBooleanExpression(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwDO); err != nil {
@@ -1052,7 +1167,7 @@ func (p *Parser) parseIfElseStatement() error {
 	if _, err := p.expect(kwIF); err != nil {
 		return err
 	}
-	if err := p.parseBooleanExpression(); err != nil {
+	if _, err := p.parseBooleanExpression(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwTHEN); err != nil {
@@ -1062,7 +1177,7 @@ func (p *Parser) parseIfElseStatement() error {
 		return err
 	}
 	for p.match(kwELSEIF) {
-		if err := p.parseBooleanExpression(); err != nil {
+		if _, err := p.parseBooleanExpression(); err != nil {
 			return err
 		}
 		if _, err := p.expect(kwTHEN); err != nil {
@@ -1100,7 +1215,7 @@ func (p *Parser) parseRepeatStatement() error {
 	if _, err := p.expect(kwUNTIL); err != nil {
 		return err
 	}
-	if err := p.parseBooleanExpression(); err != nil {
+	if _, err := p.parseBooleanExpression(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwEND); err != nil {
@@ -1117,13 +1232,13 @@ func (p *Parser) parseCaseStatement() error {
 		return err
 	}
 	if p.cur().Kind != kwWHEN {
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return err
 		}
 	}
 	whenCount := 0
 	for p.match(kwWHEN) {
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return err
 		}
 		if _, err := p.expect(kwTHEN); err != nil {
@@ -1193,7 +1308,7 @@ func (p *Parser) parseForStatement() error {
 	} else {
 		p.restore(cp)
 	}
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwDO); err != nil {
@@ -1246,14 +1361,10 @@ func (p *Parser) parseStatement() (Statement, error) {
 	}
 	defer p.leaveNesting()
 
-	start := p.cur().Start
 	switch p.cur().Kind {
 	case kwSELECT, kwVALUES, kwTABLE, tokLParen, kwMAP, kwREDUCE:
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
-			return nil, err
-		}
-		return p.buildQueryStmt(start), nil
+		return p.parseQueryStmt()
 
 	case kwFROM:
 		// Could be multiInsertQuery (fromClause multiInsertQueryBody+) or query (fromStatement).
@@ -1263,10 +1374,7 @@ func (p *Parser) parseStatement() (Statement, error) {
 		}
 		p.restore(cp)
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
-			return nil, err
-		}
-		return p.buildQueryStmt(start), nil
+		return p.parseQueryStmt()
 
 	case kwWITH:
 		// Could be ctes + dmlStatementNoWith OR query (ctes + queryTerm + queryOrganization).
@@ -1276,10 +1384,7 @@ func (p *Parser) parseStatement() (Statement, error) {
 		}
 		p.restore(cp)
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
-			return nil, err
-		}
-		return p.buildQueryStmt(start), nil
+		return p.parseQueryStmt()
 
 	case kwINSERT, kwUPDATE, kwDELETE, kwMERGE:
 		return p.parseDMLStatementNoWith()
@@ -1420,18 +1525,28 @@ func (p *Parser) parseStatement() (Statement, error) {
 	return nil, p.errorf("unexpected token %q at start of statement", p.cur().Text)
 }
 
-func (p *Parser) buildQueryStmt(start int) *ParsedStmt {
-	return &ParsedStmt{
-		Kind:         StmtQuery,
-		Loc:          Loc{Start: start, End: p.prevEnd()},
-		HasTransform: p.hasTransform,
-		HasEmptyPipe: p.hasEmptyPipe,
-		HasPipe:      p.hasPipe,
-		LimitLoc:     p.limitLoc,
-		LimitAll:     p.limitAll,
-		OffsetLoc:    p.offsetLoc,
-		TableRefs:    p.takeTableRefs(),
+func (p *Parser) parseQueryStmt() (Statement, error) {
+	first := p.cur()
+	q, err := p.parseQuery()
+	if err != nil {
+		return nil, err
 	}
+	if treeTooHigh(q) {
+		return nil, p.errorAt(first, nestingErrorMessage)
+	}
+	return &ParsedStmt{
+		Kind:          StmtQuery,
+		Query:         q,
+		Loc:           q.Loc,
+		HasTransform:  p.hasTransform,
+		HasEmptyPipe:  p.hasEmptyPipe,
+		HasConditions: p.hasConditions,
+		HasPipe:       p.hasPipe,
+		LimitLoc:      p.limitLoc,
+		LimitAll:      p.limitAll,
+		OffsetLoc:     p.offsetLoc,
+		TableRefs:     p.takeTableRefs(),
+	}, nil
 }
 
 func isWord(tok Token, upper string) bool {

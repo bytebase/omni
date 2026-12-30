@@ -4,6 +4,8 @@ import (
 	"errors"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 // The words and small clauses that the statements of the Databricks SQL
@@ -108,7 +110,7 @@ func (p *Parser) stmtFrom(start int, kind StmtKind, objectType, target string) *
 		Kind:       kind,
 		ObjectType: objectType,
 		Target:     target,
-		Loc:        Loc{Start: start, End: p.prevEnd()},
+		Loc:        ast.Loc{Start: start, End: p.prevEnd()},
 	}
 }
 
@@ -158,7 +160,8 @@ func (p *Parser) parsePrincipal() error {
 }
 
 func (p *Parser) parsePrincipalList() error {
-	return p.parseIdentifierSeq()
+	_, err := p.parseIdentifierSeq()
+	return err
 }
 
 // atOwnerTo reports whether [SET] OWNER TO comes next.
@@ -293,7 +296,7 @@ func (p *Parser) parseOptionKeys() (string, error) {
 		}
 		seen[key] = true
 		p.match(tokEq)
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return "", err
 		}
 		if !p.match(tokComma) {

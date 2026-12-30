@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,6 +20,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/enginetest/stub"
+	"github.com/bytebase/omni/mariadb/catalog"
 	"github.com/bytebase/omni/mariadb/internal/testcontainer"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -405,5 +407,37 @@ func TestSequenceAttributesResume(t *testing.T) {
 	}
 	if sequences[0].MaxValue != "9" || sequences[1].MaxValue != "" || sequences[2].MaxValue != "9" {
 		t.Errorf("sequences = %v, want attributes on s0 and s2 alone", sequences)
+	}
+}
+
+// TestUpgradedEventsAreAsSynced upgrades the events of the corpus as a sync
+// stored them before it stated their parts, and holds them to the parts and to
+// a migration that finds nothing to do.
+func TestUpgradedEventsAreAsSynced(t *testing.T) {
+	upgraded := readGolden(t, filepath.Join("testdata", "events_as_statements.json"))
+	catalog.UpgradeMetadata(upgraded)
+	synced := readGolden(t, filepath.Join("testdata", "sync", "default.json"))
+	events := &metadatapb.SchemaMetadata{}
+	for _, got := range upgraded.GetSchemas()[0].GetEvents() {
+		i := slices.IndexFunc(synced.GetSchemas()[0].GetEvents(), func(e *metadatapb.EventMetadata) bool { return e.GetName() == got.GetName() })
+		if i < 0 {
+			t.Fatalf("no synced event is named %s", got.GetName())
+		}
+		want := synced.GetSchemas()[0].GetEvents()[i]
+		events.Events = append(events.Events, want)
+		if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+			t.Errorf("event %s (-synced +upgraded):\n%s", got.GetName(), diff)
+		}
+	}
+	load := func(meta *metadatapb.DatabaseSchemaMetadata) *catalog.Catalog {
+		c := catalog.New()
+		report, err := c.LoadMetadataInto(context.Background(), meta, "db")
+		if err != nil || len(report.Degraded) > 0 {
+			t.Fatalf("load: %v, degraded %v", err, report.Degraded)
+		}
+		return c
+	}
+	if diff := catalog.Diff(load(upgraded), load(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{events}})); !diff.IsEmpty() {
+		t.Errorf("upgraded and synced events differ: %+v", diff.Events)
 	}
 }

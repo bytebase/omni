@@ -1,6 +1,10 @@
 package parser
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 func (p *Parser) parseCreateStatement() (Statement, error) {
 	start := p.cur().Start
@@ -220,7 +224,7 @@ func (p *Parser) parseCreateNamespace() (Statement, error) {
 				}
 				continue
 			}
-			return &ParsedStmt{Kind: StmtCreateNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtCreateNamespace, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
 }
@@ -245,7 +249,7 @@ func (p *Parser) parseCreateTable() (Statement, error) {
 	if err := p.parseCreateOrReplaceTableBody(form); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtCreateTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCreateTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseReplaceTable() (Statement, error) {
@@ -271,7 +275,7 @@ func (p *Parser) parseReplaceTable() (Statement, error) {
 	if err := p.parseCreateOrReplaceTableBody(replaceTable); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtReplaceTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtReplaceTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // tableForm says which statement a table's body belongs to.
@@ -326,7 +330,7 @@ func (p *Parser) parseCreateOrReplaceTableBody(form tableForm) error {
 		if hasTypedPartitionCols {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify partition column types")
 		}
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return err
 		}
 	} else if p.looksLikeQueryStart() {
@@ -336,7 +340,7 @@ func (p *Parser) parseCreateOrReplaceTableBody(form tableForm) error {
 		if hasTypedPartitionCols {
 			return p.errorf("CREATE/REPLACE TABLE AS SELECT cannot specify partition column types")
 		}
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return err
 		}
 	}
@@ -533,7 +537,7 @@ func (p *Parser) parseCreateTableLike() (Statement, error) {
 	if _, err := p.expect(kwLIKE); err != nil {
 		return nil, err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
+	if _, err := p.parseNamedTable(); err != nil {
 		return nil, err
 	}
 	var hasUsing, hasRowFormat, hasStoredAs, hasLocation, hasTblProps bool
@@ -599,7 +603,7 @@ func (p *Parser) parseCreateTableLike() (Statement, error) {
 			if rowFmt == rowFormatSerde && !hasStoredAs {
 				return nil, p.errorf("CREATE TABLE LIKE: ROW FORMAT SERDE must be used with STORED AS")
 			}
-			return &ParsedStmt{Kind: StmtCreateTableLike, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtCreateTableLike, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
 }
@@ -733,7 +737,7 @@ expectAs:
 		return stmt, nil
 	}
 	p.resetQueryMeta()
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{
@@ -741,7 +745,7 @@ expectAs:
 		Target:    target,
 		TargetLoc: targetLoc,
 		TableRefs: p.takeTableRefs(),
-		Loc:       Loc{Start: start, End: p.prevEnd()},
+		Loc:       ast.Loc{Start: start, End: p.prevEnd()},
 	}, nil
 }
 
@@ -770,7 +774,7 @@ func (p *Parser) parseCreateTempViewUsing() (Statement, error) {
 		return nil, p.errorf("temporary view name %q cannot be qualified", target)
 	}
 	if p.match(tokLParen) {
-		if err := p.parseColTypeList(); err != nil {
+		if _, err := p.parseColTypeList(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -785,7 +789,7 @@ func (p *Parser) parseCreateTempViewUsing() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtCreateView, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCreateView, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseCreateFunction() (Statement, error) {
@@ -865,7 +869,7 @@ func (p *Parser) parseCreateFunction() (Statement, error) {
 			}
 		}
 	}
-	return &ParsedStmt{Kind: StmtCreateFunction, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCreateFunction, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // parseSQLFunctionTail parses [RETURNS type | RETURNS TABLE [(columns)]], the
@@ -876,7 +880,7 @@ func (p *Parser) parseSQLFunctionTail() error {
 		p.advance()
 		if p.match(kwTABLE) {
 			if p.match(tokLParen) {
-				if err := p.parseColTypeList(); err != nil {
+				if _, err := p.parseColTypeList(); err != nil {
 					return err
 				}
 				if _, err := p.expect(tokRParen); err != nil {
@@ -893,7 +897,13 @@ func (p *Parser) parseSQLFunctionTail() error {
 	if _, err := p.expect(kwRETURN); err != nil {
 		return err
 	}
-	return p.firstComplete(p.parseQuery, p.parseExpression)
+	return p.firstComplete(func() error {
+		_, err := p.parseQuery()
+		return err
+	}, func() error {
+		_, err := p.parseExpression()
+		return err
+	})
 }
 
 func (p *Parser) parseCreateIndex() (Statement, error) {
@@ -958,7 +968,7 @@ func (p *Parser) parseCreateIndex() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtCreateIndex, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCreateIndex, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseAlterStatement() (Statement, error) {
@@ -1013,7 +1023,7 @@ func (p *Parser) parseAlterNamespace() (Statement, error) {
 			if err := p.parseLocationSpec(); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		if !p.match(kwDBPROPERTIES, kwPROPERTIES) {
 			return nil, p.errorf("expected DBPROPERTIES, PROPERTIES, or LOCATION")
@@ -1021,7 +1031,7 @@ func (p *Parser) parseAlterNamespace() (Statement, error) {
 		if err := p.parseNamespacePropertyList(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	if p.match(kwUNSET) {
 		if !p.match(kwDBPROPERTIES, kwPROPERTIES) {
@@ -1030,7 +1040,7 @@ func (p *Parser) parseAlterNamespace() (Statement, error) {
 		if err := p.parseNamespacePropertyKeyList(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterNamespace, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	return nil, p.errorf("expected SET or UNSET in ALTER NAMESPACE")
 }
@@ -1123,29 +1133,29 @@ func (p *Parser) parseAlterView() (Statement, error) {
 		// Could be WITH SCHEMA ... (schemaBinding) or WITH cte ... (alterViewQuery)!
 		cp := p.save()
 		if err := p.parseSchemaBinding(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	case kwAS:
 		p.advance()
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	default:
 		p.resetQueryMeta()
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, TableRefs: p.takeTableRefs(), Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
-	return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtAlterView, Target: target, TargetLoc: targetLoc, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseAlterTable() (Statement, error) {
@@ -1184,22 +1194,22 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 			if err := p.parsePartitionSpec(true); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		case kwCHANGE:
 			if err := p.parseHiveChangeColumnTail(); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		case kwREPLACE:
 			if err := p.parseHiveReplaceColumnsTail(); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		case kwSET:
 			if err := p.parseAlterTableSetWithOptionalPart(true); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		default:
 			return nil, p.errorf("unexpected token %q after PARTITION in ALTER TABLE", p.cur().Text)
 		}
@@ -1221,7 +1231,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 					return nil, err
 				}
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		if p.match(kwIF) {
 			if _, err := p.expect(kwNOT); err != nil {
@@ -1266,18 +1276,18 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		if p.match(kwCOLUMN, kwCOLUMNS) {
 			p.matchIfExists()
 			if p.match(tokLParen) {
-				if err := p.parseMultipartIdentifierList(); err != nil {
+				if _, err := p.parseMultipartIdentifierList(); err != nil {
 					return nil, err
 				}
 				if _, err := p.expect(tokRParen); err != nil {
 					return nil, err
 				}
 			} else {
-				if err := p.parseMultipartIdentifierList(); err != nil {
+				if _, err := p.parseMultipartIdentifierList(); err != nil {
 					return nil, err
 				}
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		if p.match(kwIF) {
 			if _, err := p.expect(kwEXISTS); err != nil {
@@ -1317,14 +1327,14 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		cpCol := p.save()
 		// Try alterTableAlterColumn first, then hiveChangeColumn (if CHANGE).
 		if err := p.parseAlterColumnSpecListTail(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cpCol)
 		if p.cur().Kind == kwCHANGE {
 			if err := p.parseHiveChangeColumnTail(); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		return nil, p.errorf("invalid ALTER TABLE ALTER COLUMN clause")
 
@@ -1332,7 +1342,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		if err := p.parseHiveReplaceColumnsTail(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 
 	case kwRECOVER:
 		p.advance()
@@ -1360,7 +1370,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		return nil, p.errorf("unexpected token %q in ALTER TABLE", p.cur().Text)
 	}
 
-	return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseAlterTableSetWithOptionalPart(hasPartition bool) error {
@@ -1697,7 +1707,7 @@ func (p *Parser) parseCreateVariable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtDeclare, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtDeclare, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseCreateVariableBody() (string, error) {
@@ -1717,14 +1727,14 @@ func (p *Parser) parseCreateVariableBody() (string, error) {
 	}
 	if p.cur().Kind == tokEq {
 		p.advance()
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return "", err
 		}
 		return target, nil
 	}
 	if p.cur().Kind == kwDEFAULT && !p.isStatementEndAt(1) {
 		p.advance()
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return "", err
 		}
 		return target, nil
@@ -1733,7 +1743,7 @@ func (p *Parser) parseCreateVariableBody() (string, error) {
 		return "", err
 	}
 	if p.match(kwDEFAULT, tokEq) {
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return "", err
 		}
 	}

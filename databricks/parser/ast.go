@@ -1,12 +1,10 @@
 package parser
 
-import "fmt"
+import (
+	"fmt"
 
-// Loc records the [Start, End) byte offsets of an AST node in the source SQL.
-type Loc struct {
-	Start int
-	End   int
-}
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 // ParseError reports a syntax or lexical error with its byte offset.
 type ParseError struct {
@@ -29,12 +27,18 @@ type ParseResult struct {
 }
 
 // NameRef is one name a statement uses.
+//
+// Parts is nil for a table, a view or a function in FROM whose name an
+// IDENTIFIER clause computes from more than string literals, and for a path
+// that has a parameter marker.
 type NameRef struct {
 	TableRef
 	Kind NameKind
+	// Rows says that a FROM clause or a LATERAL VIEW reads the rows of a function.
+	Rows bool
 }
 
-// NameKind is what a name is used as. The three resolve by rules of their own.
+// NameKind is what a name is used as. The names resolve by rules of their own.
 type NameKind int
 
 const (
@@ -44,12 +48,15 @@ const (
 	NameFunction
 	// NameProcedure is a procedure CALL runs.
 	NameProcedure
+	// NamePath is the path of a table or of files, in a string that is the only
+	// one of Parts.
+	NamePath
 )
 
 // Statement is implemented by every top-level Databricks SQL statement node.
 type Statement interface {
 	statementNode()
-	Span() Loc
+	Span() ast.Loc
 }
 
 // StmtKind categorizes a parsed statement.
@@ -124,7 +131,7 @@ const (
 // ([table], [schema, table], or [catalog, schema, table]).
 type TableRef struct {
 	Parts []string
-	Loc   Loc
+	Loc   ast.Loc
 }
 
 // ParsedStmt is a concrete parsed Databricks SQL statement node carrying its
@@ -138,14 +145,16 @@ type ParsedStmt struct {
 	Target     string
 	// TargetLoc records the source byte span of Target when applicable (e.g.
 	// CREATE VIEW / ALTER VIEW target name).
-	TargetLoc Loc
-	Loc       Loc
+	TargetLoc ast.Loc
+	Loc       ast.Loc
 
 	// Materialized is true for CREATE [OR REPLACE] MATERIALIZED VIEW.
 	Materialized bool
 	// ExplainMode records the EXPLAIN modifier ("FORMATTED", "EXTENDED",
 	// "CODEGEN", "COST") when Kind == StmtExplain.
 	ExplainMode string
+	// Query is the tree of the query when Kind == StmtQuery.
+	Query *ast.Query
 	// Inner holds the explained statement when Kind == StmtExplain.
 	Inner Statement
 	// HasTransform is true when a query contains a Hive/Spark script transform
@@ -153,21 +162,26 @@ type ParsedStmt struct {
 	HasTransform bool
 	// HasEmptyPipe is true when a query ends with an empty `|>` pipe stage.
 	HasEmptyPipe bool
+	// HasConditions is true when a query has a clause that keeps some rows and
+	// drops others by more than constants: WHERE, HAVING, QUALIFY, the condition
+	// of a JOIN, LIMIT, OFFSET, INTERSECT, EXCEPT, UNPIVOT without its NULLs,
+	// MATCH_RECOGNIZE, or the arguments of a function that returns rows.
+	HasConditions bool
 	// HasPipe is true when the outermost query uses one or more pipe stages
 	// (`|>` or Databricks single-bar `|`).
 	HasPipe bool
 	// LimitLoc records the byte span of the outermost query's LIMIT expression
 	// (or ALL keyword when LimitAll is true). Zero when no top-level LIMIT is
 	// present.
-	LimitLoc Loc
+	LimitLoc ast.Loc
 	LimitAll bool
 	// OffsetLoc records the byte span of the outermost query's OFFSET keyword
 	// when present.
-	OffsetLoc Loc
+	OffsetLoc ast.Loc
 	// TableRefs holds table and view references encountered in the statement's
 	// query/view body (excluding CTE names in scope and dynamic IDENTIFIER(...)).
 	TableRefs []TableRef
 }
 
 func (s *ParsedStmt) statementNode() {}
-func (s *ParsedStmt) Span() Loc      { return s.Loc }
+func (s *ParsedStmt) Span() ast.Loc  { return s.Loc }

@@ -712,14 +712,19 @@ message CompositeTypeAttribute {
   string comment = 4;
 }
 
+// EventMetadata is a scheduled event of MySQL, MariaDB or OceanBase. Its
+// schedule is either execute_at, for an event that runs once, or
+// interval_value and interval_field, with starts and ends where they bound it.
 message EventMetadata {
   // The name of the event.
   string name = 1;
 
-  // The schedule of the event.
-  string definition = 2;
+  // The whole CREATE EVENT statement, which a sync stored before the fields
+  // below. It is empty for an event whose parts are stated, and a dump of an
+  // event whose statement omni cannot read fails.
+  string definition = 2 [deprecated = true];
 
-  // The time zone of the event.
+  // The time zone of the event, which its times are in.
   string time_zone = 3;
 
   string sql_mode = 4;
@@ -729,6 +734,42 @@ message EventMetadata {
   string collation_connection = 6;
 
   string comment = 7;
+
+  // The account the event runs as, as user@host. A dump leaves it out: an
+  // ordinary account may not create an event for another one.
+  string definer = 8;
+
+  // When a one-time event runs, as YYYY-MM-DD hh:mm:ss. This, starts and ends
+  // are an expression in the metadata of a script, where no server evaluated
+  // it.
+  string execute_at = 9;
+
+  // How often a recurring event runs: the value, such as 1 or 1:30, without
+  // quotes, and its unit, such as DAY or MINUTE_SECOND.
+  string interval_value = 10;
+  string interval_field = 11;
+
+  // When a recurring event first and last may run, or empty.
+  string starts = 12;
+  string ends = 13;
+
+  enum Status {
+    STATUS_UNSPECIFIED = 0;
+    STATUS_ENABLED = 1;
+    STATUS_DISABLED = 2;
+    // Runs on the source and not on this replica: DISABLE ON SLAVE, which
+    // MySQL 8.4 writes DISABLE ON REPLICA.
+    STATUS_REPLICA_DISABLED = 3;
+  }
+
+  // Whether the event runs.
+  Status status = 14;
+
+  // Whether the event is kept after its last run (ON COMPLETION PRESERVE).
+  bool on_completion_preserve = 15;
+
+  // The statement the event runs. Empty where the account may not read it.
+  string body = 16;
 }
 
 message SequenceMetadata {

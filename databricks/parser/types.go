@@ -3,6 +3,8 @@ package parser
 import (
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 // normalizeIdentName unquotes a backtick-quoted identifier (unescaping “) and
@@ -133,23 +135,50 @@ func (p *Parser) parseMultipartIdentifier() (string, error) {
 	return raw, err
 }
 
+// nameOf returns the name parse reads, unquoted, and an empty one where an
+// IDENTIFIER clause computes it.
+func (p *Parser) nameOf(parse func() (string, error)) (string, error) {
+	first := p.pos
+	if _, err := parse(); err != nil {
+		return "", err
+	}
+	return p.nameFrom(first), nil
+}
+
+// nameFrom returns the name the tokens from first on write, as nameOf does.
+func (p *Parser) nameFrom(first int) string {
+	if parts := p.literalName(first, p.pos); len(parts) == 1 {
+		return parts[0]
+	}
+	return ""
+}
+
+// columnOf returns the column whose name parse reads.
+func (p *Parser) columnOf(parse func() (string, error)) (*ast.ColumnRef, error) {
+	start, first := p.cur().Start, p.pos
+	if _, err := parse(); err != nil {
+		return nil, err
+	}
+	return &ast.ColumnRef{Loc: p.from(start), Parts: p.literalName(first, p.pos)}, nil
+}
+
 // parseMultipartIdentifierParts returns the name as written, its unquoted
 // parts and its range. A name with an IDENTIFIER clause in it has no parts:
 // the workspace computes them. IDENTIFIER(expression) is a whole name, and
 // IDENTIFIER('name') may be a part of one.
-func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) {
+func (p *Parser) parseMultipartIdentifierParts() (string, []string, ast.Loc, error) {
 	start := p.cur().Start
 	if !p.atIdentifierClausePart() {
 		if ok, err := p.matchIdentifierClause(); ok || err != nil {
-			return dynamicIdentifier, nil, Loc{Start: start, End: p.prevEnd()}, err
+			return dynamicIdentifier, nil, ast.Loc{Start: start, End: p.prevEnd()}, err
 		}
 	}
 	first, err := p.parseErrorCapturingIdentifier()
 	if err != nil {
-		return "", nil, Loc{}, err
+		return "", nil, ast.Loc{}, err
 	}
 	if p.cur().Kind != tokDot {
-		return first, []string{unquoteIdentPart(first)}, Loc{Start: start, End: p.prevEnd()}, nil
+		return first, []string{unquoteIdentPart(first)}, ast.Loc{Start: start, End: p.prevEnd()}, nil
 	}
 	var b strings.Builder
 	b.WriteString(first)
@@ -158,7 +187,7 @@ func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) 
 	for p.match(tokDot) {
 		part, err := p.parseErrorCapturingIdentifier()
 		if err != nil {
-			return "", nil, Loc{}, err
+			return "", nil, ast.Loc{}, err
 		}
 		b.WriteByte('.')
 		b.WriteString(part)
@@ -168,7 +197,7 @@ func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) 
 	if dynamic {
 		parts = nil
 	}
-	return b.String(), parts, Loc{Start: start, End: p.prevEnd()}, nil
+	return b.String(), parts, ast.Loc{Start: start, End: p.prevEnd()}, nil
 }
 
 // matchIdentifierClause consumes IDENTIFIER(expression)
@@ -181,7 +210,7 @@ func (p *Parser) matchIdentifierClause() (bool, error) {
 	}
 	p.advance()
 	p.advance()
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return false, err
 	}
 	_, err := p.expect(tokRParen)
@@ -189,16 +218,8 @@ func (p *Parser) matchIdentifierClause() (bool, error) {
 }
 
 // parseMultipartIdentifierList parses: multipartIdentifier (COMMA multipartIdentifier)*
-func (p *Parser) parseMultipartIdentifierList() error {
-	if _, err := p.parseMultipartIdentifier(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if _, err := p.parseMultipartIdentifier(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseMultipartIdentifierList() ([]*ast.ColumnRef, error) {
+	return parseSeq(p, func() (*ast.ColumnRef, error) { return p.columnOf(p.parseMultipartIdentifier) })
 }
 
 // parseTableIdentifier parses: (errorCapturingIdentifier DOT)? errorCapturingIdentifier
@@ -228,7 +249,7 @@ func (p *Parser) parseIdentifierReference() (string, error) {
 	return raw, err
 }
 
-func (p *Parser) parseIdentifierReferenceParts() (string, []string, Loc, bool, error) {
+func (p *Parser) parseIdentifierReferenceParts() (string, []string, ast.Loc, bool, error) {
 	raw, parts, loc, err := p.parseMultipartIdentifierParts()
 	return raw, parts, loc, err == nil && parts == nil, err
 }
@@ -254,28 +275,21 @@ func (p *Parser) parseCatalogIdentifierReference() (string, error) {
 }
 
 // parseIdentifierSeq parses: errorCapturingIdentifier (COMMA errorCapturingIdentifier)*
-func (p *Parser) parseIdentifierSeq() error {
-	if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseIdentifierSeq() ([]string, error) {
+	return parseSeq(p, func() (string, error) { return p.nameOf(p.parseErrorCapturingIdentifier) })
 }
 
 // parseIdentifierList parses: LEFT_PAREN identifierSeq RIGHT_PAREN
-func (p *Parser) parseIdentifierList() error {
+func (p *Parser) parseIdentifierList() ([]string, error) {
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseIdentifierSeq(); err != nil {
-		return err
+	names, err := p.parseIdentifierSeq()
+	if err != nil {
+		return nil, err
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	_, err = p.expect(tokRParen)
+	return names, err
 }
 
 func (p *Parser) parseIdentifierCommentList() error {
@@ -700,24 +714,18 @@ func (p *Parser) parseComplexColType() error {
 	return nil
 }
 
-func (p *Parser) parseColTypeList() error {
-	if err := p.parseColType(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseColType(); err != nil {
-			return err
-		}
-	}
-	return nil
+// parseColTypeList parses columns with their types and returns their names.
+func (p *Parser) parseColTypeList() ([]string, error) {
+	return parseSeq(p, p.parseColType)
 }
 
-func (p *Parser) parseColType() error {
-	if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-		return err
+func (p *Parser) parseColType() (string, error) {
+	name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+	if err != nil {
+		return "", err
 	}
 	if err := p.parseDataType(); err != nil {
-		return err
+		return "", err
 	}
 	if p.isErrorCapturingNot() && p.peek(1).Kind == kwNULL {
 		p.advance()
@@ -725,17 +733,18 @@ func (p *Parser) parseColType() error {
 	}
 	if p.cur().Kind == kwCOMMENT {
 		if err := p.parseCommentSpec(); err != nil {
-			return err
+			return "", err
 		}
 	}
-	return nil
+	return name, nil
 }
 
 func (p *Parser) parseDefaultExpression() error {
 	if _, err := p.expect(kwDEFAULT); err != nil {
 		return err
 	}
-	return p.parseExpression()
+	_, err := p.parseExpression()
+	return err
 }
 
 func isIdentityColumnType(k TokenKind) bool {
@@ -763,7 +772,7 @@ func (p *Parser) parseGenerationExpression(colType TokenKind) error {
 		if _, err := p.expect(tokLParen); err != nil {
 			return err
 		}
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return err
 		}
 		_, err := p.expect(tokRParen)
@@ -1148,7 +1157,7 @@ func (p *Parser) parseExpressionProperty() (string, error) {
 		return "", p.errorf("a value must be specified for OPTIONS property key")
 	}
 	valStart := p.pos
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return "", err
 	}
 	if strings.EqualFold(key, "path") && !isStringLiteralTokens(p.toks[valStart:p.pos]) {
@@ -1263,7 +1272,7 @@ func (p *Parser) parseClusterBySpec() error {
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
-	if err := p.parseMultipartIdentifierList(); err != nil {
+	if _, err := p.parseMultipartIdentifierList(); err != nil {
 		return err
 	}
 	_, err := p.expect(tokRParen)
@@ -1277,7 +1286,7 @@ func (p *Parser) parseBucketSpec() error {
 	if _, err := p.expect(kwBY); err != nil {
 		return err
 	}
-	if err := p.parseIdentifierList(); err != nil {
+	if _, err := p.parseIdentifierList(); err != nil {
 		return err
 	}
 	if p.match(kwSORTED) {
@@ -1527,7 +1536,8 @@ func (p *Parser) parsePartitionField() (bool, error) {
 		return false, nil
 	}
 	p.restore(cp)
-	return true, p.parseColType()
+	_, err = p.parseColType()
+	return true, err
 }
 
 type transformArgKind int

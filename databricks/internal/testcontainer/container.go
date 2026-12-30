@@ -523,7 +523,7 @@ func narrowStatement(links *links, body []byte) ([]byte, bool) {
 		for i, row := range response.Result.DataArray {
 			for j, cell := range row {
 				if cell != nil {
-					plan := expressionID.ReplaceAllString(*cell, "#0")
+					plan := narrowPlan(expressionID.ReplaceAllString(*cell, "#0"))
 					response.Result.DataArray[i][j] = &plan
 				}
 			}
@@ -549,6 +549,21 @@ func narrowStatement(links *links, body []byte) ([]byte, bool) {
 	}
 	narrowed, err := json.Marshal(response)
 	return narrowed, err == nil
+}
+
+// planRelation is a line of a plan that names what it reads, up to the name.
+var planRelation = regexp.MustCompile(`(?m)^[ :+-]*~?(?:SubqueryAlias |Relation |View \(|SQLFunctionNode )[^\[, \n]+`)
+
+// narrowPlan keeps, of a plan with its logical steps (EXPLAIN EXTENDED), the
+// relations of the analyzed one: the rest states the tables' locations and
+// their owner. A plan without them, a physical one or an error, is kept whole.
+func narrowPlan(plan string) string {
+	_, analyzed, ok := strings.Cut(plan, "== Analyzed Logical Plan ==\n")
+	if !ok {
+		return plan
+	}
+	analyzed, _, _ = strings.Cut(analyzed, "\n== Optimized Logical Plan ==")
+	return "== Analyzed Logical Plan ==\n" + strings.Join(planRelation.FindAllString(analyzed, -1), "\n")
 }
 
 func narrowResultChunk(links *links, body []byte) ([]byte, bool) {

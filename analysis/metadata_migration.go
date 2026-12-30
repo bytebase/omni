@@ -35,6 +35,15 @@ type MetadataExtractor interface {
 	ExtractMetadata(ctx context.Context, script string) (*metadata.DatabaseSchemaMetadata, error)
 }
 
+// MetadataUpgrader reads metadata that an older sync stored in a form that this
+// one no longer writes. A caller applies it once, to metadata it loads from its
+// store: no other capability reads the older form.
+type MetadataUpgrader interface {
+	// UpgradeMetadata rewrites meta in place. An object it cannot read stays
+	// as it was, and a dump of it fails.
+	UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata)
+}
+
 // WithoutSchemas returns meta without the named schemas, for an engine whose
 // catalog has no option to skip them. It returns meta itself when names is
 // empty.

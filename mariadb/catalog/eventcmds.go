@@ -286,7 +286,7 @@ func showCreateEvent(e *Event) string {
 		b.WriteString(fmt.Sprintf(" DEFINER=%s", formatDefiner(e.Definer)))
 	}
 
-	b.WriteString(fmt.Sprintf(" EVENT `%s`", e.Name))
+	b.WriteString(" EVENT " + quoteIdent(e.Name))
 
 	// ON SCHEDULE
 	if e.Schedule != "" {

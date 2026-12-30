@@ -4,6 +4,7 @@ import (
 	"errors"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/ast"
 	"github.com/bytebase/omni/databricks/parser"
 )
 
@@ -26,7 +27,7 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 			err = lexErr
 		}
 		diagnostic := analysis.Diagnostic{Message: err.Error()}
-		var token parser.Loc
+		var token ast.Loc
 		var parseErr *parser.ParseError
 		if errors.As(err, &parseErr) {
 			diagnostic.Message = parseErr.Message
@@ -44,20 +45,20 @@ func (engine) Diagnose(script string) []analysis.Diagnostic {
 // tokenAt returns the range of the token of statement that holds offset or, when
 // only spaces and comments follow offset, of the last one before it. A token
 // the lexer cannot read is a range of no length.
-func tokenAt(statement string, offset int) parser.Loc {
+func tokenAt(statement string, offset int) ast.Loc {
 	l := parser.NewLexer(statement)
-	var last parser.Loc
+	var last ast.Loc
 	for {
 		tok := l.NextToken()
 		if l.Err() != nil || tok.Kind == parser.TokInvalid {
-			return parser.Loc{Start: offset, End: offset}
+			return ast.Loc{Start: offset, End: offset}
 		}
 		if tok.Kind == parser.TokEOF {
 			return last
 		}
-		last = parser.Loc{Start: tok.Start, End: tok.End}
+		last = ast.Loc{Start: tok.Start, End: tok.End}
 		if offset < tok.End {
-			return parser.Loc{Start: max(offset, tok.Start), End: tok.End}
+			return ast.Loc{Start: max(offset, tok.Start), End: tok.End}
 		}
 	}
 }
