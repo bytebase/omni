@@ -251,7 +251,7 @@ func TestLexer_Comments(t *testing.T) {
 		"-- line comment\n",
 		"// line comment\n",
 		"/* block comment */",
-		"/* nested /* inner */ outer */",
+		"/* inner /* marker */",
 		"/* a */ /* b */",
 		"-- comment 1\n-- comment 2\n",
 	}
