@@ -46,6 +46,9 @@ func exactIdentName(s string) string {
 	return s
 }
 
+// StringValue returns the text a string literal stands for.
+func StringValue(literal string) string { return unquoteStringLit(literal) }
+
 // unquoteStringLit decodes a Spark single-quoted, double-quoted, or raw string
 // literal (R'...' / R"...") into its logical value, matching Spark v4.0.5
 // ParserUtils.unescapeSQLString (including \uXXXX, \UXXXXXXXX, and 3-digit

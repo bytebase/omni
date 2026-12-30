@@ -220,14 +220,11 @@ type Driver interface {
 	SyncInstance(ctx context.Context) (*Instance, error)
 	// SyncDatabase returns the full schema of Config.Database.
 	SyncDatabase(ctx context.Context) (*metadata.DatabaseSchemaMetadata, error)
-	// Dump renders a synced schema as the engine's DDL, in one of three ways.
-	// A metadata-rendered dump renders the metadata it is given and nothing
-	// else: a caller that leaves schemas out removes them first. A server-DDL
-	// dump states the server's own definition of every object in the database
-	// the driver is open on and ignores the argument, so an edited or narrowed
-	// metadata changes nothing in what it writes. A no-op dump writes nothing
-	// and returns no error, and its package doc says why the engine has no DDL
-	// to render.
+	// Dump renders the metadata it is given as the engine's DDL, and nothing
+	// else: a caller that leaves schemas out removes them first, and no dump
+	// asks the server. It returns an error that names an object whose metadata
+	// does not state its definition. An engine with no DDL to render writes
+	// nothing and returns no error, and its package doc says why.
 	Dump(ctx context.Context, w io.Writer, db *metadata.DatabaseSchemaMetadata) error
 	// Session returns one server session, held until Close, so that what a
 	// statement sets (search_path, a temporary table) holds for the next.

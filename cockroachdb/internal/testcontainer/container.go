@@ -48,6 +48,15 @@ const Default = "default"
 // tests that run omni's output on it.
 const V241 = "v24.1"
 
+// V254 is the pin row of the first release whose pg_depend row of an identity
+// column's sequence is internal, V261 of the first that refuses crdb_internal
+// to a session that does not set allow_unsafe_internals, and V264 of the newest.
+const (
+	V254 = "v25.4"
+	V261 = "v26.1"
+	V264 = "v26.4"
+)
+
 // Regions is the pin row of a server in the region us-east1, for the tests of
 // a multi-region database, which any other server refuses.
 const Regions = "regions"

@@ -488,7 +488,7 @@ func TestComments_HintNotConsumedAsComment(t *testing.T) {
 func TestHints_StartAndEnd(t *testing.T) {
 	assertKinds(t, "/*+ USE_HASH(t) */", []TokenKind{
 		tokHintStart,
-		tokIdent,  // USE_HASH (or keyword if recognized)
+		tokIdent, // USE_HASH (or keyword if recognized)
 		int('('),
 		tokIdent, // t
 		int(')'),

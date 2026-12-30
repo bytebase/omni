@@ -119,8 +119,8 @@ alter table S.B add foreign key (ID) references S.A (ID);
 			{Name: "MAPPING", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{id}},
 		},
 		Views: []*metadatapb.ViewMetadata{
-			{Name: "A_VIEW", Definition: "create or replace view D.S.A_VIEW as select * from Z_VIEW"},
-			{Name: "Z_VIEW", Definition: "create or replace view D.S.Z_VIEW as select * from D.S.A"},
+			{Name: "A_VIEW", Definition: "select * from Z_VIEW"},
+			{Name: "Z_VIEW", Definition: "select * from D.S.A"},
 		},
 		Functions: []*metadatapb.FunctionMetadata{
 			{Name: "F", Definition: "create or replace function D.S.F(X INT) returns INT as 'D.S.G(X)'"},
@@ -137,7 +137,7 @@ alter table S.B add foreign key (ID) references S.A (ID);
 // name.
 func TestDatabaseDefinitionOrdersByWhatIsRead(t *testing.T) {
 	view := func(name, query string) *metadatapb.ViewMetadata {
-		return &metadatapb.ViewMetadata{Name: name, Definition: "create view D.S." + name + " as " + query}
+		return &metadatapb.ViewMetadata{Name: name, Definition: query}
 	}
 	function := func(name, body string) *metadatapb.FunctionMetadata {
 		return &metadatapb.FunctionMetadata{Name: name, Definition: "create function D.S." + name + "() returns int as '" + body + "'"}
@@ -340,17 +340,128 @@ func TestDatabaseDefinitionOfAView(t *testing.T) {
 		view *metadatapb.ViewMetadata
 		want string
 	}{
-		{&metadatapb.ViewMetadata{Definition: "create view D.S.OLD copy grants as select 1 as A -- D.S.T"}, "create view S.V\nas select 1 as A -- D.S.T\n;\n"},
+		{&metadatapb.ViewMetadata{Definition: "select 1 as A -- D.S.T"}, "create view S.V\nas select 1 as A -- D.S.T\n;\n"},
 		{&metadatapb.ViewMetadata{
-			Definition: "create or replace force view V (A comment 'x as y') as with Q as (select 1) select * from Q;", Comment: "new", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Comment: "x as y"}, {Name: "as"}},
+			Definition: "with Q as (select 1) select * from Q", Comment: "new", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Comment: "x as y"}, {Name: "as"}},
 			Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Options: []string{"CHANGE_TRACKING=TRUE"}},
 		}, "create secure view S.V (\n\tA comment 'x as y',\n\t\"as\"\n)\nCHANGE_TRACKING=TRUE\nCOMMENT='new'\nas with Q as (select 1) select * from Q;\n"},
-		{&metadatapb.ViewMetadata{Definition: "create recursive view V (N) as select 1"}, "create recursive view S.V\nas select 1;\n"},
-		{&metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE"}}, "-- Snowflake does not state the definition of this object to the role that read it: view S.V\n"},
+		{&metadatapb.ViewMetadata{Definition: "select 1", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE RECURSIVE"}}, "create secure recursive view S.V\nas select 1;\n"},
+		{&metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Missing: metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE}}, "-- Snowflake does not state the definition of this object to the role that read it: view S.V\n"},
 	} {
 		tc.view.Name = "V"
 		require.Equal(t, "create schema S;\n"+tc.want, render(t, database(&metadatapb.SchemaMetadata{Name: "S", Views: []*metadatapb.ViewMetadata{tc.view}})))
 	}
+}
+
+func TestViewQuery(t *testing.T) {
+	for _, tc := range []struct {
+		stmt, query string
+		recursive   bool
+	}{
+		{"\ncreate view D.S.OLD copy grants as select 1 as A -- D.S.T\n", "select 1 as A -- D.S.T", false},
+		{"create or replace force view V (A comment 'x as y') as with Q as (select 1) select * from Q;", "with Q as (select 1) select * from Q", false},
+		{"create or replace secure recursive view V (N) as (select 1);", "(select 1)", true},
+		{"create view AS as select 1 as AS", "select 1 as AS", false},
+		{"create table V as select 1", "", false},
+	} {
+		query, recursive := ViewQuery(tc.stmt)
+		require.Equal(t, tc.query, query)
+		require.Equal(t, tc.recursive, recursive)
+	}
+}
+
+func TestQueryAt(t *testing.T) {
+	const stmt = "create dynamic table T(A) execute as user U comment='as' as /* a */ (select 1 as A) -- b\n;"
+	require.Equal(t, "/* a */ (select 1 as A) -- b", QueryAt(stmt, strings.Index(stmt, "select")))
+}
+
+// TestDatabaseDefinitionOfAStatedTable writes the tables with clauses that only
+// their CREATE states.
+func TestDatabaseDefinitionOfAStatedTable(t *testing.T) {
+	number := func(name string) *metadatapb.ColumnMetadata {
+		return &metadatapb.ColumnMetadata{Name: name, Type: "NUMBER(38,0)", Nullable: true}
+	}
+	key := []*metadatapb.IndexMetadata{{Name: "SYS_CONSTRAINT_1", Primary: true, Expressions: []string{"A"}}}
+	far := []*metadatapb.ForeignKeyMetadata{{Name: "F", Columns: []string{"A"}, ReferencedSchema: "S", ReferencedTable: "O", ReferencedColumns: []string{"A"}}}
+	tag := []string{"SET TAG D.S.G='x'"}
+	table := func(name, kind, query string, options ...string) *metadatapb.TableMetadata {
+		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Snowflake: &metadatapb.SnowflakeMetadata{Kind: kind, Query: query, Options: options}}
+	}
+	dynamic := table("Y", "TRANSIENT DYNAMIC", "select A from D.S.O -- D.S.O", "CLUSTER BY (A)", "target_lag = '7 days'")
+	dynamic.Comment, dynamic.Columns[0].Comment, dynamic.Indexes, dynamic.Snowflake.Attachments = "c", "d", key, tag
+	iceberg := table("I", "ICEBERG", "", "PARTITION BY (BUCKET(4, A))", "CATALOG = 'SNOWFLAKE'")
+	iceberg.ForeignKeys, iceberg.Snowflake.Attachments = far, tag
+	dynamic.Columns = append(dynamic.Columns, &metadatapb.ColumnMetadata{Name: "B", Type: "TEXT(5)", Comment: "e"})
+	dynamic.Snowflake.TypedColumns = []string{"B"}
+	remote := table("R", "ICEBERG", "", "CATALOG = 'GLUE'")
+	remote.Snowflake.ColumnsOmitted = true
+	interactive := table("N", "INTERACTIVE", "", "CLUSTER BY (A)")
+	interactive.ForeignKeys = far
+	hidden := table("H", "DYNAMIC", "")
+	hidden.Snowflake.Missing, hidden.Snowflake.Attachments = metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE, tag
+	value := &metadatapb.ColumnMetadata{Name: "VALUE", Type: "VARIANT", Nullable: true, Comment: "The value of this row"}
+	computed := &metadatapb.ColumnMetadata{Name: "A", Type: "TEXT(5)", Generation: &metadatapb.GenerationMetadata{Expression: "GET(VALUE, 'a')"}}
+	require.Equal(t, `create schema S;
+create external table S.E
+LOCATION=@S.F/;
+-- Snowflake does not state the definition of this object to the role that read it: dynamic table S.H
+create iceberg table S.I (
+	A NUMBER(38,0)
+)
+PARTITION BY (BUCKET(4, A))
+CATALOG = 'SNOWFLAKE';
+create external table S.K (
+	A TEXT(5) as (GET(VALUE, 'a')) not null,
+	primary key (A)
+)
+PARTITION BY (A)
+LOCATION=@S.F/
+COMMENT='c';
+create table S.O (
+	A NUMBER(38,0),
+	primary key (A)
+);
+create interactive table S.N (
+	A NUMBER(38,0),
+	constraint F foreign key (A) references S.O (A)
+)
+CLUSTER BY (A);
+create interactive table S.Q (
+	A
+)
+target_lag = '1 day'
+as select 1 as A;
+create iceberg table S.R
+CATALOG = 'GLUE';
+create transient dynamic table S.Y (
+	A comment 'd',
+	B TEXT(5) not null comment 'e'
+)
+CLUSTER BY (A)
+target_lag = '7 days'
+COMMENT='c'
+as select A from S.O -- D.S.O
+;
+alter table S.Y add primary key (A);
+alter iceberg table S.I add constraint F foreign key (A) references S.O (A);
+alter iceberg table S.I SET TAG S.G='x';
+alter table S.Y SET TAG S.G='x';
+alter table S.K add constraint F foreign key (A) references S.O (A);
+alter table S.K modify column VALUE SET TAG S.G='x';
+`, render(t, database(&metadatapb.SchemaMetadata{
+		Name: "S",
+		Tables: []*metadatapb.TableMetadata{
+			hidden, iceberg, interactive, {Name: "O", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{number("A")}, Indexes: key},
+			table("Q", "INTERACTIVE", "select 1 as A", "target_lag = '1 day'"), remote, dynamic,
+		},
+		ExternalTables: []*metadatapb.ExternalTableMetadata{
+			{Name: "E", Columns: []*metadatapb.ColumnMetadata{value}, Snowflake: &metadatapb.SnowflakeMetadata{Options: []string{"LOCATION=@D.S.F/"}}},
+			{
+				Name: "K", Comment: "c", Indexes: key, ForeignKeys: far, Snowflake: &metadatapb.SnowflakeMetadata{Options: []string{"PARTITION BY (A)", "LOCATION=@D.S.F/"}},
+				Columns: []*metadatapb.ColumnMetadata{{Name: "VALUE", Type: "VARIANT", Nullable: true, Snowflake: &metadatapb.SnowflakeMetadata{Attachments: tag}}, computed},
+			},
+		},
+	})))
 }
 
 func TestNotStatedIsOneLine(t *testing.T) {
@@ -423,8 +534,8 @@ create task S.B after S.M as select 1;
 // which the server does not allow.
 func TestDatabaseDefinitionLosesNoCycle(t *testing.T) {
 	got := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Views: []*metadatapb.ViewMetadata{
-		{Name: "V", Definition: "create view D.S.V as select * from D.S.W"},
-		{Name: "W", Definition: "create view D.S.W as select * from D.S.V"},
+		{Name: "V", Definition: "select * from D.S.W"},
+		{Name: "W", Definition: "select * from D.S.V"},
 	}}))
 	require.Contains(t, got, "create view S.V")
 	require.Contains(t, got, "create view S.W")
@@ -437,7 +548,7 @@ func TestDatabaseDefinitionOfNarrowedMetadata(t *testing.T) {
 			Name:              "S",
 			Tables:            []*metadatapb.TableMetadata{{Name: "T", SkipDump: true}},
 			ExternalTables:    []*metadatapb.ExternalTableMetadata{{Name: "E", SkipDump: true}},
-			Views:             []*metadatapb.ViewMetadata{{Name: "V", SkipDump: true}, {Name: "KEPT", Definition: "create view D.S.KEPT as select 1"}},
+			Views:             []*metadatapb.ViewMetadata{{Name: "V", SkipDump: true}, {Name: "KEPT", Definition: "select 1"}},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "M", SkipDump: true}},
 			Sequences:         []*metadatapb.SequenceMetadata{{Name: "Q", SkipDump: true}},
 			Functions:         []*metadatapb.FunctionMetadata{{Name: "F", SkipDump: true}},
@@ -450,14 +561,24 @@ func TestDatabaseDefinitionOfNarrowedMetadata(t *testing.T) {
 // TestDatabaseDefinitionWithoutAStatement fails rather than leave out an object
 // the metadata does not say enough of, as one synced before it did.
 func TestDatabaseDefinitionWithoutAStatement(t *testing.T) {
-	const noStatement, notSynced = "its statement is not in the metadata", "the metadata does not say what kind it is: sync the database again"
+	const (
+		noStatement = "its statement is not in the metadata"
+		notSynced   = "the metadata does not say what kind it is: sync the database again"
+		whole       = "the metadata holds its whole statement, as an earlier omni synced it: sync the database again"
+		notRead     = "the sync could not read its statement"
+	)
+	unread := &metadatapb.SnowflakeMetadata{Kind: "DYNAMIC", Missing: metadatapb.SnowflakeMetadata_MISSING_NOT_READ}
 	for _, tc := range []struct {
 		schema *metadatapb.SchemaMetadata
 		want   string
 	}{
 		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, `table S."t": ` + notSynced},
 		{&metadatapb.SchemaMetadata{Streams: []*metadatapb.StreamMetadata{{Name: "SELECT"}}}, `stream S."SELECT": ` + notSynced},
-		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T: " + noStatement},
+		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T: " + notSynced},
+		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T", Snowflake: standard, CreateOptions: "create or replace external table D.S.T\nlocation=@D.S.F/;"}}}, "external table S.T: " + whole},
+		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "DYNAMIC"}, CreateOptions: "create or replace dynamic table D.S.T(A) as select 1;"}}}, "table S.T: " + whole},
+		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: unread}}}, "dynamic table S.T: " + notRead},
+		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V", Definition: "\nCREATE VIEW V AS SELECT 1"}}}, "view S.V: " + whole},
 		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V"}}}, "view S.V: " + noStatement},
 		{&metadatapb.SchemaMetadata{Functions: []*metadatapb.FunctionMetadata{{Name: "F"}}}, "function S.F: " + noStatement},
 		{&metadatapb.SchemaMetadata{Tasks: []*metadatapb.TaskMetadata{{Name: "T"}}}, "task S.T: " + noStatement},

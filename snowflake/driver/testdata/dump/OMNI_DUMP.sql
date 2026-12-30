@@ -149,6 +149,7 @@ create table A_APP.A_CHILD (
 	constraint A_CHILD_UK unique (PARENT_ID, REGION)
 )
 CLUSTER BY (REGION)
+CHANGE_TRACKING=TRUE
 COMMENT='reads the parent';
 create view A_APP.Z_VIEW (
 	ID,
@@ -235,6 +236,24 @@ create table A_APP.A_AUTO (
 	ID NUMBER(38,0)
 )
 CLUSTER BY AUTO;
+create external table A_APP.A_BARE
+LOCATION=@PUBLIC.Z_BUCKET/none/
+refresh_on_create=false
+auto_refresh=false
+file_format=(TYPE=JSON NULL_IF=());
+create dynamic table A_APP.A_CLUSTERED (
+	"a b" comment 'it''s',
+	REGION
+)
+CLUSTER BY (REGION)
+DATA_RETENTION_TIME_IN_DAYS=0
+target_lag = '7 days'
+refresh_mode = FULL
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+COMMENT='x as y'
+as WITH Q AS (SELECT ID, REGION FROM A_APP.A_CHILD) SELECT ID, REGION FROM Q -- OMNI_DUMP.A_APP.A_CHILD;
+;
 create table A_APP.A_COUNTED (
 	FLAG BOOLEAN
 )
@@ -248,19 +267,51 @@ create transient table Z_BASE."Parent" (
 )
 CHANGE_TRACKING=TRUE
 COMMENT='it''s OMNI_DUMP.Z_BASE."Parent"; -- not a comment';
-create dynamic table A_APP.A_DYNAMIC(
+create dynamic table A_APP.A_DYNAMIC (
 	ID
-) WITH TAG (Z_BASE.Z_TAG='a')
- target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH
- as SELECT ID FROM Z_BASE."Parent";
+)
+target_lag = '7 days'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+as SELECT ID FROM Z_BASE."Parent";
+create dynamic iceberg table A_APP.A_DYNAMIC_ICEBERG (
+	ID
+)
+target_lag = '7 days'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+external_volume = 'SNOWFLAKE_MANAGED'
+catalog = 'SNOWFLAKE'
+ICEBERG_VERSION = 2
+as SELECT ID::INT AS ID FROM Z_BASE."Parent";
 create event table A_APP.A_EVENTS
 CHANGE_TRACKING=TRUE;
-create external table A_APP.A_EXTERNAL(
-	C VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))
-location=@PUBLIC.Z_BUCKET/none/
+create external table A_APP.A_EXTERNAL (
+	C TEXT(16777216) as (CAST(GET(VALUE, 'c1') AS VARCHAR))
+)
+LOCATION=@PUBLIC.Z_BUCKET/none/
 refresh_on_create=false
 auto_refresh=false
 file_format=Z_BASE.Z_CSV;
+create external table A_APP.A_FILED (
+	C NUMBER(38,0) as (TO_NUMBER(GET(VALUE, 'c1')))
+)
+LOCATION=@PUBLIC.Z_BUCKET/none/
+refresh_on_create=false
+auto_refresh=false
+file_format=Z_BASE.Z_CSV;
+create transient dynamic table A_APP.A_FROZEN (
+	ID
+)
+target_lag = 'DOWNSTREAM'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+initialization_warehouse = OMNI_WH
+FROZEN WHERE (ID < 0)
+as SELECT ID FROM Z_BASE."Parent";
 create hybrid table A_APP.Z_HYBRID (
 	ID NUMBER(38,0) not null,
 	NOTE TEXT(10),
@@ -278,15 +329,16 @@ create hybrid table A_APP.A_HYBRID (
 	primary key (ID),
 	foreign key (Z_ID) references A_APP.Z_HYBRID (ID)
 );
-create ICEBERG TABLE A_APP.A_ICEBERG (
+create iceberg table A_APP.A_ICEBERG (
 	ID INT
 )
- EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'
- ICEBERG_VERSION = 2
- CATALOG = 'SNOWFLAKE';
-create INTERACTIVE TABLE A_APP.A_INTERACTIVE cluster by (ID)(
+EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'
+ICEBERG_VERSION = 2
+CATALOG = 'SNOWFLAKE';
+create interactive table A_APP.A_INTERACTIVE (
 	ID NUMBER(38,0)
-);
+)
+CLUSTER BY (ID);
 create table A_APP.A_INTERVALS (
 	Y INTERVAL YEAR(9) TO MONTH,
 	D INTERVAL DAY(3) TO SECOND(2),
@@ -305,6 +357,16 @@ create table A_APP.A_KEYS (
 	check (B < 10),
 	constraint A_CHECK check (A > 0)
 );
+create iceberg table A_APP.A_LAKE (
+	ID INT,
+	"o p" OBJECT("a b" INT NOT NULL, "D e" ARRAY(LONG), F OBJECT("g,h" STRING)) not null,
+	M MAP(STRING, INT),
+	"select" INT default 1
+)
+CLUSTER BY (ID)
+EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'
+ICEBERG_VERSION = 3
+CATALOG = 'SNOWFLAKE';
 create table A_APP.A_NESTED (
 	O OBJECT("a b" NUMBER(38,0), "it""s, x" VARCHAR(3), LOW ARRAY(NUMBER(5,2))),
 	A ARRAY("mixed Case"."my type"),
@@ -324,16 +386,25 @@ CHANGE_TRACKING=TRUE
 ENABLE_SCHEMA_EVOLUTION=TRUE
 ROW_TIMESTAMP=TRUE
 ERROR_LOGGING=TRUE;
-create external table A_APP.A_PARTITIONED(
-	P VARCHAR(16777216) AS (SPLIT_PART(METADATA$FILENAME, '/', 1)),
-	C VARCHAR(16777216) AS (CAST(GET(VALUE, 'c1') AS VARCHAR)))
-partition by (P)
-location=@PUBLIC.Z_BUCKET/
+create external table A_APP.A_PARTITIONED (
+	P TEXT(16777216) as (SPLIT_PART(METADATA$FILENAME, '/', 1)),
+	C TEXT(16777216) as (CAST(GET(VALUE, 'c1') AS VARCHAR))
+)
+PARTITION BY (P)
+LOCATION=@PUBLIC.Z_BUCKET/
 refresh_on_create=false
 auto_refresh=false
 pattern='.*[.]csvx'
 file_format=(TYPE=CSV SKIP_HEADER=1)
 COMMENT='partitioned';
+create interactive table A_APP.A_REFRESHED (
+	ID comment 'one'
+)
+CLUSTER BY (ID)
+target_lag = '7 days'
+warehouse = OMNI_WH
+COMMENT='refreshed'
+as SELECT ID FROM Z_BASE."Parent";
 create table A_APP.A_SELECTED (
 	V VECTOR(FLOAT, 3),
 	A ARRAY(NUMBER(38,0)),
@@ -343,6 +414,20 @@ create table A_APP.A_SELECTED (
 	T TIME(3),
 	B BINARY(10)
 );
+create interactive table A_APP.Z_SERVED (
+	ID NUMBER(38,0) not null,
+	O OBJECT("a b" NUMBER(38,0), X VARCHAR(3)) not null,
+	S TEXT(16777216) default 'x' comment 'a letter',
+	primary key (ID)
+)
+CLUSTER BY (ID)
+DATA_RETENTION_TIME_IN_DAYS=0
+COMMENT='served';
+create interactive table A_APP.A_SERVED (
+	ID NUMBER(38,0),
+	foreign key (ID) references A_APP.Z_SERVED (ID)
+)
+CLUSTER BY (ID);
 create table A_APP.A_TAGGED (
 	ONLY_ONE NUMBER(38,0)
 );
@@ -350,6 +435,37 @@ create transient table A_APP.A_TRANSIENT (
 	WORD TEXT(16777216)
 )
 CHANGE_TRACKING=TRUE;
+create dynamic table A_APP.A_TYPED (
+	ID NUMBER(5,0) not null comment 'short',
+	REGION,
+	AMOUNT TEXT(40) collate 'en-ci'
+)
+target_lag = '7 days'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+REQUIRE USER
+as SELECT ID, REGION, AMOUNT::VARCHAR FROM A_APP.A_CHILD;
+create dynamic iceberg table A_APP.A_TYPED_LAKE (
+	ID INT not null
+)
+PARTITION BY (ID)
+target_lag = '7 days'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+external_volume = 'SNOWFLAKE_MANAGED'
+catalog = 'SNOWFLAKE'
+ICEBERG_VERSION = 2
+as SELECT ID::INT AS ID FROM Z_BASE."Parent";
+create interactive table A_APP.A_TYPED_SERVED (
+	ID NUMBER(5,0),
+	R
+)
+CLUSTER BY (ID)
+target_lag = '7 days'
+warehouse = OMNI_WH
+as SELECT ID, REGION FROM A_APP.A_CHILD;
 create table A_APP.A_TYPES (
 	V VECTOR(FLOAT, 3),
 	A ARRAY(NUMBER(38,0)),
@@ -374,10 +490,54 @@ create table A_APP.A_TYPES (
 	Q NUMBER(38,0) default "mixed Case"."my seq".NEXTVAL,
 	K NUMBER(38,0) autoincrement start 5 increment 2 noorder
 );
+create dynamic table A_APP.A_UNSCHEDULED (
+	ID
+)
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+scheduler = DISABLE
+as SELECT ID FROM Z_BASE."Parent";
+create external table A_APP.A_USER_PARTITIONED (
+	P TEXT(16777216) as (CAST(GET(PARSE_JSON(METADATA$EXTERNAL_TABLE_PARTITION), 'P') AS VARCHAR))
+)
+PARTITION BY (P)
+LOCATION=@PUBLIC.Z_BUCKET/none/
+file_format=(TYPE=PARQUET NULL_IF=())
+partition_type=USER_SPECIFIED;
 create table A_APP.NEXTVAL (
 	ID NUMBER(38,0)
 )
 CHANGE_TRACKING=TRUE;
+create external table A_APP.Z_FILED (
+	"c d" NUMBER(38,0) as (TO_NUMBER(GET(VALUE, 'c1'))) not null,
+	S TEXT(3) as (CAST(GET(VALUE, 'c2') AS VARCHAR(3))),
+	constraint Z_FILED_KEY primary key ("c d"),
+	unique (S)
+)
+LOCATION=@PUBLIC.Z_BUCKET/none/
+refresh_on_create=false
+auto_refresh=false
+file_format=(TYPE=CSV FIELD_DELIMITER='\t' NULL_IF=('', 'x''y'));
+create iceberg table A_APP.Z_LAKE (
+	ID INT not null,
+	L LONG,
+	D DECIMAL(12, 2),
+	S STRING not null comment 'it''s',
+	T TIMESTAMP_NTZ(6),
+	primary key (ID),
+	constraint Z_ONCE unique (S),
+	check (ID > 0),
+	constraint Z_SOME check (S <> 'x, y)')
+)
+DATA_RETENTION_TIME_IN_DAYS=0
+ENABLE_SCHEMA_EVOLUTION=TRUE
+ERROR_LOGGING=TRUE
+PARTITION BY (S, BUCKET(4, ID), DAY(T))
+EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'
+ICEBERG_VERSION = 2
+CATALOG = 'SNOWFLAKE'
+COMMENT='a lake';
 create table A_SET.A_COLLATED (
 	S TEXT(16777216) collate 'en-ci'
 );
@@ -485,17 +645,27 @@ create task "mixed Case"."a task"
 	USER_TASK_TIMEOUT_MS=100000
 	allow_overlapping_execution=true
 	as SELECT 1;
+alter table A_APP.A_CLUSTERED add primary key ("a b");
 alter schema A_APP set COMMENT='reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT';
 alter schema A_APP SET TAG Z_BASE.Z_TAG='a';
 alter table A_APP.A_CHILD add constraint A_CHILD_FK foreign key (PARENT_ID) references Z_BASE."Parent" (ID);
 alter table A_APP.A_CHILD add constraint A_CHILD_SELF foreign key (SELF_ID) references A_APP.A_CHILD (ID);
 alter table A_APP.A_CHILD SET TAG Z_BASE.Z_TAG='b';
 alter table A_APP.A_CHILD modify column REGION SET TAG Z_BASE.Z_TAG='a';
+alter table A_APP.A_CLUSTERED modify column "a b" SET TAG Z_BASE.Z_TAG='b';
+alter table A_APP.A_DYNAMIC SET TAG Z_BASE.Z_TAG='a';
+alter table A_APP.A_DYNAMIC_ICEBERG SET TAG Z_BASE.Z_TAG='a';
 alter table A_APP.A_KEYS add constraint A_FAR foreign key (A) references Z_BASE."Parent" (ID) rely;
 alter table A_APP.A_KEYS add foreign key (C) references A_APP.A_KEYS (B);
+alter iceberg table A_APP.A_LAKE add constraint A_LAKE_KEY foreign key (ID) references A_APP.Z_LAKE (ID);
 alter table A_APP.A_TAGGED SET TAG Z_BASE.Z_TAG='b';
 alter table A_APP.A_TAGGED modify column ONLY_ONE SET TAG Z_BASE.Z_TAG='a';
+alter iceberg table A_APP.Z_LAKE SET TAG Z_BASE.Z_TAG='a';
+alter iceberg table A_APP.Z_LAKE modify column ID SET TAG Z_BASE.Z_TAG='b';
+alter table A_APP.Z_SERVED modify column S SET TAG Z_BASE.Z_TAG='a';
 alter table A_APP.A_EXTERNAL SET TAG Z_BASE.Z_TAG='a';
+alter table A_APP.A_FILED add foreign key (C) references A_APP.Z_FILED ("c d");
+alter table A_APP.Z_FILED modify column S SET TAG Z_BASE.Z_TAG='b';
 alter view A_APP.A_RENAMED SET TAG Z_BASE.Z_TAG='a';
 alter view A_APP.A_RENAMED modify column "as" SET TAG Z_BASE.Z_TAG='b';
 alter function A_APP.A_TWICE(NUMBER) SET TAG Z_BASE.Z_TAG='a';

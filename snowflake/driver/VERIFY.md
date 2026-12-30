@@ -80,6 +80,41 @@ functions, notebooks and Cortex search services.
 Not verified since the sync reads each object's parts, because only ACCOUNTADMIN can
 create it: a database another role owns.
 
+## What the recording found (2026-12-30)
+
+Recorded on `Snowflake 10.44.109`, Standard Edition, when the sync stopped keeping the
+statement of a table and a view.
+
+- **Only `GET_DDL` states some clauses**: the location, format and partitions of an
+  external table, the partitions, volume and catalog of an Iceberg table, and the
+  refresh settings and query of a dynamic or interactive table. The sync parses the
+  statement, keeps each clause in `SnowflakeMetadata`'s `options` and `query`, and
+  drops the text. A clause that no field holds marks the object `MISSING_NOT_READ`,
+  and a dump fails on it.
+- **`GET_DDL` does not always run**, in an external, Iceberg or interactive table: it
+  leaves the columns a foreign key references and the keys of an `OBJECT` without
+  quotes, and leaves out a `NOT NULL` within a type. The sync writes them from `SHOW`
+  before it parses.
+- **Only `GET_DDL` states an Iceberg column's type**: the catalog calls an `INT`
+  `NUMBER(10,0)`, which creates a decimal that no `INT` key can reference.
+- **`GET_DDL` leaves out what a dynamic table declares**: the types of its columns,
+  `NOT NULL`, its primary key and `REQUIRE USER`. `SHOW DYNAMIC TABLES` and `SHOW
+  INTERACTIVE TABLES` state the author's own statement as `text`, so the sync takes
+  the typed columns and `REQUIRE USER` from there. A `CREATE` with a query refuses a
+  key (`001191`), so the dump adds one with `ALTER TABLE`.
+- **`ALTER TABLE` does not alter an Iceberg table** (`091367`) unless it is a dynamic
+  one, and adds no key to an interactive table (`010406`).
+- **Neither `GET_DDL` nor `SHOW TABLES` states an Iceberg table's
+  `STORAGE_SERIALIZATION_POLICY`** or its other parameters. `SHOW PARAMETERS` does, one
+  table at a time, and the sync does not read it.
+- **`SHOW TASKS` leaves out a task's parameters**, so a task keeps its statement.
+  `SHOW STREAMS` states all that `GET_DDL` does of a stream, whose
+  `SHOW_INITIAL_ROWS` and `AT` nothing states.
+
+Not verified: an Iceberg table of an external catalog, which the sync takes to be one
+whose `GET_DDL` states no columns; `EXECUTE AS USER`, which the account refused
+(`003001`); and an external table that an SNS topic refreshes.
+
 ## What is here, and what is missing
 
 | capability | state |

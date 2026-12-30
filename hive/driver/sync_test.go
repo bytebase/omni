@@ -149,8 +149,7 @@ FROM src`)
 	require.Len(t, views, 1)
 	require.Equal(t, "src_mv", views[0].Name)
 	require.Equal(t, "a materialized view", views[0].Comment)
-	require.True(t, strings.HasPrefix(views[0].Definition, "CREATE MATERIALIZED VIEW `omni_sync_materialized_view`.`src_mv` DISABLE REWRITE\nCOMMENT 'a materialized view'\n"), views[0].Definition)
-	require.True(t, strings.HasSuffix(views[0].Definition, "\nAS SELECT `src`.`id`\nFROM `omni_sync_materialized_view`.`src`"), views[0].Definition)
+	require.Equal(t, "SELECT `src`.`id`\nFROM `omni_sync_materialized_view`.`src`", views[0].Definition)
 }
 
 // TestSyncMissingDatabase holds a database the server does not have to an error

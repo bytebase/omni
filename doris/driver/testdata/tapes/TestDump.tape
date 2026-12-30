@@ -92,7 +92,7 @@
 | PROPERTIES("replication_num" = "1");
 < ok 0 0
 > exec
-| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+| CREATE MATERIALIZED VIEW `smv_total` AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
 < ok 0 0
 > exec
 | -- A name that needs quoting, which SHOW CREATE MATERIALIZED VIEW must keep. It
@@ -177,6 +177,96 @@
 | 	SET @first = a + 1;
 | 	SET @second = @first * 2;
 | END
+< ok 0 0
+> exec
+| CREATE TABLE column_shapes (
+| 	k INT NOT NULL,
+| 	quoted_null VARCHAR(50) DEFAULT 'NULL',
+| 	quoted_now VARCHAR(50) DEFAULT 'CURRENT_TIMESTAMP',
+| 	quoted_call VARCHAR(50) DEFAULT 'uuid()',
+| 	today DATE DEFAULT CURRENT_DATE,
+| 	empty VARCHAR(50) DEFAULT '',
+| 	escaped VARCHAR(20) DEFAULT 'a\'b\\c"d',
+| 	nested STRUCT<a:INT, b:ARRAY<STRING>>,
+| 	pairs MAP<INT, STRING>,
+| 	amount DECIMAL(38, 9) DEFAULT '1.5',
+| 	large LARGEINT DEFAULT '1',
+| 	flag BOOLEAN DEFAULT 'true',
+| 	body STRING,
+| 	doc VARIANT,
+| 	`order` INT COMMENT 'a\\b"c''
+| d',
+| 	INDEX body_words (body) USING INVERTED PROPERTIES("parser" = "english", "support_phrase" = "true") COMMENT 'ic"x''y'
+| ) DUPLICATE KEY(k)
+| COMMENT 'it''s "a" \\ table'
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1", "bloom_filter_columns" = "quoted_null");
+< ok 0 0
+> exec
+| CREATE TABLE identities (
+| 	k BIGINT NOT NULL AUTO_INCREMENT(100),
+| 	stamped DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+| 	updated DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+| ) UNIQUE KEY(k)
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1", "enable_unique_key_merge_on_write" = "true");
+< ok 0 0
+> exec
+| CREATE TABLE aggregate_types (
+| 	k INT NOT NULL,
+| 	h HLL HLL_UNION,
+| 	b BITMAP BITMAP_UNION,
+| 	q QUANTILE_STATE QUANTILE_UNION,
+| 	r INT REPLACE_IF_NOT_NULL DEFAULT '1'
+| ) AGGREGATE KEY(k)
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+| CREATE TABLE automatic_lists (r VARCHAR(10) NOT NULL, v INT)
+| DUPLICATE KEY(r)
+| AUTO PARTITION BY LIST (r) ()
+| DISTRIBUTED BY HASH(r) BUCKETS 1
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+| CREATE TABLE column_lists (a INT NOT NULL, r VARCHAR(10) NOT NULL)
+| DUPLICATE KEY(a)
+| PARTITION BY LIST(a, r) (
+| 	PARTITION p1 VALUES IN (('1', 'x'), ('2', 'y z'))
+| )
+| DISTRIBUTED BY HASH(a) BUCKETS 2
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+| CREATE TABLE default_lists (a INT NOT NULL)
+| DUPLICATE KEY(a)
+| PARTITION BY LIST(a) (PARTITION p1 VALUES IN ('1'), PARTITION other)
+| DISTRIBUTED BY HASH(a) BUCKETS 2
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+| CREATE TABLE open_range (d DATE NOT NULL, k INT NOT NULL)
+| DUPLICATE KEY(d, k)
+| PARTITION BY RANGE(d, k) (
+| 	PARTITION p0 VALUES LESS THAN ('2025-01-01', '5'),
+| 	PARTITION p1 VALUES LESS THAN (MAXVALUE, MAXVALUE)
+| )
+| DISTRIBUTED BY HASH(d) BUCKETS 2
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+| CREATE VIEW commented_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'a "view"' AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
+< ok 0 0
+> exec
+| CREATE MATERIALIZED VIEW partitioned_mv (d COMMENT 'the "day"', v)
+| BUILD DEFERRED REFRESH AUTO ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00'
+| DUPLICATE KEY(d)
+| COMMENT 'REFRESH "nothing"'
+| PARTITION BY (d)
+| DISTRIBUTED BY RANDOM BUCKETS 2
+| PROPERTIES("replication_num" = "1")
+| AS SELECT d, v FROM dynamic_partitions;
 < ok 0 0
 > query
 | SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
@@ -425,6 +515,104 @@
 |
 < row
 : bytes
+| aggregate_types
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_types
+: bytes
+| h
+: int64 2
+: bytes
+|q "\x00"
+: bytes
+| NO
+: bytes
+| hll
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_types
+: bytes
+| b
+: int64 3
+: bytes
+|q "\x00"
+: bytes
+| NO
+: bytes
+| bitmap
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_types
+: bytes
+| q
+: int64 4
+: null
+: bytes
+| NO
+: bytes
+| unknown
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| aggregate_types
+: bytes
+| r
+: int64 5
+: bytes
+| 1
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | auto_partitions
 : bytes
 | d
@@ -445,6 +633,44 @@
 < row
 : bytes
 | auto_partitions
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| automatic_lists
+: bytes
+| r
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| varchar(10)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| automatic_lists
 : bytes
 | v
 : int64 2
@@ -501,6 +727,377 @@
 |
 < row
 : bytes
+| column_lists
+: bytes
+| a
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_lists
+: bytes
+| r
+: int64 2
+: null
+: bytes
+| NO
+: bytes
+| varchar(10)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| quoted_null
+: int64 2
+: bytes
+| NULL
+: bytes
+| YES
+: bytes
+| varchar(50)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| quoted_now
+: int64 3
+: bytes
+| CURRENT_TIMESTAMP
+: bytes
+| YES
+: bytes
+| varchar(50)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| quoted_call
+: int64 4
+: bytes
+| uuid()
+: bytes
+| YES
+: bytes
+| varchar(50)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| today
+: int64 5
+: bytes
+| CURRENT_DATE
+: bytes
+| YES
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| empty
+: int64 6
+: bytes
+|
+: bytes
+| YES
+: bytes
+| varchar(50)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| escaped
+: int64 7
+: bytes
+| a\'b\\c"d
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| nested
+: int64 8
+: null
+: bytes
+| YES
+: bytes
+| struct<int(11),array<string>>
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| pairs
+: int64 9
+: null
+: bytes
+| YES
+: bytes
+| map<int(11),string>
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| amount
+: int64 10
+: bytes
+| 1.5
+: bytes
+| YES
+: bytes
+| decimalv3(38, 9)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| large
+: int64 11
+: bytes
+| 1
+: bytes
+| YES
+: bytes
+| largeint
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| flag
+: int64 12
+: bytes
+| true
+: bytes
+| YES
+: bytes
+| tinyint(1)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| body
+: int64 13
+: null
+: bytes
+| YES
+: bytes
+| string
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| doc
+: int64 14
+: null
+: bytes
+| YES
+: bytes
+| variant
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| order
+: int64 15
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| ab"c''
+| d
+: bytes
+|
+< row
+: bytes
+| commented_view
+: bytes
+| a
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+| it''s "a" \ key
+: bytes
+|
+< row
+: bytes
+| commented_view
+: bytes
+| b
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(65533)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | cyc_child
 : bytes
 | k
@@ -529,6 +1126,25 @@
 | NO
 : bytes
 | tinyint(4)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| default_lists
+: bytes
+| a
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
 : bytes
 |
 : bytes
@@ -653,6 +1269,65 @@
 |
 < row
 : bytes
+| identities
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| bigint(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| identities
+: bytes
+| stamped
+: int64 2
+: bytes
+| CURRENT_TIMESTAMP(3)
+: bytes
+| YES
+: bytes
+| datetime(3)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| identities
+: bytes
+| updated
+: int64 3
+: bytes
+| CURRENT_TIMESTAMP
+: bytes
+| NO
+: bytes
+| datetime
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | list_partitions
 : bytes
 | k
@@ -711,6 +1386,82 @@
 < row
 : bytes
 | materialized_view_base
+: bytes
+| v
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| open_range
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| open_range
+: bytes
+| k
+: int64 2
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| partitioned_mv
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+| the "day"
+: bytes
+|
+< row
+: bytes
+| partitioned_mv
 : bytes
 | v
 : int64 2
@@ -945,6 +1696,9 @@
 | a_child_mv
 < row
 : bytes
+| partitioned_mv
+< row
+: bytes
 | z_parent_mv
 > query
 |
@@ -1078,7 +1832,37 @@
 |
 < row
 : bytes
+| aggregate_types
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | auto_partitions
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
+| automatic_lists
 : bytes
 | BASE TABLE
 : bytes
@@ -1106,6 +1890,51 @@
 : int64 0
 : bytes
 |
+< row
+: bytes
+| column_lists
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
+| column_shapes
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| it''s "a" \ table
+< row
+: bytes
+| commented_view
+: bytes
+| VIEW
+: bytes
+| View
+: bytes
+| utf-8
+: int64 -1
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| a "view"
 < row
 : bytes
 | cyc_child
@@ -1138,6 +1967,21 @@
 |
 < row
 : bytes
+| default_lists
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | duplicate_keys
 : bytes
 | BASE TABLE
@@ -1154,6 +1998,21 @@
 < row
 : bytes
 | dynamic_partitions
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
+| identities
 : bytes
 | BASE TABLE
 : bytes
@@ -1196,6 +2055,36 @@
 : int64 0
 : bytes
 |
+< row
+: bytes
+| open_range
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
+| partitioned_mv
+: bytes
+| BASE TABLE
+: bytes
+|
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| REFRESH "nothing"
 < row
 : bytes
 | select_mv_base
@@ -1282,11 +2171,18 @@
 | PROC_WITH_BODY
 > query
 | SHOW CREATE TABLE `omni_dump_corpus`.`aggregate_keys`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`aggregate_types`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`auto_partitions`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`automatic_lists`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`column_lists`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`column_shapes`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`default_lists`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`duplicate_keys`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`dynamic_partitions`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`identities`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`list_partitions`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`materialized_view_base`;
+| SHOW CREATE TABLE `omni_dump_corpus`.`open_range`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`select_mv_base`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`sync_mv_base`;
 | SHOW CREATE TABLE `omni_dump_corpus`.`unique_keys`;
@@ -1296,10 +2192,12 @@
 | SHOW CREATE VIEW `omni_dump_corpus`.`ac_subquery_view`;
 | SHOW CREATE VIEW `omni_dump_corpus`.`af_function_view`;
 | SHOW CREATE VIEW `omni_dump_corpus`.`b_mv_view`;
+| SHOW CREATE VIEW `omni_dump_corpus`.`commented_view`;
 | SHOW CREATE VIEW `omni_dump_corpus`.`cyc_child`;
 | SHOW CREATE VIEW `omni_dump_corpus`.`cyc_parent`;
 | SHOW CREATE VIEW `omni_dump_corpus`.`z_parent_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`partitioned_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_corpus`.`z_parent_mv`;
 | SHOW CREATE PROCEDURE `omni_dump_corpus`.`PROC_WITH_BODY`
 < result
@@ -1335,6 +2233,35 @@
 < column "Create Table" "CHAR"
 < row
 : bytes
+| aggregate_types
+: bytes
+| CREATE TABLE `aggregate_types` (
+|   `k` int NOT NULL,
+|   `h` hll HLL_UNION NOT NULL,
+|   `b` bitmap BITMAP_UNION NOT NULL DEFAULT BITMAP_EMPTY,
+|   `q` quantile_state QUANTILE_UNION NOT NULL,
+|   `r` int REPLACE_IF_NOT_NULL NULL DEFAULT "1"
+| ) ENGINE=OLAP
+| AGGREGATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
 | auto_partitions
 : bytes
 | CREATE TABLE `auto_partitions` (
@@ -1345,6 +2272,133 @@
 | AUTO PARTITION BY RANGE (date_trunc(`d`, 'day'))
 | ()
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| automatic_lists
+: bytes
+| CREATE TABLE `automatic_lists` (
+|   `r` varchar(10) NOT NULL,
+|   `v` int NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`r`)
+| AUTO PARTITION BY LIST (`r`)
+| ()
+| DISTRIBUTED BY HASH(`r`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| column_lists
+: bytes
+| CREATE TABLE `column_lists` (
+|   `a` int NOT NULL,
+|   `r` varchar(10) NOT NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`a`)
+| PARTITION BY LIST (`a`, `r`)
+| (PARTITION p1 VALUES IN (("1", "x"),("2", "y z")))
+| DISTRIBUTED BY HASH(`a`) BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| column_shapes
+: bytes
+| CREATE TABLE `column_shapes` (
+|   `k` int NOT NULL,
+|   `quoted_null` varchar(50) NULL DEFAULT "NULL",
+|   `quoted_now` varchar(50) NULL DEFAULT "CURRENT_TIMESTAMP",
+|   `quoted_call` varchar(50) NULL DEFAULT "uuid()",
+|   `today` date NULL DEFAULT CURRENT_DATE,
+|   `empty` varchar(50) NULL DEFAULT "",
+|   `escaped` varchar(20) NULL DEFAULT "a\'b\\c"d",
+|   `nested` struct<a:int,b:array<text>> NULL,
+|   `pairs` map<int,text> NULL,
+|   `amount` decimal(38,9) NULL DEFAULT "1.5",
+|   `large` largeint NULL DEFAULT "1",
+|   `flag` boolean NULL DEFAULT "true",
+|   `body` text NULL,
+|   `doc` variant NULL,
+|   `order` int NULL COMMENT "ab\"c''
+| d",
+|   INDEX body_words (`body`) USING INVERTED PROPERTIES("lower_case" = "true", "parser" = "english", "support_phrase" = "true") COMMENT 'ic\"x''y'
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'it''s \"a\" \ table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "bloom_filter_columns" = "quoted_null",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| default_lists
+: bytes
+| CREATE TABLE `default_lists` (
+|   `a` int NOT NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`a`)
+| PARTITION BY LIST (`a`)
+| (PARTITION other,
+| PARTITION p1 VALUES IN ("1"))
+| DISTRIBUTED BY HASH(`a`) BUCKETS 2
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
 | "min_load_replica_num" = "-1",
@@ -1401,9 +2455,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261229 VALUES [('2026-12-29'), ('2026-12-30')),
-| PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')))
+| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
+| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -1422,6 +2476,35 @@
 | "dynamic_partition.hot_partition_num" = "0",
 | "dynamic_partition.reserved_history_periods" = "NULL",
 | "dynamic_partition.storage_policy" = "",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "enable_unique_key_merge_on_write" = "true",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728",
+| "enable_mow_light_delete" = "false"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| identities
+: bytes
+| CREATE TABLE `identities` (
+|   `k` bigint NOT NULL AUTO_INCREMENT(100),
+|   `stamped` datetime(3) NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+|   `updated` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+| ) ENGINE=OLAP
+| UNIQUE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
 | "storage_medium" = "hdd",
 | "storage_format" = "V2",
 | "inverted_index_storage_format" = "V2",
@@ -1475,6 +2558,35 @@
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | DISTRIBUTED BY RANDOM BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| open_range
+: bytes
+| CREATE TABLE `open_range` (
+|   `d` date NOT NULL,
+|   `k` int NOT NULL
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`d`, `k`)
+| PARTITION BY RANGE(`d`, `k`)
+| (PARTITION p0 VALUES [('0000-01-01', "-2147483648"), ('2025-01-01', "5")),
+| PARTITION p1 VALUES [('2025-01-01', "5"), (MAXVALUE, MAXVALUE)))
+| DISTRIBUTED BY HASH(`d`) BUCKETS 2
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
 | "min_load_replica_num" = "-1",
@@ -1672,6 +2784,22 @@
 < column "collation_connection" "CHAR"
 < row
 : bytes
+| commented_view
+: bytes
+| CREATE VIEW `commented_view`
+| (a comment 'it''s "a" \ key',b)
+|  COMMENT 'a "view"' AS SELECT `internal`.`omni_dump_corpus`.`duplicate_keys`.`k` AS `a`, concat(`internal`.`omni_dump_corpus`.`duplicate_keys`.`v`, 'q''x\\y') AS `b` FROM `internal`.`omni_dump_corpus`.`duplicate_keys`;
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_0900_bin
+< result
+< column "View" "CHAR"
+< column "Create View" "CHAR"
+< column "character_set_client" "CHAR"
+< column "collation_connection" "CHAR"
+< row
+: bytes
 | cyc_child
 : bytes
 | CREATE VIEW `cyc_child`
@@ -1744,6 +2872,34 @@
 < column "Create Materialized View" "CHAR"
 < row
 : bytes
+| partitioned_mv
+: bytes
+| CREATE MATERIALIZED VIEW partitioned_mv
+| (d comment 'the "day"',v)
+| BUILD DEFERRED REFRESH AUTO ON SCHEDULE EVERY 1 DAY STARTS "2030-01-01 00:00:00"
+| DUPLICATE KEY(`d`)
+| COMMENT 'REFRESH \"nothing\"'
+| PARTITION BY (`d`)
+| DISTRIBUTED BY RANDOM BUCKETS 2
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| )
+| AS SELECT `internal`.`omni_dump_corpus`.`dynamic_partitions`.`d`, `internal`.`omni_dump_corpus`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_corpus`.`dynamic_partitions`
+< result
+< column "Materialized View" "CHAR"
+< column "Create Materialized View" "CHAR"
+< row
+: bytes
 | z_parent_mv
 : bytes
 | CREATE MATERIALIZED VIEW z_parent_mv
@@ -1779,11 +2935,18 @@
 | END
 > query
 | DESC `omni_dump_corpus`.`aggregate_keys` ALL;
+| DESC `omni_dump_corpus`.`aggregate_types` ALL;
 | DESC `omni_dump_corpus`.`auto_partitions` ALL;
+| DESC `omni_dump_corpus`.`automatic_lists` ALL;
+| DESC `omni_dump_corpus`.`column_lists` ALL;
+| DESC `omni_dump_corpus`.`column_shapes` ALL;
+| DESC `omni_dump_corpus`.`default_lists` ALL;
 | DESC `omni_dump_corpus`.`duplicate_keys` ALL;
 | DESC `omni_dump_corpus`.`dynamic_partitions` ALL;
+| DESC `omni_dump_corpus`.`identities` ALL;
 | DESC `omni_dump_corpus`.`list_partitions` ALL;
 | DESC `omni_dump_corpus`.`materialized_view_base` ALL;
+| DESC `omni_dump_corpus`.`open_range` ALL;
 | DESC `omni_dump_corpus`.`select_mv_base` ALL;
 | DESC `omni_dump_corpus`.`sync_mv_base` ALL;
 | DESC `omni_dump_corpus`.`unique_keys` ALL
@@ -1911,6 +3074,142 @@
 < column "WhereClause" "CHAR"
 < row
 : bytes
+| aggregate_types
+: bytes
+| AGG_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| h
+: bytes
+| hll
+: bytes
+| hll
+: bytes
+| No
+: bytes
+| false
+: bytes
+|q "\x00"
+: bytes
+| HLL_UNION
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| bitmap
+: bytes
+| bitmap
+: bytes
+| No
+: bytes
+| false
+: bytes
+|q "\x00"
+: bytes
+| BITMAP_UNION
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| q
+: bytes
+| quantile_state
+: bytes
+| quantile_state
+: bytes
+| No
+: bytes
+| false
+: null
+: bytes
+| QUANTILE_UNION
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| r
+: bytes
+| int
+: bytes
+| int
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| 1
+: bytes
+| REPLACE_IF_NOT_NULL
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
 | auto_partitions
 : bytes
 | DUP_KEYS
@@ -1951,6 +3250,547 @@
 : null
 : bytes
 | NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| automatic_lists
+: bytes
+| DUP_KEYS
+: bytes
+| r
+: bytes
+| varchar(10)
+: bytes
+| varchar(10)
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| int
+: bytes
+| int
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| column_lists
+: bytes
+| DUP_KEYS
+: bytes
+| a
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| r
+: bytes
+| varchar(10)
+: bytes
+| varchar(10)
+: bytes
+| No
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| column_shapes
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| quoted_null
+: bytes
+| varchar(50)
+: bytes
+| varchar(50)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| NULL
+: bytes
+| NONE,BLOOM_FILTER
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| quoted_now
+: bytes
+| varchar(50)
+: bytes
+| varchar(50)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| CURRENT_TIMESTAMP
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| quoted_call
+: bytes
+| varchar(50)
+: bytes
+| varchar(50)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| uuid()
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| today
+: bytes
+| DATE
+: bytes
+| datev2
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| CURRENT_DATE
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| empty
+: bytes
+| varchar(50)
+: bytes
+| varchar(50)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+|
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| escaped
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a\'b\\c"d
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| nested
+: bytes
+| struct<a:int,b:array<text>>
+: bytes
+| struct<a:int,b:array<text>>
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| pairs
+: bytes
+| map<int,text>
+: bytes
+| map<int,text>
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| amount
+: bytes
+| DECIMAL(38, 9)
+: bytes
+| decimalv3(38,9)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| 1.5
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| large
+: bytes
+| largeint
+: bytes
+| largeint
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| 1
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| flag
+: bytes
+| boolean
+: bytes
+| boolean
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| true
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| body
+: bytes
+| text
+: bytes
+| text
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| doc
+: bytes
+| variant
+: bytes
+| variant
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| order
+: bytes
+| int
+: bytes
+| int
+: bytes
+| Yes
+: bytes
+| false
+: null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| default_lists
+: bytes
+| DUP_KEYS
+: bytes
+| a
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
 : bytes
 | true
 : bytes
@@ -2142,6 +3982,93 @@
 < column "WhereClause" "CHAR"
 < row
 : bytes
+| identities
+: bytes
+| UNIQUE_KEYS
+: bytes
+| k
+: bytes
+| bigint
+: bytes
+| bigint
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| stamped
+: bytes
+| DATETIME(3)
+: bytes
+| datetimev2(3)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| CURRENT_TIMESTAMP(3)
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| updated
+: bytes
+| DATETIME
+: bytes
+| datetimev2(0)
+: bytes
+| No
+: bytes
+| false
+: bytes
+| CURRENT_TIMESTAMP
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
 | list_partitions
 : bytes
 | DUP_KEYS
@@ -2243,6 +4170,67 @@
 : null
 : bytes
 | NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| open_range
+: bytes
+| DUP_KEYS
+: bytes
+| d
+: bytes
+| DATE
+: bytes
+| datev2
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
 : bytes
 | true
 : bytes
@@ -2626,7 +4614,7 @@
 : bytes
 | smv_total
 : bytes
-| CREATE MATERIALIZED VIEW smv_total AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+| CREATE MATERIALIZED VIEW `smv_total` AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
 > query
 | SHOW FULL FUNCTIONS FROM `omni_dump_corpus`
 < result
