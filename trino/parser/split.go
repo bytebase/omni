@@ -1,5 +1,7 @@
 package parser
 
+import "strings"
+
 // Segment represents one top-level SQL statement extracted from a source
 // string.
 //
@@ -61,11 +63,20 @@ const (
 // function-definition statement, which is exactly the context stateInBody
 // tracks.
 func Split(input string) []Segment {
+	return split(NewLexer(input))
+}
+
+// split leaves the lexer at EOF when it scans for delimiters, so the
+// strict parser can also read errors in segments it skips.
+func split(l *Lexer) []Segment {
+	input := l.input
 	if len(input) == 0 {
 		return nil
 	}
 
-	l := NewLexer(input)
+	if !strings.Contains(input, ";") {
+		return []Segment{{Text: input, ByteEnd: len(input)}}
+	}
 	var segments []Segment
 	stmtStart := 0
 	state := stateTop

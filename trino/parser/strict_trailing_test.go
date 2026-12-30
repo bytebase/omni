@@ -207,8 +207,33 @@ func TestStrictParseCorpusCanary(t *testing.T) {
 	t.Logf("canary verified %d corpus statements", checked)
 }
 
-// TestStrictParseManyLexErrorsStayLinear: strict mode lexes the whole input
-// again and promotes each lex error the per-segment parses missed. Checking
+// TestStrictParseMissedLexErrors checks both ways a lexical error can
+// escape the statement parser: it stopped early, or skipped the segment.
+func TestStrictParseMissedLexErrors(t *testing.T) {
+	for _, tc := range []struct {
+		sql        string
+		statements int
+		errors     int
+	}{
+		{"SELECT ) FROM t WHERE a = 1 /*", 0, 2},
+		{"SELECT 1; /*", 1, 1},
+		{"SELECT 1; SELECT ) FROM t WHERE a = 1 /*", 1, 2},
+		{"SELECT ';' /*", 0, 1},
+	} {
+		file, err := Parse(tc.sql)
+		errs := AllErrors(err)
+		if len(file.Stmts) != tc.statements || len(errs) != tc.errors {
+			t.Errorf("Parse(%q) returned %d statements and %v, want %d statements and %d errors", tc.sql, len(file.Stmts), errs, tc.statements, tc.errors)
+			continue
+		}
+		if last := errs[len(errs)-1]; last.Position != strings.Index(tc.sql, "/*") || !strings.Contains(last.Message, "comment") {
+			t.Errorf("Parse(%q) last error = %v, want unterminated comment at /*", tc.sql, last)
+		}
+	}
+}
+
+// TestStrictParseManyLexErrorsStayLinear: strict mode promotes each
+// lexical error the per-segment parses missed. Checking
 // each one against every error reported so far made 80,000 stray bytes take
 // seconds; this input takes minutes that way and milliseconds now.
 func TestStrictParseManyLexErrorsStayLinear(t *testing.T) {
