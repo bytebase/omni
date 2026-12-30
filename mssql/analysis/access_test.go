@@ -121,6 +121,88 @@ func TestResolveAccessTables(t *testing.T) {
 	}
 }
 
+// TestResolveAccessEncryptedViews holds access to reading an encrypted view
+// through the tables its sync names.
+func TestResolveAccessEncryptedViews(t *testing.T) {
+	for _, tc := range []struct {
+		view               string
+		behind, unexpanded []string
+	}{
+		{view: "v_enc", behind: []string{"t", "t1"}},
+		{view: "v_enc_gone", behind: []string{"gone", "t"}, unexpanded: []string{"gone"}},
+		{view: "v_enc_hidden", unexpanded: []string{"v_enc_hidden"}},
+		{view: "v_over_enc", behind: []string{"t", "t1", "v_enc"}},
+		{view: "v_over_hidden", behind: []string{"t1", "v_enc_hidden"}, unexpanded: []string{"v_enc_hidden"}},
+	} {
+		names := func(tables ...string) analysis.ColumnSet {
+			resources := analysis.ColumnSet{}
+			for _, table := range tables {
+				resources[analysis.ColumnResource{Database: "db", Schema: "dbo", Table: table}] = true
+			}
+			return resources
+		}
+		access, _, err := resolveAccess("SELECT a FROM "+tc.view, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !maps.Equal(access.Tables, names(tc.view)) || !maps.Equal(access.TablesBehindViews, names(tc.behind...)) || !maps.Equal(access.Unexpanded, names(tc.unexpanded...)) {
+			t.Errorf("%s: got tables %v, behind views %v, unexpanded %v", tc.view, access.Tables, access.TablesBehindViews, access.Unexpanded)
+		}
+	}
+}
+
+// TestResolveAccessReadsKnown holds ReadsKnown to a query that returns nothing
+// but what the tables it names hold.
+func TestResolveAccessReadsKnown(t *testing.T) {
+	for statement, want := range map[string]bool{
+		"SELECT a, UPPER(b), COUNT(*) OVER (PARTITION BY c) FROM t WHERE a = 1":            true,
+		"WITH x AS (SELECT a FROM t) SELECT * FROM x UNION ALL SELECT a FROM other.dbo.t2": true,
+		"SELECT s.value FROM t CROSS APPLY STRING_SPLIT(t.b, ',') AS s":                    true,
+		"SELECT * FROM v_enc WHERE a = 1":                                                  true,
+		"SELECT * FROM v_over_enc":                                                         true,
+		"SELECT * FROM v_other":                                                            true,
+		"SELECT * FROM t_sum":                                                              true,
+		"SELECT a, @@SPID FROM t":                                                          true,
+		"SELECT * FROM v_enc_hidden":                                                       false,
+		"SELECT * FROM v_over_hidden":                                                      false,
+		"SELECT * FROM v_enc_gone":                                                         false,
+		"SELECT * FROM gone":                                                               false,
+		"SELECT a, dbo.f(a) FROM t":                                                        false,
+		"SELECT a FROM t WHERE a = other.dbo.f(1)":                                         false,
+		"SELECT a, (SELECT MAX(dbo.f(b)) FROM t1) FROM t":                                  false,
+		"SELECT * FROM v_calls":                                                            false,
+		"SELECT * FROM v_enc_calls":                                                        false,
+		"SELECT a FROM t_calls":                                                            false,
+		"SELECT * FROM t CROSS APPLY fn(t.a) AS f":                                         false,
+		"SELECT * FROM t CROSS APPLY dbo.fn(t.a) AS f":                                     false,
+		"SELECT * FROM v_query":                                                            false,
+		"SELECT * FROM v_sys":                                                              false,
+		"SELECT * FROM sys.objects":                                                        false,
+		"SELECT * FROM PREDICT(MODEL = (SELECT b FROM t1), DATA = t AS d) WITH (s FLOAT) AS p": false,
+		"SELECT geography::Point(a, b, 4326) FROM t":                                           false,
+		"SELECT t.a, x.a FROM t JOIN #x AS x ON x.a = t.a":                                     false,
+		"SELECT t.a, x.a FROM t CROSS JOIN @x AS x":                                            false,
+		"SELECT a, @v FROM t":                                  false,
+		"SELECT a INTO copied FROM t":                          false,
+		"INSERT INTO t (a) OUTPUT inserted.a SELECT a FROM t1": false,
+		"UPDATE t SET a = 1 OUTPUT deleted.a":                  false,
+		"DECLARE @v INT = (SELECT MAX(a) FROM t)":              false,
+		"SET @v = (SELECT MAX(a) FROM t)":                      false,
+		"SELECT 1":                                             true,
+		"EXEC p":                                               false,
+		"IF EXISTS (SELECT 1 FROM t) SELECT a FROM t1":         false,
+	} {
+		access, _, err := resolveAccess(statement, ResolveOptions{DefaultDatabase: "db", IgnoreCaseSensitive: true, Catalog: testCatalog()})
+		if err != nil {
+			t.Errorf("%q: %v", statement, err)
+			continue
+		}
+		if access.ReadsKnown != want {
+			t.Errorf("%q: ReadsKnown is %t", statement, access.ReadsKnown)
+		}
+	}
+}
+
 // TestResolveAccessPlanOutput holds access to marking the statements a plan
 // comes back for as a span does.
 func TestResolveAccessPlanOutput(t *testing.T) {

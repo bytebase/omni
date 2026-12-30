@@ -372,7 +372,7 @@ func (p *Parser) parsePolicyColumns(columnMask bool) error {
 					return err
 				}
 			} else if p.cur().Kind.isIdentifier() && !p.atWords("ON", "COLUMN") && !p.atWords("USING", "COLUMNS") {
-				p.advance()
+				p.advanceName()
 			}
 			if !p.match(tokComma) {
 				break
@@ -435,7 +435,7 @@ func (p *Parser) parseFreeWordList(stop TokenKind) error {
 	for {
 		words := 0
 		for p.cur().Kind.isIdentifier() && p.cur().Kind != stop {
-			p.advance()
+			p.advanceName()
 			words++
 		}
 		if words == 0 || words > maxWords {
