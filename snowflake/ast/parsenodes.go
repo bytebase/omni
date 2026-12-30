@@ -184,6 +184,14 @@ const (
 	TypeGeography             // GEOGRAPHY
 	TypeGeometry              // GEOMETRY
 	TypeVector                // VECTOR — has ElementType + VectorDim
+	TypeDecfloat              // DECFLOAT — may have (precision)
+	TypeUUID                  // UUID
+	TypeInterval              // INTERVAL <qualifier> — has Interval
+	TypeMap                   // MAP — has KeyType + ElementType
+	TypePeriod                // PERIOD — has ElementType
+	TypeFile                  // FILE
+	TypeIPAddress             // IPADDRESS
+	TypeUserDefined           // a type made by CREATE TYPE — has UserType
 )
 
 // String returns the human-readable name of the TypeKind.
@@ -233,6 +241,22 @@ func (k TypeKind) String() string {
 		return "Geometry"
 	case TypeVector:
 		return "Vector"
+	case TypeDecfloat:
+		return "Decfloat"
+	case TypeUUID:
+		return "UUID"
+	case TypeInterval:
+		return "Interval"
+	case TypeMap:
+		return "Map"
+	case TypePeriod:
+		return "Period"
+	case TypeFile:
+		return "File"
+	case TypeIPAddress:
+		return "IPAddress"
+	case TypeUserDefined:
+		return "UserDefined"
 	default:
 		return "Unknown"
 	}
@@ -249,19 +273,51 @@ func (k TypeKind) String() string {
 //	DOUBLE PRECISION     → Kind=TypeFloat, Name="DOUBLE PRECISION", Params=nil
 //	ARRAY(VARCHAR)       → Kind=TypeArray, Name="ARRAY", ElementType=&TypeName{...}
 //	VECTOR(INT, 256)     → Kind=TypeVector, Name="VECTOR", ElementType=&TypeName{...}, VectorDim=256
+//	MAP(VARCHAR, INT)    → Kind=TypeMap, Name="MAP", KeyType=&TypeName{...}, ElementType=&TypeName{...}
+//	OBJECT(a INT)        → Kind=TypeObject, Name="OBJECT", Fields=[a INT]
+//	INTERVAL DAY(3)      → Kind=TypeInterval, Name="INTERVAL", Interval=&IntervalQualifier{...}
+//	S."a b"              → Kind=TypeUserDefined, Name=`S."a b"`, UserType=&ObjectName{...}
 //
-// TypeName is a Node. The walker descends into ElementType when non-nil.
+// TypeName is a Node. The walker descends into KeyType, ElementType, Fields
+// and UserType.
 type TypeName struct {
-	Kind        TypeKind  // classified type category
-	Name        string    // source text of the type name for round-tripping
-	Params      []int     // numeric type parameters; nil if absent
-	ElementType *TypeName // element type for ARRAY and VECTOR; nil otherwise
-	VectorDim   int       // dimension for VECTOR(type, dim); -1 if not VECTOR
+	Kind           TypeKind           // classified type category
+	Name           string             // source text of the type name for round-tripping
+	Params         []int              // numeric type parameters; nil if absent
+	KeyType        *TypeName          // key type for MAP; nil otherwise
+	ElementType    *TypeName          // element type for ARRAY, VECTOR and PERIOD, value type for MAP; nil otherwise
+	ElementNotNull bool               // NOT NULL after the element type of ARRAY or the value type of MAP
+	Fields         []*ObjectTypeField // keys of a structured OBJECT; empty but not nil for OBJECT(), nil for a bare OBJECT
+	VectorDim      int                // dimension for VECTOR(type, dim); -1 if not VECTOR
+	Interval       *IntervalQualifier // qualifier for INTERVAL; nil otherwise
+	UserType       *ObjectName        // name of a user-defined type; nil otherwise
 	Loc
 }
 
-// Compile-time assertion that *TypeName satisfies Node.
-var _ Node = (*TypeName)(nil)
+// ObjectTypeField is one <key> <value_type> [ NOT NULL ] of a structured
+// OBJECT type.
+type ObjectTypeField struct {
+	Name    Ident
+	Type    *TypeName
+	NotNull bool
+	Loc
+}
+
+// IntervalQualifier is what follows INTERVAL in an interval type:
+// <unit> [ (<precision>) ] [ TO <unit> [ (<fractional_seconds_precision>) ] ].
+// SECOND(5, 6) has Precision 5 and FractionalPrecision 6.
+type IntervalQualifier struct {
+	From                string // YEAR, MONTH, DAY, HOUR, MINUTE or SECOND
+	To                  string // the unit after TO; empty if absent
+	Precision           int    // precision of From; -1 if absent
+	FractionalPrecision int    // fractional seconds precision; -1 if absent
+}
+
+// Compile-time assertions that the type nodes satisfy Node.
+var (
+	_ Node = (*TypeName)(nil)
+	_ Node = (*ObjectTypeField)(nil)
+)
 
 // ---------------------------------------------------------------------------
 // Expression enums
@@ -588,6 +644,14 @@ type IntervalExpr struct {
 	Loc
 }
 
+// TypedLiteral represents a string constant written after its type:
+// DATE '2020-01-01'.
+type TypedLiteral struct {
+	Type  *TypeName
+	Value *Literal
+	Loc
+}
+
 // CollateExpr represents expr COLLATE collation_name.
 type CollateExpr struct {
 	Expr      Node
@@ -747,6 +811,7 @@ var (
 	_ Node = (*UnaryExpr)(nil)
 	_ Node = (*ParenExpr)(nil)
 	_ Node = (*CastExpr)(nil)
+	_ Node = (*TypedLiteral)(nil)
 	_ Node = (*CaseExpr)(nil)
 	_ Node = (*FuncCallExpr)(nil)
 	_ Node = (*IffExpr)(nil)

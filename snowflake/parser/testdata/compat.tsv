@@ -14313,7 +14313,7 @@ reject	undocumented	docs	alterFunction(IF_EXISTS)?/IF_EXISTS!truncate	ALTER FUNC
 reject	undocumented	docs	alterFunction(IF_EXISTS)?/IF_EXISTS!insert	ALTER FUNCTION IF EXISTS zzz a() SET SECURE
 reject	undocumented	docs	alterFunction(IF_EXISTS)?/IF_EXISTS!swap	ALTER FUNCTION IGNORE EXISTS a() SET SECURE
 accept	accept	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	ALTER FUNCTION a() SET SECURE
-reject	undocumented	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER FUNCTION a(zzz) SET SECURE
+accept	undocumented	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER FUNCTION a(zzz) SET SECURE
 accept	accept	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	ALTER FUNCTION a(INT) SET SECURE
 reject	undocumented	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!truncate	ALTER FUNCTION a(
 reject	undocumented	docs	alterFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	ALTER FUNCTION a(INT zzz) SET SECURE
@@ -14712,7 +14712,7 @@ reject	undocumented	docs	alterFunctionSpcs(IF_EXISTS)?/IF_EXISTS!drop-2	ALTER FU
 reject	undocumented	docs	alterFunctionSpcs(IF_EXISTS)?/IF_EXISTS!insert	ALTER FUNCTION IF EXISTS zzz a() UNSET CONTEXT_HEADERS
 reject	undocumented	docs	alterFunctionSpcs(IF_EXISTS)?/IF_EXISTS!swap	ALTER FUNCTION IGNORE EXISTS a() UNSET CONTEXT_HEADERS
 accept	accept	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	ALTER FUNCTION a() UNSET CONTEXT_HEADERS
-reject	undocumented	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER FUNCTION a(zzz) UNSET CONTEXT_HEADERS
+accept	undocumented	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER FUNCTION a(zzz) UNSET CONTEXT_HEADERS
 accept	accept	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	ALTER FUNCTION a(INT) UNSET CONTEXT_HEADERS
 reject	undocumented	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	ALTER FUNCTION a(INT zzz) UNSET CONTEXT_HEADERS
 accept	undocumented	docs	alterFunctionSpcs(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	ALTER FUNCTION a(INTEGER) UNSET CONTEXT_HEADERS
@@ -19558,7 +19558,7 @@ reject	undocumented	docs	alterProcedure(IF_EXISTS)?/IF_EXISTS!truncate	ALTER PRO
 reject	undocumented	docs	alterProcedure(IF_EXISTS)?/IF_EXISTS!insert	ALTER PROCEDURE IF EXISTS zzz a() UNSET COMMENT
 reject	undocumented	docs	alterProcedure(IF_EXISTS)?/IF_EXISTS!swap	ALTER PROCEDURE IGNORE EXISTS a() UNSET COMMENT
 accept	accept	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	ALTER PROCEDURE a() UNSET COMMENT
-reject	undocumented	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER PROCEDURE a(zzz) UNSET COMMENT
+accept	undocumented	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	ALTER PROCEDURE a(zzz) UNSET COMMENT
 accept	accept	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	ALTER PROCEDURE a(INT) UNSET COMMENT
 reject	undocumented	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!truncate	ALTER PROCEDURE a(
 reject	undocumented	docs	alterProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	ALTER PROCEDURE a(INT zzz) UNSET COMMENT
@@ -40767,16 +40767,16 @@ reject	undocumented	docs	createIcebergTable((_ID_DATA_TYPE?_(DEFAULT_EXPR)?_(,_I
 reject	undocumented	docs	createIcebergTable((_ID_DATA_TYPE?_(DEFAULT_EXPR)?_(,_I~35303d38)?/(_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~12d3a624!truncate	CREATE ICEBERG TABLE a(a
 reject	undocumented	docs	createIcebergTable((_ID_DATA_TYPE?_(DEFAULT_EXPR)?_(,_I~35303d38)?/(_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~12d3a624!insert	CREATE ICEBERG TABLE a(a) zzz AS SELECT 1
 accept	accept	docs	createIcebergTable(DATA_TYPE)?/%empty	CREATE ICEBERG TABLE a(a) AS SELECT 1
-reject	undocumented	docs	createIcebergTable(DATA_TYPE)?/%empty!insert	CREATE ICEBERG TABLE a(a zzz) AS SELECT 1
+accept	undocumented	docs	createIcebergTable(DATA_TYPE)?/%empty!insert	CREATE ICEBERG TABLE a(a zzz) AS SELECT 1
 accept	accept	docs	createIcebergTable(DATA_TYPE)?/DATA_TYPE	CREATE ICEBERG TABLE a(a INT) AS SELECT 1
 reject	undocumented	docs	createIcebergTable(DATA_TYPE)?/DATA_TYPE!insert	CREATE ICEBERG TABLE a(a INT zzz) AS SELECT 1
 accept	undocumented	docs	createIcebergTable(DATA_TYPE)?/DATA_TYPE!swap	CREATE ICEBERG TABLE a(a INTEGER) AS SELECT 1
 accept	accept	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/%empty	CREATE ICEBERG TABLE a(a) AS SELECT 1
 accept	accept	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87	CREATE ICEBERG TABLE a(a, a) AS SELECT 1
-reject	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!drop-1	CREATE ICEBERG TABLE a(a a) AS SELECT 1
+accept	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!drop-1	CREATE ICEBERG TABLE a(a a) AS SELECT 1
 accept	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!drop-2	CREATE ICEBERG TABLE a(a,) AS SELECT 1
 reject	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!truncate	CREATE ICEBERG TABLE a(a,
-reject	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!insert	CREATE ICEBERG TABLE a(a, a zzz) AS SELECT 1
+accept	undocumented	docs	createIcebergTable(,_ID_DATA_TYPE?_(DEFAULT_EXPR)?)*/,_ID_(DATA_TYPE)?_(DEFAULT_EXPR)?_(,_ID_DATA_TYPE?_(DEF~02cebb87!insert	CREATE ICEBERG TABLE a(a, a zzz) AS SELECT 1
 accept	accept	docs	createIcebergTable(ENABLE_ICEBERG_MERGE_ON_READ_=_(TRUE|FALSE))*/%empty	CREATE ICEBERG TABLE a AS SELECT 1
 accept	accept	docs	createIcebergTable(ENABLE_ICEBERG_MERGE_ON_READ_=_(TRUE|FALSE))*/ENABLE_ICEBERG_MERGE_ON_READ_=_(TRUE|FALSE)_(ENABLE_ICE~bdc742e4	CREATE ICEBERG TABLE a ENABLE_ICEBERG_MERGE_ON_READ = TRUE AS SELECT 1
 reject	undocumented	docs	createIcebergTable(ENABLE_ICEBERG_MERGE_ON_READ_=_(TRUE|FALSE))*/ENABLE_ICEBERG_MERGE_ON_READ_=_(TRUE|FALSE)_(ENABLE_ICE~bdc742e4!drop-1	CREATE ICEBERG TABLE a = TRUE AS SELECT 1
@@ -41903,7 +41903,7 @@ accept	accept	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*	CREATE IC
 reject	undocumented	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*!drop-1	CREATE ICEBERG TABLE a(a INT MASKING POLICY a a) AS SELECT 1
 accept	undocumented	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*!drop-2	CREATE ICEBERG TABLE a(a INT MASKING POLICY a,) AS SELECT 1
 reject	undocumented	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*!truncate	CREATE ICEBERG TABLE a(a INT MASKING POLICY a,
-reject	undocumented	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*!insert	CREATE ICEBERG TABLE a(a INT MASKING POLICY a, a zzz) AS SELECT 1
+accept	undocumented	docs	createIcebergTableRest(,_QNAME)*/,_QNAME_(,_QNAME)*!insert	CREATE ICEBERG TABLE a(a INT MASKING POLICY a, a zzz) AS SELECT 1
 accept	accept	docs	createIcebergTableRest_partitionExpression/ID	CREATE ICEBERG TABLE a PARTITION BY(a)
 accept	accept	docs	createIcebergTableRest_partitionExpression/BUCKET_(_NUMBER_,_ID_)	CREATE ICEBERG TABLE a PARTITION BY(BUCKET(1, a))
 accept	accept	docs	createIcebergTableRest_partitionExpression/TRUNCATE_(_NUMBER_,_ID_)	CREATE ICEBERG TABLE a PARTITION BY(TRUNCATE(1, a))
@@ -42202,7 +42202,7 @@ reject	undocumented	docs	createIcebergTableSnowflake(,_QNAME)*/%empty!insert	CRE
 accept	accept	docs	createIcebergTableSnowflake(,_QNAME)*/,_QNAME_(,_QNAME)*	CREATE ICEBERG TABLE a(a INT MASKING POLICY a, a) ROW ACCESS POLICY a ON(a) AS SELECT 1
 reject	undocumented	docs	createIcebergTableSnowflake(,_QNAME)*/,_QNAME_(,_QNAME)*!drop-1	CREATE ICEBERG TABLE a(a INT MASKING POLICY a a) ROW ACCESS POLICY a ON(a) AS SELECT 1
 accept	undocumented	docs	createIcebergTableSnowflake(,_QNAME)*/,_QNAME_(,_QNAME)*!drop-2	CREATE ICEBERG TABLE a(a INT MASKING POLICY a,) ROW ACCESS POLICY a ON(a) AS SELECT 1
-reject	undocumented	docs	createIcebergTableSnowflake(,_QNAME)*/,_QNAME_(,_QNAME)*!insert	CREATE ICEBERG TABLE a(a INT MASKING POLICY a, a zzz) ROW ACCESS POLICY a ON(a) AS SELECT 1
+accept	undocumented	docs	createIcebergTableSnowflake(,_QNAME)*/,_QNAME_(,_QNAME)*!insert	CREATE ICEBERG TABLE a(a INT MASKING POLICY a, a zzz) ROW ACCESS POLICY a ON(a) AS SELECT 1
 accept	accept	docs	createIcebergTableSnowflake_inlineConstraint/(CONSTRAINT_ID)?_(UNIQUE|PRIMARY_KEY|(FOREIGN_KEY)?_RE~~1f21c2b0	CREATE ICEBERG TABLE a(a INT UNIQUE)
 accept	accept	docs	createIcebergTableSnowflake_inlineConstraint(CONSTRAINT_ID)?/%empty	CREATE ICEBERG TABLE a(a INT UNIQUE)
 accept	accept	docs	createIcebergTableSnowflake_inlineConstraint(CONSTRAINT_ID)?/CONSTRAINT_ID	CREATE ICEBERG TABLE a(a INT CONSTRAINT a UNIQUE)
@@ -50904,16 +50904,16 @@ reject	undocumented	docs	createTable((_ID_DATA_TYPE?_(,_ID_DATA_TYPE?)*_))?/(_ID
 reject	undocumented	docs	createTable((_ID_DATA_TYPE?_(,_ID_DATA_TYPE?)*_))?/(_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*_)!truncate	CREATE TABLE a(a
 reject	undocumented	docs	createTable((_ID_DATA_TYPE?_(,_ID_DATA_TYPE?)*_))?/(_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*_)!insert	CREATE TABLE a(a) zzz AS SELECT 1
 accept	accept	docs	createTable(DATA_TYPE)?/%empty	CREATE TABLE a(a) AS SELECT 1
-reject	undocumented	docs	createTable(DATA_TYPE)?/%empty!insert	CREATE TABLE a(a zzz) AS SELECT 1
+accept	undocumented	docs	createTable(DATA_TYPE)?/%empty!insert	CREATE TABLE a(a zzz) AS SELECT 1
 accept	accept	docs	createTable(DATA_TYPE)?/DATA_TYPE	CREATE TABLE a(a INT) AS SELECT 1
 reject	undocumented	docs	createTable(DATA_TYPE)?/DATA_TYPE!insert	CREATE TABLE a(a INT zzz) AS SELECT 1
 accept	undocumented	docs	createTable(DATA_TYPE)?/DATA_TYPE!swap	CREATE TABLE a(a INTEGER) AS SELECT 1
 accept	accept	docs	createTable(,_ID_DATA_TYPE?)*/%empty	CREATE TABLE a(a) AS SELECT 1
 accept	accept	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*	CREATE TABLE a(a, a) AS SELECT 1
-reject	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!drop-1	CREATE TABLE a(a a) AS SELECT 1
+accept	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!drop-1	CREATE TABLE a(a a) AS SELECT 1
 accept	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!drop-2	CREATE TABLE a(a,) AS SELECT 1
 reject	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!truncate	CREATE TABLE a(a,
-reject	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!insert	CREATE TABLE a(a, a zzz) AS SELECT 1
+accept	undocumented	docs	createTable(,_ID_DATA_TYPE?)*/,_ID_(DATA_TYPE)?_(,_ID_DATA_TYPE?)*!insert	CREATE TABLE a(a, a zzz) AS SELECT 1
 accept	accept	docs	createTable(COPY_=_(_(COMMENTS|TAGS|GRANTS)_(,_(~5bbf3e9b)*/%empty	CREATE TABLE a AS SELECT 1
 accept	accept	docs	createTable(COPY_=_(_(COMMENTS|TAGS|GRANTS)_(,_(~5bbf3e9b)*/COPY_=_(_(COMMENTS|TAGS|GRANTS)_(,_(COMMENTS|TAGS|GRANT~7e7a5727	CREATE TABLE a COPY =(COMMENTS) AS SELECT 1
 reject	undocumented	docs	createTable(COPY_=_(_(COMMENTS|TAGS|GRANTS)_(,_(~5bbf3e9b)*/COPY_=_(_(COMMENTS|TAGS|GRANTS)_(,_(COMMENTS|TAGS|GRANT~7e7a5727!drop-1	CREATE TABLE a =(COMMENTS) AS SELECT 1
@@ -51613,7 +51613,7 @@ accept	accept	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_
 reject	undocumented	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_ID!drop-1	ALTER TABLE a ADD a CHECK(1)
 reject	undocumented	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_ID!drop-2	ALTER TABLE a ADD CONSTRAINT CHECK(1)
 reject	undocumented	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_ID!insert	ALTER TABLE a ADD CONSTRAINT a zzz CHECK(1)
-reject	undocumented	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_ID!swap	ALTER TABLE a ADD CONSUMER a CHECK(1)
+accept	undocumented	docs	createTableConstraint_outoflineCH(CONSTRAINT_ID)?/CONSTRAINT_ID!swap	ALTER TABLE a ADD CONSUMER a CHECK(1)
 accept	accept	docs	createTableConstraint_outoflineCH(ENABLE_(VALIDATE|NOVALIDATE))?/%empty	ALTER TABLE a ADD CHECK(1)
 accept	accept	docs	createTableConstraint_outoflineCH(ENABLE_(VALIDATE|NOVALIDATE))?/ENABLE_(VALIDATE|NOVALIDATE)	ALTER TABLE a ADD CHECK(1) ENABLE VALIDATE
 accept	accept	docs	createTableConstraint_outoflineCH(ENABLE_(VALIDATE|NOVALIDATE))?/ENABLE_(VALIDATE|NOVALIDATE)!drop-1	ALTER TABLE a ADD CHECK(1) VALIDATE
@@ -53522,7 +53522,7 @@ accept	accept	docs	descFunction(DESC|DESCRIBE)/DESCRIBE	DESCRIBE FUNCTION a()
 accept	undocumented	docs	descFunction(DESC|DESCRIBE)/DESCRIBE!insert	DESCRIBE zzz FUNCTION a()
 reject	undocumented	docs	descFunction(DESC|DESCRIBE)/DESCRIBE!swap	DESCRIPTION FUNCTION a()
 accept	accept	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	DESC FUNCTION a()
-reject	undocumented	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DESC FUNCTION a(zzz)
+accept	undocumented	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DESC FUNCTION a(zzz)
 accept	accept	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	DESC FUNCTION a(INT)
 reject	undocumented	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	DESC FUNCTION a(INT zzz)
 accept	undocumented	docs	descFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	DESC FUNCTION a(INTEGER)
@@ -53772,7 +53772,7 @@ accept	accept	docs	descProcedure(DESC|DESCRIBE)/DESCRIBE	DESCRIBE PROCEDURE a()
 accept	undocumented	docs	descProcedure(DESC|DESCRIBE)/DESCRIBE!insert	DESCRIBE zzz PROCEDURE a()
 reject	undocumented	docs	descProcedure(DESC|DESCRIBE)/DESCRIBE!swap	DESCRIPTION PROCEDURE a()
 accept	accept	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	DESC PROCEDURE a()
-reject	undocumented	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DESC PROCEDURE a(zzz)
+accept	undocumented	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DESC PROCEDURE a(zzz)
 accept	accept	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	DESC PROCEDURE a(INT)
 reject	undocumented	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	DESC PROCEDURE a(INT zzz)
 accept	undocumented	docs	descProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	DESC PROCEDURE a(INTEGER)
@@ -54257,7 +54257,7 @@ accept	undocumented	docs	dropFunction(IF_EXISTS)?/IF_EXISTS!truncate	DROP FUNCTI
 reject	undocumented	docs	dropFunction(IF_EXISTS)?/IF_EXISTS!insert	DROP FUNCTION IF EXISTS zzz a()
 reject	undocumented	docs	dropFunction(IF_EXISTS)?/IF_EXISTS!swap	DROP FUNCTION IGNORE EXISTS a()
 accept	accept	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	DROP FUNCTION a()
-reject	undocumented	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DROP FUNCTION a(zzz)
+accept	undocumented	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DROP FUNCTION a(zzz)
 accept	accept	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	DROP FUNCTION a(INT)
 reject	undocumented	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	DROP FUNCTION a(INT zzz)
 accept	undocumented	docs	dropFunction(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	DROP FUNCTION a(INTEGER)
@@ -54586,7 +54586,7 @@ accept	undocumented	docs	dropProcedure(IF_EXISTS)?/IF_EXISTS!truncate	DROP PROCE
 reject	undocumented	docs	dropProcedure(IF_EXISTS)?/IF_EXISTS!insert	DROP PROCEDURE IF EXISTS zzz a()
 reject	undocumented	docs	dropProcedure(IF_EXISTS)?/IF_EXISTS!swap	DROP PROCEDURE IGNORE EXISTS a()
 accept	accept	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	DROP PROCEDURE a()
-reject	undocumented	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DROP PROCEDURE a(zzz)
+accept	undocumented	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	DROP PROCEDURE a(zzz)
 accept	accept	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	DROP PROCEDURE a(INT)
 reject	undocumented	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	DROP PROCEDURE a(INT zzz)
 accept	undocumented	docs	dropProcedure(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	DROP PROCEDURE a(INTEGER)
@@ -57382,7 +57382,7 @@ reject	undocumented	docs	grantPrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe
 reject	undocumented	docs	grantPrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!insert	GRANT USAGE ON ALL FUNCTIONS IN DATABASE a zzz TO a
 accept	undocumented	docs	grantPrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!swap	GRANT USAGE ON ALLOWED FUNCTIONS IN DATABASE a TO a
 accept	accept	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	GRANT USAGE ON FUNCTION a() TO a
-reject	undocumented	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO a
+accept	undocumented	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO a
 accept	accept	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	GRANT USAGE ON FUNCTION a(INT) TO a
 reject	undocumented	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	GRANT USAGE ON FUNCTION a(INT zzz) TO a
 accept	undocumented	docs	grantPrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	GRANT USAGE ON FUNCTION a(INTEGER) TO a
@@ -60212,7 +60212,7 @@ reject	undocumented	docs	grantPrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_(
 reject	undocumented	docs	grantPrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!insert	GRANT USAGE ON ALL FUNCTIONS IN DATABASE a zzz TO APPLICATION a
 accept	undocumented	docs	grantPrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!swap	GRANT USAGE ON ALLOWED FUNCTIONS IN DATABASE a TO APPLICATION a
 accept	accept	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	GRANT USAGE ON FUNCTION a() TO APPLICATION a
-reject	undocumented	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO APPLICATION a
+accept	undocumented	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO APPLICATION a
 accept	accept	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	GRANT USAGE ON FUNCTION a(INT) TO APPLICATION a
 reject	undocumented	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	GRANT USAGE ON FUNCTION a(INT zzz) TO APPLICATION a
 accept	undocumented	docs	grantPrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	GRANT USAGE ON FUNCTION a(INTEGER) TO APPLICATION a
@@ -61293,7 +61293,7 @@ reject	undocumented	docs	grantPrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_TY
 reject	undocumented	docs	grantPrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!insert	GRANT USAGE ON ALL FUNCTIONS IN DATABASE a zzz TO APPLICATION ROLE a
 accept	undocumented	docs	grantPrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!swap	GRANT USAGE ON ALLOWED FUNCTIONS IN DATABASE a TO APPLICATION ROLE a
 accept	accept	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	GRANT USAGE ON FUNCTION a() TO APPLICATION ROLE a
-reject	undocumented	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO APPLICATION ROLE a
+accept	undocumented	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	GRANT USAGE ON FUNCTION a(zzz) TO APPLICATION ROLE a
 accept	accept	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	GRANT USAGE ON FUNCTION a(INT) TO APPLICATION ROLE a
 reject	undocumented	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	GRANT USAGE ON FUNCTION a(INT zzz) TO APPLICATION ROLE a
 accept	undocumented	docs	grantPrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	GRANT USAGE ON FUNCTION a(INTEGER) TO APPLICATION ROLE a
@@ -64470,7 +64470,7 @@ reject	undocumented	docs	revokePrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~16
 reject	undocumented	docs	revokePrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~16fe777b)/ALL_FUNCTIONS_IN_SCHEMA_QNAME2!insert	REVOKE USAGE ON ALL FUNCTIONS IN SCHEMA a zzz FROM a
 accept	undocumented	docs	revokePrivilege(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~16fe777b)/ALL_FUNCTIONS_IN_SCHEMA_QNAME2!swap	REVOKE USAGE ON ALLOWED FUNCTIONS IN SCHEMA a FROM a
 accept	accept	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	REVOKE USAGE ON FUNCTION a() FROM a
-reject	undocumented	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM a
+accept	undocumented	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM a
 accept	accept	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	REVOKE USAGE ON FUNCTION a(INT) FROM a
 reject	undocumented	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	REVOKE USAGE ON FUNCTION a(INT zzz) FROM a
 accept	undocumented	docs	revokePrivilege(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	REVOKE USAGE ON FUNCTION a(INTEGER) FROM a
@@ -67311,7 +67311,7 @@ reject	undocumented	docs	revokePrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_
 reject	undocumented	docs	revokePrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!insert	REVOKE USAGE ON ALL FUNCTIONS IN DATABASE a zzz FROM APPLICATION a
 accept	undocumented	docs	revokePrivilegeApplication(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~fbe0aff4)/ALL_FUNCTIONS_IN_(DATABASE_ID|SCHEMA_QNAME2)!swap	REVOKE USAGE ON ALLOWED FUNCTIONS IN DATABASE a FROM APPLICATION a
 accept	accept	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	REVOKE USAGE ON FUNCTION a() FROM APPLICATION a
-reject	undocumented	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM APPLICATION a
+accept	undocumented	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM APPLICATION a
 accept	accept	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	REVOKE USAGE ON FUNCTION a(INT) FROM APPLICATION a
 reject	undocumented	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	REVOKE USAGE ON FUNCTION a(INT zzz) FROM APPLICATION a
 accept	undocumented	docs	revokePrivilegeApplication(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	REVOKE USAGE ON FUNCTION a(INTEGER) FROM APPLICATION a
@@ -68398,7 +68398,7 @@ reject	undocumented	docs	revokePrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_T
 reject	undocumented	docs	revokePrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~16fe777b)/ALL_FUNCTIONS_IN_SCHEMA_QNAME2!insert	REVOKE USAGE ON ALL FUNCTIONS IN SCHEMA a zzz FROM APPLICATION ROLE a
 accept	undocumented	docs	revokePrivilegeApplicationRole(FUNCTION_QNAME_(_(DATA_TYPE_(,_DATA_~16fe777b)/ALL_FUNCTIONS_IN_SCHEMA_QNAME2!swap	REVOKE USAGE ON ALLOWED FUNCTIONS IN SCHEMA a FROM APPLICATION ROLE a
 accept	accept	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty	REVOKE USAGE ON FUNCTION a() FROM APPLICATION ROLE a
-reject	undocumented	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM APPLICATION ROLE a
+accept	undocumented	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/%empty!insert	REVOKE USAGE ON FUNCTION a(zzz) FROM APPLICATION ROLE a
 accept	accept	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*	REVOKE USAGE ON FUNCTION a(INT) FROM APPLICATION ROLE a
 reject	undocumented	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!insert	REVOKE USAGE ON FUNCTION a(INT zzz) FROM APPLICATION ROLE a
 accept	undocumented	docs	revokePrivilegeApplicationRole(DATA_TYPE_(,_DATA_TYPE)*)?/DATA_TYPE_(,_DATA_TYPE)*!swap	REVOKE USAGE ON FUNCTION a(INTEGER) FROM APPLICATION ROLE a
