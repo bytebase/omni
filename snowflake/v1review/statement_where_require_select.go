@@ -53,7 +53,7 @@ func selectBodyToken(text string, offset int) (int, bool) {
 		case c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f':
 			offset++
 		case strings.HasPrefix(text[offset:], "--") || strings.HasPrefix(text[offset:], "//"):
-			next := strings.IndexByte(text[offset:], '\n')
+			next := strings.IndexAny(text[offset:], "\r\n")
 			if next < 0 {
 				return 0, false
 			}
