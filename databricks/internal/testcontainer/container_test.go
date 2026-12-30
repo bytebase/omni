@@ -146,6 +146,24 @@ func TestNarrowTablesSortsByNameAndPosition(t *testing.T) {
 	}
 }
 
+// TestNarrowDropsWhatNamesTheAccount holds an answer to what the driver reads: no
+// owner, storage path or made-up name reaches a tape.
+func TestNarrowDropsWhatNamesTheAccount(t *testing.T) {
+	listing, ok := narrowTables([]byte(`{"tables":[{"name":"t","owner":"secret","table_id":"secret","storage_location":"s3://secret","columns":[{"name":"p","partition_index":0}],
+		"properties":{"k":"v","io.unitycatalog.tableId":"secret","delta.lastCommitTimestamp":"secret","view.sqlConfig.a":"secret","view.schemaMode":"BINDING"}}]}`))
+	if want := `{"tables":[{"name":"t","columns":[{"name":"p","nullable":false,"partition_index":0}],"properties":{"k":"v","view.schemaMode":"BINDING"}}]}`; !ok || string(listing) != want {
+		t.Errorf("narrowed listing = %s, want %s", listing, want)
+	}
+	extended, ok := narrowStatement(&links{}, []byte(`{"manifest":{"schema":{"columns":[{"name":"tableName"},{"name":"information"}]}},"result":{"data_array":[["t","Owner: secret\nTable Constraints: [(p,PRIMARY KEY (a))]\nLocation: s3://secret"],["u","Owner: secret"],[null,null]]}}`))
+	if text := string(extended); !ok || strings.Contains(text, "secret") || !strings.Contains(text, `["t","\nTable Constraints: [(p,PRIMARY KEY (a))]\n"],["u",""],[null,null]`) {
+		t.Errorf("narrowed SHOW TABLE EXTENDED = %s", text)
+	}
+	session, ok := narrowSession([]byte(`{"session_id":"01f1e285-b8ba-1656-acc4-631d2033d907","user":"secret"}`))
+	if !ok || string(session) != `{"session_id":"01f1e285-b8ba-1656-acc4-631d2033d907"}` {
+		t.Errorf("narrowed session = %s", session)
+	}
+}
+
 // TestMadeUpStatementIDHasAStandIn keeps a poll's path consistent with the
 // answer that named it, without recording the service's own ID.
 func TestMadeUpStatementIDHasAStandIn(t *testing.T) {

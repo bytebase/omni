@@ -72,3 +72,48 @@ func astReadsRows(stmt parser.Statement) bool {
 		return false
 	}
 }
+
+// ChangesSession reports whether statement leaves something in its session that
+// a later statement may need: the catalog and schema names resolve in, a
+// setting, a variable, a temporary object or an open transaction. A statement
+// the parser does not accept may.
+func ChangesSession(statement string) bool {
+	res, err := parser.Parse(statement)
+	if err != nil {
+		return true
+	}
+	for _, stmt := range res.Statements {
+		ps, ok := stmt.(*parser.ParsedStmt)
+		if !ok {
+			return true
+		}
+		switch ps.Kind {
+		case parser.StmtUse, parser.StmtSetCatalog, parser.StmtSet, parser.StmtReset,
+			parser.StmtDeclare, parser.StmtDropVariable, parser.StmtTransaction, parser.StmtExecuteImmediate:
+			return true
+		default:
+			if createsTemporary(statement) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// createsTemporary reports whether statement is a CREATE [OR REPLACE] [GLOBAL]
+// TEMPORARY of any object.
+func createsTemporary(statement string) bool {
+	l := parser.NewLexer(statement)
+	if l.NextToken().Kind != parser.KwCreate {
+		return false
+	}
+	for {
+		switch l.NextToken().Kind {
+		case parser.KwOr, parser.KwReplace, parser.KwGlobal:
+		case parser.KwTemporary:
+			return true
+		default:
+			return false
+		}
+	}
+}

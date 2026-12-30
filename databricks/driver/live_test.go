@@ -177,15 +177,18 @@ func checkQuery(t *testing.T, d *Driver) {
 		t.Errorf("limited results = %+v, want one result holding at most one row", limited)
 	}
 
-	nulls, err := session.Query(ctx, "SELECT CAST(NULL AS DECIMAL(12,2)) AS d, CAST(NULL AS INT) AS n, '' AS s", driver.QueryOptions{})
+	nulls, err := session.Query(ctx, "SELECT CAST(NULL AS DECIMAL(12,2)) AS d, CAST(NULL AS INT) AS n, '' AS s, CAST(NULL AS STRING) AS t, X'' AS e, X'00FF41' AS b", driver.QueryOptions{})
 	if err != nil {
 		t.Fatalf("Query with NULLs: %v", err)
 	}
-	if len(nulls) != 1 || len(nulls[0].Rows) != 1 || len(nulls[0].Rows[0]) != 3 {
-		t.Fatalf("null results = %+v, want one row holding three cells", nulls)
+	if len(nulls) != 1 || len(nulls[0].Rows) != 1 || len(nulls[0].Rows[0]) != 6 {
+		t.Fatalf("null results = %+v, want one row holding six cells", nulls)
 	}
 	if nulls[0].Rows[0][0].Kind != driver.Null || nulls[0].Rows[0][1].Kind != driver.Null || nulls[0].Rows[0][2].Kind != driver.String || nulls[0].Rows[0][2].String != "" {
 		t.Errorf("null row = %+v, want NULL, NULL and the empty string", nulls[0].Rows[0])
+	}
+	if row := nulls[0].Rows[0]; row[3].Kind != driver.Null || row[4].Kind != driver.Bytes || len(row[4].Bytes) != 0 || string(row[5].Bytes) != "\x00\xffA" {
+		t.Errorf("null row = %+v, want a NULL string, an empty binary and the bytes 00FF41", row)
 	}
 
 	capped, err := session.Query(ctx, "SELECT 1 AS n UNION ALL SELECT 2 UNION ALL SELECT 3", driver.QueryOptions{MaxResultBytes: 1})
