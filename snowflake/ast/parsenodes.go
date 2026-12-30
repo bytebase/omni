@@ -303,7 +303,8 @@ type ObjectTypeField struct {
 	Loc
 }
 
-// IntervalQualifier is what follows INTERVAL in an interval type:
+// IntervalQualifier is what follows INTERVAL in an interval type, or the string
+// of an interval literal, where a unit may be plural (DAYS is held as DAY):
 // <unit> [ (<precision>) ] [ TO <unit> [ (<fractional_seconds_precision>) ] ].
 // SECOND(5, 6) has Precision 5 and FractionalPrecision 6.
 type IntervalQualifier struct {
@@ -593,19 +594,17 @@ type IffExpr struct {
 	Loc
 }
 
-// IntervalExpr represents an interval literal: INTERVAL <value>, where <value>
-// is normally a string literal describing the span (e.g. INTERVAL '1 day',
-// INTERVAL '2 hours, 30 minutes'). Mirroring the legacy grammar's typed-string
-// form ((TIMESTAMP | DATE | TIME | INTERVAL) expr), the value is kept as a
-// general expression node rather than decomposed into quantity/unit pairs, so
-// every documented spelling is accepted without enumerating the date-time parts.
+// IntervalExpr represents an interval: the constant INTERVAL '1 day, 2 hours',
+// whose string names its units and is not decomposed, or the literal of an
+// interval type, INTERVAL '1-08' YEAR(3) TO MONTH, whose units are Qualifier.
 type IntervalExpr struct {
-	Value Node // the interval value expression (typically a string literal)
+	Value     Node               // the string literal
+	Qualifier *IntervalQualifier // nil for a constant
 	Loc
 }
 
 // TypedLiteral represents a string constant written after its type:
-// DATE '2020-01-01'.
+// DATE '2020-01-01' or PERIOD(DATE) '[2024-01-01, 2024-12-31)'.
 type TypedLiteral struct {
 	Type  *TypeName
 	Value *Literal

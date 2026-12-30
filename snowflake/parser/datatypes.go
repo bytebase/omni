@@ -460,8 +460,8 @@ func (p *Parser) parsePeriodType() (*ast.TypeName, error) {
 	}, nil
 }
 
-// intervalUnits lists the units an interval type may start with, each with the
-// units that may follow its TO.
+// intervalUnits lists the units an interval qualifier may start with, each with
+// the units that may follow its TO.
 var intervalUnits = []struct {
 	from string
 	to   []string
@@ -474,22 +474,57 @@ var intervalUnits = []struct {
 	{"SECOND", nil},
 }
 
-// parseIntervalType reads
-//
-//	INTERVAL { YEAR [ (p) ] [ TO MONTH ] | MONTH [ (p) ]
-//	  | DAY [ (p) ] [ TO { HOUR | MINUTE | SECOND [ (f) ] } ]
-//	  | HOUR [ (p) ] [ TO { MINUTE | SECOND [ (f) ] } ]
-//	  | MINUTE [ (p) ] [ TO SECOND [ (f) ] ]
-//	  | SECOND [ (p [ , f ]) ] }
+// parseIntervalType reads INTERVAL <qualifier> (parseIntervalQualifier).
 //
 // https://docs.snowflake.com/en/sql-reference/data-types-datetime
 func (p *Parser) parseIntervalType() (*ast.TypeName, error) {
 	tok := p.advance() // consume INTERVAL
+	q, err := p.parseIntervalQualifier(false)
+	if err != nil {
+		return nil, err
+	}
+	return &ast.TypeName{
+		Kind:      ast.TypeInterval,
+		Name:      tok.Str,
+		Interval:  q,
+		VectorDim: -1,
+		Loc:       ast.Loc{Start: tok.Loc.Start, End: p.prev.Loc.End},
+	}, nil
+}
+
+// curIntervalUnit reports whether cur is unit, or its plural where plural is
+// set.
+func (p *Parser) curIntervalUnit(unit string, plural bool) bool {
+	return p.curWord(unit) || plural && p.curWord(unit+"S")
+}
+
+// startsIntervalQualifier reports whether cur is a unit an interval literal's
+// qualifier may start with.
+func (p *Parser) startsIntervalQualifier() bool {
+	for _, u := range intervalUnits {
+		if p.curIntervalUnit(u.from, true) {
+			return true
+		}
+	}
+	return false
+}
+
+// parseIntervalQualifier reads the qualifier of an interval type or literal:
+//
+//	{ YEAR [ (p) ] [ TO MONTH ] | MONTH [ (p) ]
+//	| DAY [ (p) ] [ TO { HOUR | MINUTE | SECOND [ (f) ] } ]
+//	| HOUR [ (p) ] [ TO { MINUTE | SECOND [ (f) ] } ]
+//	| MINUTE [ (p) ] [ TO SECOND [ (f) ] ]
+//	| SECOND [ (p [ , f ]) ] }
+//
+// A literal may also write a unit in the plural.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-datetime
+func (p *Parser) parseIntervalQualifier(plural bool) (*ast.IntervalQualifier, error) {
 	q := &ast.IntervalQualifier{Precision: -1, FractionalPrecision: -1}
-	typ := &ast.TypeName{Kind: ast.TypeInterval, Name: tok.Str, Interval: q, VectorDim: -1, Loc: tok.Loc}
 	var to []string
 	for _, u := range intervalUnits {
-		if p.curWord(u.from) {
+		if p.curIntervalUnit(u.from, plural) {
 			q.From, to = u.from, u.to
 			break
 		}
@@ -521,7 +556,7 @@ func (p *Parser) parseIntervalType() (*ast.TypeName, error) {
 	if len(to) > 0 && p.curIs(kwTO) {
 		p.advance() // consume TO
 		for _, u := range to {
-			if p.curWord(u) {
+			if p.curIntervalUnit(u, plural) {
 				q.To = u
 				break
 			}
@@ -538,8 +573,7 @@ func (p *Parser) parseIntervalType() (*ast.TypeName, error) {
 			q.FractionalPrecision = n
 		}
 	}
-	typ.Loc.End = p.prev.Loc.End
-	return typ, nil
+	return q, nil
 }
 
 // parseTypePrecision reads (n), cur being the parenthesis.
