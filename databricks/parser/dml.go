@@ -613,12 +613,15 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if _, err := p.parseBooleanExpression(); err != nil {
 		return nil, err
 	}
+	matchingLoc := p.from(source)
+	var inserted, replaced, matching ast.Loc
 	// matchedClause* notMatchedClause* notMatchedBySourceClause*
 	// Every non-final clause of each kind must specify an AND condition,
 	// and at least one WHEN clause is required (Spark MERGE_WITHOUT_WHEN).
 	whenCount := 0
 	prevUnconditional := false
 	for p.cur().Kind == kwWHEN && p.peek(1).Kind == kwMATCHED {
+		replaced, matching = name, matchingLoc
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN MATCHED clause must have an AND condition")
 		}
@@ -643,6 +646,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	prevUnconditional = false
 	for p.cur().Kind == kwWHEN && p.isNotAt(1) && p.peek(2).Kind == kwMATCHED &&
 		!(p.peek(3).Kind == kwBY && p.peek(4).Kind == kwSOURCE) {
+		inserted = sourceLoc
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN NOT MATCHED clause must have an AND condition")
 		}
@@ -670,10 +674,9 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 		whenCount++
 	}
 	prevUnconditional = false
-	var replaced ast.Loc
 	for p.cur().Kind == kwWHEN && p.isNotAt(1) && p.peek(2).Kind == kwMATCHED &&
 		p.peek(3).Kind == kwBY && p.peek(4).Kind == kwSOURCE {
-		replaced = name
+		replaced, matching = name, ast.Loc{}
 		if prevUnconditional {
 			return nil, p.errorf("non-final WHEN NOT MATCHED BY SOURCE clause must have an AND condition")
 		}
@@ -701,7 +704,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if whenCount == 0 {
 		return nil, p.errorf("MERGE statement requires at least one WHEN clause")
 	}
-	return &ParsedStmt{Kind: StmtMerge, Target: target, Source: sourceLoc, Replaced: replaced, SchemaEvolution: p.schemaEvolution, Loc: p.from(start)}, nil
+	return &ParsedStmt{Kind: StmtMerge, Target: target, Source: inserted, Replaced: replaced, Matching: matching, SchemaEvolution: p.schemaEvolution, Loc: p.from(start)}, nil
 }
 
 // isNotAt reports whether the token at offset is MERGE's errorCapturingNot

@@ -39,6 +39,10 @@ func TestCountAffectedRows(t *testing.T) {
 		{use + "WITH c AS (SELECT * FROM t LIMIT 7) INSERT INTO t SELECT * FROM c", 7, 7},
 		{use + "INSERT INTO t TABLE t", 10000, 10000},
 		{use + "MERGE INTO t USING (SELECT * FROM t WHERE grp = 3) AS s ON t.id = s.id WHEN MATCHED THEN DELETE", 1000, 1000},
+		{use + "MERGE INTO t USING (SELECT 1 AS a) AS s ON true WHEN MATCHED THEN DELETE", 10000, 10000},
+		{use + "MERGE INTO t USING (SELECT id + 9950 AS id FROM t WHERE id < 100) AS s ON t.id = s.id WHEN NOT MATCHED THEN INSERT (id) VALUES (s.id)", 101, 50},
+		// The planner cannot tell how many rows a computed key matches.
+		{use + "MERGE INTO t USING (SELECT id + 9950 AS id FROM t WHERE id < 100) AS s ON t.id = s.id WHEN MATCHED THEN DELETE", 10000, 50},
 		// The service counts what these write, not what they replace.
 		{use + "INSERT OVERWRITE t VALUES (1, 1, 'a')", 10000, 1},
 		{use + "INSERT INTO t REPLACE WHERE grp = 3 SELECT 1, 3, 'a'", 1000, 1},

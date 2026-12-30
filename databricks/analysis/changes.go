@@ -19,8 +19,10 @@ var _ analysis.ChangeExtractor = Engine
 //
 // It leaves out a table that is temporary, that is files at a path, or that an
 // IDENTIFIER clause names, and it does not look into GRANT, into the routines CALL
-// runs, or into EXECUTE IMMEDIATE. A multi-insert,
-// COPY INTO and LOAD DATA count as DML without a statement to estimate.
+// runs, or into EXECUTE IMMEDIATE. After a USE that only a branch, a loop or a
+// handler runs, it leaves out names that lack a catalog or a schema. A
+// multi-insert, COPY INTO, LOAD DATA and what may read a variable of the script
+// count as DML without a statement to estimate.
 func (engine) ExtractChanges(request analysis.ChangeRequest, statements []analysis.ParsedStatement) (*analysis.Changes, error) {
 	home := namespace{catalog: request.DefaultDatabase, schema: defaultSchema}
 	r := &changeReader{
@@ -43,6 +45,8 @@ type changeReader struct {
 	home, in namespace
 	// temporary holds the temporary tables the script creates.
 	temporary map[string]bool
+	// variables says that the script has declared a variable of the session.
+	variables bool
 	changes   *analysis.Changes
 }
 
@@ -64,6 +68,12 @@ func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 		return
 	case parser.StmtUse, parser.StmtSetCatalog:
 		r.in = r.use(node)
+		if node.Conditional {
+			r.in = namespace{}
+		}
+		return
+	case parser.StmtDeclare:
+		r.variables = true
 		return
 	case parser.StmtInsert, parser.StmtUpdate, parser.StmtDelete, parser.StmtMerge, parser.StmtLoadData:
 		if node.Target == "" { // INSERT OVERWRITE DIRECTORY
@@ -78,6 +88,7 @@ func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 	switch object {
 	case "TABLE":
 		r.addTable(parts, affectsData)
+		r.addTable(nameParts(node.RenamedTo), false)
 	case "COLUMN":
 		if len(parts) > 1 {
 			r.addTable(parts[:len(parts)-1], affectsData)
@@ -218,7 +229,7 @@ func (r *changeReader) addRows(node *parser.ParsedStmt, text string) {
 		return
 	}
 	r.changes.DMLCount++
-	if !replaces && node.Source == (ast.Loc{}) || r.in.catalog == "" {
+	if !replaces && node.Source == (ast.Loc{}) || r.in.catalog == "" || node.SeesLocals || r.variables {
 		return
 	}
 	statement := text[node.Loc.Start:node.Loc.End]
@@ -262,7 +273,8 @@ type AffectedRows struct {
 // AffectedRowsQuery returns the query to estimate a statement that ExtractChanges
 // gave as DMLStatement.Text by, since EXPLAIN states no number of rows for a
 // change. It reads the rows the statement writes and those it changes or
-// removes: for a MERGE every row of its source, whatever its conditions keep.
+// removes. For a MERGE these are every row of its source if it inserts, and the
+// rows of the table that match one, whatever the conditions of its clauses keep.
 //
 // It leaves out the rows that INSERT OVERWRITE of a partition, REPLACE USING and
 // REPLACE ON remove.
@@ -297,7 +309,13 @@ func AffectedRowsQuery(statement string) (AffectedRows, error) {
 		arms = append(arms, "SELECT 1 FROM "+source)
 	}
 	if node.Replaced != (ast.Loc{}) {
-		arms = append(arms, strings.TrimSpace("SELECT 1 FROM "+textOf(node.Replaced)+" "+textOf(node.Where)))
+		rows := "SELECT 1 FROM " + textOf(node.Replaced)
+		if node.Matching != (ast.Loc{}) {
+			// The planner bounds a semi-join by the table, but an inner join on a
+			// computed key by the product of both sides.
+			rows += " LEFT SEMI JOIN " + textOf(node.Matching)
+		}
+		arms = append(arms, strings.TrimSpace(rows+" "+textOf(node.Where)))
 	}
 	if len(arms) == 0 {
 		return rows, fmt.Errorf("the rows of %s cannot be estimated", node.Kind)

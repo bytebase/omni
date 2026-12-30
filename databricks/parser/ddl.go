@@ -1215,6 +1215,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		}
 	}
 
+	var renamed string
 	switch p.cur().Kind {
 	case kwADD:
 		p.advance()
@@ -1266,7 +1267,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 			if _, err := p.expect(kwTO); err != nil {
 				return nil, err
 			}
-			if _, err := p.parseMultipartIdentifier(); err != nil {
+			if renamed, err = p.parseMultipartIdentifier(); err != nil {
 				return nil, err
 			}
 		}
@@ -1370,7 +1371,7 @@ func (p *Parser) parseAlterTable() (Statement, error) {
 		return nil, p.errorf("unexpected token %q in ALTER TABLE", p.cur().Text)
 	}
 
-	return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtAlterTable, Target: target, RenamedTo: renamed, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseAlterTableSetWithOptionalPart(hasPartition bool) error {

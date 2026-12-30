@@ -100,6 +100,17 @@ func TestChangedResources(t *testing.T) {
 		"REFRESH '/Volumes/a/b/c'; REFRESH FUNCTION c.s.f":    nil,
 		"USE IDENTIFIER(:s); DROP TABLE t; DROP TABLE a.b.t":  {affected("a", "b", "t")},
 		"BEGIN USE s; IF TRUE THEN DROP TABLE t; END IF; END": {affected("Main", "s", "t")},
+		"BEGIN IF a THEN USE CATALOG c; END IF; DROP TABLE t; DROP TABLE s.t; DROP TABLE a.b.t; USE CATALOG d; DROP TABLE t; END": {
+			affected("a", "b", "t"), affected("d", "default", "t"),
+		},
+		"BEGIN DECLARE EXIT HANDLER FOR SQLEXCEPTION USE s; DROP TABLE t; END": nil,
+		"BEGIN BEGIN USE s; END; DROP TABLE t; END; DROP TABLE u":              {affected("Main", "s", "t"), affected("Main", "s", "u")},
+
+		// A new name is looked up like any other.
+		"ALTER TABLE a.s.t RENAME TO a.s.`U v`":                       {affected("a", "s", "t"), written("a", "s", "u v")},
+		"USE x; ALTER TABLE s.t RENAME TO u":                          {affected("Main", "s", "t"), written("Main", "x", "u")},
+		"ALTER TABLE t RENAME COLUMN a TO b":                          {affected("Main", "default", "t")},
+		"ALTER TABLE t PARTITION (a = 1) RENAME TO PARTITION (a = 2)": {affected("Main", "default", "t")},
 
 		// A temporary table hides one of the catalog.
 		"CREATE TEMPORARY TABLE t (a INT); INSERT INTO t VALUES (1); INSERT INTO s.t VALUES (1); DROP TEMPORARY TABLE t; DROP TABLE t": {
@@ -134,6 +145,10 @@ func TestChangedRows(t *testing.T) {
 		"FROM u INSERT OVERWRITE t SELECT 1 INSERT INTO v SELECT 1":                                        {dml: 2},
 		"COPY INTO t FROM '/Volumes/a/b/c' FILEFORMAT = CSV":                                               {dml: 1},
 		"BEGIN INSERT INTO t VALUES (1); DELETE FROM t WHERE a = 1; END":                                   {dml: 1, inserted: 1, statements: []string{"DELETE FROM t WHERE a = 1"}},
+		"BEGIN DECLARE c INT DEFAULT 5; DELETE FROM t WHERE a < c; END; DELETE FROM t":                     {dml: 2, statements: []string{"DELETE FROM t"}},
+		"BEGIN BEGIN DECLARE c INT; DELETE FROM t WHERE a < c; END; DELETE FROM t; END":                    {dml: 2, statements: []string{"DELETE FROM t"}},
+		"BEGIN FOR x AS SELECT 1 AS a DO DELETE FROM t WHERE b = x.a; END FOR; DELETE FROM t; END":         {dml: 2, statements: []string{"DELETE FROM t"}},
+		"DELETE FROM t; DECLARE c INT DEFAULT 5; DELETE FROM t WHERE a < c":                                {dml: 2, statements: []string{"DELETE FROM t"}},
 		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                  {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
 	} {
 		changes := extractChanges(t, analysis.ChangeRequest{DefaultDatabase: "main", Script: script})
@@ -152,20 +167,23 @@ func TestChangedRows(t *testing.T) {
 
 func TestAffectedRowsQuery(t *testing.T) {
 	for statement, want := range map[string]AffectedRows{
-		"DELETE FROM t":                                                                       {Query: "SELECT 1 FROM t"},
-		"DELETE FROM a.t AS x WHERE x.b = 1;":                                                 {Query: "SELECT 1 FROM a.t AS x WHERE x.b = 1"},
-		"USE `a``b`.`s`;\nUPDATE t x SET a = 1, b = 2 WHERE c":                                {Catalog: "a`b", Schema: "s", Query: "SELECT 1 FROM t x WHERE c"},
-		"INSERT INTO t (a) SELECT 1 LIMIT 5":                                                  {Query: "SELECT 1 FROM (SELECT 1 LIMIT 5)"},
-		"INSERT INTO t TABLE u":                                                               {Query: "SELECT 1 FROM (TABLE u)"},
-		"INSERT INTO t WITH c AS (SELECT 1) SELECT * FROM c":                                  {Query: "SELECT 1 FROM (WITH c AS (SELECT 1) SELECT * FROM c)"},
-		"WITH c AS (SELECT 1) INSERT INTO t SELECT * FROM c":                                  {Query: "WITH c AS (SELECT 1) SELECT 1 FROM (SELECT * FROM c)"},
-		"INSERT OVERWRITE TABLE t SELECT 1":                                                   {Query: "SELECT 1 FROM (SELECT 1) UNION ALL SELECT 1 FROM t"},
-		"INSERT OVERWRITE t PARTITION (a) SELECT 1":                                           {Query: "SELECT 1 FROM (SELECT 1)"},
-		"INSERT INTO t REPLACE WHERE a > 1 SELECT 1":                                          {Query: "SELECT 1 FROM (SELECT 1) UNION ALL SELECT 1 FROM t WHERE a > 1"},
-		"INSERT INTO t REPLACE USING (a) SELECT 1 AS a":                                       {Query: "SELECT 1 FROM (SELECT 1 AS a)"},
-		"INSERT INTO t x REPLACE ON x.a = s.a (SELECT 1 AS a) s":                              {Query: "SELECT 1 FROM ((SELECT 1 AS a))"},
-		"MERGE INTO t USING s.u AS u ON t.a = u.a WHEN MATCHED THEN DELETE":                   {Query: "SELECT 1 FROM s.u"},
-		"MERGE INTO t x USING (SELECT 1 AS a) ON true WHEN NOT MATCHED BY SOURCE THEN DELETE": {Query: "SELECT 1 FROM (SELECT 1 AS a) UNION ALL SELECT 1 FROM t x"},
+		"DELETE FROM t":                                                     {Query: "SELECT 1 FROM t"},
+		"DELETE FROM a.t AS x WHERE x.b = 1;":                               {Query: "SELECT 1 FROM a.t AS x WHERE x.b = 1"},
+		"USE `a``b`.`s`;\nUPDATE t x SET a = 1, b = 2 WHERE c":              {Catalog: "a`b", Schema: "s", Query: "SELECT 1 FROM t x WHERE c"},
+		"INSERT INTO t (a) SELECT 1 LIMIT 5":                                {Query: "SELECT 1 FROM (SELECT 1 LIMIT 5)"},
+		"INSERT INTO t TABLE u":                                             {Query: "SELECT 1 FROM (TABLE u)"},
+		"INSERT INTO t WITH c AS (SELECT 1) SELECT * FROM c":                {Query: "SELECT 1 FROM (WITH c AS (SELECT 1) SELECT * FROM c)"},
+		"WITH c AS (SELECT 1) INSERT INTO t SELECT * FROM c":                {Query: "WITH c AS (SELECT 1) SELECT 1 FROM (SELECT * FROM c)"},
+		"INSERT OVERWRITE TABLE t SELECT 1":                                 {Query: "SELECT 1 FROM (SELECT 1) UNION ALL SELECT 1 FROM t"},
+		"INSERT OVERWRITE t PARTITION (a) SELECT 1":                         {Query: "SELECT 1 FROM (SELECT 1)"},
+		"INSERT INTO t REPLACE WHERE a > 1 SELECT 1":                        {Query: "SELECT 1 FROM (SELECT 1) UNION ALL SELECT 1 FROM t WHERE a > 1"},
+		"INSERT INTO t REPLACE USING (a) SELECT 1 AS a":                     {Query: "SELECT 1 FROM (SELECT 1 AS a)"},
+		"INSERT INTO t x REPLACE ON x.a = s.a (SELECT 1 AS a) s":            {Query: "SELECT 1 FROM ((SELECT 1 AS a))"},
+		"MERGE INTO t USING s.u AS u ON t.a = u.a WHEN MATCHED THEN DELETE": {Query: "SELECT 1 FROM t LEFT SEMI JOIN s.u AS u ON t.a = u.a"},
+		"WITH c AS (SELECT 1 AS a) MERGE INTO t x USING (TABLE c) AS s ON x.a = s.a WHEN MATCHED AND b THEN UPDATE SET * WHEN NOT MATCHED THEN INSERT *": {Query: "WITH c AS (SELECT 1 AS a) SELECT 1 FROM (TABLE c) UNION ALL SELECT 1 FROM t x LEFT SEMI JOIN (TABLE c) AS s ON x.a = s.a"},
+		"MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT *":                                                                               {Query: "SELECT 1 FROM u"},
+		"MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN DELETE WHEN NOT MATCHED BY SOURCE THEN DELETE":                                              {Query: "SELECT 1 FROM t"},
+		"MERGE INTO t x USING (SELECT 1 AS a) ON true WHEN NOT MATCHED BY SOURCE THEN DELETE":                                                            {Query: "SELECT 1 FROM t x"},
 	} {
 		got, err := AffectedRowsQuery(statement)
 		require.NoError(t, err, statement)

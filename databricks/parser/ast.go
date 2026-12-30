@@ -163,19 +163,30 @@ type ParsedStmt struct {
 	// only a script has, and declarations and assignments. For a multi-insert it
 	// holds each INSERT.
 	Body []*ParsedStmt
-	// Source is what an INSERT or a MERGE takes its rows from: a query, or a
-	// table or a query in parentheses. It is empty for a multi-insert and for
-	// COPY INTO.
+	// Conditional is true for a statement of a compound statement that a branch,
+	// a loop or a handler holds.
+	Conditional bool
+	// SeesLocals is true for a statement of a compound statement where a variable
+	// it declares, or the row of a FOR, is in scope.
+	SeesLocals bool
+	// RenamedTo is the new name of a table that ALTER renames.
+	RenamedTo string
+	// Source is what an INSERT, or a MERGE that inserts, takes its rows from: a
+	// query, or a table or a query in parentheses. It is empty for a multi-insert
+	// and for COPY INTO.
 	Source ast.Loc
 	// ValueRows counts the rows of INSERT ... VALUES.
 	ValueRows int
 	// Replaced is the target, with its alias, of a statement that changes or
-	// removes rows the table has: UPDATE, DELETE, MERGE WHEN NOT MATCHED BY
-	// SOURCE, INSERT OVERWRITE of a whole table, and INSERT ... REPLACE WHERE.
+	// removes rows the table has: UPDATE, DELETE, MERGE but for its inserts,
+	// INSERT OVERWRITE of a whole table, and INSERT ... REPLACE WHERE.
 	Replaced ast.Loc
 	// Where is the condition of the rows of Replaced, from its WHERE on. It is
 	// empty when the statement takes them all, or names them in clauses of MERGE.
 	Where ast.Loc
+	// Matching is the source of a MERGE with its alias and the condition after
+	// it, when the rows of Replaced are only those that match the source.
+	Matching ast.Loc
 	// With is the WITH clause before a DML statement.
 	With ast.Loc
 	// SchemaEvolution is true for INSERT and MERGE WITH SCHEMA EVOLUTION and for
