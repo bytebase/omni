@@ -170,9 +170,6 @@ func TestQuerySpanIdentifierColumns(t *testing.T) {
 		{sql: "SELECT (IDENTIFIER($C)) AS X FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT UPPER(IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT IDENTIFIER($C):x FROM T1", column: "IDENTIFIER($C)"},
-		{sql: "SELECT IDENTIFIER('A' || '') FROM T1", column: "IDENTIFIER('A' || '')"},
-		{sql: "SELECT IDENTIFIER(A) FROM T1", column: "IDENTIFIER(A)"},
-		{sql: "SELECT IDENTIFIER() FROM T1", column: "IDENTIFIER()"},
 		{sql: "SELECT ROW_NUMBER() OVER (ORDER BY IDENTIFIER($C)) FROM T1", column: "IDENTIFIER($C)"},
 		{sql: "SELECT * REPLACE (IDENTIFIER($C) AS A) FROM T1", column: "IDENTIFIER($C)"},
 		// The string is a name and nothing else.

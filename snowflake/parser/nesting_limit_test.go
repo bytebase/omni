@@ -94,6 +94,7 @@ var nestingShapes = []shape{
 	}},
 	{"unclosed parentheses", func(n int) string { return "SELECT " + strings.Repeat("(", n) }},
 	{"unclosed function calls", func(n int) string { return "SELECT " + strings.Repeat("f(", n) }},
+	{"unclosed IDENTIFIER calls", func(n int) string { return "SELECT " + strings.Repeat("IDENTIFIER(", n) }},
 	{"unclosed array literals", func(n int) string { return "SELECT " + strings.Repeat("[", n) }},
 	{"unclosed subqueries", func(n int) string { return strings.Repeat("SELECT (", n) }},
 	{"unclosed join groups", func(n int) string { return "SELECT * FROM " + strings.Repeat("(", n) }},

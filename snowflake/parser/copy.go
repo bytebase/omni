@@ -213,7 +213,7 @@ func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 		}
 		return loc, nil
 	case p.curIs(kwIDENTIFIER) && p.nextIs('('):
-		name, err := p.parseIdentifierFuncPart()
+		name, err := p.parseIdentifierFuncPart(false)
 		if err != nil {
 			return nil, err
 		}
