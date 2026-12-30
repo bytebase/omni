@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/testing/protocmp"
 
+	"github.com/bytebase/omni/databricks/parser"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -324,6 +325,40 @@ func TestSyncDatabaseKeepsRoutines(t *testing.T) {
 		{Name: "structs", Signature: "structs(STRUCT<`x y`: INT NOT NULL>, BIGINT)", Definition: "CREATE PROCEDURE `cat`.`sch`.`structs`(\n  `a` STRUCT<`x y`: INT NOT NULL> DEFAULT NULL COMMENT 'it\\'s',\n  OUT `b` BIGINT)\nLANGUAGE SQL\nSQL SECURITY DEFINER\nAS BEGIN INSERT INTO `cat`.`sch`.`m` SELECT * FROM temporary; CALL `cat`.`sch`.`invoker`(); END"},
 	}, schema.Procedures, protocmp.Transform()))
 	require.True(t, strings.HasSuffix(schema.Views[1].Definition, "AS SELECT abs(1), `cat`.`sch`.`abs`(2), `cat`.`sch`.`scalar`(3)"), schema.Views[1].Definition)
+}
+
+// TestRoutineNameOfAnotherCatalog names routines as a session on a catalog that
+// is not the one synced does.
+func TestRoutineNameOfAnotherCatalog(t *testing.T) {
+	listed := &listedCatalog{routineSchemas: map[string][]string{"g": {"s"}}, builtins: map[string]bool{"abs": true}}
+	for _, tc := range []struct{ name, want []string }{
+		{[]string{"s", "g"}, []string{"source", "s", "g"}},
+		{[]string{"s", "unknown"}, []string{"source", "s", "unknown"}},
+		{[]string{"builtin", "abs"}, nil},
+		{[]string{"SESSION", "g"}, nil},
+		{[]string{"g"}, nil},
+	} {
+		require.Equal(t, tc.want, listed.routineName("cat", "source", "s", false, tc.name), tc.name)
+	}
+	require.Nil(t, listed.routineName("cat", "", "", false, []string{"s", "g"}))
+}
+
+func TestDollarQuote(t *testing.T) {
+	for body, want := range map[string]string{
+		"return 1":              "$$",
+		"return '$$'":           "$body$",
+		"return 1 # $":          "$body$",
+		"return 1 # $$ $body":   "$bodyy$",
+		"return 1 # $$ $body$":  "$bodyy$",
+		"# $$ $body$x $bodyy":   "$bodyyy$",
+		"return 1 # $$ $bo":     "$body$",
+		"return 1 # $body$ $ x": "$$",
+	} {
+		quote := dollarQuote(body)
+		require.Equal(t, want, quote, body)
+		_, err := parser.Parse("CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS " + quote + body + quote)
+		require.NoError(t, err, body)
+	}
 }
 
 func TestParseConstraints(t *testing.T) {

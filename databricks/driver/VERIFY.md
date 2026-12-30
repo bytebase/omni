@@ -294,7 +294,8 @@ What a restore still loses:
 - A name alone in a metric view's `source` stays as written.
 - A shallow clone restores as a table of its own.
 - A function's name alone in a metric view, or in a materialized view or
-  streaming table where several schemas have it, stays as written.
+  streaming table where several schemas have it, stays as written. So does one
+  written in a session on another catalog, whose functions the sync does not list.
 - A function in Java or Scala, or one with credentials or secrets, has no
   statement: the pinned workspace can create none to read. Nor has one the
   account may only browse. The dump names each in a comment.

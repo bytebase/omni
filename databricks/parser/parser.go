@@ -216,6 +216,16 @@ func (p *Parser) recordTableRef(parts []string, loc Loc) {
 	p.names = append(p.names, NameRef{TableRef: ref})
 }
 
+// parseMergeSource parses and records the name of the table a MERGE reads, which
+// can be a CTE of its WITH.
+func (p *Parser) parseMergeSource() error {
+	_, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err == nil && len(parts) > 0 && (len(parts) > 1 || !p.isCTEInScope(parts[0])) {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
+	}
+	return err
+}
+
 // recordRoutineRef records the name of a routine called, where it is written out.
 func (p *Parser) recordRoutineRef(parts []string, loc Loc) {
 	if len(parts) > 0 {

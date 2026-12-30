@@ -88,7 +88,11 @@ func TestDatabaseDefinitionNamesTheRoutinesItLeavesOut(t *testing.T) {
 func TestOrderObjects(t *testing.T) {
 	view := func(name string, reads ...string) *object {
 		schema, name, _ := strings.Cut(name, ".")
-		return &object{schema: schema, name: name, reads: reads}
+		o := &object{schema: schema, name: name}
+		for _, read := range reads {
+			o.reads = append(o.reads, reference{key: read})
+		}
+		return o
 	}
 	for _, tc := range []struct {
 		name    string
@@ -108,6 +112,45 @@ func TestOrderObjects(t *testing.T) {
 			require.Equal(t, tc.want, got)
 		})
 	}
+}
+
+// TestDatabaseDefinitionOfSharedNames holds that a routine and a table of one
+// name are told apart, whichever needs the other.
+func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
+	table := func(name, column string) *metadatapb.TableMetadata {
+		return &metadatapb.TableMetadata{Name: name, CreateOptions: "CREATE TABLE `cat`.`default`.`" + name + "` (`id` INT" + column + ")"}
+	}
+	function := func(name, body string) *metadatapb.FunctionMetadata {
+		return &metadatapb.FunctionMetadata{Name: name, Definition: "CREATE FUNCTION `cat`.`default`.`" + name + "`(id INT) RETURN " + body}
+	}
+	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
+		Name: "default",
+		Tables: []*metadatapb.TableMetadata{
+			table("a", " MASK `cat`.`default`.`a`"),
+			table("b", " MASK `cat`.`default`.`c`"),
+			table("c", ""),
+		},
+		Functions: []*metadatapb.FunctionMetadata{
+			function("a", "id"),
+			function("b", "(SELECT max(id) FROM `cat`.`default`.`b`)"),
+			function("c", "(SELECT max(id) FROM `cat`.`default`.`c`)"),
+		},
+		Procedures: []*metadatapb.ProcedureMetadata{
+			{Name: "p", Definition: "CREATE PROCEDURE `cat`.`default`.`p`() AS BEGIN INSERT INTO `cat`.`default`.`z` (id) SELECT 1; END"},
+			{Name: "z", Definition: "CREATE PROCEDURE `cat`.`default`.`z`() AS BEGIN CALL `cat`.`default`.`p`(); END"},
+		},
+	}}})
+	require.NoError(t, err)
+	var order []string
+	for line := range strings.Lines(got) {
+		if kind, name, ok := strings.Cut(line, " structure for `cat`.`default`."); ok {
+			order = append(order, strings.TrimPrefix(kind, "-- ")+" "+strings.TrimSpace(name))
+		}
+	}
+	require.Equal(t, []string{
+		"FUNCTION `a`", "MANAGED TABLE `a`", "MANAGED TABLE `c`", "FUNCTION `c`", "MANAGED TABLE `b`", "FUNCTION `b`",
+		"PROCEDURE `p`", "PROCEDURE `z`",
+	}, order)
 }
 
 // TestDatabaseDefinitionOfRoutines holds that a routine is written before what

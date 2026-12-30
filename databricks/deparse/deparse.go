@@ -28,9 +28,18 @@ type object struct {
 	stmt               string
 	// foreignKeys are a table's, cut out of stmt.
 	foreignKeys []string
-	// reads are the keys of the objects it needs.
-	reads []string
+	// reads are the objects it needs.
+	reads []reference
 }
+
+// reference is an object a statement names. A routine can share its name with a
+// table or view.
+type reference struct {
+	key     string
+	routine bool
+}
+
+func (o *object) isRoutine() bool { return o.kind == "FUNCTION" || o.kind == "PROCEDURE" }
 
 // key identifies an object among a catalog's: Databricks ignores the case of a
 // name.
@@ -105,14 +114,14 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	objects := slices.Concat(sortObjects(tables), sortObjects(routines), sortObjects(views))
 	if len(routines) > 0 {
 		for _, o := range objects {
-			o.reads = append(o.reads, namesIn(catalog, o.stmt)...)
+			o.reads = append(o.reads, namesIn(catalog, o)...)
 		}
 	}
 	var foreignKeys strings.Builder
 	tablesLeft := len(tables)
 	for _, o := range orderObjects(objects) {
 		name := QualifiedName(catalog, o.schema, o.name)
-		if o.stmt == "" && (o.kind == "FUNCTION" || o.kind == "PROCEDURE") {
+		if o.stmt == "" && o.isRoutine() {
 			// A sync lists routines whose body the account may not read, and
 			// ones in a language it cannot write.
 			fmt.Fprintf(&b, "-- %s %s is left out: %s\n", o.kind, name, errNoStatement)
@@ -193,18 +202,20 @@ func splitForeignKeys(stmt string) (create string, foreignKeys []string) {
 	return b.String(), foreignKeys
 }
 
-func viewReads(columns []*metadatapb.DependencyColumn) []string {
-	reads := make([]string, len(columns))
+func viewReads(columns []*metadatapb.DependencyColumn) []reference {
+	reads := make([]reference, len(columns))
 	for i, column := range columns {
-		reads[i] = key(column.GetSchema(), column.GetTable())
+		reads[i] = reference{key: key(column.GetSchema(), column.GetTable())}
 	}
 	return reads
 }
 
-// namesIn returns the keys of the names in a statement that are whole and in the
-// catalog, as a synced statement writes every object it needs. One that is a
-// column's, and not an object's, only moves an object.
-func namesIn(catalog, stmt string) []string {
+// namesIn returns the names in an object's statement that are whole and in the
+// catalog, as a synced statement writes every object it needs, but for the
+// object's own. One that is a column's, and not an object's, only moves an
+// object.
+func namesIn(catalog string, o *object) []reference {
+	stmt := o.stmt
 	tokens, err := parser.Tokenize(stmt)
 	if err != nil {
 		return nil
@@ -216,11 +227,24 @@ func namesIn(catalog, stmt string) []string {
 		}
 		return name
 	}
-	var names []string
+	follows := func(i int, words ...string) bool {
+		return i > 0 && slices.ContainsFunc(words, func(word string) bool { return strings.EqualFold(text(i-1), word) })
+	}
+	var names []reference
+	own := key(o.schema, o.name)
 	for i := 0; i+4 < len(tokens); i++ {
-		if tokens[i+1].Kind == parser.TokDot && tokens[i+3].Kind == parser.TokDot && strings.EqualFold(text(i), catalog) {
-			names = append(names, key(text(i+2), text(i+4)))
+		if tokens[i+1].Kind != parser.TokDot || tokens[i+3].Kind != parser.TokDot || !strings.EqualFold(text(i), catalog) {
+			continue
 		}
+		name := key(text(i+2), text(i+4))
+		if name == own {
+			// The first is the name the statement creates.
+			own = ""
+			continue
+		}
+		// A list after the name of a table is of the columns to insert.
+		called := i+5 < len(tokens) && tokens[i+5].Kind == parser.TokLParen && !follows(i, "INTO", "TABLE")
+		names = append(names, reference{key: name, routine: called || follows(i, "MASK", "FILTER")})
 	}
 	return names
 }
@@ -228,25 +252,28 @@ func namesIn(catalog, stmt string) []string {
 // orderObjects moves each object after the ones it needs, and otherwise keeps
 // the order. A cycle, which the server refuses to create, loses no object.
 func orderObjects(objects []*object) []*object {
-	unwritten := make(map[string][]*object, len(objects))
+	named := make(map[reference][]*object, len(objects))
 	for _, o := range objects {
-		unwritten[key(o.schema, o.name)] = append(unwritten[key(o.schema, o.name)], o)
+		name := reference{key: key(o.schema, o.name), routine: o.isRoutine()}
+		named[name] = append(named[name], o)
 	}
 	ordered := make([]*object, 0, len(objects))
-	var write func(string)
-	write = func(name string) {
-		// A table and a function can share a name.
-		named := unwritten[name]
-		delete(unwritten, name)
-		for _, o := range named {
-			for _, read := range o.reads {
-				write(read)
-			}
-			ordered = append(ordered, o)
+	seen := make(map[*object]bool, len(objects))
+	var write func(*object)
+	write = func(o *object) {
+		if seen[o] {
+			return
 		}
+		seen[o] = true
+		for _, read := range o.reads {
+			for _, needed := range named[read] {
+				write(needed)
+			}
+		}
+		ordered = append(ordered, o)
 	}
 	for _, o := range objects {
-		write(key(o.schema, o.name))
+		write(o)
 	}
 	return ordered
 }

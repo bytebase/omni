@@ -82,14 +82,21 @@ func (d *Driver) readRoutineNames(ctx context.Context, routinesInfo []catalogapi
 
 // routineName returns the full name of a routine of catalog own that a statement
 // calls, written in a session on catalog and schema, or none for a name that
-// reaches no such routine. anySchema looks in every schema, for a statement whose
+// reaches no such routine. The routines of another catalog are not known, so of
+// those only a name with a schema is completed. anySchema looks in every schema, for a statement whose
 // session is not known, and takes a name only one of them has.
 func (l *listedCatalog) routineName(own, catalog, schema string, anySchema bool, parts []string) []string {
 	name := parts[len(parts)-1]
 	schemas := l.routineSchemas[strings.ToLower(name)]
 	switch {
-	case !strings.EqualFold(catalog, own):
+	case catalog == "":
 		return nil
+	case !strings.EqualFold(catalog, own):
+		// The two schemas that hold what is no catalog's.
+		if len(parts) != 2 || strings.EqualFold(parts[0], "builtin") || strings.EqualFold(parts[0], "session") {
+			return nil
+		}
+		return []string{catalog, parts[0], name}
 	case len(parts) == 2:
 		schema = parts[0]
 	case l.builtins[strings.ToLower(name)]:
@@ -361,16 +368,13 @@ func scalarBody(definition string) (body string, isQuery bool) {
 	return definition, false
 }
 
-// dollarQuote returns a quote for a body that does not end it early: $$ or, for
-// a body that has a $$ or would make one, the first $body...$ it does not hold.
-// The tag takes letters only.
+// dollarQuote returns the first of $$, $body$, $bodyy$ and so on that ends a body
+// where the body does: not in it, nor with the last of it, as $body does before
+// $body$. The tag takes letters only.
 func dollarQuote(body string) string {
-	if !strings.Contains(body+"$", "$$") {
-		return "$$"
-	}
-	quote := "$body$"
-	for strings.Contains(body, quote) {
-		quote = "$" + quote[1:len(quote)-1] + "y$"
+	quote := "$$"
+	for next := "$body$"; strings.Index(body+quote, quote) < len(body); next = next[:len(next)-1] + "y$" {
+		quote = next
 	}
 	return quote
 }

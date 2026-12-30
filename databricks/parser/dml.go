@@ -540,7 +540,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 			return nil, err
 		}
 	} else {
-		if _, err := p.parseNamedTable(); err != nil {
+		if err := p.parseMergeSource(); err != nil {
 			return nil, err
 		}
 	}
