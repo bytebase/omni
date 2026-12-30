@@ -161,6 +161,11 @@ func (p *Parser) acceptPhrase(next func() bool, sets ...map[string]bool) string 
 	end, found := start, ""
 	phrase := ""
 	for range maxPhraseWords {
+		if p.collecting(p.cur) {
+			for _, set := range sets {
+				p.wantPhrases(phrase, set)
+			}
+		}
 		if p.curIs(tokQuotedIdent) || !p.isObjectTypeWord(p.cur.Type) {
 			break
 		}
@@ -173,6 +178,20 @@ func (p *Parser) acceptPhrase(next func() bool, sets ...map[string]bool) string 
 	}
 	p.restore(end)
 	return found
+}
+
+// wantPhrases records the word after start in each phrase of set that begins
+// with it.
+func (p *Parser) wantPhrases(start string, set map[string]bool) {
+	if start != "" {
+		start += " "
+	}
+	for phrase := range set {
+		if rest, ok := strings.CutPrefix(phrase, start); ok {
+			word, _, _ := strings.Cut(rest, " ")
+			p.wantWords(word)
+		}
+	}
 }
 
 // maxPhraseWords is the length of the longest phrase, SHOW's
