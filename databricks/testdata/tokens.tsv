@@ -128,3 +128,11 @@ unsupportedHiveNativeCommands(partitionSpec)?	(every site)	SqlBaseParser.g4:375 
 statement((FROM|IN)_multipartIdentifier)?	(every site)	SqlBaseParser.g4:222 FROM or IN a namespace
 querySpecification(fromClause)?	(every site)	SqlBaseParser.g4:703 FROM
 transformClause(rowFormat)?	(every site)	SqlBaseParser.g4:720 TRANSFORM's ROW FORMAT
+# Tokens of DatabricksSQL.g4 that SqlBaseLexer.g4 does not have.
+DOLLAR_QUOTED	$$s$$	sql-ref-syntax-ddl-create-sql-function: dollar_quoted_string, a Python body or a YAML view definition
+SQLSTATE_TEXT	'45000'	control-flow/signal-stmt: a five-character SQLSTATE that is not a completion class
+COLLATION_TEXT	UTF8_BINARY	sql-ref-collation: a collation name, which the parser checks
+UUID_TEXT	'01234567-89ab-cdef-0123-456789abcdef'	sql-ref-syntax-ddl-undrop-table: an object's id, which the parser checks
+NUMBER_TEXT	'1'	sql-ref-literals: a number an interval takes in quotes
+SRID_VALUE	4326	data-types/geography-type: a spatial reference the workspace knows
+VOLUME_PATH	'/Volumes/a/b/c/d'	sql-ref-syntax-aux-connector-put-into: a file in a volume, which the parser checks
