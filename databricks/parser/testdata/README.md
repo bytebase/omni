@@ -43,11 +43,11 @@ reaches.
 | `suite:databricks-scripts` | 61 | 61 | 0 | 0 |
 | `suite:databricks-queries` | 126 | 126 | 0 | 0 |
 | `suite:databricks-show` | 96 | 96 | 0 | 0 |
-| `suite:databricks-probes` | 1,809 | 1,766 | 34 | 9 |
+| `suite:databricks-probes` | 1,812 | 1,769 | 34 | 9 |
 | `suite:unit-tests` | 836 | 835 | 0 | 1 |
 | `suite:databricks-examples` | 1,573 | 1,573 | 0 | 0 |
 | `suite:databricks-near-misses` | 1,494 | 1,480 | 10 | 4 |
-| **All** | **23,426** | **23,361** | **51** | **14** |
+| **All** | **23,429** | **23,364** | **51** | **14** |
 
 ## The judge
 
