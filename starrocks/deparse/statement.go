@@ -105,7 +105,7 @@ func viewStatement(view *metadatapb.ViewMetadata) string {
 	if !statesQuery(view.GetDefinition()) {
 		return ""
 	}
-	stmt := "CREATE VIEW " + quoteIdentifier(view.GetName()) + viewColumns(view.GetColumns())
+	stmt := "CREATE VIEW " + quoteIdentifier(view.GetName()) + viewColumns(view.GetColumns(), nil)
 	if comment := view.GetComment(); comment != "" {
 		stmt += "\nCOMMENT " + quoteString(comment)
 	}
@@ -123,7 +123,7 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 	}
 	layout := view.GetLayout()
 	var b strings.Builder
-	b.WriteString("CREATE MATERIALIZED VIEW " + quoteIdentifier(view.GetName()) + viewColumns(view.GetColumns()))
+	b.WriteString("CREATE MATERIALIZED VIEW " + quoteIdentifier(view.GetName()) + viewColumns(view.GetColumns(), view.GetIndexes()))
 	if comment := view.GetComment(); comment != "" {
 		b.WriteString("\nCOMMENT " + quoteString(comment))
 	}
@@ -139,9 +139,9 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 	return b.String()
 }
 
-// viewColumns writes a view's column list, which names each column and may
-// comment on it.
-func viewColumns(columns []*metadatapb.ColumnMetadata) string {
+// viewColumns writes a view's column list, which names each column, may comment
+// on it, and ends with a materialized view's indexes.
+func viewColumns(columns []*metadatapb.ColumnMetadata, indexes []*metadatapb.IndexMetadata) string {
 	if len(columns) == 0 {
 		return ""
 	}
@@ -152,6 +152,9 @@ func viewColumns(columns []*metadatapb.ColumnMetadata) string {
 			name += " COMMENT " + quoteString(comment)
 		}
 		list = append(list, name)
+	}
+	for _, index := range indexes {
+		list = append(list, indexDefinition(index))
 	}
 	return " (" + strings.Join(list, ", ") + ")"
 }

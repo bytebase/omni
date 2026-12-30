@@ -182,13 +182,15 @@ func (p *Parser) parseMTMVColumns(stmt *ast.CreateMTMVStmt) error {
 				return p.syntaxErrorAtCur()
 			}
 			p.advance() // consume INDEX
-			if _, _, err := p.parseIdentifier(); err != nil {
+			index := &ast.IndexDef{Loc: start}
+			var err error
+			if index.Name, _, err = p.parseIdentifier(); err != nil {
 				return err
 			}
 			if _, err := p.expect(int('(')); err != nil {
 				return err
 			}
-			if _, err := p.parseIdentifierList(); err != nil {
+			if index.Columns, err = p.parseIdentifierList(); err != nil {
 				return err
 			}
 			if _, err := p.expect(int(')')); err != nil {
@@ -199,9 +201,9 @@ func (p *Parser) parseMTMVColumns(stmt *ast.CreateMTMVStmt) error {
 				if !isIndexTypeToken(p.cur.Kind) {
 					return p.syntaxErrorAtCur()
 				}
-				p.advance()
+				index.IndexType = strings.ToLower(p.advance().Str)
 				if p.cur.Kind == int('(') {
-					if _, err := p.parsePropertyList(); err != nil {
+					if index.Properties, err = p.parsePropertyList(); err != nil {
 						return err
 					}
 				}
@@ -211,9 +213,10 @@ func (p *Parser) parseMTMVColumns(stmt *ast.CreateMTMVStmt) error {
 				if p.cur.Kind != tokString {
 					return p.syntaxErrorAtCur()
 				}
-				p.advance()
+				index.Comment = p.advance().Str
 			}
-			stmt.Indexes = append(stmt.Indexes, p.input[start.Start-p.baseOffset:p.prev.Loc.End-p.baseOffset])
+			index.Loc.End = p.prev.Loc.End
+			stmt.Indexes = append(stmt.Indexes, index)
 		} else {
 			if len(stmt.Indexes) > 0 {
 				return p.syntaxErrorAtCur()

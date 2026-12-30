@@ -253,6 +253,280 @@
 < error
 | 1064 HY000 Getting syntax error at line 1, column 12. Detail message: No viable statement for input 'SHOW CREATE GLOBAL'.
 
+== TestDumpGaps/materialized-view-index-properties default#1
+> exec
+| CREATE TABLE t (
+| 	k INT,
+| 	s VARCHAR(20)
+| ) ENGINE=OLAP
+| DUPLICATE KEY(k)
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
+|
+| CREATE MATERIALIZED VIEW mv (k, s, INDEX i (s) USING NGRAMBF ("gram_num" = "4"))
+| REFRESH DEFERRED MANUAL
+| PROPERTIES("replication_num" = "1")
+| AS SELECT k, s FROM t
+< ok 0 0
+> query
+| SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
+: string
+| omni_dump_gap_mv_index
+< result
+< column "SCHEMA_NAME" "VARCHAR"
+< row
+: bytes
+| omni_dump_gap_mv_index
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(COLUMN_NAME, ''),
+| 			ORDINAL_POSITION,
+| 			COLUMN_DEFAULT,
+| 			IS_NULLABLE,
+| 			COLUMN_TYPE,
+| 			IFNULL(CHARACTER_SET_NAME, ''),
+| 			IFNULL(COLLATION_NAME, ''),
+| 			COLUMN_COMMENT,
+| 			EXTRA
+| 		FROM information_schema.columns
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_mv_index'
+| 		ORDER BY TABLE_NAME, ORDINAL_POSITION
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(COLUMN_NAME, '')" "VARCHAR"
+< column "ORDINAL_POSITION" "BIGINT"
+< column "COLUMN_DEFAULT" "VARCHAR"
+< column "IS_NULLABLE" "VARCHAR"
+< column "COLUMN_TYPE" "VARCHAR"
+< column "ifnull(CHARACTER_SET_NAME, '')" "VARCHAR"
+< column "ifnull(COLLATION_NAME, '')" "VARCHAR"
+< column "COLUMN_COMMENT" "VARCHAR"
+< column "EXTRA" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| mv
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| YES
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| s
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			TABLE_TYPE,
+| 			IFNULL(ENGINE, ''),
+| 			IFNULL(TABLE_COLLATION, ''),
+| 			IFNULL(TABLE_ROWS, 0),
+| 			IFNULL(DATA_LENGTH, 0),
+| 			IFNULL(INDEX_LENGTH, 0),
+| 			IFNULL(DATA_FREE, 0),
+| 			IFNULL(TABLE_COMMENT, '')
+| 		FROM information_schema.TABLES
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_mv_index'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "TABLE_TYPE" "VARCHAR"
+< column "ifnull(ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_COLLATION, '')" "VARCHAR"
+< column "ifnull(TABLE_ROWS, 0)" "BIGINT"
+< column "ifnull(DATA_LENGTH, 0)" "BIGINT"
+< column "ifnull(INDEX_LENGTH, 0)" "BIGINT"
+< column "ifnull(DATA_FREE, 0)" "BIGINT"
+< column "ifnull(TABLE_COMMENT, '')" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
+| t
+: bytes
+| BASE TABLE
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+> query
+|
+| 		SELECT
+| 			TABLE_NAME,
+| 			IFNULL(TABLE_ENGINE, ''),
+| 			IFNULL(TABLE_MODEL, ''),
+| 			IFNULL(DISTRIBUTE_TYPE, ''),
+| 			IFNULL(DISTRIBUTE_KEY, ''),
+| 			IFNULL(DISTRIBUTE_BUCKET, 0),
+| 			IFNULL(PROPERTIES, '')
+| 		FROM information_schema.tables_config
+| 		WHERE TABLE_SCHEMA = 'omni_dump_gap_mv_index'
+| 		ORDER BY TABLE_NAME
+< result
+< column "TABLE_NAME" "VARCHAR"
+< column "ifnull(TABLE_ENGINE, '')" "VARCHAR"
+< column "ifnull(TABLE_MODEL, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_TYPE, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_KEY, '')" "VARCHAR"
+< column "ifnull(DISTRIBUTE_BUCKET, 0)" "INT"
+< column "ifnull(PROPERTIES, '')" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| RANDOM
+: bytes
+|
+: int64 0
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
+| t
+: bytes
+| OLAP
+: bytes
+| DUP_KEYS
+: bytes
+| HASH
+: bytes
+| `k`
+: int64 1
+: bytes
+| {"compression":"LZ4","fast_schema_evolution":"true","replicated_storage":"true","replication_num":"1"}
+> query
+| SHOW CREATE TABLE `omni_dump_gap_mv_index`.`t`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_mv_index`.`mv`
+< result
+< column "Table" "VARCHAR"
+< column "Create Table" "VARCHAR"
+< row
+: bytes
+| t
+: bytes
+| CREATE TABLE `t` (
+|   `k` int(11) NULL COMMENT "",
+|   `s` varchar(20) NULL COMMENT ""
+| ) ENGINE=OLAP 
+| DUPLICATE KEY(`k`)
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1 
+| PROPERTIES (
+| "compression" = "LZ4",
+| "fast_schema_evolution" = "true",
+| "replicated_storage" = "true",
+| "replication_num" = "1"
+| );
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| mv
+: bytes
+| CREATE MATERIALIZED VIEW `mv` (`k`, `s`,
+|   INDEX i (`s`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `t`.`k`, `t`.`s`
+| FROM `omni_dump_gap_mv_index`.`t`;
+
 == TestDumpGaps/rollup default#1
 > exec
 | CREATE TABLE r (

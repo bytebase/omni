@@ -177,8 +177,14 @@ func setTableParts(table *metadatapb.TableMetadata, layout *metadatapb.TableLayo
 		table.Layout.KeyModel, table.Layout.KeyColumns = key.Type, key.Columns
 	}
 	table.Layout.SortColumns = stmt.OrderBy
-	for _, index := range stmt.Indexes {
-		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{
+	table.Indexes = append(table.Indexes, indexes(stmt.Indexes)...)
+	return setPartitions(table, stmt.PartitionBy, text)
+}
+
+func indexes(defs []*ast.IndexDef) []*metadatapb.IndexMetadata {
+	var list []*metadatapb.IndexMetadata
+	for _, index := range defs {
+		list = append(list, &metadatapb.IndexMetadata{
 			Name:        index.Name,
 			Type:        strings.ToUpper(index.IndexType),
 			Expressions: index.Columns,
@@ -186,7 +192,7 @@ func setTableParts(table *metadatapb.TableMetadata, layout *metadatapb.TableLayo
 			Properties:  propertyMap(index.Properties),
 		})
 	}
-	return setPartitions(table, stmt.PartitionBy, text)
+	return list
 }
 
 func setColumnParts(column *metadatapb.ColumnMetadata, def *ast.ColumnDef, text string) {
@@ -273,14 +279,15 @@ func setViewParts(view *metadatapb.ViewMetadata, text string) error {
 	return nil
 }
 
-// setMaterializedViewParts reads a materialized view's query, layout and refresh
-// from its statement. tables_config leaves out some of its properties.
+// setMaterializedViewParts reads a materialized view's query, indexes, layout and
+// refresh from its statement. tables_config leaves out some of its properties.
 func setMaterializedViewParts(view *metadatapb.MaterializedViewMetadata, text string) error {
 	stmt, err := parseStatement[*ast.CreateMTMVStmt](text)
 	if err != nil {
 		return err
 	}
 	view.Definition = nodeText(text, stmt.Query)
+	view.Indexes = indexes(stmt.Indexes)
 	view.Layout = &metadatapb.TableLayoutMetadata{SortColumns: stmt.OrderBy, Properties: propertyMap(stmt.Properties)}
 	if by := stmt.PartitionBy; by != nil {
 		view.Layout.PartitionBy = strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))

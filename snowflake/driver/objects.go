@@ -174,7 +174,9 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 			option(r["cluster_by"] != "", "CLUSTER BY "+strings.TrimPrefix(r["cluster_by"], "LINEAR"))
 		}
 		option(r["retention_time"] != "" && r["retention_time"] != s.retention[r["schema_name"]], "DATA_RETENTION_TIME_IN_DAYS="+r["retention_time"])
-		// Snowflake tracks the changes of a stated table by itself.
+		// No statement chooses this for a stated table: it is always on for a dynamic
+		// and an Iceberg one (001435 refuses FALSE), and an interactive one refuses the
+		// option (001420).
 		option(r["change_tracking"] == "ON" && s.stated[r.key()] == nil, "CHANGE_TRACKING=TRUE")
 		option(r["enable_schema_evolution"] == "Y", "ENABLE_SCHEMA_EVOLUTION=TRUE")
 		option(r["row_timestamp"] == "ON", "ROW_TIMESTAMP=TRUE")

@@ -223,3 +223,10 @@ ORDER BY (d)
 REFRESH DEFERRED MANUAL
 PROPERTIES("replication_num" = "1")
 AS SELECT d FROM open_range;
+
+CREATE MATERIALIZED VIEW indexed_mv (d, w COMMENT 'a word',
+  INDEX by_day (d) USING BITMAP COMMENT 'days', INDEX by_word (w) USING NGRAMBF ("gram_num" = "4"))
+DISTRIBUTED BY RANDOM
+REFRESH DEFERRED MANUAL
+PROPERTIES("replication_num" = "1")
+AS SELECT d, CAST(d AS VARCHAR(20)) AS w FROM open_range;

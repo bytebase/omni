@@ -338,6 +338,20 @@ CREATE VIEW `cyc_parent` (`k`) SECURITY NONE AS WITH `cyc_child` (`k`) AS (SELEC
 FROM `cyc_child`;
 
 --
+-- Materialized view structure for `indexed_mv`
+--
+CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word", INDEX `by_day` (`d`) USING BITMAP COMMENT "days", INDEX `by_word` (`w`) USING NGRAMBF)
+DISTRIBUTED BY RANDOM
+REFRESH DEFERRED MANUAL
+PROPERTIES (
+  "replicated_storage" = "true",
+  "replication_num" = "1",
+  "storage_medium" = "HDD"
+)
+AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+FROM `omni_dump_corpus`.`open_range`;
+
+--
 -- View structure for `invoker_view`
 --
 CREATE VIEW `invoker_view` (`a` COMMENT "it's \"a\" \\ key", `b`)

@@ -318,6 +318,16 @@
 | PROPERTIES("replication_num" = "1")
 | AS SELECT d FROM open_range;
 < ok 0 0
+> exec
+|
+|
+| CREATE MATERIALIZED VIEW indexed_mv (d, w COMMENT 'a word',
+|   INDEX by_day (d) USING BITMAP COMMENT 'days', INDEX by_word (w) USING NGRAMBF ("gram_num" = "4"))
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES("replication_num" = "1")
+| AS SELECT d, CAST(d AS VARCHAR(20)) AS w FROM open_range;
+< ok 0 0
 > query
 | SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?
 : string
@@ -1280,6 +1290,44 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| indexed_mv
+: bytes
+| w
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a word
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | a
@@ -2092,6 +2140,21 @@
 | elsewhere
 < row
 : bytes
+| indexed_mv
+: bytes
+| VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | VIEW
@@ -2562,6 +2625,20 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| RANDOM
+: bytes
+|
+: int64 0
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
 | invoker_view
 : bytes
 |
@@ -2784,6 +2861,7 @@
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`invoker_view`;
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`indexed_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`mv_on_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`scheduled_mv`;
@@ -3326,6 +3404,25 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -4364,6 +4461,44 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| indexed_mv
+: bytes
+| w
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a word
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | a
@@ -5176,6 +5311,21 @@
 | elsewhere
 < row
 : bytes
+| indexed_mv
+: bytes
+| VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | VIEW
@@ -5646,6 +5796,20 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| RANDOM
+: bytes
+|
+: int64 0
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
 | invoker_view
 : bytes
 |
@@ -5868,6 +6032,7 @@
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`invoker_view`;
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`indexed_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`mv_on_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`scheduled_mv`;
@@ -6410,6 +6575,25 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -7079,6 +7263,27 @@
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
 > query
+| SHOW CREATE MATERIALIZED VIEW `indexed_mv`
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
+> query
 | SHOW CREATE MATERIALIZED VIEW `mv_on_view`
 < result
 < column "Materialized View" "VARCHAR"
@@ -7561,6 +7766,23 @@
 | --
 | CREATE VIEW `cyc_parent` (`k`) SECURITY NONE AS WITH `cyc_child` (`k`) AS (SELECT 1 AS `k`) SELECT `cyc_child`.`k`
 | FROM `cyc_child`;
+< ok 0 0
+> exec
+|
+|
+| --
+| -- Materialized view structure for `indexed_mv`
+| --
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word", INDEX `by_day` (`d`) USING BITMAP COMMENT "days", INDEX `by_word` (`w`) USING NGRAMBF)
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+|   "replicated_storage" = "true",
+|   "replication_num" = "1",
+|   "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 < ok 0 0
 > exec
 |
@@ -8693,6 +8915,44 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| indexed_mv
+: bytes
+| w
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a word
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | a
@@ -9505,6 +9765,21 @@
 | elsewhere
 < row
 : bytes
+| indexed_mv
+: bytes
+| VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | VIEW
@@ -9975,6 +10250,20 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| RANDOM
+: bytes
+|
+: int64 0
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
 | invoker_view
 : bytes
 |
@@ -10197,6 +10486,7 @@
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`invoker_view`;
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`indexed_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`mv_on_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`scheduled_mv`;
@@ -10739,6 +11029,25 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -11777,6 +12086,44 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| d
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| date
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| indexed_mv
+: bytes
+| w
+: int64 2
+: null
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a word
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | a
@@ -12589,6 +12936,21 @@
 | elsewhere
 < row
 : bytes
+| indexed_mv
+: bytes
+| VIEW
+: bytes
+| StarRocks
+: bytes
+| utf8_general_ci
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+|
+< row
+: bytes
 | invoker_view
 : bytes
 | VIEW
@@ -13059,6 +13421,20 @@
 |
 < row
 : bytes
+| indexed_mv
+: bytes
+| MATERIALIZED_VIEW
+: bytes
+| DUP_KEYS
+: bytes
+| RANDOM
+: bytes
+|
+: int64 0
+: bytes
+| {"mv_rewrite_staleness_second":"0","storage_medium":"HDD","replication_num":"1"}
+< row
+: bytes
 | invoker_view
 : bytes
 |
@@ -13281,6 +13657,7 @@
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`invoker_view`;
 | SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`indexed_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`mv_on_view`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
 | SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`scheduled_mv`;
@@ -13823,6 +14200,25 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 < result
 < column "Materialized View" "VARCHAR"
 < column "Create Materialized View" "VARCHAR"
@@ -14491,6 +14887,27 @@
 | AS SELECT `z_parent_mv`.`k`, sum(`z_parent_mv`.`s`) AS `s2`
 | FROM `omni_dump_roundtrip`.`z_parent_mv`
 | GROUP BY `z_parent_mv`.`k`;
+> query
+| SHOW CREATE MATERIALIZED VIEW `indexed_mv`
+< result
+< column "Materialized View" "VARCHAR"
+< column "Create Materialized View" "VARCHAR"
+< row
+: bytes
+| indexed_mv
+: bytes
+| CREATE MATERIALIZED VIEW `indexed_mv` (`d`, `w` COMMENT "a word",
+|   INDEX by_day (`d`) USING BITMAP COMMENT 'days',
+|   INDEX by_word (`w`) USING NGRAMBF COMMENT '')
+| DISTRIBUTED BY RANDOM
+| REFRESH DEFERRED MANUAL
+| PROPERTIES (
+| "replicated_storage" = "true",
+| "replication_num" = "1",
+| "storage_medium" = "HDD"
+| )
+| AS SELECT `open_range`.`d`, CAST(`open_range`.`d` AS VARCHAR(20)) AS `w`
+| FROM `omni_dump_roundtrip`.`open_range`;
 > query
 | SHOW CREATE MATERIALIZED VIEW `mv_on_view`
 < result

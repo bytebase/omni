@@ -166,6 +166,34 @@ CREATE VIEW v (k) AS SELECT k FROM t`)
 		},
 	},
 	{
+		name: "materialized-view-index-properties",
+		reason: "SHOW CREATE MATERIALIZED VIEW states an NGRAMBF index of a materialized view without its " +
+			"properties, where SHOW CREATE TABLE states a table's, so the dump restores the index " +
+			"without them.",
+		check: func(t *testing.T) {
+			d := openTestDriver(t, "omni_dump_gap_mv_index")
+			execDumpScript(t, d.db, `CREATE TABLE t (
+	k INT,
+	s VARCHAR(20)
+) ENGINE=OLAP
+DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+CREATE MATERIALIZED VIEW mv (k, s, INDEX i (s) USING NGRAMBF ("gram_num" = "4"))
+REFRESH DEFERRED MANUAL
+PROPERTIES("replication_num" = "1")
+AS SELECT k, s FROM t`)
+
+			dumped := dumpScript(t, d)
+			if !strings.Contains(dumped, "INDEX `i` (`s`) USING NGRAMBF") {
+				t.Fatalf("the dump leaves out the index:\n%s", dumped)
+			}
+			if strings.Contains(dumped, "gram_num") {
+				t.Error("the server states the index's properties; remove this entry")
+			}
+		},
+	},
+	{
 		name: "rollup",
 		reason: "A rollup is a table's synchronous materialized view: CREATE TABLE accepts ROLLUP and the " +
 			"table carries the index (DESC t ALL lists r1), but no DDL states its definition. SHOW CREATE " +
