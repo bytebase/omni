@@ -141,18 +141,22 @@ func TestTextProgramSignatureAndBackslashes(t *testing.T) {
 	if f := c.GetDatabase("app").Functions["f"]; f == nil || f.Definition == "" || f.Returns != "int" || len(f.Params) != 1 || f.Params[0].Name != "a" {
 		t.Errorf("f = %+v", f)
 	}
-	// The splitter reads 'C:\' on into the next statements, which the server ends after it.
-	if _, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES,NO_BACKSLASH_ESCAPES';\n" +
-		"CREATE PROCEDURE p() SELECT 'C:\\';\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
-		t.Errorf("an SDL that splits otherwise than the server loaded")
+	// The server ends the statement after 'C:\', where a backslash is itself.
+	if c, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES,NO_BACKSLASH_ESCAPES';\n" +
+		"CREATE PROCEDURE p() SELECT 'C:\\';\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err != nil {
+		t.Error(err)
+	} else if db := c.GetDatabase("app"); db.Procedures["p"] == nil || db.GetTable("t") == nil {
+		t.Errorf("procedures = %v, tables = %v", db.Procedures, db.Tables)
 	}
 }
 
 func TestLoadSDLReadsTextProgramsBeforeViews(t *testing.T) {
-	// The splitter reads "a\" on into the next statements, which the server ends after it.
-	if _, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
-		"CREATE PROCEDURE p() SELECT 1 AS \"a\\\";\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err == nil {
-		t.Errorf("an SDL that splits otherwise than the server loaded")
+	// The server ends the statement after "a\", where a backslash is itself.
+	if c, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
+		"CREATE PROCEDURE p() SELECT 1 AS \"a\\\";\nSET sql_mode = DEFAULT;\nCREATE TABLE t (a INT);\n"); err != nil {
+		t.Error(err)
+	} else if db := c.GetDatabase("app"); db.Procedures["p"] == nil || db.GetTable("t") == nil {
+		t.Errorf("procedures = %v, tables = %v", db.Procedures, db.Tables)
 	}
 	c, err := LoadSDL("CREATE DATABASE app;\nUSE app;\nSET sql_mode = 'ANSI_QUOTES';\n" +
 		"CREATE FUNCTION \"f\"() RETURNS INT DETERMINISTIC RETURN 1;\nSET sql_mode = DEFAULT;\nCREATE VIEW v AS SELECT f() AS x;\n")

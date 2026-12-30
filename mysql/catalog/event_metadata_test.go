@@ -85,7 +85,7 @@ func TestEventMetadataRoundTrip(t *testing.T) {
 
 			statement, err := eventStatement(event, noBackslashEscapes(event.SqlMode))
 			require.NoError(t, err)
-			parts, err := eventParts(statement, noBackslashEscapes(event.SqlMode))
+			parts, err := eventParts(statement, sqlModeLexOptions(event.SqlMode))
 			require.NoError(t, err)
 			parts.Definer, parts.SqlMode = event.Definer, event.SqlMode
 			if diff := cmp.Diff(event, parts, protocmp.Transform()); diff != "" {
@@ -105,4 +105,106 @@ func TestStoredEventStatementFailsTheDump(t *testing.T) {
 		_, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: sdl})
 		require.ErrorContains(t, err, "event e ")
 	}
+}
+
+// TestUpgradedDefiner reads the accounts a stored statement quotes.
+func TestUpgradedDefiner(t *testing.T) {
+	t.Parallel()
+
+	for written, want := range map[string]string{
+		"`a``b@c`@`%`":     "a`b@c@%",
+		"`event`@`do`":     "event@do",
+		"'it''s'@'10.0.%'": "it's@10.0.%",
+		"CURRENT_USER()":   "CURRENT_USER()",
+	} {
+		meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Events: []*metadata.EventMetadata{
+			{Name: "e", Definition: "CREATE DEFINER=" + written + " EVENT `e` ON SCHEDULE EVERY 1 DAY DO SELECT 1"}}}}}
+		UpgradeMetadata(meta)
+		require.Equal(t, want, meta.Schemas[0].Events[0].GetDefiner(), written)
+	}
+}
+
+// TestScriptEventMetadata states by its parts an event that a script defines,
+// and holds the catalog, the metadata and the SDL written from it to the same
+// event.
+func TestScriptEventMetadata(t *testing.T) {
+	t.Parallel()
+
+	const body = " DO SELECT 1"
+	for name, tc := range map[string]struct {
+		mode, schedule, comment string
+		want                    *metadata.EventMetadata
+	}{
+		"a string in double quotes": {schedule: `EVERY 1 DAY STARTS TIMESTAMP "2035-01-01 00:00:00"`,
+			want: &metadata.EventMetadata{IntervalValue: "1", IntervalField: "DAY", Starts: `TIMESTAMP "2035-01-01 00:00:00"`}},
+		"line comments": {schedule: "EVERY 1 -- hourly\n HOUR STARTS '2035-01-01 00:00:00' # from\n ENDS '2036-01-01 00:00:00'",
+			want: &metadata.EventMetadata{IntervalValue: "1", IntervalField: "HOUR", Starts: "2035-01-01 00:00:00", Ends: "2036-01-01 00:00:00"}},
+		"a comment before DO under ANSI_QUOTES": {mode: "ANSI_QUOTES", schedule: "EVERY 1 HOUR -- hourly\n",
+			want: &metadata.EventMetadata{IntervalValue: "1", IntervalField: "HOUR"}},
+		"digits and an operator": {schedule: "EVERY 60-30 MINUTE",
+			want: &metadata.EventMetadata{IntervalValue: "(60-30)", IntervalField: "MINUTE"}},
+		"a decimal": {schedule: "EVERY 1.5 HOUR",
+			want: &metadata.EventMetadata{IntervalValue: "(1.5)", IntervalField: "HOUR"}},
+		"a backslash before the quote that ends a comment": {mode: "ANSI_QUOTES,NO_BACKSLASH_ESCAPES", schedule: "EVERY 1 DAY", comment: `C:\`,
+			want: &metadata.EventMetadata{IntervalValue: "1", IntervalField: "DAY", Comment: `C:\`}},
+		"a backslash in a comment": {mode: "ANSI_QUOTES,NO_BACKSLASH_ESCAPES", schedule: "EVERY 1 DAY", comment: `C:\new; x`,
+			want: &metadata.EventMetadata{IntervalValue: "1", IntervalField: "DAY", Comment: `C:\new; x`}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			script := "CREATE EVENT e ON SCHEDULE " + tc.schedule
+			if tc.comment != "" {
+				script += " COMMENT '" + tc.comment + "'"
+			}
+			script += body + ";\n"
+			if tc.mode != "" {
+				script = "SET sql_mode = '" + tc.mode + "';\n" + script + "SET sql_mode = DEFAULT;\n"
+			}
+			fromScript := loadEventSDL(t, script)
+			meta := fromScript.DatabaseMetadata("db")
+			got := meta.GetSchemas()[0].GetEvents()
+			require.Len(t, got, 1)
+			tc.want.Name, tc.want.Body, tc.want.Status = "e", "SELECT 1", metadata.EventMetadata_STATUS_ENABLED
+			for _, e := range got {
+				tc.want.Definer, tc.want.SqlMode = e.Definer, e.SqlMode
+				tc.want.CharacterSetClient, tc.want.CollationConnection, tc.want.TimeZone = e.CharacterSetClient, e.CollationConnection, e.TimeZone
+			}
+			if diff := cmp.Diff(tc.want, got[0], protocmp.Transform()); diff != "" {
+				t.Errorf("metadata (-want +got):\n%s", diff)
+			}
+
+			loaded := New()
+			report, err := loaded.LoadMetadataInto(t.Context(), meta, "db")
+			require.NoError(t, err)
+			require.Empty(t, report.Degraded)
+			require.Empty(t, Diff(fromScript, loaded).Events, "through the metadata")
+
+			sdl, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: true})
+			require.NoError(t, err)
+			require.Empty(t, Diff(fromScript, loadEventSDL(t, sdl)).Events, "through %s", sdl)
+		})
+	}
+}
+
+func loadEventSDL(t *testing.T, sql string) *Catalog {
+	t.Helper()
+	c, err := LoadSDL("CREATE DATABASE db;\nUSE db;\n" + sql)
+	require.NoError(t, err, sql)
+	return c
+}
+
+// TestExportedReplicaEvent compares a synced event under ANSI_QUOTES with the
+// text an older export wrote from MySQL 8.4's SHOW CREATE EVENT.
+func TestExportedReplicaEvent(t *testing.T) {
+	t.Parallel()
+
+	exported := loadEventSDL(t, "SET sql_mode = 'ANSI_QUOTES';\nCREATE EVENT \"e\" ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE ON REPLICA COMMENT 'a\\nb' DO SELECT 1;\n")
+	synced := New()
+	report, err := synced.LoadMetadataInto(t.Context(), &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Events: []*metadata.EventMetadata{{
+		Name: "e", SqlMode: "ANSI_QUOTES", IntervalValue: "1", IntervalField: "DAY", Starts: "2035-01-01 00:00:00",
+		Status: metadata.EventMetadata_STATUS_REPLICA_DISABLED, Comment: "a\nb", Body: "SELECT 1"}}}}}, "db")
+	require.NoError(t, err)
+	require.Empty(t, report.Degraded)
+	require.Empty(t, Diff(exported, synced).Events)
 }

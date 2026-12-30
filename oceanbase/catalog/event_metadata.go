@@ -23,7 +23,7 @@ func UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
 			if event.GetDefinition() == "" {
 				continue
 			}
-			parts, err := eventParts(event.GetDefinition(), noBackslashEscapes(event.GetSqlMode()))
+			parts, err := eventParts(event.GetDefinition(), obparser.LexOptions{ANSIQuotes: true, NoBackslashEscapes: noBackslashEscapes(event.GetSqlMode())})
 			if err != nil {
 				continue
 			}
@@ -37,17 +37,15 @@ func UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
 	}
 }
 
-// eventParts returns the parts a CREATE EVENT states: the server's, one of this
-// package's, or a script's under ANSI_QUOTES, none of which writes a string in
-// '"'. noBackslash says that a backslash in its comment is itself.
+// eventParts returns the parts a CREATE EVENT states, whose header lex reads. A
+// server's header writes no string in '"', and quotes names so under ANSI_QUOTES.
 // The body is cut as text, so one written under any sql_mode reads.
-func eventParts(statement string, noBackslash bool) (*metadata.EventMetadata, error) {
-	lex := obparser.LexOptions{ANSIQuotes: true, NoBackslashEscapes: noBackslash}
+func eventParts(statement string, lex obparser.LexOptions) (*metadata.EventMetadata, error) {
 	header, body, ok := cutEventBody(statement, lex)
 	if !ok {
 		return nil, errors.New("not a CREATE EVENT statement")
 	}
-	list, err := obparser.ParseWithOptions(header+" DO SELECT 1", obparser.ParseOptions{Lex: lex})
+	list, err := obparser.ParseWithOptions(header+"\nDO SELECT 1", obparser.ParseOptions{Lex: lex})
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +58,7 @@ func eventParts(statement string, noBackslash bool) (*metadata.EventMetadata, er
 	}
 	event := &metadata.EventMetadata{
 		Name:                 stmt.Name,
-		Definer:              accountName(stmt.Definer),
+		Definer:              accountName(eventDefiner(header, lex)),
 		Comment:              stmt.Comment,
 		OnCompletionPreserve: canonicalOnCompletion(stmt.OnCompletion) == "PRESERVE",
 		Body:                 body,
@@ -77,6 +75,28 @@ func eventParts(statement string, noBackslash bool) (*metadata.EventMetadata, er
 		setEventSchedule(event, stmt.Schedule.RawText)
 	}
 	return event, nil
+}
+
+// eventDefiner returns the account a CREATE EVENT header names, as it is written.
+func eventDefiner(header string, lex obparser.LexOptions) string {
+	tokens := lex.Tokenize(header)
+	word := func(i int) string {
+		if i >= len(tokens) {
+			return ""
+		}
+		return header[tokens[i].Loc:tokens[i].End]
+	}
+	for i := range tokens {
+		if !strings.EqualFold(word(i), "DEFINER") || word(i+1) != "=" {
+			continue
+		}
+		for j := i + 3; j < len(tokens); j++ {
+			if strings.EqualFold(word(j), "EVENT") && word(j-1) != "@" {
+				return header[tokens[i+2].Loc:tokens[j-1].End]
+			}
+		}
+	}
+	return ""
 }
 
 // cutEventBody cuts a CREATE EVENT statement at the DO before its body.
@@ -98,6 +118,7 @@ func cutEventBody(statement string, lex obparser.LexOptions) (header, body strin
 // setEventSchedule sets the parts of a schedule, AT time or EVERY value unit
 // [STARTS time] [ENDS time].
 func setEventSchedule(event *metadata.EventMetadata, schedule string) {
+	schedule = withoutComments(schedule)
 	at := map[string]int{}
 	end := map[string]int{}
 	var unit obparser.Token
@@ -152,6 +173,23 @@ func setEventSchedule(event *metadata.EventMetadata, schedule string) {
 	event.Ends = clause("ENDS")
 }
 
+// withoutComments returns a schedule with a space in place of each comment, so
+// that it can be written on one line.
+func withoutComments(schedule string) string {
+	var b strings.Builder
+	end := 0
+	for _, tok := range obparser.Tokenize(schedule) {
+		if gap := schedule[end:tok.Loc]; strings.TrimSpace(gap) == "" {
+			b.WriteString(gap)
+		} else {
+			b.WriteByte(' ')
+		}
+		b.WriteString(schedule[tok.Loc:tok.End])
+		end = tok.End
+	}
+	return b.String()
+}
+
 // scheduleValue returns the time or interval a schedule states: a literal's
 // value without its quotes, or the expression as written.
 func scheduleValue(text string) string {
@@ -185,6 +223,9 @@ func accountName(account string) string {
 	var b strings.Builder
 	for i := 0; i < len(account); i++ {
 		quote := account[i]
+		if quote == ' ' {
+			continue
+		}
 		if quote != '`' && quote != '\'' && quote != '"' {
 			b.WriteByte(quote)
 			continue
@@ -215,6 +256,39 @@ func quotedAccount(account string) string {
 	}
 }
 
+// eventSchedule returns the ON SCHEDULE clause of an event.
+func eventSchedule(event *metadata.EventMetadata) string {
+	if event.GetExecuteAt() != "" {
+		return "AT " + scheduleText(event.GetExecuteAt())
+	}
+	schedule := "EVERY " + scheduleText(event.GetIntervalValue()) + " " + event.GetIntervalField()
+	if event.GetStarts() != "" {
+		schedule += " STARTS " + scheduleText(event.GetStarts())
+	}
+	if event.GetEnds() != "" {
+		schedule += " ENDS " + scheduleText(event.GetEnds())
+	}
+	return schedule
+}
+
+func onCompletion(event *metadata.EventMetadata) string {
+	if event.GetOnCompletionPreserve() {
+		return "PRESERVE"
+	}
+	return "NOT PRESERVE"
+}
+
+func eventStatusText(status metadata.EventMetadata_Status) string {
+	switch status {
+	case metadata.EventMetadata_STATUS_DISABLED:
+		return "DISABLE"
+	case metadata.EventMetadata_STATUS_REPLICA_DISABLED:
+		return "DISABLE ON SLAVE"
+	default:
+		return "ENABLE"
+	}
+}
+
 // eventStatement returns the CREATE EVENT that makes event, in the form of
 // SHOW CREATE EVENT without its DEFINER. noBackslash says that the statement
 // runs under NO_BACKSLASH_ESCAPES. An event with no body, which the account may
@@ -227,31 +301,8 @@ func eventStatement(event *metadata.EventMetadata, noBackslash bool) (string, er
 		return "", nil
 	}
 	var b strings.Builder
-	fmt.Fprintf(&b, "CREATE EVENT %s ON SCHEDULE ", quoteIdent(event.GetName()))
-	if event.GetExecuteAt() != "" {
-		b.WriteString("AT " + scheduleText(event.GetExecuteAt()))
-	} else {
-		fmt.Fprintf(&b, "EVERY %s %s", scheduleText(event.GetIntervalValue()), event.GetIntervalField())
-		if event.GetStarts() != "" {
-			b.WriteString(" STARTS " + scheduleText(event.GetStarts()))
-		}
-		if event.GetEnds() != "" {
-			b.WriteString(" ENDS " + scheduleText(event.GetEnds()))
-		}
-	}
-	if event.GetOnCompletionPreserve() {
-		b.WriteString(" ON COMPLETION PRESERVE")
-	} else {
-		b.WriteString(" ON COMPLETION NOT PRESERVE")
-	}
-	switch event.GetStatus() {
-	case metadata.EventMetadata_STATUS_DISABLED:
-		b.WriteString(" DISABLE")
-	case metadata.EventMetadata_STATUS_REPLICA_DISABLED:
-		b.WriteString(" DISABLE ON SLAVE")
-	default:
-		b.WriteString(" ENABLE")
-	}
+	fmt.Fprintf(&b, "CREATE EVENT %s ON SCHEDULE %s", quoteIdent(event.GetName()), eventSchedule(event))
+	b.WriteString(" ON COMPLETION " + onCompletion(event) + " " + eventStatusText(event.GetStatus()))
 	if comment := event.GetComment(); comment != "" {
 		if noBackslash {
 			comment = strings.ReplaceAll(comment, "'", "''")
@@ -292,7 +343,11 @@ func (c *Catalog) loadEvent(event *metadata.EventMetadata) error {
 // eventMetadata states an event of the catalog.
 func eventMetadata(e *Event) *metadata.EventMetadata {
 	statement := showCreateEvent(e)
-	event, err := eventParts(statement, e.Definition != "" && noBackslashEscapes(e.SQLMode))
+	var lex obparser.LexOptions
+	if e.Definition != "" {
+		lex = sqlModeLexOptions(e.SQLMode)
+	}
+	event, err := eventParts(statement, lex)
 	if err != nil {
 		event = &metadata.EventMetadata{Definition: statement}
 	}
@@ -310,4 +365,9 @@ func eventMetadata(e *Event) *metadata.EventMetadata {
 // noBackslashEscapes reports whether a sql_mode reads a backslash as itself.
 func noBackslashEscapes(sqlMode string) bool {
 	return strings.Contains(strings.ToUpper(sqlMode), "NO_BACKSLASH_ESCAPES")
+}
+
+// sqlModeLexOptions is how a text written under a sql_mode is read.
+func sqlModeLexOptions(sqlMode string) obparser.LexOptions {
+	return obparser.LexOptions{ANSIQuotes: sqlModeReadsAsText(sqlMode), NoBackslashEscapes: noBackslashEscapes(sqlMode)}
 }

@@ -3,6 +3,8 @@ package catalog
 import (
 	"sort"
 	"strings"
+
+	"github.com/bytebase/omni/metadata"
 )
 
 // MySQL SDL diff — scheduled events.
@@ -141,17 +143,40 @@ type eventKey struct {
 // is intentionally excluded (ignore-in-diff). Equal keys mean no change. This is the event analog
 // of Normalizer.CanonicalColumn.
 func eventCanonicalKey(e *Event, n *Normalizer) string {
+	kind := "parts"
 	if e.Definition != "" {
-		// An event held as text is compared by its text and the sql_mode it is read under.
-		return encodeKeyFields("text", e.Definition, "mode", expandSQLModeForRead(e.SQLMode))
+		// An event held as text is compared by the parts its text states, and the
+		// sql_mode it is read under.
+		parts, err := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
+		if err != nil {
+			return encodeKeyFields("text", e.Definition, "mode", expandSQLModeForRead(e.SQLMode))
+		}
+		kind = "text"
+		e = &Event{
+			Schedule:     eventSchedule(parts),
+			OnCompletion: onCompletion(parts),
+			Enable:       eventStatusText(parts.GetStatus()),
+			Comment:      parts.GetComment(),
+			Body:         parts.GetBody(),
+			SQLMode:      e.SQLMode,
+		}
+	} else if e.Schedule != "" {
+		parts := &metadata.EventMetadata{}
+		setEventSchedule(parts, e.Schedule)
+		e = &Event{Schedule: eventSchedule(parts), OnCompletion: e.OnCompletion, Enable: e.Enable, Comment: e.Comment, Body: e.Body}
 	}
-	return encodeKeyFields(
+	key := encodeKeyFields(
+		"kind", kind,
 		"schedule", canonicalizeSchedule(e.Schedule),
 		"oncompletion", canonicalOnCompletion(e.OnCompletion),
 		"status", canonicalEventStatus(e.Enable),
 		"comment", n.CanonicalComment(e.Comment),
 		"body", trimSQLSpace(e.Body),
 	)
+	if kind == "text" {
+		key += encodeKeyFields("mode", expandSQLModeForRead(e.SQLMode))
+	}
+	return key
 }
 
 // canonicalOnCompletion folds the ON COMPLETION clause to its canonical stored form. MySQL's
