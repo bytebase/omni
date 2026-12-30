@@ -169,8 +169,9 @@ func (p *Parser) acceptPhrase(next func() bool, sets ...map[string]bool) string 
 	return found
 }
 
-// maxPhraseWords is the length of the longest phrase, CORTEX EXTENSION SECURITY SCAN.
-const maxPhraseWords = 4
+// maxPhraseWords is the length of the longest phrase, SHOW's
+// USER WORKLOAD IDENTITY AUTHENTICATION METHODS.
+const maxPhraseWords = 5
 
 // startsName reports whether cur can begin a name.
 func (p *Parser) startsName() bool {
@@ -197,5 +198,6 @@ func (p *Parser) parseTypedName(classes bool, types ...map[string]bool) (string,
 // names one unless quoted or qualified.
 func isClassName(name *ast.ObjectName) bool {
 	word := strings.ToUpper(name.Name.Name)
-	return name.Name.Quoted || !name.Schema.IsEmpty() || !(IsReservedKeyword(word) || notClasses[word] || notTypes[word] || noConstantTypes[word])
+	return name.Name.Quoted || !name.Schema.IsEmpty() ||
+		!(IsReservedKeyword(word) || notClasses[word] || notTypes[word] || noConstantTypes[word] || objectTypes[word])
 }

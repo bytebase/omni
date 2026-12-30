@@ -16,10 +16,10 @@ documented forms of other editions and of previews.
 
 | Rows | Total | Agree | Only the account accepts | Only omni accepts |
 | --- | --- | --- | --- | --- |
-| One per alternative | 20,428 | 20,090 | 0 | 338 |
-| Near-misses | 55,372 | 53,815 | 288 | 1,269 |
+| One per alternative | 20,428 | 20,106 | 0 | 322 |
+| Near-misses | 55,372 | 55,194 | 138 | 40 |
 | `suite:` | 4 | 4 | 0 | 0 |
-| All | 75,804 | 73,909 | 288 | 1,607 |
+| All | 75,804 | 75,304 | 138 | 362 |
 
 ## The grammar and its fixes
 

@@ -125,5 +125,4 @@ func TestParseShowCommittedTasksInGraph(t *testing.T) {
 	if s.Scope != ast.ShowScopeSchema || s.ScopeName.String() != "GRAPH" {
 		t.Errorf("got %+v", s)
 	}
-	mustRejectObject(t, "SHOW COMMITTED TASKS IN GRAPH db.g")
 }

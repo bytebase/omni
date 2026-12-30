@@ -3032,8 +3032,11 @@ func (k ShowFilterKind) String() string {
 // ScopeName, GrantsOn, GrantsTo, and Pipe.
 type ShowStmt struct {
 	Terse       bool   // SHOW TERSE ...
-	ObjectClass string // open-ended uppercased class run, e.g. "TABLES", "MATERIALIZED VIEWS"
+	Full        bool   // SHOW FULL ...
+	AsResource  bool   // SHOW AS RESOURCE ...
+	ObjectClass string // the class uppercased, e.g. "TABLES", "MATERIALIZED VIEWS", or a class's name
 	History     bool   // ... HISTORY
+	RootOnly    bool   // SHOW TASKS ... ROOT ONLY
 
 	// Generic filter options (mutually exclusive with the GRANTS fields).
 	Like       string // LIKE '<pat>' raw source text incl. quotes; "" if absent
@@ -3081,19 +3084,18 @@ type ShowStmt struct {
 //	{ DESCRIBE | DESC } SEARCH OPTIMIZATION ON <name>
 //	{ DESCRIBE | DESC } RESULT { '<query_id>' | LAST_QUERY_ID() }
 //
-// ObjectType is the open-ended, uppercased object-type token run (e.g. "TABLE",
-// "MATERIALIZED VIEW", "SEARCH OPTIMIZATION", "ROW ACCESS POLICY"). The name
-// may be a qualified identifier (Name) or a literal (NameLiteral, for
-// DESCRIBE RESULT '<id>' / DESCRIBE TRANSACTION <num>). On is set for the
-// SEARCH OPTIMIZATION ON <name> form. Signature holds an optional
-// FUNCTION/PROCEDURE argument-type list.
+// ObjectType is the uppercased type (e.g. "TABLE", "MATERIALIZED VIEW", "SEARCH
+// OPTIMIZATION"). Name is the object, and Result what RESULT and TRANSACTION take in
+// its place. Signature holds an optional FUNCTION/PROCEDURE argument-type list.
 //
 // DescribeStmt is a Node; the walker descends into Name (an *ObjectName).
 type DescribeStmt struct {
 	Short       bool          // true if spelled DESC, false if DESCRIBE
-	ObjectType  string        // open-ended uppercased type run
-	Name        *ObjectName   // the object's qualified name; nil if NameLiteral set
-	NameLiteral *Literal      // literal name (DESCRIBE RESULT '<id>' / TRANSACTION <num>); nil otherwise
+	AsResource  bool          // DESCRIBE AS RESOURCE ...
+	ObjectType  string        // the type uppercased, or a class's name
+	Name        *ObjectName   // the object's qualified name; nil for RESULT and TRANSACTION
+	Application *ObjectName   // IN APPLICATION <name>, of a configuration or a specification
+	Result      Node          // the query ID of DESCRIBE RESULT or the ID of TRANSACTION; nil otherwise
 	Signature   []*TypeName   // FUNCTION/PROCEDURE arg-type list; nil if no ( ... )
 	Options     []*CopyOption // trailing properties: a table's or stage's TYPE = <kw>, a listing's REVISION = <kw>
 	Loc

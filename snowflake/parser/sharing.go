@@ -245,27 +245,3 @@ func parseAlterRestrictedSessionScope(p *Parser, s *ast.ObjectStmt) error {
 	}
 	return p.parseAlterObjectActions(s, actSet|actUnset)
 }
-
-// parseShowExternalConsumerScope reads the scope SHOW USER { PROGRAMMATIC
-// ACCESS TOKENS | PATS } takes, once parseShowScope has consumed FOR and cur
-// is EXTERNAL:
-//
-//	SHOW USER { PROGRAMMATIC ACCESS TOKENS | PATS } FOR EXTERNAL CONSUMER <name>
-//
-// https://docs.snowflake.com/en/sql-reference/sql/show-external-consumer-programmatic-access-tokens
-func (p *Parser) parseShowExternalConsumerScope(stmt *ast.ShowStmt) error {
-	if p.prev.Type != kwFOR || (stmt.ObjectClass != "USER PATS" && stmt.ObjectClass != "USER PROGRAMMATIC ACCESS TOKENS") {
-		return p.syntaxErrorAtCur()
-	}
-	if err := p.expectWords("EXTERNAL", "CONSUMER"); err != nil {
-		return err
-	}
-	name, err := p.parseObjectName()
-	if err != nil {
-		return err
-	}
-	stmt.Scope = ast.ShowScopeOther
-	stmt.ScopeText = "EXTERNAL CONSUMER"
-	stmt.ScopeName = name
-	return nil
-}
