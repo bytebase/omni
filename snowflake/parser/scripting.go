@@ -445,8 +445,11 @@ func (p *Parser) parseScriptStatement() (ast.Node, error) {
 	case p.curIs(kwDECLARE):
 		return p.parseScriptBlock()
 	case p.curIs(kwBEGIN):
-		// A bare BEGIN inside a block always opens a nested scripting block
-		// (transaction control is not a scripting statement). Route directly.
+		// In a block Snowflake takes BEGIN TRANSACTION, but refuses BEGIN WORK,
+		// BEGIN NAME and a bare BEGIN.
+		if p.nextIs(kwTRANSACTION) {
+			return p.parseBeginStmt()
+		}
 		return p.parseScriptBlock()
 	case p.curIs(kwIF):
 		return p.parseScriptIf()
