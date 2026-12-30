@@ -476,6 +476,7 @@ func (p *Parser) parseOptionalPredicate() error {
 			}
 			return p.parseValueExpression()
 		}
+		p.stoppedBy(newParseError(p.cur(), "expected NULL, TRUE, FALSE, UNKNOWN or DISTINCT FROM after IS, got %q", p.cur().Text))
 		p.restore(cp)
 		return nil
 	}
@@ -497,6 +498,7 @@ func (p *Parser) parseOptionalPredicate() error {
 
 	case kwIN:
 		if p.peek(1).Kind != tokLParen {
+			p.stoppedBy(newParseError(p.peek(1), "expected '(' after IN, got %q", p.peek(1).Text))
 			if hasNot {
 				p.restore(cp)
 				return nil
