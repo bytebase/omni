@@ -44,3 +44,21 @@ func TestCodecRefusesWhatIsNotAnAnswer(t *testing.T) {
 		}
 	}
 }
+
+// TestLoginPattern keeps a person's login out of a tape, and leaves the service
+// user alone, whose name is also the database's.
+func TestLoginPattern(t *testing.T) {
+	hide := func(user, text string) string {
+		return loginPattern(user).ReplaceAllStringFunc(text, func(name string) string { return Codec{}.StandIn(name, 1) })
+	}
+	for _, test := range []struct{ user, text, want string }{
+		{"a.person@example.com", `"A.PERSON@EXAMPLE.COM"`, `"OMNI_LOGIN"`},
+		{"a.person", "created by A.PERSON", "created by OMNI_LOGIN"},
+		{"OMNI_RECORD", "OMNI_RECORD.APP.FACTS", "OMNI_RECORD.APP.FACTS"},
+		{"", "OMNI_RECORD.APP.FACTS", "OMNI_RECORD.APP.FACTS"},
+	} {
+		if got := hide(test.user, test.text); got != test.want {
+			t.Errorf("as %q, %q reads %q, want %q", test.user, test.text, got, test.want)
+		}
+	}
+}

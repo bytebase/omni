@@ -148,20 +148,20 @@ func TestInformationSchema(t *testing.T) {
 // TestColumnType covers the modifiers INFORMATION_SCHEMA.COLUMNS states apart
 // from the base type, which are what tell NUMBER(12,2) from NUMBER(38,0).
 func TestColumnType(t *testing.T) {
+	is := func(n int64) sql.NullInt64 { return sql.NullInt64{Int64: n, Valid: true} }
 	for _, tc := range []struct {
-		dataType         string
-		characterMaximum sql.NullInt64
-		precision        sql.NullInt64
-		scale            sql.NullInt64
-		want             string
+		dataType string
+		size     typeSize
+		want     string
 	}{
-		{dataType: "NUMBER", precision: sql.NullInt64{Int64: 12, Valid: true}, scale: sql.NullInt64{Int64: 2, Valid: true}, want: "NUMBER(12,2)"},
-		{dataType: "NUMBER", want: "NUMBER"},
-		{dataType: "TEXT", characterMaximum: sql.NullInt64{Int64: 50, Valid: true}, want: "TEXT(50)"},
-		{dataType: "TIMESTAMP_NTZ", want: "TIMESTAMP_NTZ"},
-		{dataType: "VARIANT", want: "VARIANT"},
+		{"NUMBER", typeSize{precision: is(12), scale: is(2)}, "NUMBER(12,2)"},
+		{"NUMBER", typeSize{}, "NUMBER"},
+		{"TEXT", typeSize{length: is(50)}, "TEXT(50)"},
+		{"TIMESTAMP_NTZ", typeSize{datetime: is(9)}, "TIMESTAMP_NTZ"},
+		{"TIMESTAMP_NTZ", typeSize{datetime: is(0)}, "TIMESTAMP_NTZ(0)"},
+		{"VARIANT", typeSize{}, "VARIANT"},
 	} {
-		if got := columnType(tc.dataType, tc.characterMaximum, tc.precision, tc.scale); got != tc.want {
+		if got := columnType(tc.dataType, tc.size); got != tc.want {
 			t.Errorf("columnType(%q) = %q, want %q", tc.dataType, got, tc.want)
 		}
 	}

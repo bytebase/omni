@@ -94,6 +94,9 @@ message DatabaseSchemaMetadata {
 
   // What the database grants to its roles (Spanner).
   repeated GrantMetadata grants = 24;
+
+  // What only Snowflake states of the database.
+  SnowflakeMetadata snowflake = 25;
 }
 
 // PlacementMetadata is a Spanner placement: where the rows of a table are kept.
@@ -285,6 +288,53 @@ message SchemaMetadata {
 
   // The property graphs in a schema (Spanner).
   repeated PropertyGraphMetadata property_graphs = 27;
+
+  // What only Snowflake states of the schema.
+  SnowflakeMetadata snowflake = 28;
+
+  // The objects of the schema that no other list holds (Snowflake), such as a
+  // file format, a tag or a masking policy.
+  repeated ObjectMetadata other_objects = 29;
+}
+
+// SnowflakeMetadata is what only Snowflake states of an object. Each string is
+// SQL as Snowflake states it, whose names can hold the name of the database.
+message SnowflakeMetadata {
+  // The words a CREATE states before TABLE, VIEW or SCHEMA, such as TRANSIENT,
+  // HYBRID, DYNAMIC or SECURE. Empty for an object that has none.
+  string kind = 1;
+
+  // The clauses of the object's CREATE that no other field holds, such as
+  // CLUSTER BY (A) or CHANGE_TRACKING=TRUE. A schema's are the parameters set on
+  // it.
+  repeated string options = 2;
+
+  // The tags and the policies set on the object, each as the ALTER that sets it
+  // writes it after the object's name: SET TAG S.T='v', or ADD ROW ACCESS POLICY
+  // S.P ON (A).
+  repeated string attachments = 3;
+}
+
+// ObjectMetadata is an object of a kind that has no message of its own
+// (Snowflake), such as a stage, a file format or a masking policy.
+message ObjectMetadata {
+  // The kind of the object as its CREATE states it, such as FILE FORMAT.
+  string type = 1;
+
+  string name = 2;
+
+  // The statement the engine states for the object, when its catalog does not
+  // state the object's parts.
+  string definition = 3;
+
+  bool skip_dump = 4;
+
+  // The clauses that follow the name in the object's CREATE, in their order.
+  // Empty when definition is set.
+  repeated string clauses = 5;
+
+  // The tags and the policies set on the object, as in SnowflakeMetadata.
+  repeated string attachments = 6;
 }
 
 // ChangeStreamMetadata is a Spanner change stream: the tables and columns whose
@@ -696,7 +746,7 @@ message SequenceMetadata {
   bool skip_dump = 13;
 
   // Whether the sequence orders its values instead of letting them be
-  // allocated out of order (Oracle ORDER).
+  // allocated out of order (ORDER in Oracle and Snowflake).
   bool order = 14;
 
   // Whether the sequence keeps its values across a restart (Oracle KEEP).
@@ -856,6 +906,13 @@ message StreamMetadata {
 
   // The definition of the stream.
   string definition = 8;
+
+  // The kind of what the stream is on, as Snowflake states it, such as Table or
+  // External Table.
+  string source_type = 9;
+
+  // What only Snowflake states of the stream.
+  SnowflakeMetadata snowflake = 10;
 }
 
 // TableMetadata is the metadata for tables.
@@ -1023,6 +1080,9 @@ message TableMetadata {
 
   // Spanner's table options, each "name=value" with the value a SQL literal.
   repeated string options = 55;
+
+  // What only Snowflake states of the table.
+  SnowflakeMetadata snowflake = 56;
 }
 
 // InterleaveMetadata is a Spanner table's INTERLEAVE clause.
@@ -1223,6 +1283,9 @@ message ExternalTableMetadata {
 
   // The partitions of the table (Hive).
   repeated TablePartitionMetadata partitions = 15;
+
+  // What only Snowflake states of the table.
+  SnowflakeMetadata snowflake = 16;
 }
 
 // TablePartitionMetadata is the metadata for table partitions.
@@ -1521,6 +1584,12 @@ message ColumnMetadata {
   // The sequence of a Spanner identity column, as the parentheses after AS
   // IDENTITY hold it. Empty when the column takes the database's default.
   string identity_sequence = 39;
+
+  // What only Snowflake states of the column.
+  SnowflakeMetadata snowflake = 40;
+
+  // Whether a Snowflake identity column hands out its values in order (ORDER).
+  bool identity_order = 41;
 }
 
 // NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL 18
@@ -1592,6 +1661,9 @@ message ViewMetadata {
   // The indexes on the view (SQL Server indexed views). A clustered unique
   // index materializes the view; nonclustered indexes may follow it.
   repeated IndexMetadata indexes = 12;
+
+  // What only Snowflake states of the view.
+  SnowflakeMetadata snowflake = 13;
 }
 
 // DependencyColumn is the metadata for dependency columns.
@@ -1643,6 +1715,9 @@ message MaterializedViewMetadata {
 
   // PostgreSQL storage parameters as TableMetadata states a table's.
   repeated string storage_parameters = 11;
+
+  // What only Snowflake states of the view.
+  SnowflakeMetadata snowflake = 12;
 }
 
 message DependencyTable {
@@ -1681,6 +1756,9 @@ message FunctionMetadata {
   repeated DependencyTable dependency_tables = 9;
 
   bool skip_dump = 10;
+
+  // What only Snowflake states of the function.
+  SnowflakeMetadata snowflake = 11;
 }
 
 // ProcedureMetadata is the metadata for procedures.
@@ -1707,6 +1785,9 @@ message ProcedureMetadata {
   string comment = 9;
 
   bool skip_dump = 8;
+
+  // What only Snowflake states of the procedure.
+  SnowflakeMetadata snowflake = 10;
 }
 
 // PackageMetadata is the metadata for packages.
@@ -1829,7 +1910,8 @@ message IndexMetadata {
   // OceanBase index scope ("GLOBAL", "LOCAL", or empty).
   string scope = 21;
 
-  // OceanBase and Spanner STORING (...) columns carried by an index.
+  // The columns an index carries beside its keys: OceanBase and Spanner STORING
+  // (...), Snowflake INCLUDE (...).
   repeated string storing_columns = 22;
 
   // OceanBase VECTOR INDEX ... WITH (...) parameter entries ("KEY=VAL").
@@ -1890,6 +1972,9 @@ message IndexMetadata {
   // after one that descends.
   repeated string search_partition_by = 36;
   repeated string search_order_by = 37;
+
+  // Whether Snowflake's optimizer relies on the key the index backs (RELY).
+  bool rely = 38;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -2109,4 +2194,10 @@ message ForeignKeyMetadata {
   // it. False on a key synced from an earlier release, or before the field
   // existed, where a reader infers it from the key the foreign key references.
   bool period = 15;
+
+  // Whether Snowflake's optimizer relies on the foreign key (RELY).
+  bool rely = 16;
+
+  // The database of the referenced table (Snowflake), when it is another one.
+  string referenced_database = 17;
 }

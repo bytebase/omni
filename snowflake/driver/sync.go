@@ -1,7 +1,6 @@
 package driver
 
 import (
-	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -57,8 +56,10 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 	}, nil
 }
 
-// SyncDatabase reads the schema of the database the driver is open on: its
-// schemas and the tables, views, streams and tasks in them.
+// SyncDatabase reads the schema of the database the driver is open on, with
+// what a dump of it writes: the parts of each object as the account's catalog
+// states them, and the statement GET_DDL states for an object whose parts it
+// does not.
 //
 // The database is looked up in the account's database list first, so a database
 // that is not there is driver.ErrNotFound. A client that validates the
@@ -74,63 +75,57 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, fmt.Errorf("database %q: %w", d.databaseName, driver.ErrNotFound)
 	}
 
-	schemaList, err := d.getSchemaList(ctx, d.databaseName)
-	if err != nil {
-		return nil, err
+	s := &databaseSync{
+		Driver:    d,
+		db:        &metadatapb.DatabaseSchemaMetadata{Name: d.databaseName},
+		schemas:   map[string]*metadatapb.SchemaMetadata{},
+		tables:    map[tableKey]*metadatapb.TableMetadata{},
+		retention: map[string]string{},
 	}
-	tableMap, viewMap, err := d.getTableSchema(ctx, d.databaseName)
-	if err != nil {
-		return nil, err
-	}
-	streamMap, err := d.getStreamSchema(ctx, d.databaseName)
-	if err != nil {
-		return nil, err
-	}
-	taskMap, err := d.getTaskSchema(ctx, d.databaseName)
-	if err != nil {
-		return nil, err
-	}
-
-	databaseMetadata := &metadatapb.DatabaseSchemaMetadata{Name: d.databaseName}
-	for _, schemaName := range schemaList {
-		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
-			Name:    schemaName,
-			Tables:  tableMap[schemaName],
-			Views:   viewMap[schemaName],
-			Streams: streamMap[schemaName],
-			Tasks:   taskMap[schemaName],
-		})
-	}
-	return databaseMetadata, nil
-}
-
-// getSchemaList reads the database's schemas, without the system ones.
-func (d *Driver) getSchemaList(ctx context.Context, database string) ([]string, error) {
-	query := fmt.Sprintf(`
-		SELECT
-			SCHEMA_NAME
-		FROM %s.SCHEMATA
-		WHERE %s
-		ORDER BY SCHEMA_NAME`, informationSchema(database), excludedSchemaPredicate("SCHEMA_NAME"))
-
-	rows, err := d.db.QueryContext(ctx, query)
-	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	defer rows.Close()
-
-	var result []string
-	for rows.Next() {
-		var schemaName string
-		if err := rows.Scan(&schemaName); err != nil {
+	for _, read := range []func(context.Context) error{
+		s.readSchemas,
+		s.readColumns,
+		s.readTables,
+		s.readTableOptions,
+		s.readViews,
+		s.readMaterializedViews,
+		s.readKeys,
+		s.readForeignKeys,
+		s.readCheckConstraints,
+		s.readIndexes,
+		s.readSequences,
+		s.readStreams,
+		s.readTasks,
+		s.readRoutines,
+		s.readOtherObjects,
+		s.readDefinitions,
+		s.readTags,
+		s.readPolicies,
+	} {
+		if err := read(ctx); err != nil {
 			return nil, err
 		}
-		result = append(result, schemaName)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	return result, nil
+	return s.db, nil
+}
+
+// databaseSync is the sync of one database: what it has read, by name.
+type databaseSync struct {
+	*Driver
+	db      *metadatapb.DatabaseSchemaMetadata
+	schemas map[string]*metadatapb.SchemaMetadata
+	tables  map[tableKey]*metadatapb.TableMetadata
+	// columns are those of every table and view.
+	columns map[tableKey][]*metadatapb.ColumnMetadata
+	// unspelled are the tables with a column whose type INFORMATION_SCHEMA does
+	// not state whole.
+	unspelled map[tableKey]bool
+	// retention is the DATA_RETENTION_TIME_IN_DAYS of each schema.
+	retention map[string]string
+	// defined are the objects whose statement readDefinitions reads.
+	defined []definedObject
+	// tags are the account's tags the role sees.
+	tags []row
 }
 
 // excludedSchemaPredicate writes the WHERE clause that leaves the system
@@ -144,102 +139,147 @@ func excludedSchemaPredicate(columnName string) string {
 	return fmt.Sprintf("LOWER(%s) NOT IN (%s)", columnName, strings.Join(excluded, ", "))
 }
 
-// getTableSchema reads a database's tables with their columns, and its views
-// with the columns they read.
-func (d *Driver) getTableSchema(ctx context.Context, database string) (map[string][]*metadatapb.TableMetadata, map[string][]*metadatapb.ViewMetadata, error) {
-	tableMap, viewMap := make(map[string][]*metadatapb.TableMetadata), make(map[string][]*metadatapb.ViewMetadata)
-
-	columnMap, err := d.getColumnMap(ctx, database)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	tableQuery := fmt.Sprintf(`
+// readTables reads the database's tables of every kind.
+func (s *databaseSync) readTables(ctx context.Context) error {
+	query := fmt.Sprintf(`
 		SELECT
 			TABLE_SCHEMA,
 			TABLE_NAME,
+			TABLE_TYPE,
+			IS_TRANSIENT,
+			IS_HYBRID,
+			IS_DYNAMIC,
+			IS_ICEBERG,
 			ROW_COUNT,
 			BYTES,
 			IFNULL(COMMENT, '')
 		FROM %s.TABLES
-		WHERE TABLE_TYPE = 'BASE TABLE' AND %s
-		ORDER BY TABLE_SCHEMA, TABLE_NAME`, informationSchema(database), excludedSchemaPredicate("TABLE_SCHEMA"))
-	tableRows, err := d.db.QueryContext(ctx, tableQuery)
+		WHERE TABLE_TYPE NOT IN ('VIEW', 'MATERIALIZED VIEW') AND %s
+		ORDER BY TABLE_SCHEMA, TABLE_NAME`, informationSchema(s.databaseName), excludedSchemaPredicate("TABLE_SCHEMA"))
+	rows, err := s.Driver.db.QueryContext(ctx, query)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", tableQuery, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	defer tableRows.Close()
-	for tableRows.Next() {
-		var schemaName string
+	defer rows.Close()
+	for rows.Next() {
+		var schemaName, tableType string
+		var transient, hybrid, dynamic, iceberg sql.NullString
 		// A table the account has never scanned states no row count and no size.
 		var rowCount, dataSize sql.NullInt64
 		table := &metadatapb.TableMetadata{}
-		if err := tableRows.Scan(
-			&schemaName,
-			&table.Name,
-			&rowCount,
-			&dataSize,
-			&table.Comment,
-		); err != nil {
-			return nil, nil, err
+		if err := rows.Scan(&schemaName, &table.Name, &tableType, &transient, &hybrid, &dynamic, &iceberg, &rowCount, &dataSize, &table.Comment); err != nil {
+			return fmt.Errorf("failed to execute query %q: %w", query, err)
+		}
+		schema := s.schemas[schemaName]
+		if schema == nil {
+			continue
+		}
+		key := tableKey{schema: schemaName, table: table.Name}
+		if tableType == "EXTERNAL TABLE" {
+			external := &metadatapb.ExternalTableMetadata{Name: table.Name, Comment: table.Comment, Columns: s.columns[key], Snowflake: &metadatapb.SnowflakeMetadata{}}
+			schema.ExternalTables = append(schema.ExternalTables, external)
+			s.define("EXTERNAL TABLE", "TABLE", schemaName, table.Name, "", &external.CreateOptions)
+			continue
 		}
 		table.RowCount = rowCount.Int64
 		table.DataSize = dataSize.Int64
-		table.Columns = columnMap[tableKey{schema: schemaName, table: table.Name}]
-		tableMap[schemaName] = append(tableMap[schemaName], table)
+		table.Columns = s.columns[key]
+		var kind []string
+		for _, word := range []struct {
+			name string
+			set  bool
+		}{
+			{"TRANSIENT", transient.String == "YES"},
+			{"EVENT", tableType == "EVENT TABLE"},
+			{"HYBRID", hybrid.String == "YES"},
+			{"DYNAMIC", dynamic.String == "YES"},
+			{"ICEBERG", iceberg.String == "YES"},
+			{"INTERACTIVE", tableType == "INTERACTIVE TABLE"},
+		} {
+			if word.set {
+				kind = append(kind, word.name)
+			}
+		}
+		table.Snowflake = &metadatapb.SnowflakeMetadata{Kind: strings.Join(kind, " ")}
+		if dynamic.String == "YES" || iceberg.String == "YES" || tableType == "INTERACTIVE TABLE" {
+			// The catalog leaves out the partitions of an Iceberg table, how a
+			// dynamic table is initialized and what an interactive one refreshes
+			// from.
+			s.define(table.Snowflake.Kind+" TABLE", "TABLE", schemaName, table.Name, "", &table.CreateOptions)
+		}
+		schema.Tables = append(schema.Tables, table)
+		s.tables[key] = table
 	}
-	if err := tableRows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", tableQuery, err)
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
+	return nil
+}
 
-	viewQuery := fmt.Sprintf(`
+// readViews reads the database's views with the columns they read.
+func (s *databaseSync) readViews(ctx context.Context) error {
+	query := fmt.Sprintf(`
 		SELECT
 			TABLE_SCHEMA,
 			TABLE_NAME,
 			IFNULL(VIEW_DEFINITION, ''),
+			IFNULL(IS_SECURE, ''),
 			IFNULL(COMMENT, '')
 		FROM %s.VIEWS
 		WHERE %s
-		ORDER BY TABLE_SCHEMA, TABLE_NAME`, informationSchema(database), excludedSchemaPredicate("TABLE_SCHEMA"))
-	viewRows, err := d.db.QueryContext(ctx, viewQuery)
+		ORDER BY TABLE_SCHEMA, TABLE_NAME`, informationSchema(s.databaseName), excludedSchemaPredicate("TABLE_SCHEMA"))
+	rows, err := s.Driver.db.QueryContext(ctx, query)
 	if err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", viewQuery, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	defer viewRows.Close()
-	for viewRows.Next() {
-		view := &metadatapb.ViewMetadata{}
-		var schemaName string
-		if err := viewRows.Scan(
-			&schemaName,
-			&view.Name,
-			&view.Definition,
-			&view.Comment,
-		); err != nil {
-			return nil, nil, err
+	defer rows.Close()
+	views := map[tableKey]*metadatapb.ViewMetadata{}
+	for rows.Next() {
+		view := &metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{}}
+		var schemaName, secure string
+		if err := rows.Scan(&schemaName, &view.Name, &view.Definition, &secure, &view.Comment); err != nil {
+			return fmt.Errorf("failed to execute query %q: %w", query, err)
 		}
-		columns := columnMap[tableKey{schema: schemaName, table: view.Name}]
-		view.Columns = columns
-		for _, column := range columns {
-			// INFORMATION_SCHEMA.COLUMNS states a view's columns without the
-			// database they came from, and one view column may read another
-			// database's, so a dependency column names the view itself.
-			view.DependencyColumns = append(view.DependencyColumns, &metadatapb.DependencyColumn{
-				Schema: schemaName,
-				Table:  view.Name,
-				Column: column.Name,
-			})
+		schema := s.schemas[schemaName]
+		if schema == nil {
+			continue
 		}
-		viewMap[schemaName] = append(viewMap[schemaName], view)
+		if secure == "YES" {
+			view.Snowflake.Kind = "SECURE"
+		}
+		key := tableKey{schema: schemaName, table: view.Name}
+		view.Columns = s.columns[key]
+		view.DependencyColumns = dependencyColumns(key, view.Columns)
+		schema.Views = append(schema.Views, view)
+		views[key] = view
 	}
-	if err := viewRows.Err(); err != nil {
-		return nil, nil, fmt.Errorf("failed to execute query %q: %w", viewQuery, err)
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return tableMap, viewMap, nil
+	tracked, err := s.show(ctx, "VIEWS")
+	for _, r := range tracked {
+		if view := views[r.key()]; view != nil && r["change_tracking"] == "ON" {
+			view.Snowflake.Options = []string{"CHANGE_TRACKING=TRUE"}
+		}
+	}
+	return err
 }
 
-// getColumnMap reads every column of the database, by table.
-func (d *Driver) getColumnMap(ctx context.Context, database string) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
-	columnQuery := fmt.Sprintf(`
+// dependencyColumns are the columns of a view as the ones it depends on.
+// INFORMATION_SCHEMA.COLUMNS states a view's columns without the database they
+// came from, and one view column may read another database's, so a dependency
+// column names the view itself.
+func dependencyColumns(view tableKey, columns []*metadatapb.ColumnMetadata) []*metadatapb.DependencyColumn {
+	var dependencies []*metadatapb.DependencyColumn
+	for _, column := range columns {
+		dependencies = append(dependencies, &metadatapb.DependencyColumn{Schema: view.schema, Table: view.table, Column: column.Name})
+	}
+	return dependencies
+}
+
+// readColumns reads every column of the database, by table.
+func (s *databaseSync) readColumns(ctx context.Context) error {
+	query := fmt.Sprintf(`
 		SELECT
 			TABLE_SCHEMA,
 			TABLE_NAME,
@@ -248,63 +288,97 @@ func (d *Driver) getColumnMap(ctx context.Context, database string) (map[tableKe
 			COLUMN_DEFAULT,
 			IS_NULLABLE,
 			DATA_TYPE,
+			DATA_TYPE_ALIAS,
 			IFNULL(CHARACTER_SET_NAME, ''),
 			IFNULL(COLLATION_NAME, ''),
 			IFNULL(COMMENT, ''),
 			CHARACTER_MAXIMUM_LENGTH,
 			NUMERIC_PRECISION,
-			NUMERIC_SCALE
+			NUMERIC_SCALE,
+			DATETIME_PRECISION,
+			IS_IDENTITY,
+			IDENTITY_START,
+			IDENTITY_INCREMENT,
+			IDENTITY_ORDERED,
+			KIND,
+			EXPRESSION
 		FROM %s.COLUMNS
 		WHERE %s
-		ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION`, informationSchema(database), excludedSchemaPredicate("TABLE_SCHEMA"))
-	columnRows, err := d.db.QueryContext(ctx, columnQuery)
+		ORDER BY TABLE_SCHEMA, TABLE_NAME, ORDINAL_POSITION`, informationSchema(s.databaseName), excludedSchemaPredicate("TABLE_SCHEMA"))
+	rows, err := s.Driver.db.QueryContext(ctx, query)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", columnQuery, err)
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	defer columnRows.Close()
+	defer rows.Close()
 
-	columnMap := make(map[tableKey][]*metadatapb.ColumnMetadata)
-	for columnRows.Next() {
-		var schemaName, tableName, nullable string
-		var defaultStr sql.NullString
-		var characterMaximum, numericPrecision, numericScale sql.NullInt64
+	s.columns, s.unspelled = map[tableKey][]*metadatapb.ColumnMetadata{}, map[tableKey]bool{}
+	for rows.Next() {
+		var key tableKey
+		var nullable, dataType string
+		var defaultStr, alias, identity, ordered, kind, expression sql.NullString
+		var size typeSize
+		var start, increment sql.NullInt64
 		column := &metadatapb.ColumnMetadata{}
-		if err := columnRows.Scan(
-			&schemaName,
-			&tableName,
-			&column.Name,
-			&column.Position,
-			&defaultStr,
-			&nullable,
-			&column.Type,
-			&column.CharacterSet,
-			&column.Collation,
-			&column.Comment,
-			&characterMaximum,
-			&numericPrecision,
-			&numericScale,
+		if err := rows.Scan(
+			&key.schema, &key.table, &column.Name, &column.Position, &defaultStr, &nullable,
+			&dataType, &alias, &column.CharacterSet, &column.Collation, &column.Comment,
+			&size.length, &size.precision, &size.scale, &size.datetime,
+			&identity, &start, &increment, &ordered, &kind, &expression,
 		); err != nil {
-			return nil, err
+			return fmt.Errorf("failed to execute query %q: %w", query, err)
 		}
-		column.Type = columnType(column.Type, characterMaximum, numericPrecision, numericScale)
+		column.Type = columnType(dataType, size)
+		// The alias is the type as it was declared, in upper case, names within it
+		// included. A view and a table created from a query declare none.
+		if modified(dataType) && (!alias.Valid || strings.Contains(alias.String, "(")) {
+			s.unspelled[key] = true
+		}
 		column.Default = defaultStr.String
-		isNullBool, err := convertYesNo(nullable)
-		if err != nil {
-			return nil, err
+		if column.Nullable, err = convertYesNo(nullable); err != nil {
+			return err
 		}
-		column.Nullable = isNullBool
-
-		key := tableKey{schema: schemaName, table: tableName}
-		columnMap[key] = append(columnMap[key], column)
+		if identity.String == "YES" {
+			column.IsIdentity = true
+			column.IdentitySeed, column.IdentityIncrement = start.Int64, increment.Int64
+			column.IdentityOrder = ordered.String == "YES"
+		}
+		if kind.String == "VIRTUAL_COLUMN" {
+			column.Generation = &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: expression.String}
+		}
+		s.columns[key] = append(s.columns[key], column)
 	}
-	if err := columnRows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", columnQuery, err)
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return columnMap, nil
+	return nil
 }
 
-// getStreamSchema reads a database's streams, with the definition the server
-// states for each.
+// readStreams reads the database's streams.
+func (s *databaseSync) readStreams(ctx context.Context) error {
+	streams, err := s.getStreamSchema(ctx, s.databaseName)
+	for _, schema := range s.db.Schemas {
+		schema.Streams = streams[schema.Name]
+		for _, stream := range schema.Streams {
+			s.define("STREAM", "STREAM", schema.Name, stream.Name, "", &stream.Definition)
+		}
+	}
+	return err
+}
+
+// readTasks reads the database's tasks. A dump writes the statement of a task,
+// which also states the parameters set on it.
+func (s *databaseSync) readTasks(ctx context.Context) error {
+	tasks, err := s.getTaskSchema(ctx, s.databaseName)
+	for _, schema := range s.db.Schemas {
+		schema.Tasks = tasks[schema.Name]
+		for _, task := range schema.Tasks {
+			s.define("TASK", "TASK", schema.Name, task.Name, "", &task.Definition)
+		}
+	}
+	return err
+}
+
+// getStreamSchema reads a database's streams.
 func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[string][]*metadatapb.StreamMetadata, error) {
 	streamMap := make(map[string][]*metadatapb.StreamMetadata)
 
@@ -328,10 +402,11 @@ func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[stri
 	typeIndex := columnIndex(columns, "type")
 	staleIndex := columnIndex(columns, "stale")
 	modeIndex := columnIndex(columns, "mode")
+	sourceTypeIndex := columnIndex(columns, "source_type")
 	for streamRows.Next() {
 		// Every column is read as nullable: a stream states no comment, and a
 		// server may leave a column this does not know empty.
-		var streamName, schemaName, owner, comment, tableName, streamType, mode sql.NullString
+		var streamName, schemaName, owner, comment, tableName, streamType, mode, sourceType sql.NullString
 		var stale sql.NullBool
 		var unused any
 		cols := make([]any, len(columns))
@@ -346,32 +421,26 @@ func (d *Driver) getStreamSchema(ctx context.Context, database string) (map[stri
 		setColumn(cols, typeIndex, &streamType)
 		setColumn(cols, staleIndex, &stale)
 		setColumn(cols, modeIndex, &mode)
+		setColumn(cols, sourceTypeIndex, &sourceType)
 		if err := streamRows.Scan(cols...); err != nil {
 			return nil, err
 		}
 		streamMap[schemaName.String] = append(streamMap[schemaName.String], &metadatapb.StreamMetadata{
-			Name:      streamName.String,
-			TableName: tableName.String,
-			Owner:     owner.String,
-			Comment:   comment.String,
-			Type:      streamTypeOf(streamType.String),
-			Stale:     stale.Bool,
-			Mode:      streamModeOf(mode.String),
+			Name:       streamName.String,
+			TableName:  tableName.String,
+			Owner:      owner.String,
+			Comment:    comment.String,
+			Type:       streamTypeOf(streamType.String),
+			Stale:      stale.Bool,
+			Mode:       streamModeOf(mode.String),
+			SourceType: sourceType.String,
+			Snowflake:  &metadatapb.SnowflakeMetadata{},
 		})
 	}
 	if err := streamRows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", streamQuery, err)
 	}
 
-	var objects []definedObject
-	for schemaName, streams := range streamMap {
-		for _, stream := range streams {
-			objects = append(objects, definedObject{schema: schemaName, name: stream.Name, definition: &stream.Definition})
-		}
-	}
-	if err := d.getObjectDefinitions(ctx, "STREAM", database, objects); err != nil {
-		return nil, err
-	}
 	for _, streams := range streamMap {
 		slices.SortFunc(streams, func(a, b *metadatapb.StreamMetadata) int {
 			return strings.Compare(a.Name, b.Name)
@@ -411,8 +480,7 @@ func streamModeOf(mode string) metadatapb.StreamMetadata_Mode {
 	}
 }
 
-// getTaskSchema reads a database's tasks, with the definition the server states
-// for each.
+// getTaskSchema reads a database's tasks.
 func (d *Driver) getTaskSchema(ctx context.Context, database string) (map[string][]*metadatapb.TaskMetadata, error) {
 	taskMap := make(map[string][]*metadatapb.TaskMetadata)
 
@@ -479,15 +547,6 @@ func (d *Driver) getTaskSchema(ctx context.Context, database string) (map[string
 		return nil, fmt.Errorf("failed to execute query %q: %w", taskQuery, err)
 	}
 
-	var objects []definedObject
-	for schemaName, tasks := range taskMap {
-		for _, task := range tasks {
-			objects = append(objects, definedObject{schema: schemaName, name: task.Name, definition: &task.Definition})
-		}
-	}
-	if err := d.getObjectDefinitions(ctx, "TASK", database, objects); err != nil {
-		return nil, err
-	}
 	for _, tasks := range taskMap {
 		slices.SortFunc(tasks, func(a, b *metadatapb.TaskMetadata) int {
 			return strings.Compare(a.Name, b.Name)
@@ -506,49 +565,6 @@ func taskStateOf(state string) metadatapb.TaskMetadata_State {
 	default:
 		return metadatapb.TaskMetadata_STATE_UNSPECIFIED
 	}
-}
-
-// definedObject is an object whose DDL getObjectDefinitions reads into definition.
-type definedObject struct {
-	schema, name string
-	definition   *string
-}
-
-// definitionsPerRead is how many objects' DDL one query asks for.
-const definitionsPerRead = 100
-
-// getObjectDefinitions reads the DDL the server states for each object, many in
-// one query. A query one object fails is asked again an object at a time.
-func (d *Driver) getObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
-	slices.SortFunc(objects, func(a, b definedObject) int {
-		return cmp.Or(strings.Compare(a.schema, b.schema), strings.Compare(a.name, b.name))
-	})
-	batches := slices.Collect(slices.Chunk(objects, definitionsPerRead))
-	return driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
-		if d.readObjectDefinitions(ctx, objectType, database, batches[i]) == nil {
-			return nil
-		}
-		for _, object := range batches[i] {
-			if err := d.readObjectDefinitions(ctx, objectType, database, []definedObject{object}); err != nil {
-				return err
-			}
-		}
-		return nil
-	})
-}
-
-func (d *Driver) readObjectDefinitions(ctx context.Context, objectType, database string, objects []definedObject) error {
-	calls, definitions := make([]string, len(objects)), make([]any, len(objects))
-	for i, object := range objects {
-		qualified := fmt.Sprintf("%s.%s.%s", quoteIdent(database), quoteIdent(object.schema), quoteIdent(object.name))
-		calls[i] = fmt.Sprintf("GET_DDL(%s, %s, TRUE)", sqlLiteral(objectType), sqlLiteral(qualified))
-		definitions[i] = object.definition
-	}
-	query := "SELECT " + strings.Join(calls, ", ")
-	if err := d.db.QueryRowContext(ctx, query).Scan(definitions...); err != nil {
-		return fmt.Errorf("failed to execute query %q: %w", query, err)
-	}
-	return nil
 }
 
 // ArrayString scans the JSON array of strings a SHOW TASKS answer writes a
@@ -593,19 +609,35 @@ func informationSchema(database string) string {
 	return quoteIdent(database) + ".INFORMATION_SCHEMA"
 }
 
+// typeSize is what INFORMATION_SCHEMA.COLUMNS states of a type beside its name.
+type typeSize struct {
+	length, precision, scale, datetime sql.NullInt64
+}
+
 // columnType spells the type INFORMATION_SCHEMA.COLUMNS reports, whose DATA_TYPE
 // names the base type and whose other columns carry its modifiers. Without them
 // a synced NUMBER(12,2) and NUMBER(38,0) read alike.
-func columnType(dataType string, characterMaximum, numericPrecision, numericScale sql.NullInt64) string {
+func columnType(dataType string, size typeSize) string {
 	switch strings.ToUpper(dataType) {
 	case "NUMBER", "DECIMAL", "NUMERIC":
-		if numericPrecision.Valid && numericScale.Valid {
-			return fmt.Sprintf("%s(%d,%d)", dataType, numericPrecision.Int64, numericScale.Int64)
+		if size.precision.Valid && size.scale.Valid {
+			return fmt.Sprintf("%s(%d,%d)", dataType, size.precision.Int64, size.scale.Int64)
 		}
 	case "TEXT", "VARCHAR", "CHAR", "CHARACTER", "STRING", "BINARY", "VARBINARY":
-		if characterMaximum.Valid {
-			return fmt.Sprintf("%s(%d)", dataType, characterMaximum.Int64)
+		if size.length.Valid {
+			return fmt.Sprintf("%s(%d)", dataType, size.length.Int64)
+		}
+	case "TIME", "TIMESTAMP_NTZ", "TIMESTAMP_LTZ", "TIMESTAMP_TZ":
+		// 9 is what the type has when it states none.
+		if size.datetime.Valid && size.datetime.Int64 != 9 {
+			return fmt.Sprintf("%s(%d)", dataType, size.datetime.Int64)
 		}
 	}
 	return dataType
+}
+
+// modified reports whether INFORMATION_SCHEMA.COLUMNS has no column for the
+// modifiers of a type.
+func modified(dataType string) bool {
+	return slices.Contains([]string{"ARRAY", "OBJECT", "MAP", "VECTOR", "BINARY"}, dataType) || strings.HasPrefix(dataType, "INTERVAL ")
 }

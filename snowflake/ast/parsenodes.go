@@ -1402,6 +1402,7 @@ type ColumnDef struct {
 	Identity         *IdentitySpec     // IDENTITY/AUTOINCREMENT; nil if absent
 	Collate          string            // COLLATE 'name'; empty if absent
 	MaskingPolicy    *ObjectName       // WITH MASKING POLICY name; nil if absent
+	MaskingUsing     []Ident           // USING (col, ...); nil if absent
 	ProjectionPolicy *ObjectName       // WITH PROJECTION POLICY name; nil if absent
 	InlineConstraint *InlineConstraint // inline PK/FK/UNIQUE/CHECK; nil if absent
 	Comment          *string           // COMMENT 'text'; nil if absent

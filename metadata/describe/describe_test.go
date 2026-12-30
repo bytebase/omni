@@ -337,6 +337,27 @@ func TestWritesOnlyTheSequenceAttributesSynced(t *testing.T) {
 	}
 }
 
+func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, map[string]string{
+		"APP.LOG":  "TABLE APP.LOG (\n  ID NUMBER(38,0)\n)\n\nKIND: TRANSIENT\n\nCHANGE_TRACKING=TRUE\n\nSET TAG APP.T='v'",
+		"APP.CSV":  "FILE FORMAT APP.CSV\nTYPE='CSV'",
+		"APP.MASK": "create or replace masking policy D.APP.MASK as ()",
+	}, definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Name: "APP",
+		Tables: []*metadata.TableMetadata{{
+			Name:      "LOG",
+			Columns:   []*metadata.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}},
+			Snowflake: &metadata.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG APP.T='v'"}},
+		}},
+		OtherObjects: []*metadata.ObjectMetadata{
+			{Type: "FILE FORMAT", Name: "CSV", Clauses: []string{"TYPE='CSV'"}},
+			{Type: "MASKING POLICY", Name: "MASK", Definition: "create or replace masking policy D.APP.MASK as ()"},
+		},
+	}}}))
+}
+
 func TestWritesTheTableFactsSyncedWithoutARenderer(t *testing.T) {
 	t.Parallel()
 

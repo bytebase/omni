@@ -6,7 +6,7 @@
 // and a replay reaches no account. A recording reads SNOWFLAKE_DSN and refuses
 // to run without it: a recording that skipped would write an empty tape and call
 // it a pass. The account and the login never enter a tape; only the statements
-// and the answers do.
+// and the answers do, with a stand-in where an answer names the login.
 //
 // The pin row names the account's Snowflake release, and the digest is the
 // SHA-256 of SELECT CURRENT_VERSION()'s answer. An account of another release is
@@ -22,9 +22,11 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/snowflakedb/gosnowflake/v2"
@@ -124,3 +126,31 @@ func (Codec) DecodeError(text string) error {
 	}
 	return &gosnowflake.SnowflakeError{Number: code, SQLState: state, Message: message}
 }
+
+// standInLogin is what a tape holds where the account named the login.
+const standInLogin = "OMNI_LOGIN"
+
+// login matches the login a recording runs as.
+var login = sync.OnceValue(func() *regexp.Regexp {
+	user := ""
+	if config, err := gosnowflake.ParseDSN(strings.TrimSpace(os.Getenv("SNOWFLAKE_DSN"))); err == nil {
+		user = config.User
+	}
+	return loginPattern(user)
+})
+
+// loginPattern matches a login's name. The service user VERIFY.md creates is
+// named like the database and is nobody's name, so it stays as it is.
+func loginPattern(user string) *regexp.Regexp {
+	if user == "" || strings.EqualFold(user, Database) {
+		return regexp.MustCompile(standInLogin)
+	}
+	return regexp.MustCompile(`(?i)` + regexp.QuoteMeta(user) + `|` + standInLogin)
+}
+
+// MadeUp and StandIn make Codec a tape.Renamer: SHOW TASKS names the user who
+// created a task, and a recording may run through a person's own login.
+func (Codec) MadeUp() *regexp.Regexp { return login() }
+
+// StandIn is the same name for every spelling of the one login.
+func (Codec) StandIn(string, int) string { return standInLogin }
