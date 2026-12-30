@@ -92,7 +92,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 			return &ParsedStmt{Kind: StmtReset, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		for !p.isStatementEnd() {
-			p.advance()
+			p.advanceName()
 		}
 		endPos := p.prevEnd()
 		raw := strings.TrimSpace(p.src[afterResetPos:endPos])
@@ -185,7 +185,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 	//   SET key             (single quoted key or unquoted text without whitespace)
 	//   SET key = value     (non-empty key without unquoted whitespace; value may be arbitrary)
 	for !p.isStatementEnd() {
-		p.advance()
+		p.advanceName()
 	}
 	endPos := p.prevEnd()
 	raw := strings.TrimSpace(p.src[afterSetPos:endPos])

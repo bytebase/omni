@@ -1,0 +1,946 @@
+package completion
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/parser"
+)
+
+// kind is what the word at the caret names.
+type kind int
+
+const (
+	kindNone     kind = iota // a new name, an alias, or nothing a catalog holds
+	kindExpr                 // an expression
+	kindRelation             // a table or a view
+	kindColumn               // a column of the place's sources, and nothing else
+	kindSchema
+	kindCatalog
+	kindFunction
+	kindProcedure
+	kindNew // the name of an object being created: only its catalog and schema exist
+)
+
+// place is what a token of a statement can name.
+type place struct {
+	kind kind
+	// sources are the relations whose columns are visible.
+	sources []*source
+	// aliases are the columns of the select list that are visible by name alone.
+	aliases []column
+	// only narrows a kindRelation to these types. Any type when empty.
+	only []analysis.CandidateType
+	// from says that a kindRelation is an item of a FROM clause, where a CTE or a
+	// table function fits too.
+	from bool
+	// noCall says that a table function does not fit.
+	noCall bool
+	env    *env
+}
+
+// env holds the CTEs visible at a place, the innermost first.
+type env struct {
+	cte   cte
+	outer *env // what the CTE's own query sees
+	next  *env
+	self  bool
+}
+
+func (e *env) find(name string) *env {
+	for ; e != nil; e = e.next {
+		if strings.EqualFold(e.cte.name, name) {
+			return e
+		}
+	}
+	return nil
+}
+
+// with returns e with the first n CTEs of q.
+func (e *env) with(q query, n int) *env {
+	for _, c := range q.ctes[:n] {
+		e = &env{cte: c, outer: e, next: e, self: q.recursive}
+	}
+	return e
+}
+
+// column is a column visible at a place.
+type column struct {
+	name, definition, comment string
+}
+
+// source is an item of a FROM clause, or the target of a DML statement.
+type source struct {
+	alias   string
+	parts   []string // its name, when it is a name or a function
+	columns func() []column
+}
+
+// label is the name that qualifies the source's columns.
+func (s *source) label() string {
+	if s.alias != "" || len(s.parts) == 0 {
+		return s.alias
+	}
+	return s.parts[len(s.parts)-1]
+}
+
+// namedBy reports whether a qualifier names the source: its alias, or its name
+// with any of its qualifiers.
+func (s *source) namedBy(qualifier []string) bool {
+	if s.alias != "" || len(s.parts) == 0 {
+		return len(qualifier) == 1 && s.alias != "" && strings.EqualFold(s.alias, qualifier[0])
+	}
+	return len(qualifier) <= len(s.parts) &&
+		slices.EqualFunc(s.parts[len(s.parts)-len(qualifier):], qualifier, strings.EqualFold)
+}
+
+// scope reads places of an outline against a catalog.
+type scope struct {
+	*outline
+	cat     *catalog
+	outputs map[span][]column // of the queries read, nil while one is being read
+}
+
+func newScope(o *outline, cat *catalog) *scope {
+	return &scope{outline: o, cat: cat, outputs: map[span][]column{}}
+}
+
+// atCaret returns the place of the caret and the relations visible in it, the
+// innermost query's first.
+func (s *scope) atCaret() (place, [][]*source) {
+	whole := s.statement()
+	p := s.inStatement(whole, nil)
+	levels := [][]*source{p.sources}
+	for _, b := range s.open {
+		if b < whole.lo || !s.startsQuery(b+1) || s.caret == b+1 {
+			continue
+		}
+		p = s.inQuery(span{b + 1, s.match[b]}, p.env)
+		levels = append([][]*source{p.sources}, levels...)
+	}
+	p.aliases = append(slices.Clone(p.aliases), s.lambdaParameters(whole)...)
+	return p, levels
+}
+
+// lambdaParameters returns the parameters of the lambdas around the caret.
+func (s *scope) lambdaParameters(whole span) []column {
+	var out []column
+	lo := whole.lo
+	for _, hi := range append(slices.Clone(s.open), s.caret) {
+		if hi < lo {
+			continue
+		}
+		for i := lo; i < hi; i = s.next(i) {
+			if s.text(i) == "," {
+				lo = i + 1
+			}
+		}
+		for i := lo; i < hi; i = s.next(i) {
+			switch {
+			case s.text(i) != "->":
+			case s.text(i-1) == ")":
+				for k := i - 2; k >= lo && s.text(k) != "("; k-- {
+					if s.isName(k) {
+						out = append(out, column{name: s.toks[k].name})
+					}
+				}
+			case s.isName(i - 1):
+				out = append(out, column{name: s.toks[i-1].name})
+			}
+		}
+		lo = hi + 1
+	}
+	return out
+}
+
+// blockWords open a list of statements in a script.
+var blockWords = map[string]bool{"BEGIN": true, "THEN": true, "ELSE": true, "DO": true, "LOOP": true, "REPEAT": true, "ATOMIC": true}
+
+// statementWords start a statement of a script that has names to complete.
+var statementWords = map[string]bool{
+	"SELECT": true, "WITH": true, "FROM": true, "VALUES": true, "INSERT": true, "UPDATE": true, "DELETE": true, "MERGE": true,
+	"SET": true, "CALL": true, "CREATE": true, "ALTER": true, "DROP": true, "TRUNCATE": true, "IF": true, "WHILE": true,
+	"RETURN": true, "OPTIMIZE": true, "DESCRIBE": true, "SHOW": true, "USE": true, "COPY": true, "REFRESH": true, "ANALYZE": true,
+}
+
+// statement returns the tokens of the statement at the caret, which in a script
+// is one of a block's.
+func (s *scope) statement() span {
+	lo := s.statementStart()
+	hi := lo
+	for hi < len(s.toks) && (hi <= s.caret || s.text(hi) != ";") {
+		hi++
+	}
+	return span{lo, hi}
+}
+
+// scripted reports whether a block opens before the caret.
+func (s *scope) scripted() bool {
+	return slices.ContainsFunc(s.toks[:s.caret], func(t token) bool { return t.word == "BEGIN" })
+}
+
+// statementStart returns where the statement at the caret starts: in a script,
+// after the last semicolon or the word that opens its block.
+func (s *scope) statementStart() int {
+	script := s.scripted()
+	for i := s.caret - 1; i >= 0; i-- {
+		if s.text(i) == ";" || script && s.oneOf(i, blockWords) && s.oneOf(i+1, statementWords) && !s.is(i, "THEN", "UPDATE", "SET") && !s.is(i, "THEN", "INSERT") {
+			return i + 1
+		}
+	}
+	return 0
+}
+
+// relation returns the source a name in a FROM clause is: a CTE, or a table or
+// view of the catalog.
+func (s *scope) relation(parts []string, alias string, e *env) *source {
+	src := &source{alias: alias, parts: s.cat.full(parts)}
+	if len(parts) == 1 {
+		if found := e.find(parts[0]); found != nil {
+			src.parts = parts
+			src.columns = func() []column { return s.cteColumns(found) }
+			return src
+		}
+	}
+	src.columns = func() []column {
+		r := s.cat.relationAt(parts)
+		if r == nil {
+			return nil
+		}
+		var out []column
+		for _, c := range r.columns {
+			out = append(out, column{name: c.GetName(), definition: r.schema + "." + r.name + " | " + c.GetType(), comment: c.GetComment()})
+		}
+		return out
+	}
+	return src
+}
+
+func (s *scope) cteColumns(e *env) []column {
+	inner := e.outer
+	if e.self {
+		inner = &env{cte: e.cte, outer: e.outer, next: e.outer, self: true}
+	}
+	return renamed(s.output(e.cte.body, inner), e.cte.columns)
+}
+
+// renamed gives the columns the names a column list gives them.
+func renamed(columns []column, names []string) []column {
+	if len(names) == 0 {
+		return columns
+	}
+	out := make([]column, len(names))
+	for i, name := range names {
+		if len(columns) == len(names) {
+			out[i] = columns[i]
+		}
+		out[i].name = name
+	}
+	return out
+}
+
+// output returns the columns of the query at sp, those with a name.
+func (s *scope) output(sp span, e *env) []column {
+	if columns, ok := s.outputs[sp]; ok {
+		return columns
+	}
+	s.outputs[sp] = nil // a recursive CTE reads itself
+	q := s.query(sp)
+	e = e.with(q, len(q.ctes))
+	var out []column
+	if len(q.operands) > 0 {
+		stages := s.stages(q.operands[0])
+		out = columnsOf(s.after(stages, len(stages), e))
+	}
+	s.outputs[sp] = out
+	return out
+}
+
+func columnsOf(sources []*source) []column {
+	var out []column
+	for _, src := range sources {
+		out = append(out, src.columns()...)
+	}
+	return out
+}
+
+func fixed(columns []column) func() []column { return func() []column { return columns } }
+
+// after returns the relations the first n stages of a pipeline leave.
+func (s *scope) after(stages []span, n int, e *env) []*source {
+	first := stages[0]
+	if s.text(first.lo) == "(" && s.startsQuery(first.lo+1) {
+		inner := span{first.lo + 1, s.match[first.lo]}
+		return s.piped([]*source{{columns: func() []column { return s.output(inner, e) }}}, stages[1:n], e)
+	}
+	var from, out []*source
+	for _, c := range s.clauses(first) {
+		switch c.word {
+		case "FROM":
+			from, _ = s.from(c.span, nil, e)
+			if out == nil {
+				out = from
+			}
+		case "TABLE":
+			parts, _ := s.chain(c.lo)
+			out = []*source{s.relation(parts, "", e)}
+		case "VALUES":
+			columns, _ := s.values(c.span)
+			out = []*source{{columns: fixed(columns)}}
+		}
+	}
+	for _, c := range s.clauses(first) {
+		if c.word == "SELECT" {
+			out = []*source{{columns: fixed(s.selected(c.span, from, false))}}
+		}
+	}
+	return s.piped(out, stages[1:n], e)
+}
+
+// piped applies pipe stages to the relations before them.
+func (s *scope) piped(in []*source, stages []span, e *env) []*source {
+	for _, st := range stages {
+		body := span{st.lo + 1, st.hi}
+		switch {
+		case s.is(st.lo, "SELECT"):
+			in = []*source{{columns: fixed(s.selected(body, in, false))}}
+		case s.is(st.lo, "EXTEND"):
+			in = append(slices.Clone(in), &source{columns: fixed(s.selected(body, in, false))})
+		case s.is(st.lo, "AGGREGATE"):
+			list := body
+			var groups []column
+			for _, c := range s.clauses(body) {
+				if c.word == "GROUP" {
+					list.hi = c.lo - 2
+					groups = s.selected(c.span, in, false)
+				}
+			}
+			in = []*source{{columns: fixed(append(groups, s.selected(list, in, false)...))}}
+		case s.is(st.lo, "DROP"):
+			dropped := map[string]bool{}
+			for _, item := range s.split(body) {
+				if s.isName(item.lo) {
+					dropped[strings.ToLower(s.toks[item.lo].name)] = true
+				}
+			}
+			left := make([]*source, len(in))
+			for i, src := range in {
+				left[i] = &source{alias: src.alias, parts: src.parts, columns: func() []column { return without(src.columns(), dropped) }}
+			}
+			in = left
+		case s.is(st.lo, "AS") && s.isName(st.lo+1):
+			before := in
+			in = []*source{{alias: s.toks[st.lo+1].name, columns: func() []column { return columnsOf(before) }}}
+		case s.is(st.lo, "PIVOT"), s.is(st.lo, "UNPIVOT"):
+			before := in
+			in = []*source{s.pivoted(st.lo, &source{columns: func() []column { return columnsOf(before) }})}
+		case s.oneOf(st.lo, joinWords), s.is(st.lo, "LATERAL"):
+			in, _ = s.from(st, in, e)
+		}
+	}
+	return in
+}
+
+func without(columns []column, names map[string]bool) []column {
+	return slices.DeleteFunc(slices.Clone(columns), func(c column) bool { return names[strings.ToLower(c.name)] })
+}
+
+// selected returns the named columns of a select list over from. With
+// aliasesOnly it returns only the names AS or a trailing word gives.
+func (s *scope) selected(list span, from []*source, aliasesOnly bool) []column {
+	if s.text(list.lo) == "/*+" {
+		list.lo = s.find(list, func(i int) bool { return s.text(i) == "*/" }) + 1
+	}
+	if (s.is(list.lo, "DISTINCT") || s.is(list.lo, "ALL")) && s.text(list.lo+1) != "," {
+		list.lo++
+	}
+	var out []column
+	for _, item := range s.split(list) {
+		parts, end := s.chain(item.lo)
+		switch {
+		case item.lo >= item.hi:
+		case s.text(item.lo) == "*" || s.text(end) == "." && s.text(end+1) == "*":
+			if aliasesOnly {
+				continue
+			}
+			excluded := map[string]bool{}
+			for i := item.lo; i < item.hi; i = s.next(i) {
+				if s.is(i, "EXCEPT") && s.text(i+1) == "(" {
+					for _, x := range s.split(span{i + 2, s.match[i+1]}) {
+						excluded[strings.ToLower(s.toks[x.lo].name)] = true
+					}
+				}
+			}
+			for _, src := range from {
+				if len(parts) == 0 || src.namedBy(parts) {
+					out = append(out, without(src.columns(), excluded)...)
+				}
+			}
+		case end == item.hi:
+			if aliasesOnly || item.lo <= s.caret && s.caret < item.hi {
+				continue
+			}
+			out = append(out, resolve(parts, from))
+		case s.text(item.hi-1) == ")" && s.in(item.hi-1):
+			// AS (a, b) names what a generator returns.
+			for i := item.lo; i < item.hi; i = s.next(i) {
+				if s.is(i, "AS") && s.text(i+1) == "(" && s.match[i+1] == item.hi-1 {
+					for _, x := range s.split(span{i + 2, item.hi - 1}) {
+						out = append(out, column{name: s.toks[x.lo].name})
+					}
+				}
+			}
+		case s.isName(item.hi-1) && item.hi-1 != s.caret && s.text(item.hi-2) != ".":
+			if s.is(item.hi-2, "AS") || s.endsOperand(item.hi-2) && !s.is(item.hi-1, "END") {
+				out = append(out, column{name: s.toks[item.hi-1].name})
+			}
+		}
+	}
+	return out
+}
+
+// resolve returns the column a name reads, with the name it was written with.
+func resolve(parts []string, from []*source) column {
+	name := parts[len(parts)-1]
+	for _, src := range from {
+		if len(parts) > 1 && !src.namedBy(parts[:len(parts)-1]) {
+			continue
+		}
+		for _, c := range src.columns() {
+			if strings.EqualFold(c.name, name) {
+				c.name = name
+				return c
+			}
+		}
+	}
+	return column{name: name}
+}
+
+// operandWords come before an operand; any other word is one or ends one.
+var operandWords = map[string]bool{
+	"SELECT": true, "DISTINCT": true, "ALL": true, "WHERE": true, "ON": true, "HAVING": true, "BY": true, "AND": true, "OR": true,
+	"NOT": true, "IN": true, "LIKE": true, "ILIKE": true, "RLIKE": true, "REGEXP": true, "BETWEEN": true, "CASE": true, "WHEN": true,
+	"THEN": true, "ELSE": true, "SET": true, "QUALIFY": true, "DIV": true, "FROM": true, "EXTEND": true, "AGGREGATE": true,
+	"DROP": true, "USING": true, "RETURN": true, "IF": true, "WHILE": true, "UNTIL": true, "ELSEIF": true, "ANY": true,
+	"SOME": true, "VALUES": true, "FOR": true,
+}
+
+// endsOperand reports whether the token at i ends an operand, so that a name
+// after it is no part of the expression.
+func (s *scope) endsOperand(i int) bool {
+	if !s.in(i) {
+		return false
+	}
+	switch t := s.toks[i]; {
+	case t.word != "":
+		return !operandWords[t.word] || s.text(i-1) == "."
+	case t.name != "", t.Text == ")", t.Text == "]":
+		return true
+	case t.Text == "*":
+		return s.text(i-1) == "." || !s.endsOperand(i-1)
+	default:
+		switch t.Kind {
+		case parser.TokString, parser.TokDoubleQuoted, parser.TokInt, parser.TokDecimal, parser.TokExponent, parser.TokBigInt,
+			parser.TokSmallInt, parser.TokTinyInt, parser.TokFloat, parser.TokDouble, parser.TokBigDecimal:
+			return true
+		}
+	}
+	return false
+}
+
+// inQuery returns the place, in the query at sp, of the caret or of the
+// brackets that hold it.
+func (s *scope) inQuery(sp span, e *env) place {
+	x := s.at(sp)
+	q := s.query(sp)
+	for k, c := range q.ctes {
+		if x == c.body.lo-1 {
+			n := k
+			if q.recursive {
+				n++
+			}
+			return place{env: e.with(q, n)}
+		}
+	}
+	e = e.with(q, len(q.ctes))
+	for i, operand := range q.operands {
+		if x < operand.lo || x >= operand.hi {
+			continue
+		}
+		stages := s.stages(operand)
+		for n, st := range stages {
+			if x < st.lo || x >= st.hi {
+				continue
+			}
+			var p place
+			if n == 0 {
+				p = s.inBlock(st, x, e)
+				// What sorts a set operation sorts its result.
+				if i > 0 && i == len(q.operands)-1 && p.kind == kindExpr && s.sorts(st, x) {
+					p = place{kind: kindExpr, sources: []*source{{columns: func() []column { return s.output(sp, e) }}}}
+				}
+			} else {
+				p = s.inStage(st, x, s.after(stages, n, e), e)
+			}
+			p.env = e
+			return p
+		}
+	}
+	return place{env: e}
+}
+
+// sorts reports whether x is in the ORDER BY or SORT BY of a block.
+func (s *scope) sorts(block span, x int) bool {
+	for _, c := range s.clauses(block) {
+		if x >= c.lo && x < c.hi {
+			return c.word == "ORDER" || c.word == "SORT" || c.word == "CLUSTER" || c.word == "DISTRIBUTE"
+		}
+	}
+	return false
+}
+
+// inBlock returns the place of x in a query without set operations or pipes.
+func (s *scope) inBlock(block span, x int, e *env) place {
+	clauses := s.clauses(block)
+	var from []*source
+	for _, c := range clauses {
+		if c.word != "FROM" {
+			continue
+		}
+		var p *place
+		if from, p = s.from(c.span, nil, e); x >= c.lo && x < c.hi {
+			if p == nil {
+				return place{}
+			}
+			return *p
+		}
+	}
+	for _, c := range clauses {
+		if x < c.lo || x >= c.hi {
+			continue
+		}
+		switch c.word {
+		case "LIMIT", "OFFSET":
+			return place{}
+		case "TABLE":
+			return place{kind: kindRelation, from: true}
+		case "INSERT":
+			return s.inStatement(span{c.lo - 1, c.hi}, e)
+		case "VALUES":
+			return place{kind: kindExpr}
+		}
+		p := place{kind: kindExpr, sources: from}
+		if s.isStarExcept(x) {
+			p.kind = kindColumn
+			return p
+		}
+		for _, sel := range clauses {
+			if sel.word != "SELECT" {
+				continue
+			}
+			list := sel.span
+			if c.word == "SELECT" { // an item sees the aliases before it
+				for _, item := range s.split(list) {
+					if x >= item.lo {
+						list.hi = item.lo
+					}
+				}
+			}
+			if c.word != "WHERE" {
+				p.aliases = s.selected(list, from, true)
+			}
+		}
+		return p
+	}
+	return place{}
+}
+
+// isStarExcept reports whether x is the bracket of * EXCEPT (columns).
+func (s *scope) isStarExcept(x int) bool {
+	return s.text(x) == "(" && s.is(x-1, "EXCEPT") && s.text(x-2) == "*"
+}
+
+// inStage returns the place of x in a pipe stage after the relations in.
+func (s *scope) inStage(st span, x int, in []*source, e *env) place {
+	if x == st.lo {
+		return place{}
+	}
+	switch {
+	case s.is(st.lo, "SELECT"), s.is(st.lo, "EXTEND"), s.is(st.lo, "AGGREGATE"):
+		p := place{kind: kindExpr, sources: in}
+		if s.isStarExcept(x) {
+			p.kind = kindColumn
+			return p
+		}
+		for _, item := range s.split(span{st.lo + 1, st.hi}) {
+			if x >= item.lo && x < item.hi && !s.is(st.lo, "AGGREGATE") {
+				p.aliases = s.selected(span{st.lo + 1, item.lo}, in, true)
+			}
+		}
+		return p
+	case s.is(st.lo, "SET"):
+		return s.inAssignments(span{st.lo + 1, st.hi}, x, in, in)
+	case s.is(st.lo, "DROP"):
+		return place{kind: kindColumn, sources: in}
+	case s.oneOf(st.lo, joinWords), s.is(st.lo, "LATERAL"):
+		if _, p := s.from(st, in, e); p != nil {
+			return *p
+		}
+		return place{}
+	case s.is(st.lo, "LIMIT"), s.is(st.lo, "OFFSET"), s.is(st.lo, "AS"), s.is(st.lo, "TABLESAMPLE"):
+		return place{}
+	case s.is(st.lo, "UNION"), s.is(st.lo, "INTERSECT"), s.is(st.lo, "EXCEPT"), s.is(st.lo, "MINUS"):
+		st.lo++
+		if s.is(st.lo, "ALL") || s.is(st.lo, "DISTINCT") {
+			st.lo++
+		}
+		if x < st.lo || s.text(x) == "(" && x == st.lo {
+			return place{}
+		}
+		return s.inQuery(st, e)
+	}
+	return place{kind: kindExpr, sources: in}
+}
+
+// inAssignments returns the place of x in column = value, ...: a column of
+// targets, or an expression over sources.
+func (s *scope) inAssignments(sp span, x int, targets, sources []*source) place {
+	for _, item := range s.split(sp) {
+		if x < item.lo || x >= item.hi {
+			continue
+		}
+		if start, _ := s.caretChain(); x == s.caret && start == item.lo {
+			return place{kind: kindColumn, sources: targets}
+		}
+	}
+	return place{kind: kindExpr, sources: sources}
+}
+
+// joinWords lead to the next relation of a FROM clause.
+var joinWords = map[string]bool{
+	"JOIN": true, "INNER": true, "CROSS": true, "LEFT": true, "RIGHT": true, "FULL": true, "OUTER": true, "SEMI": true, "ANTI": true, "NATURAL": true,
+}
+
+// joins reports whether the word at i is part of a join, not a name or a call of
+// left or right.
+func (s *scope) joins(i int) bool {
+	return s.oneOf(i, joinWords) && s.text(i-1) != "." && s.text(i+1) != "." && (s.text(i+1) != "(" || s.is(i, "JOIN"))
+}
+
+// notAliases are the words that go on after a relation rather than name it.
+var notAliases = map[string]bool{
+	"ON": true, "USING": true, "LATERAL": true, "WHERE": true, "SELECT": true, "INSERT": true, "PIVOT": true, "UNPIVOT": true,
+	"TABLESAMPLE": true, "WITH": true, "FOR": true, "VERSION": true, "TIMESTAMP": true, "SYSTEM_VERSION": true, "SYSTEM_TIME": true,
+	"MATCH_RECOGNIZE": true, "SET": true, "WHEN": true, "REPLACE": true, "BY": true, "PARTITION": true, "VALUES": true, "AS": true,
+	"FROM": true, "QUALIFY": true, "WINDOW": true, "GROUP": true, "ORDER": true, "HAVING": true, "LIMIT": true,
+}
+
+// from reads the items of a FROM clause, or of a pipe's join after the
+// relations before it. It returns them and, when the caret is in the clause,
+// the caret's place.
+func (s *scope) from(sp span, before []*source, e *env) ([]*source, *place) {
+	x := s.at(sp)
+	sources := slices.Clone(before)
+	var at *place
+	lateral := false
+	last := len(sources)      // where the last item's relations start
+	semi, hidden := false, -1 // a SEMI or ANTI join's right side is read by its condition alone
+	for i := sp.lo; i < sp.hi; {
+		if hidden >= 0 && !s.is(i, "ON") && !s.is(i, "USING") {
+			sources, hidden = sources[:hidden:hidden], -1
+		}
+		semi = semi || s.is(i, "SEMI", "JOIN") || s.is(i, "ANTI", "JOIN")
+		switch {
+		case s.text(i) == ",":
+			i, lateral = i+1, false
+		case s.joins(i):
+			i, lateral = i+1, false
+		case s.is(i, "LATERAL", "VIEW"):
+			i += 2
+			if s.is(i, "OUTER") {
+				i++
+			}
+			parts, end := s.chain(i)
+			if x == end {
+				at = &place{kind: kindExpr, sources: slices.Clone(sources)}
+			} else if x >= i && x < end {
+				at = &place{kind: kindRelation, from: true}
+			}
+			i = s.next(end)
+			src := &source{}
+			if s.isName(i) && !s.is(i, "AS") && !s.oneOf(i, joinWords) && !s.is(i, "LATERAL") {
+				src.alias = s.toks[i].name
+				i++
+			}
+			var names []string
+			if s.is(i, "AS") {
+				for i++; s.isName(i) && i < sp.hi; {
+					names = append(names, s.toks[i].name)
+					if i++; s.text(i) != "," {
+						break
+					}
+					i++
+				}
+			}
+			src.columns = func() []column { return renamed(s.functionColumns(parts), names) }
+			sources = append(sources, src)
+		case s.is(i, "LATERAL"):
+			i, lateral = i+1, true
+		case s.is(i, "ON"):
+			end := s.find(span{i + 1, sp.hi}, func(i int) bool {
+				return s.text(i) == "," || s.joins(i) || s.is(i, "LATERAL")
+			})
+			if x > i && x < end {
+				at = &place{kind: kindExpr, sources: slices.Clone(sources)}
+			}
+			i = end
+		case s.is(i, "USING") && s.text(i+1) == "(":
+			if x == i+1 {
+				at = &place{kind: kindColumn, sources: []*source{common(slices.Clone(sources[:last]), slices.Clone(sources[last:]))}}
+			}
+			i = s.next(i + 1)
+		default:
+			items, p, end := s.item(i, sp.hi, x, lateral, sources, e)
+			if p != nil {
+				at = p
+			}
+			last = len(sources)
+			if semi {
+				semi, hidden = false, last
+			}
+			sources = append(sources, items...)
+			i = max(end, i+1)
+		}
+	}
+	if hidden >= 0 {
+		sources = sources[:hidden]
+	}
+	return sources, at
+}
+
+// common returns the columns USING can name: those of both sides, or of one when
+// the other's are not known.
+func common(left, right []*source) *source {
+	return &source{columns: func() []column {
+		l, r := columnsOf(left), columnsOf(right)
+		if len(l) == 0 {
+			return r
+		}
+		if len(r) == 0 {
+			return l
+		}
+		names := map[string]bool{}
+		for _, c := range r {
+			names[strings.ToLower(c.name)] = true
+		}
+		return slices.DeleteFunc(slices.Clone(l), func(c column) bool { return !names[strings.ToLower(c.name)] })
+	}}
+}
+
+// item reads one relation of a FROM clause at i, and the clauses and the alias
+// after it. before are the relations a LATERAL one sees.
+func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*source, *place, int) {
+	var at *place
+	var items []*source
+	inside := &place{}
+	if lateral {
+		inside = &place{kind: kindExpr, sources: slices.Clone(before)}
+	}
+	if s.is(i, "STREAM") && s.isName(i+1) {
+		i++
+	}
+	end := i
+	switch {
+	case s.text(i) == "(" && s.startsQuery(i+1) && s.caret != i+1:
+		body := span{i + 1, s.match[i]}
+		items = []*source{{columns: func() []column { return s.output(body, e) }}}
+		if x == i {
+			at = inside
+		}
+		end = s.next(i)
+	case s.text(i) == "(":
+		items, at = s.from(span{i + 1, min(s.match[i], hi)}, nil, e)
+		end = s.next(i)
+	case s.is(i, "VALUES"):
+		var columns []column
+		columns, end = s.values(span{i + 1, hi})
+		items = []*source{{columns: fixed(columns)}}
+		if x > i && x < end {
+			at = &place{kind: kindExpr}
+		}
+	case s.isName(i):
+		var parts []string
+		parts, end = s.chain(i)
+		if x >= i && x < end {
+			return nil, &place{kind: kindRelation, from: true}, end
+		}
+		if s.text(end) == "(" {
+			if x == end {
+				at = &place{kind: kindExpr, sources: inside.sources}
+				if s.is(s.open[len(s.open)-1]-1, "TABLE") {
+					at = &place{kind: kindRelation, from: true}
+				}
+			}
+			end = s.next(end)
+			items = []*source{{parts: parts, columns: func() []column { return s.functionColumns(parts) }}}
+		} else {
+			items = []*source{s.relation(parts, "", e)}
+		}
+	default:
+		return nil, nil, i + 1
+	}
+
+	// What comes between the relation and its alias.
+	for end < hi {
+		start := end
+		switch {
+		case s.is(end, "FOR") && !s.is(end+1, "AS"):
+			end++
+		case (s.is(end, "VERSION") || s.is(end, "TIMESTAMP") || s.is(end, "SYSTEM_VERSION") || s.is(end, "SYSTEM_TIME")) && s.is(end+1, "AS", "OF"):
+			end = s.next(end + 3)
+			if s.text(end) == "(" {
+				end = s.next(end)
+			}
+		case (s.is(end, "TABLESAMPLE") || s.is(end, "WITH") || s.is(end, "REPEATABLE")) && s.text(end+1) == "(":
+			end = s.next(end + 1)
+		case s.is(end, "PIVOT"), s.is(end, "UNPIVOT"), s.is(end, "MATCH_RECOGNIZE"):
+			group := s.find(span{end, hi}, func(i int) bool { return s.text(i) == "(" })
+			if x == group && group < hi {
+				at = &place{kind: kindExpr, sources: items}
+			}
+			input := items
+			items = []*source{s.pivoted(end, &source{columns: func() []column { return columnsOf(input) }})}
+			end = s.next(group)
+		}
+		if end == start {
+			break
+		}
+	}
+
+	explicit := s.is(end, "AS")
+	if explicit {
+		end++
+	}
+	if end >= hi || !s.isName(end) || !explicit && (s.oneOf(end, notAliases) || s.oneOf(end, joinWords)) {
+		return items, at, end
+	}
+	if end == x {
+		return items, &place{}, end + 1
+	}
+	alias := s.toks[end].name
+	end++
+	var names []string
+	if s.text(end) == "(" {
+		if x == end {
+			at = &place{}
+		}
+		for _, c := range s.split(span{end + 1, s.match[end]}) {
+			names = append(names, s.toks[c.lo].name)
+		}
+		end = s.next(end)
+	}
+	src := &source{alias: alias, columns: func() []column { return renamed(columnsOf(items), names) }}
+	return []*source{src}, at, end
+}
+
+// values reads the rows of VALUES and returns its columns and the token after.
+func (s *scope) values(sp span) ([]column, int) {
+	n, i := 1, sp.lo
+	if s.text(i) == "(" {
+		n = len(s.split(span{i + 1, s.match[i]}))
+	}
+	for i < sp.hi {
+		i = s.next(i)
+		if s.text(i) == "(" { // the arguments of a call
+			i = s.next(i)
+		}
+		if s.text(i) != "," {
+			break
+		}
+		i++
+	}
+	var out []column
+	for k := range n {
+		out = append(out, column{name: "col" + strconv.Itoa(k+1)})
+	}
+	return out, min(i, sp.hi)
+}
+
+// pivoted returns what PIVOT or UNPIVOT at i makes of a relation: the columns
+// it does not name, and the ones its lists add.
+func (s *scope) pivoted(i int, in *source) *source {
+	unpivot := s.is(i, "UNPIVOT")
+	if s.is(i, "MATCH_RECOGNIZE") {
+		return &source{columns: fixed(nil)}
+	}
+	open := s.find(span{i, len(s.toks)}, func(i int) bool { return s.text(i) == "(" })
+	if open >= len(s.toks) {
+		return in
+	}
+	group := span{open + 1, s.match[open]}
+	used := map[string]bool{}
+	var added []column
+	for k := group.lo; k < group.hi; k++ {
+		if s.isName(k) && s.text(k+1) != "(" {
+			used[strings.ToLower(s.toks[k].name)] = true
+		}
+	}
+	list := s.find(group, func(i int) bool { return s.is(i, "IN") })
+	if unpivot {
+		for _, k := range []int{group.lo, s.find(group, func(i int) bool { return s.is(i, "FOR") }) + 1} {
+			if s.isName(k) {
+				added = append(added, column{name: s.toks[k].name})
+			}
+		}
+	} else if s.text(list+1) == "(" {
+		for _, item := range s.split(span{list + 2, s.match[list+1]}) {
+			last := s.toks[item.hi-1]
+			if last.name != "" {
+				added = append(added, column{name: last.name})
+			} else {
+				added = append(added, column{name: strings.Trim(last.Text, `'"`)})
+			}
+		}
+	}
+	return &source{columns: func() []column { return append(without(in.columns(), used), added...) }}
+}
+
+// tableFunctionColumns are what the built-in table functions name their columns.
+var tableFunctionColumns = map[string][]string{
+	"range": {"id"}, "explode": {"col"}, "explode_outer": {"col"}, "posexplode": {"pos", "col"}, "posexplode_outer": {"pos", "col"},
+	"variant_explode": {"pos", "key", "value"}, "variant_explode_outer": {"pos", "key", "value"}, "sql_keywords": {"keyword", "isReserved"},
+}
+
+// functionColumns returns the columns of the table function named by parts.
+func (s *scope) functionColumns(parts []string) []column {
+	var out []column
+	if len(parts) == 0 {
+		return nil
+	}
+	if len(parts) == 1 {
+		for _, c := range tableFunctionColumns[strings.ToLower(parts[0])] {
+			out = append(out, column{name: c, definition: strings.ToLower(parts[0])})
+		}
+		if out != nil {
+			return out
+		}
+	}
+	for _, f := range s.cat.schemaAt(parts[:len(parts)-1]).GetFunctions() {
+		if !strings.EqualFold(f.GetName(), parts[len(parts)-1]) {
+			continue
+		}
+		toks, _ := parser.Tokenize(f.GetDefinition())
+		def := newOutline(toks, nil)
+		for i := range def.toks {
+			if def.is(i, "RETURNS", "TABLE") && def.text(i+2) == "(" {
+				for _, c := range def.split(span{i + 3, def.match[i+2]}) {
+					out = append(out, column{name: def.toks[c.lo].name, definition: f.GetName()})
+				}
+				return out
+			}
+		}
+	}
+	return out
+}

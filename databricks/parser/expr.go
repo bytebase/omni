@@ -93,7 +93,7 @@ func (p *Parser) parseOptionalNamedExprAliasDetail() (string, bool, error) {
 		// follows, while `SELECT 1 AS limit` and `SELECT 1 AS where FROM t`
 		// use the keyword as an explicit alias.
 		if p.isAsImplicitExprAlias() {
-			tok := p.advance()
+			tok := p.advanceName()
 			return tok.Text, true, nil
 		}
 		p.advance()
@@ -267,7 +267,7 @@ func (p *Parser) parseFunctionArgument() error {
 // require valueExpression operands in SqlBaseParser.g4.
 func (p *Parser) parseFunctionArgumentWithKind() (bool, error) {
 	if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow {
-		p.advance()
+		p.advanceName()
 		p.advance()
 		return false, p.parseExpression()
 	}
@@ -837,7 +837,7 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 		if p.inWindowFrameBound {
 			return false, p.errorf("lambda expressions are not allowed in window frame bounds")
 		}
-		p.advance()
+		p.advanceName()
 		p.advance()
 		return false, p.parseExpression()
 	}
@@ -959,7 +959,7 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 		if p.disallowColumnRefs {
 			return false, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
 		}
-		p.advance()
+		p.advanceName()
 		return true, nil
 	}
 
@@ -1193,7 +1193,7 @@ func (p *Parser) parseSpecialKeywordCall(k TokenKind) error {
 			return p.parseFunctionCallSuffixes()
 		}
 		if p.cur().Kind.isIdentifier() && p.peek(1).Kind == kwFROM {
-			p.advance()
+			p.advanceName()
 			p.advance()
 			if err := p.parseValueExpression(); err != nil {
 				return err
@@ -1420,7 +1420,7 @@ func (p *Parser) parseParenthesizedPrimary() error {
 	// 1. Multi-parameter lambda: (ident, ident+) -> expression
 	p.advance() // '('
 	if p.cur().Kind.isIdentifier() {
-		p.advance()
+		p.advanceName()
 		if p.match(tokComma) {
 			ok := true
 			for {
@@ -1428,7 +1428,7 @@ func (p *Parser) parseParenthesizedPrimary() error {
 					ok = false
 					break
 				}
-				p.advance()
+				p.advanceName()
 				if !p.match(tokComma) {
 					break
 				}

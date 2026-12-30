@@ -23426,3 +23426,6 @@ reject	reject	engine	suite:databricks-probes	GRANT SELECT ON SHARE a TO RECIPIEN
 accept	accept	engine	suite:databricks-probes	SET TAG ON SECRET a b
 accept	accept	engine	suite:databricks-probes	SET TAG ON SECRET a.b.c d
 accept	accept	engine	suite:databricks-probes	UNSET TAG ON SECRET a b
+accept	accept	engine	suite:databricks-probes	SELECT 1 FROM (SELECT ilike(a, 'x') FROM t)
+accept	accept	engine	suite:databricks-probes	SELECT (SELECT like(a, 'x') FROM t)
+accept	accept	engine	suite:databricks-probes	SELECT 1 FROM (SELECT rlike() FROM t)
