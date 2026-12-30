@@ -990,3 +990,107 @@ GO
 		t.Errorf("orders indexes = %v, want only its primary key", table.Indexes)
 	}
 }
+
+// TestSyncEncryptedViewReads holds the sync to naming the tables a view WITH
+// ENCRYPTION reads, and none for a view that reads anything else, which SQL
+// Server's own list of dependencies leaves out in part.
+func TestSyncEncryptedViewReads(t *testing.T) {
+	const setup = `CREATE SCHEMA [enc]];x];
+GO
+CREATE TABLE dbo.users (id int, ssn varchar(20));
+CREATE TABLE dbo.products (id int, title varchar(20), doc xml);
+CREATE TABLE [enc]];x].[pro.ducts] (id int);
+GO
+CREATE FUNCTION dbo.inlined(@id int) RETURNS varchar(20) AS BEGIN RETURN (SELECT ssn FROM dbo.users WHERE id = @id) END;
+GO
+CREATE FUNCTION dbo.called(@id int) RETURNS varchar(20) AS BEGIN DECLARE @s varchar(20); WHILE @s IS NULL SELECT @s = MAX(ssn) FROM dbo.users; RETURN @s END;
+GO
+CREATE FUNCTION dbo.rows_inlined() RETURNS TABLE AS RETURN (SELECT ssn FROM dbo.users);
+GO
+CREATE FUNCTION dbo.rows_called() RETURNS @t TABLE (ssn varchar(20)) AS BEGIN INSERT INTO @t SELECT ssn FROM dbo.users; RETURN END;
+GO
+CREATE TABLE dbo.computed (id int, ssn AS dbo.called(id));
+CREATE SYNONYM dbo.people FOR dbo.users;
+EXEC sp_addlinkedserver @server = N'omni_loop', @srvproduct = N'', @provider = N'MSOLEDBSQL', @datasrc = N'localhost';
+GO
+CREATE VIEW dbo.plain AS SELECT id, title FROM dbo.products;
+GO
+CREATE VIEW dbo.one WITH ENCRYPTION AS SELECT id, title FROM products;
+GO
+CREATE VIEW dbo.nested WITH ENCRYPTION AS SELECT o.id, p.title FROM dbo.one o JOIN dbo.plain p ON p.id = o.id WHERE EXISTS (SELECT 1 FROM dbo.users u WHERE u.id = o.id);
+GO
+CREATE VIEW [enc]];x].[v]]'w] WITH ENCRYPTION AS SELECT id FROM [enc]];x].[pro.ducts];
+GO
+CREATE VIEW dbo.by_synonym WITH ENCRYPTION AS SELECT id FROM dbo.people;
+GO
+CREATE VIEW dbo.by_inlined WITH ENCRYPTION AS SELECT id, dbo.inlined(id) AS s FROM dbo.products;
+GO
+CREATE VIEW dbo.by_rows_inlined WITH ENCRYPTION AS SELECT p.id, r.ssn FROM dbo.products p CROSS JOIN dbo.rows_inlined() r;
+GO
+CREATE VIEW dbo.by_called WITH ENCRYPTION AS SELECT id, dbo.called(id) AS s FROM dbo.products;
+GO
+CREATE VIEW dbo.by_rows_called WITH ENCRYPTION AS SELECT p.id, r.ssn FROM dbo.products p CROSS JOIN dbo.rows_called() r;
+GO
+CREATE VIEW dbo.by_computed WITH ENCRYPTION AS SELECT * FROM dbo.computed;
+GO
+CREATE VIEW dbo.by_query WITH ENCRYPTION AS SELECT p.id, q.name FROM dbo.products p CROSS JOIN OPENQUERY(omni_loop, 'SELECT name FROM master.dbo.spt_values') q;
+GO
+CREATE VIEW dbo.by_server WITH ENCRYPTION AS SELECT p.id, q.name FROM dbo.products p CROSS JOIN omni_loop.master.dbo.spt_values q;
+GO
+CREATE VIEW dbo.by_file WITH ENCRYPTION AS SELECT p.id, f.BulkColumn FROM dbo.products p CROSS JOIN OPENROWSET(BULK '/etc/hostname', SINGLE_CLOB) f;
+GO
+CREATE VIEW dbo.by_database WITH ENCRYPTION AS SELECT p.id, s.name FROM dbo.products p CROSS JOIN msdb.dbo.sysjobs s;
+GO
+CREATE VIEW dbo.by_system WITH ENCRYPTION AS SELECT p.id, o.name FROM dbo.products p CROSS JOIN sys.objects o;
+GO
+CREATE VIEW dbo.by_server_state WITH ENCRYPTION AS SELECT p.id, t.text FROM dbo.products p CROSS JOIN sys.dm_exec_query_stats s CROSS APPLY sys.dm_exec_sql_text(s.sql_handle) t;
+GO
+CREATE VIEW dbo.nothing WITH ENCRYPTION AS SELECT 1 AS n;
+GO
+CREATE TABLE dbo.dropped (id int);
+GO
+CREATE VIEW dbo.broken WITH ENCRYPTION AS SELECT id FROM dbo.dropped;
+GO
+DROP TABLE dbo.dropped;
+`
+	d := openTestDriver(t)
+	t.Cleanup(func() { execCorpus(t, d.db, "EXEC sp_dropserver N'omni_loop', 'droplogins'") })
+	execCorpus(t, d.db, setup)
+	metadata, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string][]string{}
+	for _, schema := range metadata.Schemas {
+		for _, view := range schema.Views {
+			reads := []string{}
+			for _, read := range view.DependencyColumns {
+				reads = append(reads, read.Schema+"."+read.Table+read.Column)
+			}
+			got[schema.Name+"."+view.Name] = reads
+		}
+	}
+	want := map[string][]string{
+		"dbo.plain":           {},
+		"dbo.one":             {"dbo.products"},
+		"dbo.nested":          {"dbo.products", "dbo.users"},
+		"enc];x.v]'w":         {"enc];x.pro.ducts"},
+		"dbo.by_synonym":      {"dbo.users"},
+		"dbo.by_inlined":      {"dbo.products", "dbo.users"},
+		"dbo.by_rows_inlined": {"dbo.products", "dbo.users"},
+		"dbo.by_called":       {},
+		"dbo.by_rows_called":  {},
+		"dbo.by_computed":     {},
+		"dbo.by_query":        {},
+		"dbo.by_server":       {},
+		"dbo.by_file":         {},
+		"dbo.by_database":     {},
+		"dbo.by_system":       {},
+		"dbo.by_server_state": {},
+		"dbo.nothing":         {},
+		"dbo.broken":          {},
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("what the views read (-want +got):\n%s", diff)
+	}
+}

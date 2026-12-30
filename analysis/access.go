@@ -31,6 +31,13 @@ type StatementAccess struct {
 	// built-in table function that reads what its arguments select, as
 	// Snowflake's RESULT_SCAN does, is here by its name alone and not in Tables.
 	Unexpanded ColumnSet
+	// ReadsKnown is set when all that a query returns comes from the tables in
+	// Tables and TablesBehindViews: Unexpanded is empty, and neither the query
+	// nor a view behind it reads the system's tables, another server, a file, a
+	// variable or a temporary table, or calls a function that is not built in,
+	// itself or through a column of a table that computes one. It is never set
+	// for a statement that is not a query, nor by an engine that does not tell.
+	ReadsKnown bool
 	// HasConditions is set when a query has a clause whose columns
 	// ResolvedSpan.PredicateColumns holds, unless the clause holds constants
 	// alone, as LIMIT 10 does. It is syntactic, so it also covers a statement

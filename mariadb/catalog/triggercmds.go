@@ -84,7 +84,9 @@ func (c *Catalog) createTrigger(stmt *nodes.CreateTriggerStmt, source string) er
 	definer := programDefiner(stmt.Definer)
 
 	c.triggersCreated++
-	sourceText, tableSpan := triggerSourceDDL(stmt, source)
+	sourceText, tableSpan := triggerSourceDDL(stmt, source, mysqlparser.LexOptions{
+		ANSIQuotes: c.sqlModes.ANSIQuotes(), NoBackslashEscapes: c.sqlModes.NoBackslashEscapes(),
+	})
 	trigger := &Trigger{
 		created:             c.triggersCreated,
 		Name:                name,
@@ -180,13 +182,15 @@ func checkTriggerRowColumns(body nodes.Node, tbl *Table) error {
 // the TRIGGER keyword is dropped, OR REPLACE and a comment with it, while
 // IF NOT EXISTS, which sits after it, is kept. The ordering clause is dropped
 // wherever it stood.
-func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string) (string, [2]int) {
+//
+// mode is the quoting of the session the statement runs in, as it was parsed.
+func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string, mode mysqlparser.LexOptions) (string, [2]int) {
 	start, end := stmt.Loc.Start, stmt.Loc.End
 	if source == "" || start < 0 || start >= end || end > len(source) {
 		return "", [2]int{}
 	}
 	text := source[start:end]
-	kw := triggerKeywordOffset(text)
+	kw := triggerKeywordOffset(text, mode)
 	if kw < 0 {
 		return "", [2]int{}
 	}
@@ -196,43 +200,53 @@ func triggerSourceDDL(stmt *nodes.CreateTriggerStmt, source string) (string, [2]
 	if t := stmt.Table; t != nil && t.Loc.Start-start > kw && t.Loc.End > t.Loc.Start && t.Loc.End-start <= len(text) {
 		span = [2]int{t.Loc.Start - start - kw, t.Loc.End - start - kw}
 	}
-	return triggerSourceText(stmt, text, start, kw), span
+	return triggerSourceText(stmt, text, start, kw, mode), span
 }
 
-func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int) string {
+// triggerSourceText returns text from the TRIGGER keyword at kw on, without the
+// ordering clause. MariaDB cuts from the end of ROW to the end of the clause
+// (ordering_clause_begin and ordering_clause_end, sql/sql_yacc.yy in 11.8.8): a
+// comment before the clause goes with it, and what follows stays as written.
+func triggerSourceText(stmt *nodes.CreateTriggerStmt, text string, start, kw int, mode mysqlparser.LexOptions) string {
+	whole := strings.TrimSpace(text[kw:])
 	if stmt.Order == nil {
-		return strings.TrimSpace(text[kw:])
+		return whole
 	}
 	// The ordering clause is a span of the same statement, so its offsets are
 	// relative to the script and come back to this slice.
 	from, to := stmt.Order.Loc.Start-start, stmt.Order.Loc.End-start
-	if from < kw || from >= to || to > len(text) {
-		return strings.TrimSpace(text[kw:])
+	if from < kw || from >= to || to >= len(text) {
+		return whole
 	}
-	// The text before the clause is kept as it was written, whitespace and
-	// all: trimming it would take the newline that ends a line comment with
-	// it and comment out the body. What goes is the clause and the whitespace
-	// after it, which is what the server drops: measured on mariadb:11.8.8,
-	// `FOR EACH ROW\nFOLLOWS tr1\nSET NEW.a = 2` comes back as
-	// `FOR EACH ROW\nSET NEW.a = 2`.
-	before := text[kw:from]
-	after := strings.TrimLeft(text[to:], " \t\r\n")
-	if after == "" {
-		return strings.TrimSpace(before)
+	cut := from
+	for _, tok := range mode.Tokenize(text) {
+		if tok.End > from {
+			break
+		}
+		cut = tok.End
 	}
-	if n := len(before); n > 0 && !isSpaceByte(before[n-1]) {
+	// MariaDB stores the text without the delimiters of its executable
+	// comments. omni keeps them, so a cut may not take one of a pair.
+	if !isOrderingClause(text[cut:to], mode) {
+		cut = from
+		if !isOrderingClause(text[from:to], mode) {
+			return whole
+		}
+	}
+	before, after := text[kw:cut], text[to:]
+	// After a quoted name the body needs no space, and MariaDB stores a
+	// "ROWSET" it cannot read.
+	if isHeaderIdentByte(before[len(before)-1]) && isHeaderIdentByte(after[0]) {
 		before += " "
 	}
 	return strings.TrimSpace(before + after)
 }
 
-// isSpaceByte reports whether c is one of the bytes that separate SQL tokens.
-func isSpaceByte(c byte) bool {
-	switch c {
-	case ' ', '\t', '\r', '\n', '\v', '\f':
-		return true
-	}
-	return false
+// isOrderingClause reports whether text is a FOLLOWS or PRECEDES clause and its
+// name, with only whitespace and whole comments around them.
+func isOrderingClause(text string, mode mysqlparser.LexOptions) bool {
+	_, err := mode.ExecutableComments(text)
+	return err == nil && len(mode.Tokenize(text)) == 2
 }
 
 // triggerKeywordOffset returns the offset of the TRIGGER keyword in a CREATE
@@ -240,8 +254,8 @@ func isSpaceByte(c byte) bool {
 // so a definer or a body holding the word does not match: only a bare
 // `trigger` token before the name can be the keyword, since the word is
 // reserved and any other use of it has to be quoted.
-func triggerKeywordOffset(text string) int {
-	for _, tok := range mysqlparser.Tokenize(text) {
+func triggerKeywordOffset(text string, mode mysqlparser.LexOptions) int {
+	for _, tok := range mode.Tokenize(text) {
 		if tok.Loc < 0 || tok.End <= tok.Loc || tok.End > len(text) {
 			continue
 		}

@@ -191,10 +191,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		case ch == ' ', ch == '\t', ch == '\n', ch == '\r':
 			l.pos++
 		case ch == '-' && l.peek(1) == '-':
-			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-				l.pos++
-			}
+			l.skipLineComment()
 		case ch == '/' && l.peek(1) == '/' && !l.afterColon():
 			// `//` opens a line comment — EXCEPT when it directly follows a
 			// `:` (no intervening byte), where `://` is a URL scheme separator
@@ -205,10 +202,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			// dropped it. With the guard the slashes lex as ordinary `/`
 			// tokens; PUT/GET re-scan the URL from raw source anyway
 			// (scanRawLocation).
-			l.pos += 2
-			for l.pos < len(l.input) && l.input[l.pos] != '\n' {
-				l.pos++
-			}
+			l.skipLineComment()
 		case ch == '/' && l.peek(1) == '*':
 			l.scanBlockComment()
 		default:
@@ -274,6 +268,17 @@ func (l *Lexer) scanStagePart() Token {
 // comment in skipWhitespaceAndComments.
 func (l *Lexer) afterColon() bool {
 	return l.pos > 0 && l.input[l.pos-1] == ':'
+}
+
+// skipLineComment advances past a -- or // comment, which ends before the next
+// line feed or carriage return: an account runs the INSERT of
+// "SELECT 1 -- a\r; INSERT ...".
+func (l *Lexer) skipLineComment() {
+	if end := strings.IndexAny(l.input[l.pos:], "\r\n"); end >= 0 {
+		l.pos += end
+	} else {
+		l.pos = len(l.input)
+	}
 }
 
 // scanBlockComment advances past a /* ... */ block comment, which ends at the
