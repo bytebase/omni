@@ -124,16 +124,13 @@ func TestParseGet(t *testing.T) {
 		}
 	})
 
-	t.Run("bare target path with double-quoted pattern", func(t *testing.T) {
-		// Docs example: GET @my_int_stage my_target_path PATTERN = "tmp.parquet".
-		// The target is a bare path (not file://) and PATTERN's value is a
-		// double-quoted identifier.
-		stmt := mustGet(t, `GET @my_int_stage my_target_path PATTERN = "tmp.parquet"`)
+	t.Run("string target path with double-quoted pattern", func(t *testing.T) {
+		stmt := mustGet(t, `GET @my_int_stage 'my_target_path' PATTERN = "tmp.parquet"`)
 		if stmt.Target.Raw != "my_target_path" {
 			t.Errorf("Target.Raw = %q", stmt.Target.Raw)
 		}
 		opt := findOption(stmt.Options, "PATTERN")
-		if opt == nil || opt.Lit == nil || opt.Lit.Value != "tmp.parquet" {
+		if opt == nil || opt.Words != `"tmp.parquet"` {
 			t.Fatalf("PATTERN = %+v", opt)
 		}
 	})
@@ -197,8 +194,8 @@ func TestParseList(t *testing.T) {
 
 	t.Run("with pattern", func(t *testing.T) {
 		stmt := mustList(t, "LIST @mystage PATTERN = '.*[.]csv'")
-		if stmt.Pattern == nil || stmt.Pattern.Value != ".*[.]csv" {
-			t.Fatalf("Pattern = %+v", stmt.Pattern)
+		if o := findOption(stmt.Options, "PATTERN"); o == nil || o.Lit == nil || o.Lit.Value != ".*[.]csv" {
+			t.Fatalf("Options = %+v", stmt.Options)
 		}
 	})
 
@@ -207,8 +204,8 @@ func TestParseList(t *testing.T) {
 		if stmt.Stage.Raw != "@db.schema.mystage/p" {
 			t.Errorf("Stage.Raw = %q", stmt.Stage.Raw)
 		}
-		if stmt.Pattern == nil || stmt.Pattern.Value != "a.*" {
-			t.Errorf("Pattern = %+v", stmt.Pattern)
+		if o := findOption(stmt.Options, "PATTERN"); o == nil || o.Lit == nil || o.Lit.Value != "a.*" {
+			t.Errorf("Options = %+v", stmt.Options)
 		}
 	})
 
@@ -261,8 +258,8 @@ func TestParseRemove(t *testing.T) {
 		if stmt.Stage.Raw != "@~/staged" {
 			t.Errorf("Stage.Raw = %q", stmt.Stage.Raw)
 		}
-		if stmt.Pattern == nil || stmt.Pattern.Value != ".*[.]csv" {
-			t.Errorf("Pattern = %+v", stmt.Pattern)
+		if o := findOption(stmt.Options, "PATTERN"); o == nil || o.Lit == nil || o.Lit.Value != ".*[.]csv" {
+			t.Errorf("Options = %+v", stmt.Options)
 		}
 	})
 }
@@ -281,13 +278,12 @@ func TestParseStageDML_Negative(t *testing.T) {
 		"LIST mytable",             // LIST operand must be a stage (@...)
 		"REMOVE",                   // REMOVE missing stage
 		"LIST @s PATTERN =",        // PATTERN missing value
-		"LIST @s PATTERN = 123",    // PATTERN value must be a string/quoted ident
+		"GET @s x",                 // GET target must be a string or file://
 	}
 	for _, in := range bad {
 		t.Run(in, func(t *testing.T) {
-			result := ParseBestEffort(in)
-			if len(result.Errors) == 0 {
-				t.Errorf("expected parse error for %q, got none (stmts=%d)", in, len(result.File.Stmts))
+			if _, err := Parse(in); err == nil {
+				t.Errorf("Parse(%q) accepted", in)
 			}
 		})
 	}

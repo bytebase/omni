@@ -1,284 +1,528 @@
 package parser
 
 import (
-	"strings"
-
 	"github.com/bytebase/omni/snowflake/ast"
 )
 
 // ---------------------------------------------------------------------------
-// Semantic view and dataset DDL — CREATE / ALTER
+// Semantic views
 // ---------------------------------------------------------------------------
 //
-// The TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
-// AI_VERIFIED_QUERIES sections of a SEMANTIC VIEW are comma-separated definition
-// lists whose inner grammar is large; each section's body is captured as a
-// balanced raw group.
+//	https://docs.snowflake.com/en/sql-reference/sql/create-semantic-view
+//	https://docs.snowflake.com/en/sql-reference/sql/alter-semantic-view
+//
+// The pages leave out VARIABLES, EXTENSION and ALTER MATERIALIZATION, which the
+// server reads, and it holds the clauses to one order.
 
-// ---------------------------------------------------------------------------
-// CREATE SEMANTIC VIEW
-// ---------------------------------------------------------------------------
-
-// parseCreateSemanticViewStmt parses
-//
-//	CREATE [ OR REPLACE ] SEMANTIC VIEW [ IF NOT EXISTS ] <name>
-//	  TABLES ( ... )
-//	  [ RELATIONSHIPS ( ... ) ] [ FACTS ( ... ) ] [ DIMENSIONS ( ... ) ]
-//	  [ METRICS ( ... ) ] [ AI_VERIFIED_QUERIES ( ... ) ]
-//	  [ COMMENT = '<string>' ] [ AI_SQL_GENERATION '<...>' ] [ AI_QUESTION_CATEGORIZATION '<...>' ]
-//	  [ [ WITH ] TAG ( ... ) ] [ COPY GRANTS ]
-//
-// The CREATE / OR REPLACE tokens have already been consumed by parseCreateStmt;
-// start is the Loc of the CREATE token, and cur is the SEMANTIC keyword.
+// parseCreateSemanticViewStmt parses CREATE SEMANTIC VIEW, whose clauses
+// ast.CreateSemanticViewStmt lists. start is the Loc of CREATE; cur is SEMANTIC.
 func (p *Parser) parseCreateSemanticViewStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
 	p.advance() // consume SEMANTIC
 	if _, err := p.expect(kwVIEW); err != nil {
 		return nil, err
 	}
-
-	stmt := &ast.CreateSemanticViewStmt{
-		OrReplace: orReplace,
-		OrAlter:   orAlter,
-		Loc:       ast.Loc{Start: start.Start},
-	}
-
+	stmt := &ast.CreateSemanticViewStmt{OrReplace: orReplace, OrAlter: orAlter, Loc: ast.Loc{Start: start.Start}}
 	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
-
-	name, err := p.parseObjectName()
-	if err != nil {
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-	stmt.Name = name
 
-	// Body clauses, in one order-tolerant loop: the parenthesized definition-list
-	// sections (TABLES first per the docs, then RELATIONSHIPS / FACTS / DIMENSIONS
-	// / METRICS / AI_VERIFIED_QUERIES), the scalar options (COMMENT /
-	// AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION), the [WITH] TAG clause, and
-	// COPY GRANTS. The docs fix a section order and place AI_VERIFIED_QUERIES after
-	// the scalar AI_* options, so a single loop that accepts any of them in any
-	// order (mirrors STAGE's order-tolerant tail) parses every documented ordering;
-	// the semantic layer enforces the canonical order.
-	for {
-		if p.startsSemanticViewSection() {
-			section, err := p.parseSemanticViewSection()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Sections = append(stmt.Sections, section)
-			continue
+	p.inSemanticView = true
+	defer func() { p.inSemanticView = false }()
+	for _, s := range []struct {
+		keyword string
+		item    func() error
+	}{
+		{"TABLES", p.parseSemanticTable},
+		{"RELATIONSHIPS", p.parseSemanticRelationship},
+		{"VARIABLES", p.parseSemanticVariable},
+		{"FACTS", func() error { return p.parseSemanticExpression(false) }},
+		{"DIMENSIONS", func() error { return p.parseSemanticExpression(false) }},
+		{"METRICS", func() error { return p.parseSemanticExpression(true) }},
+	} {
+		if err := p.parseSemanticSection(stmt, s.keyword, s.item); err != nil {
+			return nil, err
 		}
-		if p.startsWithTags() {
-			tags, err := p.parseWithTags()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Tags = append(stmt.Tags, tags...)
-			continue
-		}
-		if p.startsCopyGrants() {
-			p.advance() // consume COPY
-			p.advance() // consume GRANTS
-			stmt.CopyGrants = true
-			continue
-		}
-		if p.startsSemanticViewOption() {
-			opt, err := p.parseSemanticViewOption()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = append(stmt.Options, opt)
-			continue
-		}
-		break
 	}
-	if len(stmt.Sections) == 0 {
-		// A SEMANTIC VIEW with no section is invalid (the docs require at least the
-		// TABLES section). Rejecting here also prevents a bare section keyword such
-		// as TABLES from being silently absorbed as the view name.
-		return nil, p.syntaxErrorAtCur()
+	if p.curWord("COMMENT") {
+		comment, err := p.parseNamedProperty("COMMENT", propString)
+		if err != nil {
+			return nil, err
+		}
+		stmt.Options = append(stmt.Options, comment)
 	}
-
+	for _, key := range []string{"AI_SQL_GENERATION", "AI_QUESTION_CATEGORIZATION"} {
+		if !p.curWord(key) {
+			continue
+		}
+		opt := &ast.CopyOption{Name: key, Loc: ast.Loc{Start: p.advance().Loc.Start}}
+		text, err := p.expect(tokString)
+		if err != nil {
+			return nil, err
+		}
+		opt.Lit = &ast.Literal{Kind: ast.LitString, Value: text.Str, Loc: text.Loc}
+		opt.Loc.End = text.Loc.End
+		stmt.Options = append(stmt.Options, opt)
+	}
+	if err := p.parseSemanticSection(stmt, "AI_VERIFIED_QUERIES", p.parseVerifiedQuery); err != nil {
+		return nil, err
+	}
+	optStart := p.cur.Loc.Start
+	if p.acceptWords("WITH", "EXTENSION") || p.acceptWords("EXTENSION") {
+		ext := &ast.CopyOption{Name: "EXTENSION", Loc: ast.Loc{Start: optStart}}
+		if _, err := p.expect('('); err != nil {
+			return nil, err
+		}
+		if ext.Group, err = p.parsePropertyEntries(); err != nil {
+			return nil, err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return nil, err
+		}
+		ext.Loc.End = p.prev.Loc.End
+		stmt.Options = append(stmt.Options, ext)
+	}
+	if p.startsWithTags() {
+		if stmt.Tags, err = p.parseWithTags(); err != nil {
+			return nil, err
+		}
+	}
+	stmt.CopyGrants = p.acceptWords("COPY", "GRANTS")
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
-// startsSemanticViewSection reports whether the current token begins a SEMANTIC
-// VIEW section (TABLES / RELATIONSHIPS / FACTS / DIMENSIONS / METRICS /
-// AI_VERIFIED_QUERIES). AI_VERIFIED_QUERIES is not a reserved keyword, so it
-// lexes as an identifier and is matched by text.
-func (p *Parser) startsSemanticViewSection() bool {
-	switch {
-	case p.curIs(kwTABLES), p.curIs(kwRELATIONSHIPS), p.curIs(kwFACTS), p.curIs(kwDIMENSIONS), p.curIs(kwMETRICS):
-		return true
+// parseSemanticSection reads keyword ( <item> [ , ... ] ) into stmt when cur is
+// keyword.
+func (p *Parser) parseSemanticSection(stmt *ast.CreateSemanticViewStmt, keyword string, item func() error) error {
+	start := p.cur.Loc.Start
+	if !p.acceptWords(keyword) {
+		return nil
 	}
-	return p.curIsWord("AI_VERIFIED_QUERIES")
+	open, err := p.expect('(')
+	if err != nil {
+		return err
+	}
+	for {
+		if err := item(); err != nil {
+			return err
+		}
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	end, err := p.expect(')')
+	if err != nil {
+		return err
+	}
+	stmt.Sections = append(stmt.Sections, &ast.SemanticViewSection{
+		Keyword: keyword,
+		Body:    p.srcSlice(open.Loc.End, end.Loc.Start),
+		Loc:     ast.Loc{Start: start, End: end.Loc.End},
+	})
+	return nil
 }
 
-// parseSemanticViewSection parses one `<KEYWORD> ( <body> )` section, capturing
-// the body verbatim as a balanced raw group (the parentheses are not included in
-// Body). cur is the section keyword.
-func (p *Parser) parseSemanticViewSection() (*ast.SemanticViewSection, error) {
-	kwTok := p.advance() // consume the section keyword
-	section := &ast.SemanticViewSection{
-		Keyword: strings.ToUpper(kwTok.Str),
-		Loc:     ast.Loc{Start: kwTok.Loc.Start},
+// parseSemanticTable reads an item of TABLES:
+//
+//	[ <alias> AS ] { <table> | ( <query> ) }
+//	  [ PRIMARY KEY ( <col> [ , ... ] ) ] [ UNIQUE ( <col> [ , ... ] ) ... ]
+//	  [ [ CONSTRAINT <name> ] DISTINCT RANGE BETWEEN <col> AND <col> EXCLUSIVE ... ]
+//	  [ WITH SYNONYMS [ = ] ( '<synonym>' [ , ... ] ) ]
+//	  [ [ WITH ] TAG ( ... ) ] [ COMMENT = '<string>' ]
+func (p *Parser) parseSemanticTable() error {
+	aliased := isNameToken(p.cur.Type) && p.nextIs(kwAS)
+	if aliased {
+		p.advance() // consume the alias
+		p.advance() // consume AS
+	}
+	var err error
+	if aliased && p.curIs('(') {
+		_, err = p.parseSubquery()
+	} else {
+		_, err = p.parseObjectName()
+	}
+	if err != nil {
+		return err
+	}
+	if p.acceptWords("PRIMARY", "KEY") {
+		if _, err := p.parseIdentListInParens(); err != nil {
+			return err
+		}
+	}
+	for p.acceptWords("UNIQUE") {
+		if _, err := p.parseIdentListInParens(); err != nil {
+			return err
+		}
+	}
+	for p.curIs(kwCONSTRAINT) || p.curIs(kwDISTINCT) {
+		if p.acceptWords("CONSTRAINT") {
+			if _, err := p.parseIdent(); err != nil {
+				return err
+			}
+		}
+		if err := p.expectWords("DISTINCT", "RANGE"); err != nil {
+			return err
+		}
+		if err := p.parseSemanticRange(); err != nil {
+			return err
+		}
+	}
+	return p.parseSemanticDescription()
+}
+
+// parseSemanticRange reads BETWEEN <col> AND <col> EXCLUSIVE.
+func (p *Parser) parseSemanticRange() error {
+	if err := p.expectWords("BETWEEN"); err != nil {
+		return err
+	}
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if err := p.expectWords("AND"); err != nil {
+		return err
+	}
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	return p.expectWords("EXCLUSIVE")
+}
+
+// parseSemanticDescription reads
+//
+//	[ WITH SYNONYMS [ = ] ( '<synonym>' [ , ... ] ) ]
+//	[ [ WITH ] TAG ( ... ) ] [ COMMENT = '<string>' ]
+func (p *Parser) parseSemanticDescription() error {
+	if p.acceptWords("WITH", "SYNONYMS") {
+		p.match('=')
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if _, err := p.parseTagStringList(); err != nil {
+			return err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+	}
+	if p.startsWithTags() {
+		if _, err := p.parseWithTags(); err != nil {
+			return err
+		}
+	}
+	if p.curWord("COMMENT") {
+		if _, err := p.parseNamedProperty("COMMENT", propString); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// parseSemanticRelationship reads an item of RELATIONSHIPS:
+//
+//	[ <name> AS ] <table> [ ( <col> [ , ... ] ) ]
+//	  REFERENCES <table> [ ( <referenced> [ , ... ] ) ]
+//	<referenced> ::= [ ASOF ] <col> | BETWEEN <col> AND <col> EXCLUSIVE
+func (p *Parser) parseSemanticRelationship() error {
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if p.acceptWords("AS") {
+		if _, err := p.parseIdent(); err != nil {
+			return err
+		}
+	}
+	if p.curIs('(') {
+		if _, err := p.parseIdentListInParens(); err != nil {
+			return err
+		}
+	}
+	if err := p.expectWords("REFERENCES"); err != nil {
+		return err
+	}
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if !p.curIs('(') {
+		return nil
+	}
+	for {
+		p.advance() // consume '(' or ','
+		if p.curIs(kwBETWEEN) {
+			if err := p.parseSemanticRange(); err != nil {
+				return err
+			}
+		} else {
+			if p.curIs(kwASOF) && isNameToken(p.peekNext().Type) {
+				p.advance() // consume ASOF
+			}
+			if _, err := p.parseIdent(); err != nil {
+				return err
+			}
+		}
+		if !p.curIs(',') {
+			_, err := p.expect(')')
+			return err
+		}
+	}
+}
+
+// parseSemanticVariable reads an item of VARIABLES:
+//
+//	<name> [ <type> ] [ { DEFAULT | := } <expr> ] [ COMMENT = '<string>' ]
+func (p *Parser) parseSemanticVariable() error {
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if isNameToken(p.cur.Type) && !p.curWord("DEFAULT") && !p.curWord("COMMENT") {
+		if _, err := p.parseDataType(); err != nil {
+			return err
+		}
+	}
+	if p.tryParseAssignOp() || p.acceptWords("DEFAULT") {
+		if _, err := p.parseExpr(); err != nil {
+			return err
+		}
+	}
+	if p.curWord("COMMENT") {
+		_, err := p.parseNamedProperty("COMMENT", propString)
+		return err
+	}
+	return nil
+}
+
+// parseSemanticExpression reads an item of FACTS, DIMENSIONS or METRICS:
+//
+//	[ PRIVATE | PUBLIC ] [ <table>. ]<name> [ LABELS = ( FILTER ) ]
+//	  [ USING ( <relationship> [ , ... ] ) ]
+//	  [ NON ADDITIVE BY ( <expr> [ ASC | DESC ] [ NULLS { FIRST | LAST } ] [ , ... ] ) ]
+//	  AS <expr> [ WITH SYNONYMS ... ] [ [ WITH ] TAG ( ... ) ] [ COMMENT = '<string>' ]
+//	  [ WITH CORTEX SEARCH SERVICE <name> [ USING <col> ] ]
+//
+// Only a metric takes NON ADDITIVE BY, and it takes no LABELS or search service.
+func (p *Parser) parseSemanticExpression(metric bool) error {
+	if (p.curWord("PRIVATE") || p.curWord("PUBLIC")) && isNameToken(p.peekNext().Type) && !p.nextIs(kwAS) {
+		p.advance() // consume PRIVATE or PUBLIC
+	}
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if p.curIs('.') {
+		p.advance() // consume '.'
+		if _, err := p.parseIdent(); err != nil {
+			return err
+		}
+	}
+	if !metric && p.acceptWords("LABELS") {
+		if _, err := p.expect('='); err != nil {
+			return err
+		}
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if err := p.expectWords("FILTER"); err != nil {
+			return err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+	}
+	if p.acceptWords("USING") {
+		if _, err := p.parseIdentListInParens(); err != nil {
+			return err
+		}
+	}
+	if metric && p.acceptWords("NON", "ADDITIVE") {
+		if err := p.expectWords("BY"); err != nil {
+			return err
+		}
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if _, err := p.parseOrderByList(); err != nil {
+			return err
+		}
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+	}
+	if err := p.expectWords("AS"); err != nil {
+		return err
+	}
+	if _, err := p.parseExpr(); err != nil {
+		return err
+	}
+	if err := p.parseSemanticDescription(); err != nil {
+		return err
+	}
+	if metric || !p.acceptWords("WITH", "CORTEX", "SEARCH", "SERVICE") {
+		return nil
+	}
+	if _, err := p.parseObjectName(); err != nil {
+		return err
+	}
+	if p.acceptWords("USING") {
+		_, err := p.parseIdent()
+		return err
+	}
+	return nil
+}
+
+// parseVerifiedQuery reads an item of AI_VERIFIED_QUERIES:
+//
+//	<name> AS ( <key> <value> [ ... ] )
+//
+// The page lists QUESTION, VERIFIED_AT, ONBOARDING_QUESTION, VERIFIED_BY and SQL;
+// the server reads any key, with a property's value.
+func (p *Parser) parseVerifiedQuery() error {
+	if _, err := p.parseIdent(); err != nil {
+		return err
+	}
+	if err := p.expectWords("AS"); err != nil {
+		return err
 	}
 	if _, err := p.expect('('); err != nil {
-		return nil, err
+		return err
 	}
-	// Capture the inner body verbatim up to the matching ')'.
-	bodyStart := p.cur.Loc.Start
-	section.Body = p.captureBalancedRaw(bodyStart)
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
+	for {
+		if _, err := p.parseIdent(); err != nil {
+			return err
+		}
+		if err := p.parsePropertyValue(&ast.CopyOption{}); err != nil {
+			return err
+		}
+		if p.curIs(')') {
+			p.advance() // consume ')'
+			return nil
+		}
 	}
-	section.Loc.End = p.prev.Loc.End
-	return section, nil
 }
-
-// startsSemanticViewOption reports whether the current token can begin a trailing
-// scalar option (COMMENT / AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION). It is
-// the COPY option predicate minus the structural keywords that anchor a trailing
-// clause: WITH / TAG ([WITH] TAG) and COPY (COPY GRANTS).
-func (p *Parser) startsSemanticViewOption() bool {
-	switch {
-	case p.curIs(kwWITH), p.curIs(kwTAG), p.curIs(kwCOPY):
-		return false
-	}
-	return p.startsCopyOption()
-}
-
-// parseSemanticViewOption parses one trailing scalar option. COMMENT uses the
-// `KEY = value` shape; AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION use a bare
-// `KEY '<string>'` shape (no '='), captured here as a CopyOption whose Lit holds
-// the string. A `KEY = value` option falls through to the shared parseCopyOption.
-func (p *Parser) parseSemanticViewOption() (*ast.CopyOption, error) {
-	// AI_SQL_GENERATION / AI_QUESTION_CATEGORIZATION '<string>' — the value
-	// follows the keyword directly with no '='. A string literal immediately after
-	// the option name (with no intervening '=') marks this bare form; COMMENT = '…'
-	// instead has '=' as the next token and so falls through to parseCopyOption.
-	if p.nextIs(tokString) {
-		nameTok := p.advance() // consume the option name
-		valTok := p.advance()  // consume the string literal
-		return &ast.CopyOption{
-			Name: strings.ToUpper(nameTok.Str),
-			Lit:  &ast.Literal{Kind: ast.LitString, Value: valTok.Str, Loc: valTok.Loc},
-			Loc:  ast.Loc{Start: nameTok.Loc.Start, End: valTok.Loc.End},
-		}, nil
-	}
-	return p.parseCopyOption()
-}
-
-// ---------------------------------------------------------------------------
-// ALTER SEMANTIC VIEW
-// ---------------------------------------------------------------------------
 
 // parseAlterSemanticViewStmt parses ALTER SEMANTIC VIEW [ IF EXISTS ] <name>
-// <action>. The ALTER keyword has already been consumed; cur is the SEMANTIC
-// keyword.
-//
-//	RENAME TO <new_name>
-//	SET COMMENT = '<string_literal>'
-//	UNSET COMMENT
-//	SET TAG <tag> = '<value>' [ , ... ]
-//	UNSET TAG <tag> [ , ... ]
+// <action>, whose actions ast.AlterSemanticViewStmt lists. cur is SEMANTIC.
 func (p *Parser) parseAlterSemanticViewStmt() (ast.Node, error) {
-	startLoc := p.cur.Loc // SEMANTIC keyword anchors Loc.Start (ALTER convention)
-	p.advance()           // consume SEMANTIC
+	stmt := &ast.AlterSemanticViewStmt{Loc: ast.Loc{Start: p.advance().Loc.Start}}
 	if _, err := p.expect(kwVIEW); err != nil {
 		return nil, err
 	}
-	stmt := &ast.AlterSemanticViewStmt{Loc: ast.Loc{Start: startLoc.Start}}
-
 	if err := p.parseIfExists(&stmt.IfExists); err != nil {
 		return nil, err
 	}
-
-	name, err := p.parseObjectName()
+	var err error
+	if stmt.Name, err = p.parseObjectName(); err != nil {
+		return nil, err
+	}
+	switch {
+	case p.acceptWords("RENAME", "TO"):
+		stmt.Action = ast.AlterSemanticViewRename
+		stmt.NewName, err = p.parseObjectName()
+	case p.curIs(kwSET):
+		stmt.Action = ast.AlterSemanticViewSet
+		if stmt.Options, stmt.Tags, err = p.parseSet(false); stmt.Tags != nil {
+			stmt.Action = ast.AlterSemanticViewSetTag
+		}
+	case p.curIs(kwUNSET):
+		stmt.Action = ast.AlterSemanticViewUnset
+		if stmt.UnsetProps, stmt.UnsetTags, err = p.parseUnset(false, false); stmt.UnsetTags != nil {
+			stmt.Action = ast.AlterSemanticViewUnsetTag
+		}
+	default:
+		err = p.parseAlterSemanticViewMaterialization(stmt)
+	}
 	if err != nil {
 		return nil, err
 	}
-	stmt.Name = name
-
-	// { ADD | DROP | SUSPEND | RESUME | REFRESH } MATERIALIZATION
-	// (semantic_view_materialization.go).
-	if ok, err := p.parseAlterSemanticViewMaterialization(stmt); ok {
-		if err != nil {
-			return nil, err
-		}
-		stmt.Loc.End = p.prev.Loc.End
-		return stmt, nil
-	}
-
-	switch {
-	case p.curIs(kwRENAME):
-		// RENAME TO <new_name>
-		p.advance() // consume RENAME
-		if _, err := p.expect(kwTO); err != nil {
-			return nil, err
-		}
-		newName, err := p.parseObjectName()
-		if err != nil {
-			return nil, err
-		}
-		stmt.Action = ast.AlterSemanticViewRename
-		stmt.NewName = newName
-
-	case p.curIs(kwSET):
-		p.advance() // consume SET
-		if p.curIs(kwTAG) {
-			// SET TAG <tag> = '<value>' [ , ... ]
-			tags, err := p.parseSetTags()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterSemanticViewSetTag
-			stmt.Tags = tags
-		} else {
-			// SET COMMENT = '<string>' — open-ended (only COMMENT is documented).
-			var opts []*ast.CopyOption
-			for p.startsCopyOption() {
-				opt, err := p.parseCopyOption()
-				if err != nil {
-					return nil, err
-				}
-				opts = append(opts, opt)
-			}
-			if len(opts) == 0 {
-				return nil, p.syntaxErrorAtCur()
-			}
-			stmt.Action = ast.AlterSemanticViewSet
-			stmt.Options = opts
-		}
-
-	case p.curIs(kwUNSET):
-		p.advance() // consume UNSET
-		if p.curIs(kwTAG) {
-			// UNSET TAG <tag> [ , ... ]
-			names, err := p.parseUnsetTags()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterSemanticViewUnsetTag
-			stmt.UnsetTags = names
-		} else {
-			// UNSET COMMENT (and, permissively, any other property word).
-			props, err := p.parseUnsetProperties()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Action = ast.AlterSemanticViewUnset
-			stmt.UnsetProps = props
-		}
-
-	default:
-		return nil, p.syntaxErrorAtCur()
-	}
-
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// semanticViewMaterializationActions are the actions that take a
+// materialization's name alone, by their verb.
+var semanticViewMaterializationActions = map[string]ast.AlterSemanticViewAction{
+	"DROP":    ast.AlterSemanticViewDropMaterialization,
+	"SUSPEND": ast.AlterSemanticViewSuspendMaterialization,
+	"RESUME":  ast.AlterSemanticViewResumeMaterialization,
+	"REFRESH": ast.AlterSemanticViewRefreshMaterialization,
+}
+
+// parseAlterSemanticViewMaterialization reads an action on a materialization into
+// stmt. cur is its verb.
+func (p *Parser) parseAlterSemanticViewMaterialization(stmt *ast.AlterSemanticViewStmt) error {
+	var err error
+	for verb, action := range semanticViewMaterializationActions {
+		if p.acceptWords(verb, "MATERIALIZATION") {
+			stmt.Action = action
+			stmt.Materialization, err = p.parseObjectSimpleName()
+			return err
+		}
+	}
+	if p.acceptWords("ALTER", "MATERIALIZATION") {
+		if stmt.Materialization, err = p.parseObjectSimpleName(); err != nil {
+			return err
+		}
+		if p.acceptWords("UNSET") {
+			stmt.Action = ast.AlterSemanticViewUnsetMaterialization
+			stmt.UnsetProps, err = p.parseUnsetProperties()
+			return err
+		}
+		if err = p.expectWords("SET"); err != nil {
+			return err
+		}
+		stmt.Action = ast.AlterSemanticViewSetMaterialization
+		stmt.Options, err = p.parseSetProperties()
+		return err
+	}
+
+	if err = p.expectWords("ADD", "MATERIALIZATION"); err != nil {
+		return err
+	}
+	stmt.Action = ast.AlterSemanticViewAddMaterialization
+	if stmt.Materialization, err = p.parseObjectSimpleName(); err != nil {
+		return err
+	}
+	if stmt.Options, err = p.parseSetProperties(); err != nil {
+		return err
+	}
+	if p.acceptWords("IMMUTABLE", "WHERE") {
+		if stmt.ImmutableWhere, err = p.parseParenCondition(); err != nil {
+			return err
+		}
+	}
+	if err = p.expectWords("AS", "DIMENSIONS"); err != nil {
+		return err
+	}
+	if stmt.Dimensions, err = p.parseExprList(); err != nil {
+		return err
+	}
+	if err = p.expectWords("METRICS"); err != nil {
+		return err
+	}
+	if stmt.Metrics, err = p.parseExprList(); err != nil {
+		return err
+	}
+	if p.acceptWords("WHERE") {
+		stmt.Where, err = p.parseParenCondition()
+	}
+	return err
+}
+
+// parseParenCondition reads ( <condition> ).
+func (p *Parser) parseParenCondition() (ast.Node, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	cond, err := p.parseExpr()
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	return cond, nil
 }
 
 // ---------------------------------------------------------------------------
