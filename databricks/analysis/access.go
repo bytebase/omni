@@ -86,12 +86,6 @@ func (r *relations) access(text string, in namespace) (*analysis.StatementAccess
 	if err != nil {
 		return nil, err
 	}
-	if statement.Kind == parser.StmtList {
-		// Its path is a string, right after the word.
-		if literals := stringsIn(text); len(literals) > 0 {
-			reads = append(reads, read{resource: fileResource(literals[0])})
-		}
-	}
 	r.resolve(reads, in, access)
 	return access, nil
 }
@@ -135,20 +129,6 @@ func holdsWord(text, word string) bool {
 	}
 }
 
-func stringsIn(text string) []string {
-	var literals []string
-	l := parser.NewLexer(text)
-	for {
-		token := l.NextToken()
-		if l.Err() != nil || token.Kind == parser.TokEOF {
-			return literals
-		}
-		if token.Kind == parser.TokString || token.Kind == parser.TokDoubleQuoted {
-			literals = append(literals, parser.StringValue(token.Text))
-		}
-	}
-}
-
 // namespace is where a name that is not qualified is looked up.
 type namespace struct{ catalog, schema string }
 
@@ -168,10 +148,10 @@ func readsOf(text string, names []parser.NameRef) ([]read, error) {
 	var reads []read
 	for _, ref := range names {
 		switch {
-		case ref.Kind == parser.NameTable && ref.Parts != nil && !isName(ref.Parts):
+		case ref.Parts != nil && (ref.Kind == parser.NamePath || ref.Kind == parser.NameTable && !isName(ref.Parts)):
 			reads = append(reads, read{resource: fileResource(ref.Parts[len(ref.Parts)-1])})
 		case ref.Parts == nil:
-			return nil, fmt.Errorf("%s computes the name of what the statement reads, which its text does not say", text[ref.Loc.Start:ref.Loc.End])
+			return nil, fmt.Errorf("%s names what the statement reads by a value that its text does not hold", text[ref.Loc.Start:ref.Loc.End])
 		case ref.Kind == parser.NameTable:
 			reads = append(reads, read{parts: ref.Parts})
 		case ref.Rows:

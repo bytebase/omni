@@ -165,13 +165,7 @@ func (p *Parser) describeDatabricksForms(target *string) []func() error {
 					}
 				}
 				if form.path && p.atStringLit() {
-					// The path names the table that delta.`path` does.
-					start := p.pos
-					err = p.parseStringLit()
-					p.names = append(p.names, NameRef{TableRef: TableRef{
-						Parts: []string{"delta", unquoteStringLit(p.toks[start].Text)},
-						Loc:   Loc{Start: p.toks[start].Start, End: p.prevEnd()},
-					}})
+					err = p.parsePath()
 				} else if form.path {
 					*target, err = p.parseNamedTable()
 				} else {

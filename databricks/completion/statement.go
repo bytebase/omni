@@ -261,6 +261,9 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 		if s.text(x) == "(" && s.is(x-1, "TABLE") && s.oneOf(sp.lo, map[string]bool{"CACHE": true}) {
 			return place{kind: kindRelation, from: true}
 		}
+		if s.text(x) == "(" && s.is(x-2, "FROM", "STREAM") { // AUTO CDC FROM STREAM(table)
+			return place{kind: kindRelation, from: true}
+		}
 		return place{}
 	}
 	if create && s.find(span{sp.lo, x}, func(i int) bool { return s.is(i, "POLICY") }) < x {
@@ -295,9 +298,6 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 			return place{kind: kindNew}
 		}
 		return place{}
-	}
-	if s.text(i) == "(" && s.is(i-1, "STREAM") {
-		i--
 	}
 	if s.is(i, "STREAM") {
 		i--

@@ -539,7 +539,11 @@ func (p *Parser) parseCopySelect() error {
 func (p *Parser) parseFileCommand() (Statement, error) {
 	start := p.cur().Start
 	verb := strings.ToUpper(p.advance().Text)
-	if err := p.parseStringLit(); err != nil {
+	parse := p.parseStringLit
+	if verb == "LIST" {
+		parse = p.parsePath
+	}
+	if err := parse(); err != nil {
 		return nil, err
 	}
 	switch verb {

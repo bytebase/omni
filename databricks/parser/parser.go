@@ -340,6 +340,26 @@ func (p *Parser) parseNamedTable() (string, error) {
 	return raw, err
 }
 
+// parsePath parses and records a path, a string of one or more literals.
+func (p *Parser) parsePath() error {
+	start := p.pos
+	if err := p.parseStringLit(); err != nil {
+		return err
+	}
+	ref := NameRef{TableRef: TableRef{Loc: Loc{Start: p.toks[start].Start, End: p.prevEnd()}}, Kind: NamePath}
+	var path strings.Builder
+	for _, tok := range p.toks[start:p.pos] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			p.names = append(p.names, ref)
+			return nil
+		}
+		path.WriteString(unquoteStringLit(tok.Text))
+	}
+	ref.Parts = []string{path.String()}
+	p.names = append(p.names, ref)
+	return nil
+}
+
 // condition notes that the tokens from start on are of a clause that keeps some
 // rows and drops others, unless they are constants alone.
 func (p *Parser) condition(start int) {

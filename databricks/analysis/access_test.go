@@ -116,6 +116,7 @@ func TestAccesses(t *testing.T) {
 		{"SELECT * FROM event_log(TABLE(t))", "t", "", ""},
 		{"SELECT * FROM event_log('id')", "..event_log", "", "..event_log"},
 		{"LIST '/Volumes/other/s/vol'", "other.s.vol", "", ""},
+		{"LIST '/Volumes/other/s/vol' '2/x' LIMIT 3", "other.s.vol2", "", ""},
 		// Functions that return rows.
 		{"SELECT * FROM table_changes('other.s.x', 0)", "other.s.x", "", "other.s.x"},
 		{"SELECT * FROM vector_search(query_text => 'q', index => 'other.s.i')", "other.s.i", "", "other.s.i"},
@@ -128,6 +129,7 @@ func TestAccesses(t *testing.T) {
 		{"DESCRIBE TABLE EXTENDED other.s.x", "other.s.x", "", "other.s.x"},
 		{"DESCRIBE HISTORY t", "t", "", ""},
 		{"DESCRIBE DETAIL '/data/x'", "../data/x", "", ""},
+		{"DESCRIBE HISTORY '/data/' \"x\"", "../data/x", "", ""},
 		{"SHOW CREATE TABLE omni_access_two.w", "workspace.omni_access_two.w", "", ""},
 		{"SHOW COLUMNS IN w IN omni_access_two", "workspace.omni_access_two.w", "", ""},
 		{"SHOW TBLPROPERTIES t", "t", "", ""},
@@ -176,6 +178,9 @@ func TestAccessesRefuse(t *testing.T) {
 		"SELECT * FROM table_changes('t WHERE', 0)",
 		"SELECT * FROM vector_search(index => :name, query_text => 'q')",
 		"SHOW COLUMNS IN t IN IDENTIFIER(:schema)",
+		"LIST :path",
+		"LIST '/Volumes/other/s/vol' :rest",
+		"DESCRIBE DETAIL :path",
 		"SELECT 1; SELECT 2",
 	} {
 		access, err := accessOf(t, sql)
