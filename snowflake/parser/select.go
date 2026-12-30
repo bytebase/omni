@@ -281,6 +281,9 @@ func (p *Parser) tryParseSetOp() (ast.SetOp, bool, bool, bool) {
 //	  [LIMIT n [OFFSET n]]
 //	  [FETCH [FIRST|NEXT] n [ROW|ROWS] [ONLY]]
 func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
+	if p.startsTableQuery() {
+		return p.parseTableQuery()
+	}
 	selectTok, err := p.expect(kwSELECT)
 	if err != nil {
 		return nil, err
@@ -396,6 +399,68 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 	// Set End location to the last consumed token.
 	stmt.Loc.End = p.prev.Loc.End
 
+	return stmt, nil
+}
+
+// startsQuery reports whether cur starts a query that is not in parentheses.
+func (p *Parser) startsQuery() bool {
+	return p.curIs(kwSELECT) || p.curIs(kwWITH) || p.startsTableQuery()
+}
+
+// startsParenQuery reports whether cur is a ( directly before a query.
+func (p *Parser) startsParenQuery() bool {
+	if !p.curIs('(') {
+		return false
+	}
+	if !p.nextIs(kwTABLE) {
+		return p.nextIs(kwSELECT) || p.nextIs(kwWITH)
+	}
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume (
+	return p.startsTableQuery()
+}
+
+// startsTableQuery reports whether cur starts TABLE <name>. TABLE( calls a table
+// function.
+func (p *Parser) startsTableQuery() bool {
+	return p.curIs(kwTABLE) && !p.nextIs('(')
+}
+
+// parseTableQuery parses the query that reads the whole of a table:
+//
+//	TABLE <name> [ { AT | BEFORE } ( ... ) ] [ ORDER BY ... ] [ LIMIT ... ]
+//
+// No page describes it: a real account runs it as SELECT * FROM <name>.
+func (p *Parser) parseTableQuery() (*ast.SelectStmt, error) {
+	table := p.advance() // consume TABLE
+	if keywordReserved[p.cur.Type] && !reservedTableNames[p.cur.Type] {
+		return nil, p.syntaxErrorAtCur()
+	}
+	name, err := p.parseObjectName()
+	if err != nil {
+		return nil, err
+	}
+	ref := &ast.TableRef{Name: name, Loc: name.Loc}
+	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
+		if ref.TimeTravel, err = p.parseTimeTravelClause(); err != nil {
+			return nil, err
+		}
+		ref.Loc.End = p.prev.Loc.End
+	}
+	stmt := &ast.SelectStmt{
+		Table:   true,
+		Targets: []*ast.SelectTarget{{Star: true, Loc: table.Loc}},
+		From:    []ast.Node{ref},
+		Loc:     ast.Loc{Start: table.Loc.Start},
+	}
+	if stmt.OrderBy, err = p.parseOrderByClause(); err != nil {
+		return nil, err
+	}
+	if err := p.parseLimitOffsetFetch(&stmt.Limit, &stmt.Offset, &stmt.Fetch); err != nil {
+		return nil, err
+	}
+	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
 
@@ -972,7 +1037,7 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 // list, or another source or join. cur is '('.
 func (p *Parser) parseParenSource() (ast.Node, error) {
 	start := p.cur.Loc.Start
-	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) || p.nextIs(kwVALUES) {
+	if p.nextIs(kwVALUES) || p.startsParenQuery() {
 		// Derived table in FROM: ( SELECT … ) | ( VALUES … ) [AS] alias
 		var query ast.Node
 		if p.nextIs(kwVALUES) {
@@ -1760,7 +1825,7 @@ func (p *Parser) parseLimitOffsetFetch(limit, offset *ast.Node, fetch **ast.Fetc
 // NULL, $<variable> or a bind. The server reads no other expression.
 func (p *Parser) parseRowCount() (ast.Node, error) {
 	switch {
-	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.curIs(tokString) && !p.cur.XPrefix, p.curIs(kwNULL),
+	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.atString(), p.curIs(kwNULL),
 		p.curIs(':'), p.curIs('?'), p.curIs(tokVariable) && !isAllDigits(p.cur.Str):
 		return p.parsePrimaryExpr()
 	}

@@ -125,11 +125,11 @@ func (p *Parser) parseInfix(left ast.Node, minBP int) (ast.Node, error) {
 	return left, nil
 }
 
-// takesDot reports whether a .field may follow left. None follows a bind or a
-// method's result, whose parts a colon or a bracket reads.
+// takesDot reports whether a .field may follow left. None follows a constant, a
+// bind, a row or a method's result, whose parts a colon or a bracket reads.
 func takesDot(left ast.Node) bool {
 	switch left := left.(type) {
-	case *ast.BindVariable:
+	case *ast.BindVariable, *ast.Literal, *ast.TypedLiteral, *ast.IntervalExpr, *ast.RowExpr:
 		return false
 	case *ast.FuncCallExpr:
 		return left.Method.IsEmpty()
@@ -281,6 +281,21 @@ func (p *Parser) infixBindingPower() (int, ast.BinaryOp, string, bool) {
 // everything else to parsePrimaryExpr.
 func (p *Parser) parsePrefixExpr() (ast.Node, error) {
 	switch {
+	case p.atSpread():
+		// ** <array>
+		// https://docs.snowflake.com/en/sql-reference/operators-expansion
+		start := p.advance().Loc.Start
+		p.advance() // consume the second *
+		operand, err := p.parseExprPrec(bpUnary)
+		if err != nil {
+			return nil, err
+		}
+		return &ast.UnaryExpr{
+			Op:   ast.UnarySpread,
+			Expr: operand,
+			Loc:  ast.Loc{Start: start, End: ast.NodeLoc(operand).End},
+		}, nil
+
 	case p.curIs('-'):
 		start := p.cur.Loc
 		p.advance()
@@ -445,6 +460,19 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 	case p.curIs(kwIFF) && p.nextIs('('):
 		return p.parseIffExpr()
 
+	case p.curIs(kwROW) && p.nextIs('('):
+		start := p.advance().Loc.Start
+		p.advance() // consume (
+		items, err := p.parseExprList()
+		if err != nil {
+			return nil, err
+		}
+		end, err := p.expect(')')
+		if err != nil {
+			return nil, err
+		}
+		return &ast.RowExpr{Items: items, Loc: ast.Loc{Start: start, End: end.Loc.End}}, nil
+
 	case p.curIs('['):
 		return p.parseArrayLiteral()
 
@@ -481,7 +509,7 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 		// non-reserved keyword, so it is only treated as an interval literal when
 		// immediately followed by a string literal; otherwise it falls through to
 		// identifier handling so a column literally named "interval" still parses.
-		if p.curIs(kwINTERVAL) && p.nextIs(tokString) {
+		if p.curIs(kwINTERVAL) && p.nextIs(tokString) && !p.peekNext().XPrefix {
 			return p.parseIntervalExpr()
 		}
 
@@ -564,6 +592,11 @@ func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 	return iv, nil
 }
 
+// atString reports whether cur is a string that is not a binary one, X'01'.
+func (p *Parser) atString() bool {
+	return p.curIs(tokString) && !p.cur.XPrefix
+}
+
 // startsTypedLiteral reports whether cur is the type of a typed string
 // constant, which is a type directly before a string:
 //
@@ -587,7 +620,7 @@ func (p *Parser) startsTypedLiteral() bool {
 		return false
 	}
 	word := strings.ToUpper(p.cur.Str)
-	return !notTypes[word] && !noConstantTypes[word] && p.nextIs(tokString)
+	return !notTypes[word] && !noConstantTypes[word] && p.nextIs(tokString) && !p.peekNext().XPrefix
 }
 
 // startsPeriodLiteral reports whether cur is a PERIOD type directly before a
@@ -869,7 +902,10 @@ func (p *Parser) parseCallRest(fc *ast.FuncCallExpr) (*ast.FuncCallExpr, error) 
 	// TRIM special handling: TRIM( expr ) or TRIM( LEADING|TRAILING|BOTH expr FROM expr )
 	// We parse TRIM as a regular function call with arguments.
 
-	if !p.curIs(')') {
+	if twoArgs := builtin == "DATE_PART" || builtin == "EXTRACT" || builtin == "POSITION"; twoArgs || !p.curIs(')') {
+		if twoArgs && fc.Distinct {
+			return nil, p.syntaxErrorAtCur()
+		}
 		args, err := p.parseCallArgs(builtin, ofTable)
 		if err != nil {
 			return nil, err
@@ -932,18 +968,10 @@ func (p *Parser) parseCallRest(fc *ast.FuncCallExpr) (*ast.FuncCallExpr, error) 
 // TABLE(...).
 func (p *Parser) parseCallArgs(builtin string, ofTable bool) ([]ast.Node, error) {
 	switch {
-	case p.curIs(kwSELECT), p.curIs(kwWITH):
-		// A query can be the only argument without parentheses of its own.
-		start := p.cur.Loc.Start
-		query, err := p.parseQueryExpr()
-		if err != nil {
-			return nil, err
-		}
-		return []ast.Node{&ast.SubqueryExpr{Query: query, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}}}, nil
-
-	case builtin == "EXTRACT" && p.isIdentToken() && p.nextIs(kwFROM):
+	case (builtin == "EXTRACT" || builtin == "DATE_PART") && isNameToken(p.cur.Type) && p.nextIs(kwFROM):
 		// EXTRACT(<part> FROM <expr>)
 		// https://docs.snowflake.com/en/sql-reference/functions/extract
+		// https://docs.snowflake.com/en/sql-reference/functions/date_part
 		part := p.advance()
 		p.advance() // consume FROM
 		from, err := p.parseExpr()
@@ -951,6 +979,30 @@ func (p *Parser) parseCallArgs(builtin string, ofTable bool) ([]ast.Node, error)
 			return nil, err
 		}
 		return []ast.Node{&ast.Literal{Kind: ast.LitString, Value: part.Str, Loc: part.Loc}, from}, nil
+
+	case builtin == "EXTRACT" || builtin == "DATE_PART":
+		// EXTRACT(<part>, <expr>)
+		part, err := p.parseExpr()
+		if err != nil {
+			return nil, err
+		}
+		if _, err := p.expect(','); err != nil {
+			return nil, err
+		}
+		from, err := p.parseExpr()
+		if err != nil {
+			return nil, err
+		}
+		return []ast.Node{part, from}, nil
+
+	case p.startsQuery():
+		// A query can be the only argument without parentheses of its own.
+		start := p.cur.Loc.Start
+		query, err := p.parseQueryExpr()
+		if err != nil {
+			return nil, err
+		}
+		return []ast.Node{&ast.SubqueryExpr{Query: query, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}}}, nil
 
 	case builtin == "POSITION" && !p.nextIs(tokAssoc):
 		// POSITION(<expr1> IN <expr2>)
@@ -970,16 +1022,14 @@ func (p *Parser) parseCallArgs(builtin string, ofTable bool) ([]ast.Node, error)
 		if first, err = p.parseInfix(first, bpNone+1); err != nil {
 			return nil, err
 		}
-		args := []ast.Node{first}
-		if p.curIs(',') {
-			p.advance() // consume ','
-			rest, err := p.parseFuncArgList(ofTable)
-			if err != nil {
-				return nil, err
-			}
-			args = append(args, rest...)
+		if _, err := p.expect(','); err != nil {
+			return nil, err
 		}
-		return args, nil
+		rest, err := p.parseFuncArgList(ofTable)
+		if err != nil {
+			return nil, err
+		}
+		return append([]ast.Node{first}, rest...), nil
 	}
 
 	args, err := p.parseFuncArgList(ofTable)
@@ -1094,10 +1144,9 @@ func (p *Parser) parseOuterJoinPostfix(left ast.Node) (ast.Node, error) {
 }
 
 // parseParenExpr parses a parenthesized expression or subquery.
-// If it encounters SELECT or WITH after the open paren, it parses a
-// subquery and wraps it in SubqueryExpr. Several expressions are a RowExpr.
+// A query after the open paren is a SubqueryExpr. Several expressions are a RowExpr.
 func (p *Parser) parseParenExpr() (ast.Node, error) {
-	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) {
+	if p.startsParenQuery() {
 		return p.parseSubquery()
 	}
 	openTok := p.advance() // consume '('
@@ -1393,19 +1442,10 @@ func (p *Parser) parseJsonLiteral() (*ast.JsonLiteralExpr, error) {
 	} else if !p.curIs('}') {
 		for {
 			pairLoc := p.cur.Loc
-			var key string
-			if p.curIs(tokString) {
-				tok := p.advance()
-				key = tok.Str
-			} else if p.isIdentToken() {
-				tok := p.advance()
-				key = tok.Str
-			} else {
-				return nil, &ParseError{
-					Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-					Message: "expected string or identifier key in JSON literal",
-				}
+			if !p.atString() {
+				return nil, p.syntaxErrorAtCur()
 			}
+			key := p.advance().Str
 
 			if _, err := p.expect(':'); err != nil {
 				return nil, err
@@ -1448,7 +1488,7 @@ func (p *Parser) parseExprOrStar() (ast.Node, error) {
 	start := p.cur.Loc.Start
 	snap := p.snapshot()
 	var qualifier []ast.Ident
-	for !p.curIs('*') {
+	for !p.curIs('*') || p.atSpread() {
 		var name ast.Ident
 		var err error
 		switch {
@@ -1471,6 +1511,11 @@ func (p *Parser) parseExprOrStar() (ast.Node, error) {
 		star.Qualifier = &name
 	}
 	return star, nil
+}
+
+// atSpread reports whether cur is the first * of **.
+func (p *Parser) atSpread() bool {
+	return p.curIs('*') && p.nextIs('*') && p.peekNext().Loc.Start == p.cur.Loc.End
 }
 
 // parseStarIlike parses the ILIKE '<pattern>' of a star, or returns nil.
@@ -1663,8 +1708,7 @@ func (p *Parser) parseInExpr(left ast.Node) (ast.Node, error) {
 
 	p.advance() // consume IN
 
-	// Subquery: IN (SELECT ...) or IN (WITH ... SELECT ...), optionally with set ops
-	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) {
+	if p.startsParenQuery() {
 		sub, err := p.parseSubquery()
 		if err != nil {
 			return nil, err
@@ -1735,7 +1779,7 @@ func (p *Parser) parseLikeExpr(left ast.Node, likeOp ast.LikeOp, notFlag bool) (
 
 	le := &ast.LikeExpr{Expr: left, Op: likeOp, Not: notFlag}
 	switch {
-	case (likeOp == ast.LikeOpLike || likeOp == ast.LikeOpILike && !notFlag) && p.curIs(kwANY):
+	case (likeOp == ast.LikeOpLike || likeOp == ast.LikeOpILike) && !notFlag && p.curIs(kwANY):
 		le.Any = true
 	case likeOp == ast.LikeOpLike && !notFlag && p.curIs(kwALL):
 		le.All = true
@@ -2228,7 +2272,7 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 func (p *Parser) parseTableArg() (*ast.TableRef, error) {
 	ref := &ast.TableRef{Loc: p.cur.Loc}
 	p.advance() // consume TABLE
-	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) {
+	if p.startsParenQuery() {
 		sub, err := p.parseSubquery()
 		if err != nil {
 			return nil, err

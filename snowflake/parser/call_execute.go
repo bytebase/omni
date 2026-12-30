@@ -105,6 +105,9 @@ func (p *Parser) parseCallArgList() ([]*ast.CallArg, error) {
 			break
 		}
 		p.advance() // consume ','
+		if p.startsQuery() {
+			return nil, p.syntaxErrorAtCur() // only the first argument
+		}
 	}
 	_, err := p.expect(')')
 	return args, err
@@ -147,13 +150,10 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 // parseCallArgValue parses a single CALL argument value. Arguments are
 // expressions; the official docs additionally permit a bare scalar subquery
 // (CALL p(SELECT COUNT(*) FROM t)) without surrounding parentheses, so a leading
-// SELECT / WITH is parsed as a query expression. (The legacy expr_list rule does
+// query is parsed as a query expression. (The legacy expr_list rule does
 // not allow this; docs win.)
 func (p *Parser) parseCallArgValue() (ast.Node, error) {
-	if p.curIs(kwSELECT) || p.curIs(kwWITH) {
-		if p.curIs(kwWITH) {
-			return p.parseWithQueryExpr()
-		}
+	if p.startsQuery() {
 		return p.parseQueryExpr()
 	}
 	return p.parseExpr()

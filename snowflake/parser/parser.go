@@ -243,7 +243,7 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 		return p.parseCommentStmt()
 
 	// DML (12 cases)
-	case p.curIs(kwSELECT):
+	case p.curIs(kwSELECT), p.startsTableQuery():
 		return p.parseQueryStmt()
 	case p.curIs('('):
 		// Parenthesized query expression at top level, e.g. (SELECT 1) UNION (SELECT 2).

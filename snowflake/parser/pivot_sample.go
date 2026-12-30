@@ -180,15 +180,9 @@ func (p *Parser) parsePivotInClause() (*ast.PivotInClause, error) {
 		in.Loc.End = p.prev.Loc.End
 		return in, nil
 
-	case p.curIs(kwSELECT) || p.curIs(kwWITH):
+	case p.curIs(kwSELECT):
 		in.Kind = ast.PivotInSubquery
-		var query ast.Node
-		var err error
-		if p.curIs(kwWITH) {
-			query, err = p.parseWithQueryExpr()
-		} else {
-			query, err = p.parseQueryExpr()
-		}
+		query, err := p.parseQueryExpr()
 		if err != nil {
 			return nil, err
 		}
@@ -362,7 +356,7 @@ func (p *Parser) parseSampleClause() (*ast.SampleClause, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	qty, err := p.parseExpr()
+	qty, err := p.parseSampleNumber()
 	if err != nil {
 		return nil, err
 	}
@@ -389,7 +383,7 @@ func (p *Parser) parseSampleClause() (*ast.SampleClause, error) {
 		if _, err := p.expect('('); err != nil {
 			return nil, err
 		}
-		seed, err := p.parseExpr()
+		seed, err := p.parseSampleNumber()
 		if err != nil {
 			return nil, err
 		}
@@ -402,4 +396,13 @@ func (p *Parser) parseSampleClause() (*ast.SampleClause, error) {
 	}
 
 	return clause, nil
+}
+
+// parseSampleNumber parses a number of a SAMPLE clause: a constant, a session
+// variable or a bind.
+func (p *Parser) parseSampleNumber() (ast.Node, error) {
+	if p.curIs(tokString) || p.curIs(kwNULL) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	return p.parseRowCount()
 }

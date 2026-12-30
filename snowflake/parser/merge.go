@@ -86,15 +86,9 @@ func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 func (p *Parser) parseMergeSource() (ast.Node, error) {
 	if p.curIs('(') {
 		startLoc := p.cur.Loc
-		if p.nextIs(kwSELECT) || p.nextIs(kwWITH) {
+		if p.startsParenQuery() {
 			p.advance() // consume '('
-			var query ast.Node
-			var err error
-			if p.curIs(kwWITH) {
-				query, err = p.parseWithQueryExpr()
-			} else {
-				query, err = p.parseQueryExpr()
-			}
+			query, err := p.parseQueryExpr()
 			if err != nil {
 				return nil, err
 			}

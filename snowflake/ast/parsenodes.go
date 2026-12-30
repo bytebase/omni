@@ -393,6 +393,7 @@ const (
 	UnaryNot                          // NOT
 	UnaryPrior                        // PRIOR (CONNECT BY hierarchical queries)
 	UnaryConnectByRoot                // CONNECT_BY_ROOT (CONNECT BY hierarchical queries)
+	UnarySpread                       // **, which puts the elements of an array in its place
 )
 
 // String returns the operator symbol.
@@ -408,6 +409,8 @@ func (op UnaryOp) String() string {
 		return "PRIOR"
 	case UnaryConnectByRoot:
 		return "CONNECT_BY_ROOT"
+	case UnarySpread:
+		return "**"
 	default:
 		return "?"
 	}
@@ -554,7 +557,7 @@ type ParenExpr struct {
 }
 
 // RowExpr is a list of values in parentheses, as in (a, b) IN ((1, 2)) and
-// GROUP BY (a, b). It is empty for the () of GROUPING SETS.
+// GROUP BY (a, b), or ROW(a, b). It is empty for the () of GROUPING SETS.
 type RowExpr struct {
 	Items []Node
 	Loc
@@ -846,7 +849,10 @@ var (
 // ---------------------------------------------------------------------------
 
 // SelectStmt represents a SELECT statement.
+//
+// TABLE <name> [ ORDER BY ... ] [ LIMIT ... ] is one too: SELECT * FROM <name>.
 type SelectStmt struct {
+	Table    bool            // TABLE <name>
 	With     []*CTE          // WITH clause CTEs; nil if absent
 	Distinct bool            // SELECT DISTINCT
 	All      bool            // SELECT ALL
