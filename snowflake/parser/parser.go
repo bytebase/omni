@@ -46,6 +46,9 @@ type Parser struct {
 	// FROM <query>, whose trailing PARTITION BY / COMMENT = / METADATA =
 	// clauses must not be read as an implicit alias (semantic_view.go).
 	inDatasetQuery bool
+	// inSemanticView is true in a CREATE SEMANTIC VIEW, whose windows take
+	// PARTITION BY EXCLUDING.
+	inSemanticView bool
 	// inTableCall is true from the TABLE( of a FROM source to the arguments of
 	// the function it calls, which alone can be tables: TABLE(f(TABLE(t))).
 	inTableCall bool

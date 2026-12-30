@@ -28,7 +28,7 @@ import (
 // in multilineString mode (split.go), so those segment correctly and parse via
 // the normal Split path; corpusWholeFile is consequently empty.
 //
-// Coverage snapshot: 655/657 files parse clean (all via Split), 2 files
+// Coverage snapshot: 653/657 files parse clean (all via Split), 4 files
 // skipped (categorized below). Since the strict trailing-token check landed
 // in parseSingle, "parses clean" additionally proves every statement consumes
 // its input to the end — a prefix-parse with silently-dropped trailing tokens
@@ -180,6 +180,7 @@ var corpusSkips = map[string]string{
 	// by silently dropping everything from that `(` on; strict Parse now
 	// correctly rejects it.
 	// --- MALFORMED: the account refuses parentheses around a pipe's COPY ---
+	"official/get/example_03.sql":         "MALFORMED: a target path with neither quotes nor file://, a syntax error on a real account",
 	"official/create-pipe/example_03.sql": "MALFORMED: CREATE PIPE ... AS (COPY INTO ...), a syntax error on a real account",
 
 	"official/create-dynamic-table/example_12.sql": "MALFORMED: docs example missing comma in SELECT list (COUNT(...) DATE_TRUNC(...)) — invalid SQL, correctly rejected since the strict trailing-token check",

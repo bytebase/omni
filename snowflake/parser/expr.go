@@ -1806,27 +1806,20 @@ func (p *Parser) parseCollatePostfix(left ast.Node) (ast.Node, error) {
 	}
 }
 
-// parseOverPostfix parses OVER ( window_spec ) and attaches it to the
-// preceding function call.
+// parseOverPostfix parses OVER ( window_spec ) after left. The server reads one
+// after any expression.
 func (p *Parser) parseOverPostfix(left ast.Node) (ast.Node, error) {
-	fc, ok := left.(*ast.FuncCallExpr)
-	if !ok {
-		return nil, &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "OVER can only follow a function call",
-		}
-	}
-
 	p.advance() // consume OVER
-
 	ws, err := p.parseOverClause()
 	if err != nil {
 		return nil, err
 	}
-	fc.Over = ws
-	fc.Loc.End = ws.Loc.End
-
-	return fc, nil
+	if fc, ok := left.(*ast.FuncCallExpr); ok && fc.Over == nil {
+		fc.Over = ws
+		fc.Loc.End = ws.Loc.End
+		return fc, nil
+	}
+	return &ast.WindowExpr{Expr: left, Over: ws, Loc: ast.Loc{Start: ast.NodeLoc(left).Start, End: ws.Loc.End}}, nil
 }
 
 // parseOverClause parses ( PARTITION BY ... ORDER BY ... frame ).
@@ -1846,6 +1839,7 @@ func (p *Parser) parseOverClause() (*ast.WindowSpec, error) {
 		if _, err := p.expect(kwBY); err != nil {
 			return nil, err
 		}
+		ws.Excluding = p.inSemanticView && p.acceptWords("EXCLUDING")
 		parts, err := p.parseExprList()
 		if err != nil {
 			return nil, err
