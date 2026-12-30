@@ -228,8 +228,13 @@ func TestAccessesTypes(t *testing.T) {
 
 func TestAccessesConditions(t *testing.T) {
 	for sql, want := range map[string]bool{
-		"SELECT a FROM t":                                            false,
-		"SELECT a FROM t LIMIT 10":                                   false,
+		"SELECT a FROM t":                  false,
+		"SELECT a FROM t LIMIT 10":         false,
+		"SELECT upper(b), count(*) FROM t": false,
+		// The body of a function that is not built in may have conditions.
+		"SELECT f(b) FROM t":                                         true,
+		"SELECT * FROM s.f(1)":                                       true,
+		"SELECT * FROM range(1)":                                     false,
 		"SELECT a FROM t WHERE true":                                 false,
 		"SELECT a FROM t ORDER BY a":                                 false,
 		"SELECT a FROM t UNION SELECT a FROM u":                      false,
@@ -403,7 +408,7 @@ func runStatement(t *testing.T, client *databricks.WorkspaceClient, schema, stat
 	return response.Result.DataArray[0][0]
 }
 
-var planLine = regexp.MustCompile(`^([ :+-]*)~?(SubqueryAlias |Relation |View \(|SQLFunctionNode )(.+)$`)
+var planLine = regexp.MustCompile(`^([ :+-]*)~?(SubqueryAlias |Relation |View \(|SQLFunctionNode )([^\[, \n]+)`)
 
 // planReads returns the relations a plan reads itself and those the views it
 // reads do, with the table functions among both. What a function reads is under

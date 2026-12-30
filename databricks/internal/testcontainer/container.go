@@ -38,6 +38,7 @@ import (
 	"runtime"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -103,10 +104,20 @@ func Open(t testing.TB) *databricks.WorkspaceClient {
 	if err != nil {
 		t.Fatalf("testcontainer: %v", err)
 	}
+	mode, err := enginetest.RunMode()
+	if err != nil {
+		t.Fatalf("testcontainer: %v", err)
+	}
+	rate := 0 // the SDK's own, 15 a second
+	if mode == enginetest.ModeReplay {
+		rate = 1 << 20
+	}
 	links := &links{}
 	client, err := databricks.NewWorkspaceClient(&databricks.Config{
 		Host:  "https://" + pin.Image,
 		Token: "omni-tape",
+
+		RateLimitPerSecond: rate,
 		HTTPTransport: &transport{tape: tape.OpenRaw(t, Server, Driver, func(request string) (string, error) {
 			return live(t, pin, links, request)
 		})},
@@ -518,12 +529,11 @@ func narrowStatement(links *links, body []byte) ([]byte, bool) {
 		return nil, false
 	}
 	// A plan names the expression IDs Spark assigned, which move between runs.
-	// The plan's shape is the answer; the numbers are not.
 	if response.Manifest != nil && response.Manifest.Schema != nil && len(response.Manifest.Schema.Columns) == 1 && response.Manifest.Schema.Columns[0].Name == "plan" && response.Result != nil {
 		for i, row := range response.Result.DataArray {
 			for j, cell := range row {
 				if cell != nil {
-					plan := narrowPlan(expressionID.ReplaceAllString(*cell, "#0"))
+					plan := narrowPlan(*cell)
 					response.Result.DataArray[i][j] = &plan
 				}
 			}
@@ -551,19 +561,55 @@ func narrowStatement(links *links, body []byte) ([]byte, bool) {
 	return narrowed, err == nil
 }
 
-// planRelation is a line of a plan that names what it reads, up to the name.
-var planRelation = regexp.MustCompile(`(?m)^[ :+-]*~?(?:SubqueryAlias |Relation |View \(|SQLFunctionNode )[^\[, \n]+`)
+// planStep is a line of a plan that states one of its steps, after the marks of
+// its branch, and relationStep one that reads a table, up to its columns.
+var (
+	planStep     = regexp.MustCompile(`^(?:[ :]*[:+]- )?~?[A-Z]\w*(?: |$)`)
+	relationStep = regexp.MustCompile(`^[ :+-]*~?Relation [^\[]*\[[^\]]*\]`)
+	// planNumber is a number that Spark gives an expression or a query of a WITH
+	// clause, and userName what it writes for current_user().
+	planNumber = regexp.MustCompile(`#[0-9]+|\b(?:CTERelationDef|CTERelationRef|UnionLoop|UnionLoopRef) [0-9]+`)
+	userName   = regexp.MustCompile(`[\w.+-]+@[\w-]+(?:\.[\w-]+)+`)
+)
 
-// narrowPlan keeps, of a plan with its logical steps (EXPLAIN EXTENDED), the
-// relations of the analyzed one: the rest states the tables' locations and
-// their owner. A plan without them, a physical one or an error, is kept whole.
+// narrowPlan keeps, of a plan with its logical steps (EXPLAIN EXTENDED), those of
+// the analyzed one, with its numbers counted from 1: the rest states the tables'
+// locations and their owner. A plan without them, a physical one or an error,
+// loses its numbers alone.
 func narrowPlan(plan string) string {
 	_, analyzed, ok := strings.Cut(plan, "== Analyzed Logical Plan ==\n")
 	if !ok {
-		return plan
+		return expressionID.ReplaceAllString(plan, "#0")
 	}
 	analyzed, _, _ = strings.Cut(analyzed, "\n== Optimized Logical Plan ==")
-	return "== Analyzed Logical Plan ==\n" + strings.Join(planRelation.FindAllString(analyzed, -1), "\n")
+	_, analyzed, _ = strings.Cut(analyzed, "\n") // after its columns and their types
+	var steps []string
+	for line := range strings.Lines(analyzed) {
+		line = strings.TrimRight(line, "\n")
+		// What a table's own description adds has no branch.
+		if !planStep.MatchString(line) || len(steps) > 0 && !strings.Contains(line, "- ") {
+			continue
+		}
+		if relation := relationStep.FindString(line); relation != "" {
+			line = relation
+		}
+		steps = append(steps, line)
+	}
+	numbers := map[string]int{}
+	narrowed := planNumber.ReplaceAllStringFunc(strings.Join(steps, "\n"), func(name string) string {
+		at := strings.LastIndexAny(name, "# ") + 1
+		kind := "#"
+		if name[0] != '#' {
+			kind = "query"
+		}
+		n, ok := numbers[kind+name[at:]]
+		if !ok {
+			n = len(numbers) + 1
+			numbers[kind+name[at:]] = n
+		}
+		return name[:at] + strconv.Itoa(n)
+	})
+	return "== Analyzed Logical Plan ==\n" + userName.ReplaceAllString(narrowed, "user@example.com")
 }
 
 func narrowResultChunk(links *links, body []byte) ([]byte, bool) {
