@@ -307,8 +307,6 @@ func withMadeUpNamesOf(to, from *metadatapb.DatabaseSchemaMetadata) *metadatapb.
 // in: its kind, table and column, then the stand-in's number.
 var madeUpName = regexp.MustCompile(`^((?:PK|UQ|DF|CK|FK)__.+__)standin[0-9]+$`)
 
-func bracket(name string) string { return "[" + strings.ReplaceAll(name, "]", "]]") + "]" }
-
 // TestPortableDefinitions runs every form omni writes a database in on SQL
 // Server 2019 and 2022. The corpus is created on both and synced; each form
 // of one release's sync runs in a database of the other or the same release,

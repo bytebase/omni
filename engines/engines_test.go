@@ -46,7 +46,7 @@ func TestValuesPackages(t *testing.T) {
 		engine.ClickHouse:    {"clickhouse/analysis", "clickhouse/completion"},
 		engine.CockroachDB:   {"cockroachdb/analysis", "cockroachdb/catalog", "cockroachdb/completion"},
 		engine.CosmosDB:      {"cosmosdb/analysis"},
-		engine.Databricks:    {"databricks/analysis"},
+		engine.Databricks:    {"databricks/analysis", "databricks/completion"},
 		engine.Doris:         {"doris/analysis", "doris/completion"},
 		engine.DynamoDB:      {"dynamodb/analysis", "dynamodb/completion"},
 		engine.Elasticsearch: {"elasticsearch/analysis"},

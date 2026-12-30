@@ -317,23 +317,24 @@ func (q *querySpanExtractor) findRelation(database, schema, name string) (*catal
 // have, or that cannot be looked up, stays as written; resolving the
 // statement's columns reports the failure. It also returns the tables and
 // views the views among them read that the statement does not name, as SQL
-// Server's plan and references do, and the names whose own reads it cannot
-// tell.
-func (q *querySpanExtractor) resolveAccessTables(tables analysis.ColumnSet) (named, behind, unexpanded analysis.ColumnSet) {
-	named, behind, unexpanded = make(analysis.ColumnSet, len(tables)), analysis.ColumnSet{}, analysis.ColumnSet{}
-	seen := map[string]bool{}
+// Server's plan and references do, the names whose own reads it cannot tell,
+// and whether one of the tables and views returns what none of these names
+// holds.
+func (q *querySpanExtractor) resolveAccessTables(tables analysis.ColumnSet) (named, behind, unexpanded analysis.ColumnSet, hidden bool) {
+	v := &viewReads{tables: analysis.ColumnSet{}, unexpanded: analysis.ColumnSet{}, seen: map[string]bool{}}
+	named = make(analysis.ColumnSet, len(tables))
 	for r := range tables {
 		r, rel := q.resolveAccessTable(r)
 		named[r] = true
 		if rel == nil {
-			unexpanded[r] = true
+			v.unexpanded[r] = true
 		}
-		q.addViewReads(rel, behind, unexpanded, seen)
+		q.addViewReads(rel, v)
 	}
 	for r := range named {
-		delete(behind, r)
+		delete(v.tables, r)
 	}
-	return named, behind, unexpanded
+	return named, v.tables, v.unexpanded, v.hidden
 }
 
 // resolveAccessTable names r as the catalog does and returns the catalog's
@@ -349,20 +350,35 @@ func (q *querySpanExtractor) resolveAccessTable(r analysis.ColumnResource) (anal
 	return r, rel
 }
 
-// addViewReads adds to out the user tables and views the view rel reads,
-// through any view in between, and to unexpanded the names among them whose
-// own reads it cannot tell. A view in seen was expanded already, so a cycle
-// ends; resolving the view's columns reports it, and a definition that does
-// not parse.
-func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out, unexpanded analysis.ColumnSet, seen map[string]bool) {
-	if rel == nil || rel.view == nil {
+// viewReads is what the views a statement names read.
+type viewReads struct {
+	// tables are the user tables and views, through any view in between.
+	tables analysis.ColumnSet
+	// unexpanded are the names among them whose own reads are unknown.
+	unexpanded analysis.ColumnSet
+	// hidden is set when a view reads what readsElsewhere reports or a system
+	// table, or a table computes a column by it.
+	hidden bool
+	// seen are the views expanded already, by tsqlViewResolutionKey.
+	seen map[string]bool
+}
+
+// addViewReads adds to v what rel reads, if it is a view. A view expanded
+// already ends a cycle; resolving the view's columns reports it, and a
+// definition that does not parse.
+func (q *querySpanExtractor) addViewReads(rel *catalogRelation, v *viewReads) {
+	if rel == nil {
+		return
+	}
+	if rel.view == nil {
+		v.hidden = v.hidden || computesElsewhere(rel.table)
 		return
 	}
 	key := tsqlViewResolutionKey(rel.database, rel.schema, rel.name)
-	if seen[key] {
+	if v.seen[key] {
 		return
 	}
-	seen[key] = true
+	v.seen[key] = true
 	var body ast.Node
 	if list, err := parser.Parse(rel.view.Definition); err == nil {
 		for _, stmt := range list.Items {
@@ -371,27 +387,38 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, out, unexpanded 
 			}
 		}
 	}
-	if body == nil {
-		// WITH ENCRYPTION hides a view's definition, for which the metadata
-		// holds a comment.
-		unexpanded[analysis.ColumnResource{Database: rel.database, Schema: rel.schema, Table: rel.name}] = true
-		return
-	}
 	viewQ := newQuerySpanExtractor(rel.database, rel.schema, q.catalog, q.tempTables, rel.ignoreCase, q.caseRules)
-	for t := range viewQ.collectAccessTables(body) {
-		t, tRel := viewQ.resolveAccessTable(t)
-		if !isSystemResource(t, q.ignoreServerCase) {
-			out[t] = true
-			if tRel == nil {
-				unexpanded[t] = true
+	reads := analysis.ColumnSet{}
+	if body != nil {
+		reads = viewQ.collectAccessTables(body)
+		for t := range viewQ.userTableFunctions(body) {
+			if !isSystemResource(t, q.ignoreServerCase) {
+				v.unexpanded[t] = true
 			}
 		}
-		viewQ.addViewReads(tRel, out, unexpanded, seen)
-	}
-	for t := range viewQ.userTableFunctions(body) {
-		if !isSystemResource(t, q.ignoreServerCase) {
-			unexpanded[t] = true
+		v.hidden = v.hidden || readsElsewhere(body)
+	} else {
+		// WITH ENCRYPTION hides a view's definition, for which the metadata
+		// holds a comment, and in DependencyColumns all the view reads, or
+		// nothing.
+		for _, read := range rel.view.GetDependencyColumns() {
+			reads[analysis.ColumnResource{Database: rel.database, Schema: read.Schema, Table: read.Table}] = true
 		}
+		if len(reads) == 0 {
+			v.unexpanded[analysis.ColumnResource{Database: rel.database, Schema: rel.schema, Table: rel.name}] = true
+		}
+	}
+	for t := range reads {
+		t, tRel := viewQ.resolveAccessTable(t)
+		if isSystemResource(t, q.ignoreServerCase) {
+			v.hidden = true
+		} else {
+			v.tables[t] = true
+			if tRel == nil {
+				v.unexpanded[t] = true
+			}
+		}
+		viewQ.addViewReads(tRel, v)
 	}
 }
 

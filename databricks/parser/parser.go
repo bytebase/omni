@@ -86,6 +86,8 @@ type Parser struct {
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.
 	inMultiInsertFrom bool
+
+	probe *probe // set while ExpectedAt tries a word, nil in Parse
 }
 
 // Parse parses a script of Databricks SQL: statements separated by semicolons
@@ -360,6 +362,18 @@ func (p *Parser) prevEnd() int {
 }
 
 func (p *Parser) advance() Token {
+	p.take(takenAsKeyword)
+	return p.consume()
+}
+
+// advanceName is advance where the current token is read as a name, whatever
+// keyword it spells.
+func (p *Parser) advanceName() Token {
+	p.take(takenAsName)
+	return p.consume()
+}
+
+func (p *Parser) consume() Token {
 	if p.gtPending > 0 {
 		p.gtPending--
 		return Token{Kind: tokGT, Text: ">", Start: p.gtStart, End: p.gtEnd}

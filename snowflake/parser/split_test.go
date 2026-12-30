@@ -214,6 +214,13 @@ func TestSplit_Comments(t *testing.T) {
 			{"/* outer; /* inner */ SELECT 1", 0, 30},
 		}},
 		{"comment-only", "-- just a comment\n", []Segment{{"-- just a comment\n", 0, 18}}},
+		// A carriage return ends a line comment as a line feed does.
+		{"dash line and carriage return", "SELECT 1 -- a\r; SELECT 2", []Segment{
+			{"SELECT 1 -- a\r", 0, 14}, {" SELECT 2", 15, 24},
+		}},
+		{"slash line and carriage return", "SELECT 1 // a\r; SELECT 2", []Segment{
+			{"SELECT 1 // a\r", 0, 14}, {" SELECT 2", 15, 24},
+		}},
 		{"slash comment only", "// note\n", []Segment{{"// note\n", 0, 8}}},
 		{"block comment only", "/* only */", []Segment{{"/* only */", 0, 10}}},
 		{"comment-only chunk between", "SELECT 1; /* c */; SELECT 2", []Segment{

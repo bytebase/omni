@@ -314,6 +314,9 @@ func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, 
 			return "", err
 		}
 	}
+	if isScript(req) {
+		body = madeUp.ReplaceAll(body, nil)
+	}
 	contentType := resp.Header.Get("Content-Type")
 	body, contentType = narrow(links, req.Route, contentType, body, resp.StatusCode)
 	if bytes.Count(body, []byte(`"external_link"`)) != bytes.Count(body, []byte(`"external_link":"https://`+StorageHost+`/`)) {
@@ -327,6 +330,16 @@ func live(t testing.TB, pin enginetest.Pin, links *links, text string) (string, 
 		return "", err
 	}
 	return string(b), nil
+}
+
+// isScript reports whether a request runs a BEGIN ... END script. Its answer is
+// one row that no later request asks for, so a tape leaves out the statement's
+// ID: stand-ins are numbered as answers arrive, and scripts can run at once.
+func isScript(req request) bool {
+	var body struct {
+		Statement string `json:"statement"`
+	}
+	return json.Unmarshal([]byte(req.Body), &body) == nil && strings.HasPrefix(body.Statement, "BEGIN\n")
 }
 
 // ask sends one request to the workspace and reads the whole answer.

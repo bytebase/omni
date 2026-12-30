@@ -33,7 +33,7 @@ func (p *Parser) parseIdentifier() (string, error) {
 	if !p.cur().Kind.isIdentifier() {
 		return "", p.errorf("expected identifier, got %q", p.cur().Text)
 	}
-	tok := p.advance()
+	tok := p.advanceName()
 	return tok.Text, nil
 }
 
@@ -77,7 +77,7 @@ func (p *Parser) parseStrictIdentifier() (string, error) {
 	if !p.cur().Kind.isStrictIdentifier() {
 		return "", p.errorf("expected identifier, got %q", p.cur().Text)
 	}
-	tok := p.advance()
+	tok := p.advanceName()
 	return tok.Text, nil
 }
 
@@ -1537,7 +1537,7 @@ const (
 
 func (p *Parser) parseTransform() (builtinErr error, parseErr error) {
 	if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokLParen {
-		nameTok := p.advance()
+		nameTok := p.advanceName()
 		p.advance() // '('
 		var argKinds []transformArgKind
 		for {
