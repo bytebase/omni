@@ -1,6 +1,7 @@
 package analysis
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -407,8 +408,8 @@ func useTarget(use *ast.UseStmt) (database, schema string) {
 }
 
 // extractPseudoTableFromQueryNode extracts the result columns of a query
-// expression node: a *ast.SelectStmt (optionally carrying a WITH clause) or a
-// *ast.SetOperationStmt.
+// expression node: a *ast.SelectStmt (optionally carrying a WITH clause), a
+// *ast.SetOperationStmt or a *ast.QueryExpr.
 func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*derivedTable, error) {
 	switch n := node.(type) {
 	case *ast.SelectStmt:
@@ -442,6 +443,20 @@ func (q *querySpanExtractor) extractPseudoTableFromQueryNode(node ast.Node) (*de
 			}
 		}
 		return q.extractPseudoTableFromSetOperation(n)
+	case *ast.QueryExpr:
+		originalCTECount := len(q.ctes)
+		defer func() {
+			q.ctes = q.ctes[:originalCTECount]
+		}()
+		if err := q.extractCTEFromWith(n.With, isRecursiveWith(n.With)); err != nil {
+			return nil, err
+		}
+		table, err := q.extractPseudoTableFromQueryNode(n.Query)
+		if err != nil {
+			return nil, err
+		}
+		q.collectTailPredicates(n.OrderBy, n.Limit, n.Offset, n.Fetch)
+		return table, nil
 	case *ast.ResultScanStmt:
 		// FAIL CLOSED: a result-pipe (->>) query reads the previous statement's
 		// result set, which has no resolvable schema here; resolving the trailing
@@ -531,19 +546,31 @@ func (q *querySpanExtractor) extractCTE(cte *ast.CTE, recursiveWith bool) error 
 	return nil
 }
 
-// queryNodeHasSetOperation reports whether a CTE body is (or wraps) a
-// set-operation, which Snowflake treats as recursive-capable. omni nests
-// set-ops as *ast.SetOperationStmt; a leading WITH-bearing SELECT whose body is
-// a set-op is not representable here (omni hangs WITH on the SelectStmt), so a
-// plain check of the top node suffices.
+// queryNodeHasSetOperation reports whether a CTE body is a set operation, which
+// Snowflake treats as recursive-capable, whatever sorts or limits it.
 func queryNodeHasSetOperation(node ast.Node) bool {
-	_, ok := node.(*ast.SetOperationStmt)
+	_, ok := withoutTail(node).(*ast.SetOperationStmt)
 	return ok
+}
+
+// withoutTail returns the query that the clauses after a parenthesis sort or
+// limit. It keeps a WITH, inside which a CTE does not see itself.
+func withoutTail(node ast.Node) ast.Node {
+	for {
+		query, ok := node.(*ast.QueryExpr)
+		if !ok || len(query.With) > 0 {
+			return node
+		}
+		node = query.Query
+	}
 }
 
 // setOpChainHasByName reports whether any set operation in a (possibly nested)
 // set-operation chain uses the BY NAME column-matching mode.
 func setOpChainHasByName(node ast.Node) bool {
+	if query, ok := node.(*ast.QueryExpr); ok {
+		return setOpChainHasByName(query.Query)
+	}
 	setOp, ok := node.(*ast.SetOperationStmt)
 	if !ok {
 		return false
@@ -555,7 +582,7 @@ func setOpChainHasByName(node ast.Node) bool {
 }
 
 func (q *querySpanExtractor) extractRecursiveCTE(cteName string, cte *ast.CTE) error {
-	setOp, ok := cte.Query.(*ast.SetOperationStmt)
+	setOp, ok := withoutTail(cte.Query).(*ast.SetOperationStmt)
 	if !ok {
 		// A recursive CTE whose body is not a set-operation has no recursive term
 		// to iterate; treat it as a plain CTE (extract its single SELECT body).
@@ -610,6 +637,9 @@ func (q *querySpanExtractor) extractRecursiveCTE(cteName string, cte *ast.CTE) e
 	}
 	// The merged columns hold both branches' output lineage.
 	q.recordSetOperationOutputs(setOp.Op, q.ctes[len(q.ctes)-1])
+	for query, ok := cte.Query.(*ast.QueryExpr); ok; query, ok = query.Query.(*ast.QueryExpr) {
+		q.collectTailPredicates(query.OrderBy, query.Limit, query.Offset, query.Fetch)
+	}
 	return nil
 }
 
@@ -765,13 +795,13 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 		}
 		if target.Star {
 			// SELECT * or SELECT t.* [EXCLUDE (cols)].
-			var normalizedDatabaseName, normalizedSchemaName, normalizedTableName string
-			if star, ok := target.Expr.(*ast.StarExpr); ok && star != nil && star.Qualifier != nil {
-				normalizedDatabaseName, normalizedSchemaName, normalizedTableName = normalizeObjectName(star.Qualifier, "", "")
+			star, ok := target.Expr.(*ast.StarExpr)
+			if !ok {
+				star = &ast.StarExpr{}
 			}
-			left, err := q.getAllFieldsOfTableInFromOrOuterCTE(normalizedDatabaseName, normalizedSchemaName, normalizedTableName)
+			left, err := q.starColumns(star)
 			if err != nil {
-				return nil, fmt.Errorf("failed to extract sensitive fields of the query statement: %w", err)
+				return nil, err
 			}
 			left = filterIlikeColumns(left, target.Ilike)
 			left = filterExcludedColumns(left, target.Exclude)
@@ -910,8 +940,15 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 			}
 			return false
 		case *ast.StarExpr:
-			// COUNT(*) and similar: a star with no resolvable column contributes no
-			// specific source column.
+			// COUNT(*) has none, as it reads no column.
+			columns, err := q.starColumns(n)
+			if err != nil {
+				walkErr = err
+				return false
+			}
+			for _, column := range columns {
+				mergeSourceColumnSetInto(result, column.SourceColumns)
+			}
 			return false
 		default:
 		}
@@ -921,6 +958,32 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 		return nil, walkErr
 	}
 	return result, nil
+}
+
+// takesTable reports whether an argument of call is TABLE(...), whose rows the
+// function returns in a form of its own.
+func takesTable(call *ast.FuncCallExpr) bool {
+	return slices.ContainsFunc(call.Args, func(arg ast.Node) bool {
+		if named, ok := arg.(*ast.CallArg); ok {
+			arg = named.Value
+		}
+		_, ok := arg.(*ast.TableRef)
+		return ok
+	})
+}
+
+// starColumns returns the columns of star, a function's argument or what fills
+// an object, as in HASH(*) and {t.* EXCLUDE a}.
+func (q *querySpanExtractor) starColumns(star *ast.StarExpr) ([]analysis.QuerySpanResult, error) {
+	var database, schema, table string
+	if star.Qualifier != nil {
+		database, schema, table = normalizeObjectName(star.Qualifier, "", "")
+	}
+	columns, err := q.getAllFieldsOfTableInFromOrOuterCTE(database, schema, table)
+	if err != nil {
+		return nil, fmt.Errorf("failed to extract sensitive fields of the query statement: %w", err)
+	}
+	return filterExcludedColumns(filterIlikeColumns(columns, star.Ilike), star.Exclude), nil
 }
 
 // resolveColumn resolves the column node names, as it is or in IDENTIFIER(...),
@@ -1279,6 +1342,13 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 		return nil, errors.New("MATCH_RECOGNIZE table sources are not supported for query span extraction yet")
 	}
 
+	// FAIL CLOSED on a source whose columns the catalog does not tell, wherever
+	// in the statement it is: its columns' names say nothing of what they hold.
+	if ref.Stage != nil || ref.SemanticView != nil || ref.Resample != nil || ref.FuncCall != nil && takesTable(ref.FuncCall) {
+		q.untraced = cmp.Or(q.untraced, errors.New("stages, semantic views, RESAMPLE and functions of a table are not supported for query span extraction yet"))
+		return nil, q.untraced
+	}
+
 	var result []analysis.QuerySpanResult
 	// underlying keeps the resolved (named) table source so an unaliased
 	// reference retains its identity — qualified references (T2.B, T2.*) must
@@ -1287,7 +1357,11 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 
 	switch {
 	case ref.Name != nil:
-		_, tableSource, err := q.findTableSchema(ref.Name, q.defaultDatbase, q.defaultSchema)
+		name, err := parser.WrittenName(ref.Name)
+		if err != nil {
+			return nil, err
+		}
+		_, tableSource, err := q.findTableSchema(name, q.defaultDatbase, q.defaultSchema)
 		if err != nil {
 			return nil, err
 		}

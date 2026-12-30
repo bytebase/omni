@@ -169,30 +169,10 @@ var corpusWholeFile = map[string]string{}
 //
 // Grouped by root cause. Counts in comments are at authoring time.
 var corpusSkips = map[string]string{
-	// --- DEPENDENCY GAP: $N:path semi-structured ref + stage path as a table ref (T5) ---
-	// (Bare $N as a table ref and the SHOW ... ->> ... FROM $1 result-pipe now
-	// parse via gap-from-values; these two remain because they additionally need
-	// a stage-path source (@s1/, @my_stage) and the $N:path semi-structured cast.)
-	"official/create-external-table/example_01.sql": "DEPENDENCY GAP: SELECT metadata$filename FROM @s1/ — stage-path table ref + metadata$col not parsed",
-	"official/create-table/example_06.sql":          "DEPENDENCY GAP: CTAS AS SELECT $1:o_custkey::number FROM @my_stage — $N:path semi-structured + stage table ref",
-
-	// --- RESIDUAL GAP: Snowflake Scripting blocks (DECLARE..BEGIN..END, CALL ... INTO) ---
-	// The PROCEDURE AS DECLARE..BEGIN..END body now routes to the scripting parser
-	// (gap-scripting-split), so the block itself parses; these two remain only for
-	// an EXECUTE IMMEDIATE argument-grammar gap inside the body, NOT a split/body
-	// gap: example_01 uses `EXECUTE IMMEDIATE <var> || '...'` (a string EXPRESSION
-	// argument, not a bare variable) and example_04 uses `rs := (EXECUTE IMMEDIATE
-	// :bind USING (...))` (a parenthesized EXECUTE IMMEDIATE assigned to a RESULTSET
-	// + a `:`-bind argument). Both are owned by the EXECUTE IMMEDIATE node.
-	"official/execute-immediate/example_01.sql": "RESIDUAL GAP: EXECUTE IMMEDIATE <var> || '...' string-expression argument (block body now parses; EXECUTE IMMEDIATE expr-arg not yet supported)",
-	"official/execute-immediate/example_04.sql": "RESIDUAL GAP: rs := (EXECUTE IMMEDIATE :bind USING (...)) parenthesized-statement assignment + :bind arg (block body now parses; this EXECUTE IMMEDIATE form not yet supported)",
-
-	// --- RESIDUAL GAP / MALFORMED: legacy select.sql expression corpus ---
-	// LEFT(...)/ILIKE(...) used as function names, lowercase `union` inside a
-	// derived-table subquery, and to_date(SELECT ...) (a scalar subquery written
-	// without parentheses — a legacy-corpus malformation). Mixed residual-gap and
-	// docs-typo; tracked as one entry.
-	"legacy/select.sql": "RESIDUAL GAP/MALFORMED: LEFT()/ILIKE() as function names, lowercase `union` in derived table, and to_date(SELECT...) (unparenthesized scalar subquery, a legacy malformation)",
+	// --- RESIDUAL GAP: Snowflake Scripting ---
+	// example_04 assigns a RESULTSET from a statement in parentheses,
+	// `rs := (EXECUTE IMMEDIATE :bind USING (...))`.
+	"official/execute-immediate/example_04.sql": "RESIDUAL GAP: rs := (EXECUTE IMMEDIATE :bind USING (...)), a parenthesized statement as a value",
 
 	// --- MALFORMED: docs typo, surfaced by the strict trailing-token check ---
 	// The example's SELECT list is missing the comma between

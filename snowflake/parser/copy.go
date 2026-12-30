@@ -100,7 +100,7 @@ func (p *Parser) parseCopyIntoTable(start ast.Loc) (ast.Node, error) {
 	// stage/location. The '(' followed by SELECT (or WITH) is the transform.
 	if p.curIs('(') && (p.nextIs(kwSELECT) || p.nextIs(kwWITH)) {
 		p.advance() // consume '('
-		sel, err := p.parseCopyTransformQuery()
+		sel, err := p.parseSelectStmt()
 		if err != nil {
 			return nil, err
 		}
@@ -124,75 +124,6 @@ func (p *Parser) parseCopyIntoTable(start ast.Loc) (ast.Node, error) {
 		return nil, err
 	}
 	stmt.Options = opts
-
-	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
-}
-
-// parseCopyTransformQuery parses the SELECT inside a COPY INTO <table> FROM (
-// SELECT ... ) transformation. The transform's FROM source is a stage (e.g.
-// `FROM @mystage/file.csv d`), which the general SELECT parser cannot consume,
-// so this restricted reader is used in its place. The opening '(' has already
-// been consumed; the closing ')' is consumed by the caller.
-//
-// Per the docs the transform body is:
-//
-//	SELECT [<alias>.]$<col>[.<element>] [ , ... ] FROM { internalStage | externalStage }
-//
-// but the corpus also shows `FROM TABLE(<fn>(...))` (a streaming/table-function
-// source) and full expressions in the select list (e.g. `$1:num::number`). To
-// stay robust and reuse the dependency's machinery, the select list and (when
-// the source is not a stage) the FROM clause are delegated to the shared SELECT
-// expression/table-ref parsers; only a stage source is read specially here.
-func (p *Parser) parseCopyTransformQuery() (*ast.SelectStmt, error) {
-	selTok, err := p.expect(kwSELECT)
-	if err != nil {
-		return nil, err
-	}
-
-	stmt := &ast.SelectStmt{Loc: ast.Loc{Start: selTok.Loc.Start}}
-
-	// SELECT list (reuses the shared expression parser via parseSelectList).
-	targets, err := p.parseSelectList()
-	if err != nil {
-		return nil, err
-	}
-	stmt.Targets = targets
-
-	if _, err := p.expect(kwFROM); err != nil {
-		return nil, err
-	}
-
-	// FROM source. A stage ('@...') is recorded as a TableRef whose Name is a
-	// synthetic single-part ObjectName carrying the raw stage text (TableRef has
-	// no dedicated stage field, and the shared primary-source parser cannot
-	// consume an '@' stage). Non-stage sources (a table function, a parenthesized
-	// subquery, a plain name) reuse the shared primary-source parser.
-	if p.curIs('@') {
-		stage, err := p.parseStageRef()
-		if err != nil {
-			return nil, err
-		}
-		ref := &ast.TableRef{
-			Name: &ast.ObjectName{
-				Name: ast.Ident{Name: stage.Raw},
-				Loc:  stage.Loc,
-			},
-			Loc: stage.Loc,
-		}
-		// Optional alias after the stage (e.g. `@stage d`).
-		if alias, ok := p.parseOptionalAlias(); ok {
-			ref.Alias = alias
-			ref.Loc.End = p.prev.Loc.End
-		}
-		stmt.From = []ast.Node{ref}
-	} else {
-		src, err := p.parsePrimarySource()
-		if err != nil {
-			return nil, err
-		}
-		stmt.From = []ast.Node{src}
-	}
 
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
@@ -422,31 +353,28 @@ func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 	return nil, p.syntaxErrorAtCur()
 }
 
-// parseStageRef parses an '@'-prefixed stage reference by rebuilding it from the
-// contiguous token run the lexer produced (@ then any of % ~ / . and name
-// tokens, plus '$' for path segments). The run ends at the first token that is
-// not source-adjacent to the previous one, or that cannot be part of a stage
-// path (whitespace-separated tokens, commas, parens, clause keywords, EOF).
-//
-// On entry cur is '@'. Returns a StageLocation whose Raw is the verbatim source
-// span "@...".
+// parseStageRef reads a stage reference verbatim from the source, because a path
+// holds text the lexer reads otherwise (@s/dt=2024-01-01//a.csv). On entry cur
+// is '@'.
 func (p *Parser) parseStageRef() (*ast.StageLocation, error) {
-	atTok := p.advance() // consume '@'
-	startAbs := atTok.Loc.Start
-	endAbs := atTok.Loc.End
-
-	// Greedily consume tokens that are (a) adjacent in the source to the prior
-	// token (no intervening whitespace) and (b) valid stage-path constituents.
-	for p.cur.Loc.Start == endAbs && p.isStagePathToken(p.cur.Type) {
-		endAbs = p.cur.Loc.End
-		p.advance()
+	start := p.cur.Loc.Start - p.base
+	i := stageRefEnd(p.input, start)
+	if i < len(p.input) && (p.input[i] == '"' || p.input[i] == '\'') {
+		return nil, p.syntaxErrorAtCur()
 	}
-
-	return &ast.StageLocation{
+	if i == start+1 {
+		// A lone '@' names no stage.
+		p.advance()
+		return nil, p.syntaxErrorAtCur()
+	}
+	stage := &ast.StageLocation{
 		Kind: ast.StageRef,
-		Raw:  p.srcSlice(startAbs, endAbs),
-		Loc:  ast.Loc{Start: startAbs, End: endAbs},
-	}, nil
+		Raw:  p.input[start:i],
+		Loc:  ast.Loc{Start: start + p.base, End: i + p.base},
+	}
+	p.repositionLexer(i)
+	p.prev = Token{Type: '@', Str: stage.Raw, Loc: stage.Loc}
+	return stage, nil
 }
 
 // isStagePathToken reports whether a token type may appear inside a stage path

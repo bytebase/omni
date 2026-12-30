@@ -137,6 +137,15 @@ func TestQuerySpanPredicateColumns(t *testing.T) {
 		{"identifier order by and group by", "SELECT count(*) FROM users GROUP BY IDENTIFIER($c) ORDER BY IDENTIFIER($c)", []string{}},
 		{"set operation after a parenthesized with", "(WITH orders AS (SELECT id FROM users) SELECT id FROM orders) EXCEPT SELECT note FROM orders WHERE amount > 1", []string{"ORDERS.AMOUNT", "ORDERS.NOTE", "USERS.ID"}},
 
+		{"limit after a parenthesis", "(SELECT id FROM users) LIMIT (SELECT MAX(amount) FROM orders)", []string{"ORDERS.AMOUNT"}},
+		{"order by after a parenthesis", "(SELECT id FROM users) ORDER BY (SELECT 1 FROM orders WHERE note = 'x'), id", []string{"ORDERS.NOTE"}},
+		{"order by of a cte", "WITH c (k) AS (SELECT ssn FROM users) SELECT id FROM orders UNION (SELECT id FROM users) ORDER BY (SELECT MAX(k) FROM c WHERE k > '1')", []string{"USERS.SSN"}},
+		{"order by of a cte in the parenthesis", "(WITH c (k) AS (SELECT ssn FROM users) SELECT id FROM orders) ORDER BY (SELECT MAX(k) FROM c WHERE k > '1')", []string{"USERS.SSN"}},
+		{"sorted cte", "WITH c AS ((SELECT id FROM users WHERE ssn = '1') INTERSECT (SELECT id FROM orders) ORDER BY 1) SELECT id FROM c", []string{"ORDERS.ID", "USERS.ID", "USERS.SSN"}},
+		{"all", "SELECT id FROM users WHERE name <> ALL (SELECT note FROM orders)", []string{"ORDERS.NOTE", "USERS.NAME"}},
+		{"star argument", "SELECT id FROM users u WHERE HASH(u.* EXCLUDE (id, tags)) = 1", []string{"USERS.EMAIL", "USERS.NAME", "USERS.SSN"}},
+		{"bare star argument", "SELECT id FROM (SELECT id, ssn FROM users) WHERE HASH(*) = 1", []string{"USERS.ID", "USERS.SSN"}},
+
 		// A nested query that cannot be resolved counts every column it
 		// names, by name, in the tables the statement reads.
 		{"unresolved nested query", "SELECT id FROM users WHERE id IN (SELECT ssn FROM missing)", []string{"USERS.ID", "USERS.SSN"}},

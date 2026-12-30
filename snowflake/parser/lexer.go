@@ -20,6 +20,7 @@ type Lexer struct {
 	start      int // start byte of the token currently being scanned
 	errors     []LexError
 	baseOffset int // added to token Loc.Start/End and error Loc.Start/End when returned via public API
+	stageEnd   int // where the last stage reference ends; no comment starts before it
 }
 
 // NewLexer constructs a Lexer for the given input. Token positions are
@@ -124,6 +125,8 @@ func (l *Lexer) nextTokenInner() Token {
 	ch := l.input[l.pos]
 
 	switch {
+	case l.pos < l.stageEnd && ch != '"':
+		return l.scanStagePart()
 	case ch == '\'':
 		return l.scanString()
 	case ch == '"':
@@ -177,6 +180,9 @@ func isIdentCont(ch byte) bool {
 // comments (-- or //), and block comments (/* ... */ with nesting).
 // Comments are dropped silently; whitespace produces no token.
 func (l *Lexer) skipWhitespaceAndComments() {
+	if l.pos < l.stageEnd {
+		return // @s/a//b is a path
+	}
 	for l.pos < len(l.input) {
 		ch := l.input[l.pos]
 		switch {
@@ -207,6 +213,58 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			return
 		}
 	}
+}
+
+// stageRefEnd returns where the stage reference whose '@' is at start ends:
+//
+//	@[<database>.][<schema>.]{ <stage> | %<table> | ~ }[/<path>]
+//
+// The path runs to white space, a comma, a semicolon or a parenthesis; it holds
+// no quotes, which only the name takes, and no characters outside ASCII. The
+// reference ends at a quote that is not closed.
+//
+// https://docs.snowflake.com/en/user-guide/querying-stage
+func stageRefEnd(input string, start int) int {
+	inPath := false
+	i := start + 1
+	for i < len(input) {
+		c := input[i]
+		if c == '"' && !inPath {
+			end := strings.IndexByte(input[i+1:], '"')
+			if end < 0 {
+				return i
+			}
+			i += end + 2
+			continue
+		}
+		if c == '/' {
+			inPath = true
+		}
+		if inPath && (c <= ' ' || c > '~' || strings.IndexByte(`,;()'"`, c) >= 0) ||
+			!inPath && !isIdentCont(c) && strings.IndexByte(".%~$", c) < 0 {
+			break
+		}
+		i++
+	}
+	return i
+}
+
+// scanStagePart scans a part of a stage reference that is not quoted: a name,
+// whatever it spells, a mark between names, or the whole path as one '/'.
+func (l *Lexer) scanStagePart() Token {
+	ch := l.input[l.pos]
+	switch {
+	case ch == '/':
+		l.pos = l.stageEnd
+	case isIdentCont(ch):
+		for l.pos < l.stageEnd && isIdentCont(l.input[l.pos]) {
+			l.pos++
+		}
+		return Token{Type: tokIdent, Str: l.input[l.start:l.pos], Loc: ast.Loc{Start: l.start, End: l.pos}}
+	default:
+		l.pos++
+	}
+	return Token{Type: int(ch), Loc: ast.Loc{Start: l.start, End: l.pos}}
 }
 
 // afterColon reports whether the byte immediately before l.pos is ':'.
@@ -600,6 +658,9 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		l.pos++
 		return Token{Type: int('>'), Loc: ast.Loc{Start: start, End: l.pos}}
 	case '+', '*', '/', '%', '~', '(', ')', '[', ']', '{', '}', ',', ';', '.', '@':
+		if ch == '@' && start >= l.stageEnd {
+			l.stageEnd = stageRefEnd(l.input, start)
+		}
 		l.pos++
 		return Token{Type: int(ch), Loc: ast.Loc{Start: start, End: l.pos}}
 	case '?':

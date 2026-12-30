@@ -2019,7 +2019,7 @@ reject	undocumented	docs	statement/createExternalTable!drop-8	CREATE EXTERNAL TA
 reject	undocumented	docs	statement/createExternalTable!drop-9	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1 LOCATION = @a
 reject	undocumented	docs	statement/createExternalTable!drop-10	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1) = @a
 reject	undocumented	docs	statement/createExternalTable!drop-11	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1) LOCATION @a
-accept	undocumented	docs	statement/createExternalTable!drop-12	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1) LOCATION =
+reject	undocumented	docs	statement/createExternalTable!drop-12	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1) LOCATION =
 accept	undocumented	docs	statement/createExternalTable!insert	CREATE EXTERNAL TABLE a USING TEMPLATE(SELECT 1) LOCATION = @a zzz
 reject	undocumented	docs	statement/createExternalTable!swap	CREATION EXTERNAL TABLE a USING TEMPLATE(SELECT 1) LOCATION = @a
 accept	accept	docs	statement/createFailoverGroup	CREATE FAILOVER GROUP a OBJECT_TYPES = DATABASES ALLOWED_ACCOUNTS = a.a
@@ -2350,7 +2350,7 @@ reject	undocumented	docs	statement/createNotebookProject!drop-2	CREATE PROJECT a
 accept	accept	docs	statement/createNotebookProject!drop-3	CREATE NOTEBOOK a.a.a FROM 's'
 accept	accept	docs	statement/createNotebookProject!drop-4	CREATE NOTEBOOK PROJECT.a.a FROM 's'
 reject	undocumented	docs	statement/createNotebookProject!drop-5	CREATE NOTEBOOK PROJECT a a.a FROM 's'
-reject	undocumented	docs	statement/createNotebookProject!drop-6	CREATE NOTEBOOK PROJECT a..a FROM 's'
+accept	undocumented	docs	statement/createNotebookProject!drop-6	CREATE NOTEBOOK PROJECT a..a FROM 's'
 reject	undocumented	docs	statement/createNotebookProject!drop-7	CREATE NOTEBOOK PROJECT a.a a FROM 's'
 reject	undocumented	docs	statement/createNotebookProject!drop-8	CREATE NOTEBOOK PROJECT a.a.FROM 's'
 reject	undocumented	docs	statement/createNotebookProject!drop-9	CREATE NOTEBOOK PROJECT a.a.a 's'
@@ -2363,7 +2363,7 @@ reject	undocumented	docs	statement/createCodeBundle!drop-2	CREATE BUNDLE a.a.a F
 reject	undocumented	docs	statement/createCodeBundle!drop-3	CREATE CODE a.a.a FROM 's'
 reject	undocumented	docs	statement/createCodeBundle!drop-4	CREATE CODE BUNDLE.a.a FROM 's'
 reject	undocumented	docs	statement/createCodeBundle!drop-5	CREATE CODE BUNDLE a a.a FROM 's'
-reject	undocumented	docs	statement/createCodeBundle!drop-6	CREATE CODE BUNDLE a..a FROM 's'
+accept	undocumented	docs	statement/createCodeBundle!drop-6	CREATE CODE BUNDLE a..a FROM 's'
 reject	undocumented	docs	statement/createCodeBundle!drop-7	CREATE CODE BUNDLE a.a a FROM 's'
 reject	undocumented	docs	statement/createCodeBundle!drop-8	CREATE CODE BUNDLE a.a.FROM 's'
 reject	undocumented	docs	statement/createCodeBundle!drop-9	CREATE CODE BUNDLE a.a.a 's'
@@ -4174,7 +4174,7 @@ reject	undocumented	docs	statement/executeNotebookProject!drop-2	EXECUTE PROJECT
 reject	undocumented	docs	statement/executeNotebookProject!drop-3	EXECUTE NOTEBOOK a.a.a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
 reject	undocumented	docs	statement/executeNotebookProject!drop-4	EXECUTE NOTEBOOK PROJECT.a.a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
 reject	undocumented	docs	statement/executeNotebookProject!drop-5	EXECUTE NOTEBOOK PROJECT a a.a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
-reject	undocumented	docs	statement/executeNotebookProject!drop-6	EXECUTE NOTEBOOK PROJECT a..a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
+accept	undocumented	docs	statement/executeNotebookProject!drop-6	EXECUTE NOTEBOOK PROJECT a..a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
 reject	undocumented	docs	statement/executeNotebookProject!drop-7	EXECUTE NOTEBOOK PROJECT a.a a MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
 reject	undocumented	docs	statement/executeNotebookProject!drop-8	EXECUTE NOTEBOOK PROJECT a.a.MAIN_FILE = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
 reject	undocumented	docs	statement/executeNotebookProject!drop-9	EXECUTE NOTEBOOK PROJECT a.a.a = 's' COMPUTE_POOL = 's' QUERY_WAREHOUSE = 's' RUNTIME = 's'
@@ -30655,7 +30655,7 @@ reject	undocumented	docs	call(,_(ID_=>)?_EXPR)*/,_(ID_=>)?_EXPR_(,_(ID_=>)?_EXPR
 accept	accept	docs	call(INTO_COLON_ID)?/%empty	CALL a()
 accept	accept	docs	call(INTO_COLON_ID)?/INTO_COLON_ID	CALL a() INTO : a
 reject	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!drop-1	CALL a() : a
-reject	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!drop-2	CALL a() INTO a
+accept	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!drop-2	CALL a() INTO a
 reject	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!drop-3	CALL a() INTO :
 reject	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!insert	CALL a() INTO : a zzz
 reject	undocumented	docs	call(INTO_COLON_ID)?/INTO_COLON_ID!swap	CALL a() IPV4 : a
@@ -31085,7 +31085,7 @@ accept	undocumented	docs	copyIntoLocation(ID_._(ID_.)?)?/ID_._(ID_.)?!drop-2	COP
 accept	undocumented	docs	copyIntoLocation(ID_._(ID_.)?)?/ID_._(ID_.)?!insert	COPY INTO @a FROM a.zzz a
 accept	accept	docs	copyIntoLocation(ID_.)?/%empty	COPY INTO @a FROM a.a
 accept	accept	docs	copyIntoLocation(ID_.)?/ID_.	COPY INTO @a FROM a.a.a
-reject	undocumented	docs	copyIntoLocation(ID_.)?/ID_.!drop-1	COPY INTO @a FROM a..a
+accept	undocumented	docs	copyIntoLocation(ID_.)?/ID_.!drop-1	COPY INTO @a FROM a..a
 accept	undocumented	docs	copyIntoLocation(ID_.)?/ID_.!drop-2	COPY INTO @a FROM a.a a
 accept	undocumented	docs	copyIntoLocation(ID_.)?/ID_.!insert	COPY INTO @a FROM a.a.zzz a
 accept	accept	docs	copyIntoLocation(PARTITION_BY_EXPR)?/%empty	COPY INTO @a FROM a
@@ -31631,7 +31631,7 @@ reject	undocumented	docs	copyIntoTable(ID_._(ID_.)?)?/ID_._(ID_.)?!truncate	COPY
 reject	undocumented	docs	copyIntoTable(ID_._(ID_.)?)?/ID_._(ID_.)?!insert	COPY INTO a.zzz a FROM @a
 accept	accept	docs	copyIntoTable(ID_.)?/%empty	COPY INTO a.a FROM @a
 accept	accept	docs	copyIntoTable(ID_.)?/ID_.	COPY INTO a.a.a FROM @a
-reject	undocumented	docs	copyIntoTable(ID_.)?/ID_.!drop-1	COPY INTO a..a FROM @a
+accept	undocumented	docs	copyIntoTable(ID_.)?/ID_.!drop-1	COPY INTO a..a FROM @a
 reject	undocumented	docs	copyIntoTable(ID_.)?/ID_.!drop-2	COPY INTO a.a a FROM @a
 reject	undocumented	docs	copyIntoTable(ID_.)?/ID_.!truncate	COPY INTO a.a
 reject	undocumented	docs	copyIntoTable(ID_.)?/ID_.!insert	COPY INTO a.a.zzz a FROM @a
@@ -35274,7 +35274,7 @@ reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_
 reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-6	CREATE CONNECTION a AS REPLICA a.a.a
 reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-7	CREATE CONNECTION a AS REPLICA OF.a.a
 reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-8	CREATE CONNECTION a AS REPLICA OF a a.a
-reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-9	CREATE CONNECTION a AS REPLICA OF a..a
+accept	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-9	CREATE CONNECTION a AS REPLICA OF a..a
 accept	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-10	CREATE CONNECTION a AS REPLICA OF a.a a
 reject	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!drop-11	CREATE CONNECTION a AS REPLICA OF a.a.
 accept	undocumented	docs	createConnection/CREATE_CONNECTION_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF_ID_~59d27ec0!insert	CREATE CONNECTION a AS REPLICA OF a.a.a zzz
@@ -38324,7 +38324,7 @@ reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXIST
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-7	CREATE FAILOVER GROUP a AS REPLICA a.a.a
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-8	CREATE FAILOVER GROUP a AS REPLICA OF.a.a
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-9	CREATE FAILOVER GROUP a AS REPLICA OF a a.a
-reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-10	CREATE FAILOVER GROUP a AS REPLICA OF a..a
+accept	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-10	CREATE FAILOVER GROUP a AS REPLICA OF a..a
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-11	CREATE FAILOVER GROUP a AS REPLICA OF a.a a
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!drop-12	CREATE FAILOVER GROUP a AS REPLICA OF a.a.
 reject	undocumented	docs	createFailoverGroup/CREATE_FAILOVER_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA_OF~252a39bb!insert	CREATE FAILOVER GROUP a AS REPLICA OF a.a.a zzz
@@ -44196,7 +44196,7 @@ accept	accept	docs	createOpenflowRuntime(ID_._ID_.)?/%empty	CREATE OPENFLOW RUNT
 accept	accept	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.	CREATE OPENFLOW RUNTIME a.a.a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
 reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!drop-1	CREATE OPENFLOW RUNTIME.a.a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
 reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!drop-2	CREATE OPENFLOW RUNTIME a a.a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
-reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!drop-3	CREATE OPENFLOW RUNTIME a..a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
+accept	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!drop-3	CREATE OPENFLOW RUNTIME a..a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
 reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!drop-4	CREATE OPENFLOW RUNTIME a.a a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
 reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!truncate	CREATE OPENFLOW RUNTIME a.a
 reject	undocumented	docs	createOpenflowRuntime(ID_._ID_.)?/ID_._ID_.!insert	CREATE OPENFLOW RUNTIME a.a.zzz a IN DEPLOYMENT a NODE_TYPE = SMALL MIN_NODES = 1 MAX_NODES = 1 EXECUTE_AS_ROLE = a
@@ -45445,7 +45445,7 @@ reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-7	CREATE REPLICATION GROUP a AS REPLICA a.a.a
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-8	CREATE REPLICATION GROUP a AS REPLICA OF.a.a
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-9	CREATE REPLICATION GROUP a AS REPLICA OF a a.a
-reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-10	CREATE REPLICATION GROUP a AS REPLICA OF a..a
+accept	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-10	CREATE REPLICATION GROUP a AS REPLICA OF a..a
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-11	CREATE REPLICATION GROUP a AS REPLICA OF a.a a
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!drop-12	CREATE REPLICATION GROUP a AS REPLICA OF a.a.
 reject	undocumented	docs	createReplicationGroup/CREATE_REPLICATION_GROUP_(IF_NOT_EXISTS)?_ID_AS_REPLICA~173ab361!insert	CREATE REPLICATION GROUP a AS REPLICA OF a.a.a zzz

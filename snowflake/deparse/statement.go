@@ -285,6 +285,11 @@ func readNames(text string, parameters []parameter) parsedNames {
 		start, end int
 	}
 	var ctes []cte
+	bind := func(with []*ast.CTE, end int) {
+		for _, w := range with {
+			ctes = append(ctes, cte{name: w.Name.Normalize(), start: w.Loc.Start, end: end})
+		}
+	}
 	ends := map[*ast.SelectStmt]int{}
 	single := map[int]string{}
 	for _, node := range nodes {
@@ -306,6 +311,10 @@ func readNames(text string, parameters []parameter) parsedNames {
 					names.kinds[n.Name.Loc.Start] = relationKinds
 				}
 			case *ast.FuncCallExpr:
+				if !n.Method.IsEmpty() {
+					// The name is the object's whose method it calls.
+					return true
+				}
 				names.kinds[n.Name.Loc.Start] = functionKinds
 				names.calls[n.Name.Loc.Start] = argumentsOf(n, text, parameters)
 			case *ast.CreateRoutineStmt:
@@ -324,9 +333,11 @@ func readNames(text string, parameters []parameter) parsedNames {
 					ends[first] = max(ends[first], n.Loc.End)
 				}
 			case *ast.SelectStmt:
-				for _, with := range n.With {
-					ctes = append(ctes, cte{name: with.Name.Normalize(), start: with.Loc.Start, end: max(ends[n], n.Loc.End)})
-				}
+				bind(n.With, max(ends[n], n.Loc.End))
+			case *ast.QueryExpr:
+				bind(n.With, n.Loc.End)
+			case *ast.CallStmt:
+				bind(n.With, n.Loc.End)
 			default:
 			}
 			return true

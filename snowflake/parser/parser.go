@@ -46,6 +46,9 @@ type Parser struct {
 	// FROM <query>, whose trailing PARTITION BY / COMMENT = / METADATA =
 	// clauses must not be read as an implicit alias (semantic_view.go).
 	inDatasetQuery bool
+	// inTableCall is true from the TABLE( of a FROM source to the arguments of
+	// the function it calls, which alone can be tables: TABLE(f(TABLE(t))).
+	inTableCall bool
 	// wants is non-nil in collection mode, where token tests at the end of
 	// input are recorded (expected.go).
 	wants *expectation
@@ -233,13 +236,13 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 
 	// DML (12 cases)
 	case p.curIs(kwSELECT):
-		return p.parseQueryExpr()
+		return p.parseQueryStmt()
 	case p.curIs('('):
 		// Parenthesized query expression at top level, e.g. (SELECT 1) UNION (SELECT 2).
 		// Delegate to parseQueryExpr which handles the leading '('.
-		return p.parseQueryExpr()
+		return p.parseQueryStmt()
 	case p.curIs(kwWITH):
-		return p.parseWithQueryExpr()
+		return p.parseWithStmt()
 	case p.curIs(kwINSERT):
 		return p.parseInsertStmt()
 	case p.curIs(kwUPDATE):

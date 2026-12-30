@@ -487,8 +487,14 @@ type ColumnRef struct {
 }
 
 // StarExpr represents * or qualifier.* in SELECT lists and COUNT(*).
+//
+// Ilike and Exclude filter a star that is a function's argument or fills an
+// object, as in HASH(* EXCLUDE a) and {t.* ILIKE 'a%'}. A SELECT list keeps its
+// star's filters on the SelectTarget.
 type StarExpr struct {
 	Qualifier *ObjectName // optional table qualifier; nil for bare *
+	Ilike     *Literal    // ILIKE '<pattern>'; nil if absent
+	Exclude   []Ident     // EXCLUDE columns; nil if absent
 	Loc
 }
 
@@ -511,13 +517,11 @@ type DollarRef struct {
 	Loc
 }
 
-// BindVariable is a Snowflake Scripting variable read in a SQL statement as
-// :<name>, as a template value of EXECUTE IMMEDIATE FROM ... USING
-// ( <key> => :<arg> ) is
-// (https://docs.snowflake.com/en/sql-reference/sql/execute-immediate-from).
-// It is read only where such a value is documented, not as an expression in
-// general. Placeholder marks a client's positional ? placeholder instead
-// (EXECUTE DBT PROJECT's ENV_VARS = ( '<key>' = ? )), whose Name is empty.
+// BindVariable is a value given when the statement runs: a Snowflake Scripting
+// variable read as :<name>, or a client's bind, :<n> or a ?, which Placeholder
+// marks. A ? has no Name.
+//
+// https://docs.snowflake.com/en/sql-reference/bind-variables
 type BindVariable struct {
 	Name        Ident // the variable, after the colon
 	Placeholder bool  // a ? placeholder
@@ -545,12 +549,33 @@ type ParenExpr struct {
 	Loc
 }
 
+// RowExpr is a list of values in parentheses, as in (a, b) IN ((1, 2)) and
+// GROUP BY (a, b). It is empty for the () of GROUPING SETS.
+type RowExpr struct {
+	Items []Node
+	Loc
+}
+
+// QuantifiedExpr is the right side of a comparison with the rows of a subquery:
+// a > ALL (SELECT ...), or a = ANY (SELECT ...), which SOME spells too.
+//
+// https://docs.snowflake.com/en/sql-reference/operators-subquery
+type QuantifiedExpr struct {
+	All   bool          // ALL; false for ANY and SOME
+	Query *SubqueryExpr // the subquery
+	Loc
+}
+
 // CastExpr represents CAST(expr AS type), TRY_CAST(expr AS type), or expr::type.
 type CastExpr struct {
 	Expr       Node
 	TypeName   *TypeName
 	TryCast    bool // true for TRY_CAST
 	ColonColon bool // true for expr::type syntax
+	// RenameFields and AddFields are the options of a cast between structured
+	// OBJECTs: CAST(a AS OBJECT(b INT) RENAME FIELDS).
+	RenameFields bool
+	AddFields    bool
 	Loc
 }
 
@@ -576,15 +601,30 @@ type WhenClause struct {
 // Star is true for COUNT(*). Distinct is true for COUNT(DISTINCT x).
 // OrderBy is used by aggregates with WITHIN GROUP (ORDER BY ...).
 // Over is non-nil for window functions (SUM(x) OVER (...)).
+//
+// EXTRACT(YEAR FROM x) and POSITION('a' IN x) hold the two operands as Args,
+// the part of EXTRACT as a string literal.
 type FuncCallExpr struct {
-	Name     ObjectName   // function name (may be qualified: schema.func)
-	Args     []Node       // argument expressions
-	Star     bool         // COUNT(*)
-	Distinct bool         // DISTINCT keyword in aggregate
-	OrderBy  []*OrderItem // for WITHIN GROUP (ORDER BY ...)
-	Over     *WindowSpec  // non-nil for window functions
+	Name     ObjectName    // function name (may be qualified: schema.func), or the object of Method
+	Method   Ident         // the method of <object>!<method>(...); empty if absent
+	Args     []Node        // argument expressions
+	Star     bool          // COUNT(*)
+	Distinct bool          // DISTINCT keyword in aggregate
+	OrderBy  []*OrderItem  // for WITHIN GROUP (ORDER BY ...)
+	FromLast bool          // NTH_VALUE(...) FROM LAST
+	Nulls    NullTreatment // IGNORE NULLS or RESPECT NULLS
+	Over     *WindowSpec   // non-nil for window functions
 	Loc
 }
+
+// NullTreatment says what a window function does with NULLs.
+type NullTreatment int
+
+const (
+	NullsDefault NullTreatment = iota // not written
+	NullsIgnore                       // IGNORE NULLS
+	NullsRespect                      // RESPECT NULLS
+)
 
 // IffExpr represents Snowflake's IFF(condition, then_expr, else_expr).
 type IffExpr struct {
@@ -664,7 +704,8 @@ type LikeExpr struct {
 	Op        LikeOp // LIKE, ILIKE, RLIKE, REGEXP
 	Not       bool
 	Any       bool   // true for LIKE ANY (...)
-	AnyValues []Node // values for LIKE ANY; nil unless Any is true
+	All       bool   // true for LIKE ALL (...)
+	AnyValues []Node // the patterns of LIKE ANY or ALL, or their one *SubqueryExpr; nil for the other forms
 	Loc
 }
 
@@ -686,9 +727,11 @@ type ArrayLiteralExpr struct {
 	Loc
 }
 
-// JsonLiteralExpr represents a JSON object literal: {key: value, ...}.
+// JsonLiteralExpr represents a JSON object literal: {key: value, ...}, or
+// {*}, which makes an object of the columns.
 type JsonLiteralExpr struct {
 	Pairs []KeyValuePair
+	Star  *StarExpr // {*}; nil for the other form
 	Loc
 }
 
@@ -700,8 +743,11 @@ type KeyValuePair struct {
 }
 
 // LambdaExpr represents a lambda expression: param -> body or (p1, p2) -> body.
+// Types holds the type of each parameter, nil for one without, or is nil when
+// none has one.
 type LambdaExpr struct {
 	Params []Ident
+	Types  []*TypeName
 	Body   Node
 	Loc
 }
@@ -792,6 +838,7 @@ type SelectStmt struct {
 	All      bool            // SELECT ALL
 	Top      Node            // TOP n expression; nil if absent
 	Targets  []*SelectTarget // SELECT list items
+	Into     []Ident         // the variables of INTO :a, :b in Snowflake Scripting; nil if absent
 	From     []Node          // FROM: mixed *TableRef and *JoinExpr; nil if absent
 	Where    Node            // WHERE condition; nil if absent
 	GroupBy  *GroupByClause  // GROUP BY; nil if absent
@@ -855,8 +902,10 @@ type StarReplace struct {
 //   - Table: Name is set, others nil
 //   - Subquery: Subquery is set, Name is nil
 //   - Table function: FuncCall is set, Name is nil
-//   - Chained PIVOT/UNPIVOT: Nested is set, carrying the previous
-//     pivoted source (see Nested below)
+//   - Staged files: Stage is set, Name is nil
+//   - Semantic view: SemanticView is set, Name is nil
+//   - PIVOT, UNPIVOT or MATCH_RECOGNIZE of an aliased or pivoted source:
+//     Nested is set, carrying that source (see Nested below)
 //   - Any of the above can have Lateral = true
 type TableRef struct {
 	Name     *ObjectName   // table name; nil for subquery/func sources
@@ -865,26 +914,66 @@ type TableRef struct {
 	Subquery Node          // (SELECT ...) or (VALUES ...) in FROM; nil for table refs
 	FuncCall *FuncCallExpr // TABLE(func(...)); nil for table refs
 	DollarN  *DollarRef    // $N result-set table ref (RESULT_SCAN of a prior result); nil otherwise
-	// Nested is the source relation of a chained PIVOT/UNPIVOT: in
-	// `src PIVOT(...) PIVOT(...)` each clause after the first applies to the
-	// result of the previous one, so the parser re-roots the TableRef with
-	// the prior pivoted ref here. When Nested is set, Name/Subquery/FuncCall/
-	// DollarN are nil and exactly one of Pivot/Unpivot is set.
+	// Stage is the stage or the storage location whose files FROM reads, and
+	// StageOptions its ( FILE_FORMAT => ..., PATTERN => ... ).
+	Stage        *StageLocation
+	StageOptions []*CallArg
+	SemanticView *SemanticViewSource // SEMANTIC_VIEW(...); nil otherwise
+	// Nested is what a MATCH_RECOGNIZE, PIVOT or UNPIVOT applies to when that
+	// is more than a source without an alias: in `src s PIVOT(...) PIVOT(...)`
+	// each clause applies to all that stands before it, so the parser re-roots
+	// the TableRef with the prior ref here. When Nested is set, the source
+	// fields and Alias are empty, exactly one of the three clauses is set, and
+	// it holds the alias of its result, whose columns Columns names.
 	Nested  *TableRef
 	Lateral bool // LATERAL prefix
 	// Table-attached clauses (Snowflake). Any combination may appear; the
-	// documented source order is AT/BEFORE → CHANGES → MATCH_RECOGNIZE →
-	// PIVOT/UNPIVOT → alias → SAMPLE.
+	// documented source order is AT/BEFORE → CHANGES → alias →
+	// MATCH_RECOGNIZE or PIVOT/UNPIVOT → SAMPLE.
 	TimeTravel     *TimeTravelClause     // AT(...) / BEFORE(...); nil if absent
 	Changes        *ChangesClause        // CHANGES(...) AT|BEFORE(...); nil if absent
 	MatchRecognize *MatchRecognizeClause // MATCH_RECOGNIZE(...); nil if absent
 	Pivot          *PivotClause          // PIVOT(...); nil if absent
 	Unpivot        *UnpivotClause        // UNPIVOT(...); nil if absent
+	Resample       *ResampleClause       // RESAMPLE(...); nil if absent
 	Sample         *SampleClause         // SAMPLE/TABLESAMPLE(...); nil if absent
 	Loc
 }
 
 var _ Node = (*TableRef)(nil)
+
+// SemanticViewSource is a query of a semantic view in FROM:
+//
+//	SEMANTIC_VIEW( <name> { METRICS | DIMENSIONS | FACTS } <item> [ , ... ] ... [ WHERE <predicate> ] )
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/semantic_view
+type SemanticViewSource struct {
+	Name    *ObjectName
+	Clauses []*SemanticViewClause
+	Where   Node // nil if absent
+	Loc
+}
+
+// SemanticViewClause is one list of what a SEMANTIC_VIEW(...) returns.
+type SemanticViewClause struct {
+	Kind  string          // METRICS, DIMENSIONS or FACTS
+	Items []*SelectTarget // each an expression with an optional alias, or a star
+	Loc
+}
+
+// ResampleClause fills the gaps of a time series:
+//
+//	RESAMPLE( USING <column> INCREMENT BY <constant> [ PARTITION BY <expr> [ , ... ] ]
+//	          [ METADATA_COLUMNS <function>() [ [ AS ] <alias> ] [ , ... ] ] )
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/resample
+type ResampleClause struct {
+	Using       *ColumnRef
+	Increment   Node // a number or an *IntervalExpr
+	PartitionBy []Node
+	Metadata    []*SelectTarget // calls of IS_GENERATED or BUCKET_START
+	Loc
+}
 
 // JoinExpr represents a JOIN between two FROM sources.
 type JoinExpr struct {
@@ -956,6 +1045,10 @@ type ResultScanStmt struct {
 var _ Node = (*ResultScanStmt)(nil)
 
 // GroupByClause represents a GROUP BY clause with optional variant.
+//
+// Kind tells a clause that is one CUBE, ROLLUP or GROUPING SETS. Where such a
+// term stands in a longer list, the clause is GroupByNormal and the term is a
+// *GroupingExpr in Items.
 type GroupByClause struct {
 	Kind  GroupByKind
 	Items []Node // group-by expressions
@@ -972,6 +1065,13 @@ const (
 	GroupByGroupingSets                    // GROUP BY GROUPING SETS ((a), (b))
 	GroupByAll                             // GROUP BY ALL
 )
+
+// GroupingExpr is a CUBE, ROLLUP or GROUPING SETS beside other GROUP BY terms.
+type GroupingExpr struct {
+	Kind  GroupByKind
+	Items []Node
+	Loc
+}
 
 // FetchClause represents FETCH FIRST/NEXT n ROWS ONLY.
 type FetchClause struct {
@@ -1014,6 +1114,36 @@ type SetOperationStmt struct {
 }
 
 var _ Node = (*SetOperationStmt)(nil)
+
+// QueryExpr is a query with clauses that stand outside its own SELECT: a WITH
+// before a parenthesis, an ORDER BY or a limit after one, or FOR UPDATE.
+//
+//	[ WITH ... ] ( <query> ) [ ORDER BY ... ] [ LIMIT ... ] [ FOR UPDATE ... ]
+//
+// A WITH, an ORDER BY or a limit that no parenthesis keeps from a SELECT is on
+// that SelectStmt, but for the leading WITH of a query sorted or limited after
+// one, which With holds because OrderBy sees it.
+type QueryExpr struct {
+	With      []*CTE // reaches the whole of Query; nil if absent
+	Query     Node   // *SelectStmt, *SetOperationStmt or *QueryExpr
+	OrderBy   []*OrderItem
+	Limit     Node
+	Offset    Node
+	Fetch     *FetchClause
+	ForUpdate *ForUpdateClause
+	Loc
+}
+
+var _ Node = (*QueryExpr)(nil)
+
+// ForUpdateClause is FOR UPDATE [ NOWAIT | WAIT <seconds> ].
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/for-update
+type ForUpdateClause struct {
+	Nowait bool
+	Wait   Node // nil if absent
+	Loc    Loc
+}
 
 // ---------------------------------------------------------------------------
 // Table-attached query clauses (T5.3)
@@ -5798,8 +5928,14 @@ type CallArg struct {
 // Args carries the (possibly empty) argument list. Every element is a *CallArg
 // (a positional argument has a zero Name; a named argument records its name).
 type CallStmt struct {
-	Name *ObjectName
-	Args []Node // each element is a *CallArg
+	Name   *ObjectName // the procedure, or the object of Method
+	Method Ident       // the method of CALL <object>!<method>(...); empty if absent
+	Args   []Node      // each element is a *CallArg
+	// Procedures and With are what WITH ... CALL defines for the one call: the
+	// procedures (https://docs.snowflake.com/en/sql-reference/sql/call-with)
+	// and the common table expressions.
+	Procedures []*CreateRoutineStmt
+	With       []*CTE
 	// Into is the Snowflake Scripting variable of INTO :<variable>; empty if
 	// absent.
 	Into Ident
@@ -5829,6 +5965,8 @@ const (
 	ExecImmSessionVar
 	// ExecImmFrom runs a SQL file on a stage: EXECUTE IMMEDIATE FROM <file>.
 	ExecImmFrom
+	// ExecImmExpr runs the text an expression gives: 'a' || b, :x or ?.
+	ExecImmExpr
 )
 
 // String returns a human-readable name for the source kind.
@@ -5878,6 +6016,7 @@ type ExecuteImmediateStmt struct {
 	Source ExecImmSource
 	Body   string  // verbatim body for ExecImmString / ExecImmDollar (incl. delimiters); "" otherwise
 	Var    Ident   // variable name for ExecImmVariable / ExecImmSessionVar; zero Ident otherwise
+	Expr   Node    // the expression of ExecImmExpr; nil otherwise
 	Using  []Ident // optional USING ( <bind_variable> , ... ) list
 	// ExecImmFrom only:
 	File   string     // the file, verbatim: an @stage path or a quoted relative path

@@ -23,66 +23,117 @@ func (p *Parser) parseQueryExpr() (ast.Node, error) {
 		return nil, err
 	}
 	defer p.leaveNesting()
-	var left ast.Node
-	var err error
-	paren := p.curIs('(')
+	start := p.cur.Loc.Start
 	switch {
-	case paren:
-		// Parenthesized query body: consume '(', parse inner query, then ')'.
-		// The inner query may itself begin with WITH (a CTE / RECURSIVE), e.g.
-		// CREATE VIEW v AS ( WITH cte AS (...) SELECT ... ), so dispatch on WITH
-		// rather than always recursing into the bare-SELECT path.
-		p.advance() // consume '('
-		left, err = p.parseQueryBody()
+	case p.curIs('('):
+		sub, err := p.parseSubquery()
 		if err != nil {
 			return nil, err
 		}
-		if _, err = p.expect(')'); err != nil {
-			return nil, err
-		}
+		return p.parseSetOpChain(sub.Query, start, true)
 	case p.curIs(kwWITH):
-		left, err = p.parseWithQueryExpr()
-		if err != nil {
-			return nil, err
-		}
-	default:
-		left, err = p.parseSelectStmt()
-		if err != nil {
-			return nil, err
-		}
-	}
-	return p.parseSetOpChain(left, paren)
-}
-
-// parseQueryBody parses a query expression that may begin with WITH (a CTE /
-// RECURSIVE block) or be a plain SELECT / set-operation / parenthesized query.
-// It is the shared dispatch used wherever a query can appear after a '(' — the
-// parenthesized operand of a set-op chain, a CTE body, and a parenthesized view
-// body — so a leading WITH is never mistaken for a bare SELECT.
-func (p *Parser) parseQueryBody() (ast.Node, error) {
-	if p.curIs(kwWITH) {
 		return p.parseWithQueryExpr()
+	default:
+		left, err := p.parseSelectStmt()
+		if err != nil {
+			return nil, err
+		}
+		return p.parseSetOpChain(left, start, false)
 	}
-	return p.parseQueryExpr()
 }
 
-// parseWithQueryExpr parses WITH ... SELECT ... [set operators].
+// parseWithQueryExpr parses WITH ... and the query it belongs to.
 func (p *Parser) parseWithQueryExpr() (ast.Node, error) {
 	if err := p.enterNesting(); err != nil {
 		return nil, err
 	}
 	defer p.leaveNesting()
-	node, err := p.parseWithSelect()
+	start := p.cur.Loc.Start
+	recursive, err := p.parseWithKeyword()
 	if err != nil {
 		return nil, err
 	}
-	return p.parseSetOpChain(node, false)
+	ctes, err := p.parseCTEList(recursive)
+	if err != nil {
+		return nil, err
+	}
+	return p.parseWithBody(ctes, start)
 }
 
-// parseSetOpChain checks for UNION/EXCEPT/MINUS/INTERSECT after a SELECT
-// and builds a left-associative SetOperationStmt chain. leftParen reports
-// whether left was parenthesized.
-func (p *Parser) parseSetOpChain(left ast.Node, leftParen bool) (ast.Node, error) {
+// parseWithBody parses the query after a WITH list. ctes is the list, and start
+// where its WITH is.
+func (p *Parser) parseWithBody(ctes []*ast.CTE, start int) (ast.Node, error) {
+	if p.curIs('(') {
+		query, err := p.parseQueryExpr()
+		if err != nil {
+			return nil, err
+		}
+		return &ast.QueryExpr{
+			With:  ctes,
+			Query: query,
+			Loc:   ast.Loc{Start: start, End: p.prev.Loc.End},
+		}, nil
+	}
+	stmt, err := p.parseSelectStmt()
+	if err != nil {
+		return nil, err
+	}
+	stmt.With = ctes
+	stmt.Loc.Start = ctes[0].Loc.Start
+	return p.parseSetOpChain(stmt, start, false)
+}
+
+// parseQueryStmt parses a query that is a statement of its own, which alone
+// can lock what it reads:
+//
+//	<query> [ FOR UPDATE [ NOWAIT | WAIT <seconds> ] ]
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/for-update
+func (p *Parser) parseQueryStmt() (ast.Node, error) {
+	start := p.cur.Loc.Start
+	query, err := p.parseQueryExpr()
+	if err != nil {
+		return nil, err
+	}
+	return p.parseForUpdate(query, start)
+}
+
+// parseForUpdate parses the optional FOR UPDATE of query, which starts at start.
+func (p *Parser) parseForUpdate(query ast.Node, start int) (ast.Node, error) {
+	if !p.curIs(kwFOR) {
+		return query, nil
+	}
+	forUpdate := &ast.ForUpdateClause{Loc: ast.Loc{Start: p.advance().Loc.Start}}
+	if _, err := p.expect(kwUPDATE); err != nil {
+		return nil, err
+	}
+	switch {
+	case p.acceptWords("NOWAIT"):
+		forUpdate.Nowait = true
+	case p.acceptWords("WAIT"):
+		if !p.curIs(tokInt) && !p.curIs('?') && !p.curIs(':') {
+			return nil, p.syntaxErrorAtCur()
+		}
+		wait, err := p.parsePrimaryExpr()
+		if err != nil {
+			return nil, err
+		}
+		forUpdate.Wait = wait
+	}
+	forUpdate.Loc.End = p.prev.Loc.End
+	return &ast.QueryExpr{
+		Query:     query,
+		ForUpdate: forUpdate,
+		Loc:       ast.Loc{Start: start, End: p.prev.Loc.End},
+	}, nil
+}
+
+// parseSetOpChain parses the UNION/EXCEPT/MINUS/INTERSECT operands after left
+// into a left-associative SetOperationStmt chain, and the ORDER BY and the limit
+// after a last operand in parentheses. start is where the query starts, and
+// leftParen reports whether left was parenthesized.
+func (p *Parser) parseSetOpChain(left ast.Node, start int, leftParen bool) (ast.Node, error) {
+	lastParen := leftParen
 	for {
 		op, all, byName, ok := p.tryParseSetOp()
 		if !ok {
@@ -90,21 +141,19 @@ func (p *Parser) parseSetOpChain(left ast.Node, leftParen bool) (ast.Node, error
 		}
 		// The right side may be parenthesized: (SELECT ...)
 		var right ast.Node
-		var err error
-		if p.curIs('(') {
-			p.advance() // consume '('
-			right, err = p.parseQueryExpr()
+		lastParen = p.curIs('(')
+		if lastParen {
+			sub, err := p.parseSubquery()
 			if err != nil {
 				return nil, err
 			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
+			right = sub.Query
 		} else {
-			right, err = p.parseSelectStmt()
+			sel, err := p.parseSelectStmt()
 			if err != nil {
 				return nil, err
 			}
+			right = sel
 		}
 		left = &ast.SetOperationStmt{
 			Op:        op,
@@ -117,7 +166,67 @@ func (p *Parser) parseSetOpChain(left ast.Node, leftParen bool) (ast.Node, error
 		}
 		leftParen = false
 	}
-	return left, nil
+	if !lastParen || !p.startsQueryTail() {
+		return left, nil
+	}
+
+	query := &ast.QueryExpr{With: p.takeWith(left), Query: left, Loc: ast.Loc{Start: start}}
+	var err error
+	if query.OrderBy, err = p.parseOrderByClause(); err != nil {
+		return nil, err
+	}
+	if err := p.parseLimitOffsetFetch(&query.Limit, &query.Offset, &query.Fetch); err != nil {
+		return nil, err
+	}
+	if query.Offset != nil && query.Limit == nil && query.Fetch == nil {
+		return nil, p.syntaxErrorAtCur()
+	}
+	query.Loc.End = p.prev.Loc.End
+	return query, nil
+}
+
+// takeWith takes the WITH that leads query off it, for the ORDER BY and the
+// limit after query to see too. The WITH of a first operand in parentheses
+// ends with them.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/with
+func (p *Parser) takeWith(query ast.Node) []*ast.CTE {
+	var operations []*ast.SetOperationStmt
+	for op, ok := query.(*ast.SetOperationStmt); ok; op, ok = query.(*ast.SetOperationStmt) {
+		if op.LeftParen {
+			return nil
+		}
+		operations = append(operations, op)
+		query = op.Left
+	}
+	var with []*ast.CTE
+	var loc *ast.Loc
+	switch q := query.(type) {
+	case *ast.SelectStmt:
+		with, q.With, loc = q.With, nil, &q.Loc
+	case *ast.QueryExpr:
+		with, q.With, loc = q.With, nil, &q.Loc
+	}
+	if len(with) == 0 {
+		return nil
+	}
+	// The query starts at the token after the last CTE.
+	end := with[len(with)-1].Loc.End
+	loc.Start = end + NewLexer(p.input[end-p.base:]).NextToken().Loc.Start
+	for _, op := range operations {
+		op.Loc.Start = loc.Start
+	}
+	return with
+}
+
+// startsSetOp reports whether cur is a set operator.
+func (p *Parser) startsSetOp() bool {
+	return p.curIs(kwUNION) || p.curIs(kwEXCEPT) || p.curIs(kwMINUS) || p.curIs(kwINTERSECT)
+}
+
+// startsQueryTail reports whether cur starts an ORDER BY or a limit.
+func (p *Parser) startsQueryTail() bool {
+	return p.curIs(kwORDER) || p.curIs(kwLIMIT) || p.curIs(kwOFFSET) || p.curIs(kwFETCH)
 }
 
 // tryParseSetOp checks if the current token starts a set operator.
@@ -131,8 +240,10 @@ func (p *Parser) tryParseSetOp() (ast.SetOp, bool, bool, bool) {
 		if p.curIs(kwALL) {
 			all = true
 			p.advance() // consume ALL
+		} else if p.curIs(kwDISTINCT) {
+			p.advance() // consume DISTINCT, the default
 		}
-		// UNION [ALL] BY NAME — Snowflake-specific
+		// UNION [ALL | DISTINCT] BY NAME — Snowflake-specific
 		if p.curIs(kwBY) {
 			if p.nextIs(kwNAME) {
 				p.advance() // consume BY
@@ -161,6 +272,7 @@ func (p *Parser) tryParseSetOp() (ast.SetOp, bool, bool, bool) {
 // parseSelectStmt parses a SELECT statement:
 //
 //	SELECT [DISTINCT|ALL] [TOP n] target_list
+//	  [INTO :variable [, ...]]
 //	  [FROM table_refs]
 //	  [WHERE expr]
 //	  [GROUP BY ...]
@@ -208,6 +320,14 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 		return nil, err
 	}
 	stmt.Targets = targets
+
+	// INTO :a, :b sets variables in Snowflake Scripting.
+	// https://docs.snowflake.com/en/developer-guide/snowflake-scripting/variables
+	if p.curIs(kwINTO) {
+		if stmt.Into, err = p.parseIntoVariables(); err != nil {
+			return nil, err
+		}
+	}
 
 	// FROM clause
 	if p.curIs(kwFROM) {
@@ -265,21 +385,12 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 		stmt.Qualify = qualify
 	}
 
-	// ORDER BY clause (reuses T1.3's parseOrderByList)
-	if p.curIs(kwORDER) {
-		p.advance() // consume ORDER
-		if _, err := p.expect(kwBY); err != nil {
-			return nil, err
-		}
-		orderBy, err := p.parseOrderByList()
-		if err != nil {
-			return nil, err
-		}
-		stmt.OrderBy = orderBy
+	if stmt.OrderBy, err = p.parseOrderByClause(); err != nil {
+		return nil, err
 	}
 
 	// LIMIT / OFFSET / FETCH
-	if err := p.parseLimitOffsetFetch(stmt); err != nil {
+	if err := p.parseLimitOffsetFetch(&stmt.Limit, &stmt.Offset, &stmt.Fetch); err != nil {
 		return nil, err
 	}
 
@@ -289,14 +400,46 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 	return stmt, nil
 }
 
+// parseIntoVariables parses INTO [ : ] <variable> [ , ... ]. cur is INTO.
+func (p *Parser) parseIntoVariables() ([]ast.Ident, error) {
+	p.advance() // consume INTO
+	var vars []ast.Ident
+	for {
+		if p.curIs(':') {
+			p.advance() // consume ':'
+		}
+		v, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		vars = append(vars, v)
+		if !p.curIs(',') {
+			return vars, nil
+		}
+		p.advance() // consume ','
+	}
+}
+
+// parseOrderByClause parses an optional ORDER BY.
+func (p *Parser) parseOrderByClause() ([]*ast.OrderItem, error) {
+	if !p.curIs(kwORDER) {
+		return nil, nil
+	}
+	p.advance() // consume ORDER
+	if _, err := p.expect(kwBY); err != nil {
+		return nil, err
+	}
+	return p.parseOrderByList()
+}
+
 // startsTopCount reports whether the TOP at cur begins the TOP clause rather
 // than a select item named top. TOP <n> takes a non-negative integer constant
 // (https://docs.snowflake.com/en/sql-reference/constructs/top_n), so only a
-// number or a session variable begins it; a name, a comma, a clause keyword or
+// number or a variable begins it; a name, a comma, a clause keyword or
 // `(` leaves TOP to the identifier and function-call parser.
 func (p *Parser) startsTopCount() bool {
 	switch {
-	case p.nextIs(tokInt), p.nextIs(tokFloat), p.nextIs(tokReal), p.nextIs(tokVariable):
+	case p.nextIs(tokInt), p.nextIs(tokFloat), p.nextIs(tokReal), p.nextIs(tokVariable), p.nextIs(':'):
 		return true
 	}
 	return false
@@ -309,7 +452,7 @@ func (p *Parser) startsTopCount() bool {
 // multiplication operator applied to 125.
 func (p *Parser) parseTopCount() (ast.Node, error) {
 	switch {
-	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.curIs(tokVariable):
+	case p.curIs(tokInt), p.curIs(tokFloat), p.curIs(tokReal), p.curIs(tokVariable), p.curIs(':'):
 		return p.parsePrimaryExpr()
 	default:
 		return nil, &ParseError{
@@ -323,69 +466,105 @@ func (p *Parser) parseTopCount() (ast.Node, error) {
 // WITH ... SELECT (CTEs)
 // ---------------------------------------------------------------------------
 
-// parseWithSelect parses WITH [RECURSIVE] cte_list SELECT ...
-func (p *Parser) parseWithSelect() (ast.Node, error) {
+// parseWithKeyword parses WITH [RECURSIVE].
+func (p *Parser) parseWithKeyword() (recursive bool, err error) {
 	if _, err := p.expect(kwWITH); err != nil {
-		return nil, err
+		return false, err
 	}
-
-	recursive := false
 	if p.curIs(kwRECURSIVE) {
 		p.advance()
-		recursive = true
+		return true, nil
 	}
+	return false, nil
+}
 
-	ctes, err := p.parseCTEList(recursive)
+// parseWithStmt parses a statement that starts with WITH: a query, or a CALL
+// that can define its procedure in place.
+//
+//	WITH { <name> AS PROCEDURE ( ... ) RETURNS ... AS '<body>' | <cte> } [ , ... ]
+//	  { <query> | CALL <name> ( ... ) [ INTO :<variable> ] }
+//
+// https://docs.snowflake.com/en/sql-reference/sql/call-with
+func (p *Parser) parseWithStmt() (ast.Node, error) {
+	start := p.cur.Loc.Start
+	recursive, err := p.parseWithKeyword()
 	if err != nil {
 		return nil, err
 	}
-
-	stmt, err := p.parseSelectStmt()
+	var procedures []*ast.CreateRoutineStmt
+	var ctes []*ast.CTE
+	for {
+		name, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		if p.curIs(kwAS) && p.nextIs(kwPROCEDURE) {
+			p.advance() // consume AS
+			p.advance() // consume PROCEDURE
+			proc := &ast.CreateRoutineStmt{
+				Kind: ast.RoutineProcedure,
+				Name: &ast.ObjectName{Name: name, Loc: name.Loc},
+				Loc:  name.Loc,
+			}
+			if err := p.parseRoutineDefinition(proc); err != nil {
+				return nil, err
+			}
+			procedures = append(procedures, proc)
+		} else {
+			cte, err := p.parseCTE(name, recursive)
+			if err != nil {
+				return nil, err
+			}
+			ctes = append(ctes, cte)
+		}
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	if procedures != nil || p.curIs(kwCALL) {
+		if !p.curIs(kwCALL) {
+			return nil, p.syntaxErrorAtCur()
+		}
+		node, err := p.parseCallStmt()
+		if err != nil {
+			return nil, err
+		}
+		call := node.(*ast.CallStmt)
+		call.Procedures = procedures
+		call.With = ctes
+		call.Loc.Start = start
+		return call, nil
+	}
+	query, err := p.parseWithBody(ctes, start)
 	if err != nil {
 		return nil, err
 	}
-
-	stmt.With = ctes
-	// Extend Loc.Start to include the WITH keyword.
-	if len(ctes) > 0 {
-		stmt.Loc.Start = ctes[0].Loc.Start
-		// The CTE Loc.Start already accounts for the name, but we need the
-		// WITH keyword itself. We'll use the CTE's start minus a rough
-		// offset. Better: just record the WITH token's start.
-	}
-
-	return stmt, nil
+	return p.parseForUpdate(query, start)
 }
 
 // parseCTEList parses a comma-separated list of CTEs.
 func (p *Parser) parseCTEList(recursive bool) ([]*ast.CTE, error) {
 	var ctes []*ast.CTE
-
-	cte, err := p.parseCTE(recursive)
-	if err != nil {
-		return nil, err
-	}
-	ctes = append(ctes, cte)
-
-	for p.curIs(',') {
-		p.advance() // consume ','
-		cte, err = p.parseCTE(recursive)
+	for {
+		name, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		cte, err := p.parseCTE(name, recursive)
 		if err != nil {
 			return nil, err
 		}
 		ctes = append(ctes, cte)
+		if !p.curIs(',') {
+			return ctes, nil
+		}
+		p.advance() // consume ','
 	}
-
-	return ctes, nil
 }
 
-// parseCTE parses one CTE: name [(columns)] AS (SELECT ...)
-func (p *Parser) parseCTE(recursive bool) (*ast.CTE, error) {
-	name, err := p.parseIdent()
-	if err != nil {
-		return nil, err
-	}
-
+// parseCTE parses one CTE after its name: [(columns)] AS (SELECT ...)
+func (p *Parser) parseCTE(name ast.Ident, recursive bool) (*ast.CTE, error) {
 	cte := &ast.CTE{
 		Name:      name,
 		Recursive: recursive,
@@ -417,27 +596,12 @@ func (p *Parser) parseCTE(recursive bool) (*ast.CTE, error) {
 	}
 
 	// ( SELECT ... ) — the CTE body must be parenthesized
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-
-	// The CTE body can be WITH ... SELECT [set ops] or just SELECT [set ops]
-	var query ast.Node
-	if p.curIs(kwWITH) {
-		query, err = p.parseWithQueryExpr()
-	} else {
-		query, err = p.parseQueryExpr()
-	}
+	sub, err := p.parseSubquery()
 	if err != nil {
 		return nil, err
 	}
-	cte.Query = query
-
-	closeTok, err := p.expect(')')
-	if err != nil {
-		return nil, err
-	}
-	cte.Loc.End = closeTok.Loc.End
+	cte.Query = sub.Query
+	cte.Loc.End = sub.Loc.End
 
 	return cte, nil
 }
@@ -544,14 +708,9 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 	// The unwrap keys on the exact documented shape (plain ILIKE with a
 	// string-literal pattern); NOT/ANY/ESCAPE variants and non-literal
 	// patterns are not transforms and stay expressions.
-	if like, ok := expr.(*ast.LikeExpr); ok &&
-		like.Op == ast.LikeOpILike && !like.Not && !like.Any && like.Escape == nil {
-		if _, isStar := like.Expr.(*ast.StarExpr); isStar {
-			if pat, isLit := like.Pattern.(*ast.Literal); isLit && pat.Kind == ast.LitString {
-				expr = like.Expr
-				target.Ilike = pat
-			}
-		}
+	if star, pattern := starIlike(expr); star != nil {
+		expr = star
+		target.Ilike = pattern
 	}
 
 	// Check if the expression is a star (* or qualifier.*)
@@ -570,7 +729,7 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 		//   RENAME <col> AS <alias> | RENAME (<col> AS <alias>, ...)
 		if p.curIs(kwEXCLUDE) {
 			p.advance() // consume EXCLUDE
-			if err := p.parseStarExclude(target); err != nil {
+			if target.Exclude, err = p.parseStarExclude(); err != nil {
 				return nil, err
 			}
 		}
@@ -616,46 +775,20 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 	return target, nil
 }
 
-// parseStarExclude parses the EXCLUDE column-transform that may follow a star
-// in a SELECT list. The EXCLUDE keyword has already been consumed. Accepts
-// either a single bare column or a parenthesized comma-separated list:
+// parseStarExclude parses the columns of a star's EXCLUDE, whose keyword has
+// already been consumed: a single bare column or a parenthesized list.
 //
 //	EXCLUDE <col>
 //	EXCLUDE (<col>, <col>, ...)
-func (p *Parser) parseStarExclude(target *ast.SelectTarget) error {
+func (p *Parser) parseStarExclude() ([]ast.Ident, error) {
 	if p.curIs('(') {
-		p.advance() // consume '('
-		for {
-			// Progress guard: each iteration must consume at least one token
-			// (parseIdent advances or errors; the comma is consumed below), so
-			// a stalled cursor means a malformed list rather than an infinite
-			// loop.
-			before := p.cur.Loc.Start
-			col, err := p.parseIdent()
-			if err != nil {
-				return err
-			}
-			target.Exclude = append(target.Exclude, col)
-			if !p.curIs(',') {
-				break
-			}
-			p.advance() // consume ','
-			if p.cur.Loc.Start <= before {
-				return &ParseError{Position: p.cur.Loc.Start, End: p.cur.Loc.End, Message: "malformed EXCLUDE list"}
-			}
-		}
-		if _, err := p.expect(')'); err != nil {
-			return err
-		}
-		return nil
+		return p.parseColumnNames()
 	}
-	// Single bare column.
 	col, err := p.parseIdent()
 	if err != nil {
-		return err
+		return nil, err
 	}
-	target.Exclude = append(target.Exclude, col)
-	return nil
+	return []ast.Ident{col}, nil
 }
 
 // parseStarRename parses the RENAME column-transform that may follow a star in
@@ -668,8 +801,7 @@ func (p *Parser) parseStarRename(target *ast.SelectTarget) error {
 	if p.curIs('(') {
 		p.advance() // consume '('
 		for {
-			// Progress guard: see parseStarExclude — the cursor must strictly
-			// advance each iteration.
+			// Progress guard: the cursor must strictly advance each iteration.
 			before := p.cur.Loc.Start
 			pair, err := p.parseStarRenamePair()
 			if err != nil {
@@ -726,8 +858,7 @@ func (p *Parser) parseStarReplace(target *ast.SelectTarget) error {
 		return err
 	}
 	for {
-		// Progress guard: see parseStarExclude — the cursor must strictly
-		// advance each iteration.
+		// Progress guard: the cursor must strictly advance each iteration.
 		before := p.cur.Loc.Start
 		pair, err := p.parseStarReplacePair()
 		if err != nil {
@@ -772,7 +903,8 @@ func (p *Parser) parseStarReplacePair() (ast.StarReplace, error) {
 // ---------------------------------------------------------------------------
 
 // parseFromClause parses comma-separated FROM items, where each item is
-// a primary source optionally followed by a chain of JOINs.
+// a primary source optionally followed by a chain of JOINs. As in the SELECT
+// list, a comma may stand before the clause that follows.
 // The FROM keyword has already been consumed by the caller.
 func (p *Parser) parseFromClause() ([]ast.Node, error) {
 	var items []ast.Node
@@ -785,6 +917,9 @@ func (p *Parser) parseFromClause() ([]ast.Node, error) {
 
 	for p.curIs(',') {
 		p.advance() // consume ','
+		if !p.collecting(p.cur) && p.selectListTerminator() {
+			break
+		}
 		item, err = p.parseFromItem()
 		if err != nil {
 			return nil, err
@@ -809,7 +944,9 @@ func (p *Parser) parseFromItem() (ast.Node, error) {
 // FROM source:
 //   - ( → subquery or parenthesized from-item
 //   - LATERAL → consume, recurse, set Lateral=true
-//   - TABLE → TABLE(func(...))
+//   - TABLE → TABLE(func(...)) or TABLE('<name>')
+//   - @ or a string → staged files
+//   - SEMANTIC_VIEW( → a query of a semantic view
 //   - otherwise → parseTableRef (ObjectName + alias)
 func (p *Parser) parsePrimarySource() (ast.Node, error) {
 	if err := p.enterNesting(); err != nil {
@@ -820,51 +957,22 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 
 	// Parenthesized: subquery, VALUES row-source, or parenthesized from-item.
 	if p.curIs('(') {
-		if p.nextIs(kwSELECT) || p.nextIs(kwWITH) || p.nextIs(kwVALUES) {
-			// Derived table in FROM: ( SELECT … ) | ( VALUES … ) [AS] alias
-			p.advance() // consume '('
-			var query ast.Node
-			var err error
-			switch {
-			case p.curIs(kwWITH):
-				query, err = p.parseWithSelect()
-			case p.curIs(kwVALUES):
-				query, err = p.parseValuesClause()
-			default:
-				query, err = p.parseSelectStmt()
-			}
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			ref := &ast.TableRef{
-				Subquery: query,
-				Loc:      ast.Loc{Start: startLoc.Start},
-			}
-			if err := p.parseTableSuffix(ref); err != nil {
-				return nil, err
-			}
-			return ref, nil
-		}
-		// Parenthesized from-item: (t1 JOIN t2 ON ...)
-		p.advance() // consume '('
-		inner, err := p.parseFromItem()
-		if err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		return inner, nil
+		return p.parseParenSource()
 	}
 
 	// LATERAL prefix
 	if p.curIs(kwLATERAL) {
 		p.advance() // consume LATERAL
-		// LATERAL can be followed by a subquery, TABLE(func), or FLATTEN(...)
-		source, err := p.parsePrimarySource()
+		// LATERAL can be followed by a subquery, TABLE(func), FLATTEN(...) or
+		// another table function
+		// (https://docs.snowflake.com/en/sql-reference/constructs/join-lateral).
+		var source ast.Node
+		var err error
+		if p.isIdentToken() {
+			source, err = p.parseLateralFunction()
+		} else {
+			source, err = p.parsePrimarySource()
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -878,56 +986,203 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 		return source, nil
 	}
 
-	// TABLE(func(...)) — table function
-	if p.curIs(kwTABLE) {
-		p.advance() // consume TABLE
-		if _, err := p.expect('('); err != nil {
-			return nil, err
-		}
-		// Parse the function call expression inside TABLE(...)
-		expr, err := p.parseExpr()
-		if err != nil {
-			return nil, err
-		}
-		funcCall, ok := expr.(*ast.FuncCallExpr)
-		if !ok {
-			return nil, &ParseError{
-				Position: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End,
-				Message: "expected function call inside TABLE(...)",
+	ref := &ast.TableRef{Loc: startLoc}
+	var err error
+	switch {
+	case p.curIs(kwTABLE):
+		err = p.parseTableCall(ref)
+	case p.curIs('@'), p.curIs(tokString):
+		err = p.parseStageSource(ref)
+	case p.curIsUnquotedWord("SEMANTIC_VIEW") && p.nextIs('('):
+		ref.SemanticView, err = p.parseSemanticViewSource()
+	default:
+		return p.parseNamedSource()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := p.parseTableSuffix(ref); err != nil {
+		return nil, err
+	}
+	return ref, nil
+}
+
+// parseParenSource parses a FROM source in parentheses: a subquery, a VALUES
+// list, or another source or join. cur is '('.
+func (p *Parser) parseParenSource() (ast.Node, error) {
+	start := p.cur.Loc.Start
+	if p.nextIs(kwSELECT) || p.nextIs(kwWITH) || p.nextIs(kwVALUES) {
+		// Derived table in FROM: ( SELECT … ) | ( VALUES … ) [AS] alias
+		var query ast.Node
+		if p.nextIs(kwVALUES) {
+			p.advance() // consume '('
+			values, err := p.parseValuesClause()
+			if err != nil {
+				return nil, err
 			}
+			if _, err := p.expect(')'); err != nil {
+				return nil, err
+			}
+			query = values
+		} else {
+			sub, err := p.parseSubquery()
+			if err != nil {
+				return nil, err
+			}
+			query = sub.Query
 		}
-		if _, err := p.expect(')'); err != nil {
-			return nil, err
-		}
-		ref := &ast.TableRef{
-			FuncCall: funcCall,
-			Loc:      ast.Loc{Start: startLoc.Start},
-		}
+		ref := &ast.TableRef{Subquery: query, Loc: ast.Loc{Start: start}}
 		if err := p.parseTableSuffix(ref); err != nil {
 			return nil, err
 		}
 		return ref, nil
 	}
 
-	// FLATTEN(...) as a bare function in FROM (common Snowflake pattern)
-	if p.curIs(kwFLATTEN) {
-		expr, err := p.parseExpr()
+	// Parenthesized from-item: (t1 JOIN t2 ON ...)
+	p.advance() // consume '('
+	inner, err := p.parseFromItem()
+	if err != nil {
+		return nil, err
+	}
+	ref, bare := bareSource(inner)
+	if bare && ref.Subquery != nil && (p.startsSetOp() || p.startsQueryTail()) {
+		// ((SELECT ...) UNION (SELECT ...))
+		if _, ok := ref.Subquery.(*ast.ValuesClause); ok {
+			return nil, p.syntaxErrorAtCur()
+		}
+		ref.Subquery, err = p.parseSetOpChain(ref.Subquery, ref.Loc.Start, true)
 		if err != nil {
 			return nil, err
 		}
-		funcCall, ok := expr.(*ast.FuncCallExpr)
-		if !ok {
-			return nil, &ParseError{
-				Position: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End,
-				Message: "expected function call for FLATTEN",
-			}
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	if bare {
+		// (t) x names the table as t x does.
+		ref.Loc.Start = start
+		if err := p.parseTableSuffix(ref); err != nil {
+			return nil, err
 		}
-		ref := &ast.TableRef{
-			FuncCall: funcCall,
-			Loc:      ast.Loc{Start: startLoc.Start},
+	}
+	return inner, nil
+}
+
+// bareSource returns the source n is and whether nothing follows it: no alias
+// and no clause.
+func bareSource(n ast.Node) (ref *ast.TableRef, bare bool) {
+	ref, ok := n.(*ast.TableRef)
+	return ref, ok && ref.Alias.IsEmpty() && ref.TimeTravel == nil && ref.Changes == nil &&
+		ref.MatchRecognize == nil && ref.Pivot == nil && ref.Unpivot == nil &&
+		ref.Resample == nil && ref.Sample == nil
+}
+
+// parseSourceCall parses a function call that is a FROM source.
+func (p *Parser) parseSourceCall() (*ast.FuncCallExpr, error) {
+	expr, err := p.parseExpr()
+	if err != nil {
+		return nil, err
+	}
+	call, ok := expr.(*ast.FuncCallExpr)
+	if !ok {
+		return nil, &ParseError{
+			Position: ast.NodeLoc(expr).Start, End: ast.NodeLoc(expr).End,
+			Message: "expected a function call",
 		}
-		alias, hasAlias := p.parseOptionalAlias()
-		if hasAlias {
+	}
+	return call, nil
+}
+
+// parseTableCall parses into ref
+//
+//	TABLE( { <function>( ... ) | '<name>' | $<variable> | :<variable> | ? } )
+//
+// https://docs.snowflake.com/en/sql-reference/literals-table
+func (p *Parser) parseTableCall(ref *ast.TableRef) error {
+	p.advance() // consume TABLE
+	if _, err := p.expect('('); err != nil {
+		return err
+	}
+	named := p.curIs(tokString) || p.curIs(tokVariable) || p.curIs(':') || p.curIs('?')
+	var err error
+	if named {
+		_, err = p.parsePrimaryExpr()
+	} else {
+		p.inTableCall = true
+		ref.FuncCall, err = p.parseSourceCall()
+		p.inTableCall = false
+	}
+	if err != nil {
+		return err
+	}
+	closeTok, err := p.expect(')')
+	if err != nil {
+		return err
+	}
+	if named {
+		// Kept as written, as IDENTIFIER('<name>') is.
+		loc := ast.Loc{Start: ref.Loc.Start, End: closeTok.Loc.End}
+		ref.Name = &ast.ObjectName{Name: ast.Ident{Name: p.srcSlice(loc.Start, loc.End), Loc: loc}, Loc: loc}
+	}
+	return nil
+}
+
+// parseLateralFunction parses what follows LATERAL by name: the call of a table
+// function, or a table.
+func (p *Parser) parseLateralFunction() (*ast.TableRef, error) {
+	name, err := p.parseObjectName()
+	if err != nil {
+		return nil, err
+	}
+	ref := &ast.TableRef{Name: name, Loc: name.Loc}
+	if p.curIs('(') {
+		ref.Name = nil
+		if ref.FuncCall, err = p.parseFuncCall(*name, name.Loc); err != nil {
+			return nil, err
+		}
+	}
+	if err := p.parseTableSuffix(ref); err != nil {
+		return nil, err
+	}
+	return ref, nil
+}
+
+// reservedTableNames are the reserved words that still name a table in FROM: the
+// ones the page reserves for one use only, such as a scalar expression or SHOW.
+//
+// https://docs.snowflake.com/en/sql-reference/reserved-keywords
+var reservedTableNames = map[int]bool{
+	kwACCOUNT:           true,
+	kwCASE:              true,
+	kwCAST:              true,
+	kwCONNECTION:        true,
+	kwCONSTRAINT:        true,
+	kwCURRENT_DATE:      true,
+	kwCURRENT_TIME:      true,
+	kwCURRENT_TIMESTAMP: true,
+	kwDATABASE:          true,
+	kwFALSE:             true,
+	kwORGANIZATION:      true,
+	kwSCHEMA:            true,
+	kwTRUE:              true,
+	kwTRY_CAST:          true,
+	kwVIEW:              true,
+	kwWHEN:              true,
+}
+
+// parseNamedSource parses a FLATTEN, a VALUES list without parentheses, a $N
+// result, or a table by name.
+func (p *Parser) parseNamedSource() (ast.Node, error) {
+	startLoc := p.cur.Loc
+
+	// FLATTEN(...) as a bare function in FROM (common Snowflake pattern)
+	if p.curIs(kwFLATTEN) {
+		call, err := p.parseSourceCall()
+		if err != nil {
+			return nil, err
+		}
+		ref := &ast.TableRef{FuncCall: call, Loc: startLoc}
+		if alias, ok := p.parseOptionalAlias(); ok {
 			ref.Alias = alias
 		}
 		ref.Loc.End = p.prev.Loc.End
@@ -942,6 +1197,11 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 		query, err := p.parseValuesClause()
 		if err != nil {
 			return nil, err
+		}
+		if p.curIs(',') {
+			// Only another row follows a comma here.
+			p.advance()
+			return nil, p.syntaxErrorAtCur()
 		}
 		ref := &ast.TableRef{
 			Subquery: query,
@@ -968,6 +1228,11 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 			return nil, err
 		}
 		return ref, nil
+	}
+
+	if keywordReserved[p.cur.Type] && !reservedTableNames[p.cur.Type] {
+		// SELECT * FROM WHERE a = 1
+		return nil, p.syntaxErrorAtCur()
 	}
 
 	// Default: simple table reference (ObjectName + alias)
@@ -1016,7 +1281,13 @@ func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
 				}
 				join.MatchCondition = cond
 			}
-			// ASOF may also have ON
+			// ASOF may also have ON or USING
+			if join.MatchCondition != nil && p.curIs(kwUSING) {
+				p.advance() // consume USING
+				if join.Using, err = p.parseColumnNames(); err != nil {
+					return nil, err
+				}
+			}
 			if p.curIs(kwON) {
 				p.advance() // consume ON
 				onExpr, err := p.parseExpr()
@@ -1039,27 +1310,9 @@ func (p *Parser) parseJoinChain(left ast.Node) (ast.Node, error) {
 
 		case p.curIs(kwUSING):
 			p.advance() // consume USING
-			if _, err := p.expect('('); err != nil {
+			if join.Using, err = p.parseColumnNames(); err != nil {
 				return nil, err
 			}
-			var cols []ast.Ident
-			col, err := p.parseIdent()
-			if err != nil {
-				return nil, err
-			}
-			cols = append(cols, col)
-			for p.curIs(',') {
-				p.advance() // consume ','
-				col, err = p.parseIdent()
-				if err != nil {
-					return nil, err
-				}
-				cols = append(cols, col)
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			join.Using = cols
 		}
 
 		join.Loc.End = p.prev.Loc.End
@@ -1256,9 +1509,26 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 		return nil, err
 	}
 
-	ref := &ast.TableRef{
-		Name: name,
-		Loc:  ast.Loc{Start: name.Loc.Start},
+	ref := &ast.TableRef{Name: name, Loc: name.Loc}
+
+	// AT | BEFORE ( … )
+	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
+		tt, err := p.parseTimeTravelClause()
+		if err != nil {
+			return nil, err
+		}
+		ref.TimeTravel = tt
+		ref.Loc.End = tt.Loc.End
+	}
+
+	// CHANGES ( … ) AT|BEFORE ( … ) [END ( … )]
+	if p.curIs(kwCHANGES) {
+		ch, err := p.parseChangesClause()
+		if err != nil {
+			return nil, err
+		}
+		ref.Changes = ch
+		ref.Loc.End = ch.Loc.End
 	}
 
 	if err := p.parseTableSuffix(ref); err != nil {
@@ -1270,10 +1540,10 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 // parseTableSuffix parses the chain of Snowflake clauses that may follow a
 // table primary, in the documented source order:
 //
-//	AT|BEFORE → CHANGES → MATCH_RECOGNIZE → PIVOT|UNPIVOT → [AS] alias → SAMPLE
+//	[AS] alias → MATCH_RECOGNIZE | PIVOT|UNPIVOT … → SAMPLE
 //
-// The aggregate alias position sits between PIVOT/UNPIVOT and SAMPLE (matching
-// `table1 AS t1 SAMPLE (25)` from the docs). ref already has its source set
+// RESAMPLE stands before or after the alias, and MATCH_RECOGNIZE, PIVOT and
+// UNPIVOT take an alias of their own after them. ref already has its source set
 // (Name / Subquery / FuncCall); this fills the clause fields, Alias, and the
 // final End location. Each branch is guarded by a keyword, so the function
 // makes progress only when a clause is actually present and is otherwise a
@@ -1281,93 +1551,63 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 func (p *Parser) parseTableSuffix(ref *ast.TableRef) error {
 	ref.Loc.End = p.prev.Loc.End
 
-	// AT | BEFORE ( … )
-	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
-		tt, err := p.parseTimeTravelClause()
-		if err != nil {
-			return err
-		}
-		ref.TimeTravel = tt
-		ref.Loc.End = tt.Loc.End
-	}
-
-	// CHANGES ( … ) AT|BEFORE ( … ) [END ( … )]
-	if p.curIs(kwCHANGES) {
-		ch, err := p.parseChangesClause()
-		if err != nil {
-			return err
-		}
-		ref.Changes = ch
-		ref.Loc.End = ch.Loc.End
-	}
-
-	// MATCH_RECOGNIZE ( … )
-	if p.curIs(kwMATCH_RECOGNIZE) {
-		mr, err := p.parseMatchRecognizeClause()
-		if err != nil {
-			return err
-		}
-		ref.MatchRecognize = mr
-		ref.Loc.End = mr.Loc.End
-		// MATCH_RECOGNIZE consumes its own trailing alias; only SAMPLE may
-		// follow (per the legacy grammar's clause ordering).
-		return p.parseTrailingSample(ref)
-	}
-
-	// PIVOT ( … ) | UNPIVOT ( … ) — possibly chained (`src PIVOT(...)
-	// PIVOT(...)`, official docs): each subsequent clause applies to the
-	// result of the previous one, so on the second and later clauses the ref
-	// is re-rooted in place with the prior contents moved to Nested.
-	pivoted := false
-	for p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT) {
-		if ref.Pivot != nil || ref.Unpivot != nil {
-			inner := &ast.TableRef{}
-			*inner = *ref
-			*ref = ast.TableRef{
-				Nested: inner,
-				Loc:    ast.Loc{Start: inner.Loc.Start, End: inner.Loc.End},
-			}
-		}
-		switch {
-		case p.curIs(kwPIVOT):
-			pv, err := p.parsePivotClause()
-			if err != nil {
-				return err
-			}
-			ref.Pivot = pv
-			ref.Loc.End = pv.Loc.End
-		case p.curIs(kwUNPIVOT):
-			uv, err := p.parseUnpivotClause()
-			if err != nil {
-				return err
-			}
-			ref.Unpivot = uv
-			ref.Loc.End = uv.Loc.End
-		}
-		pivoted = true
-	}
-	if pivoted {
-		// PIVOT/UNPIVOT consume their own trailing alias; only SAMPLE may
-		// follow.
-		return p.parseTrailingSample(ref)
+	if err := p.parseResample(ref); err != nil {
+		return err
 	}
 
 	// [AS] alias
-	if alias, has := p.parseOptionalAlias(); has {
+	if p.startsSourceTransform() {
+		// The clause has no alias before it.
+	} else if alias, has := p.parseOptionalAlias(); has {
 		ref.Alias = alias
 		ref.Loc.End = p.prev.Loc.End
+		if err := p.parseAliasColumns(ref); err != nil {
+			return err
+		}
+	}
+	if ref.Resample == nil {
+		if err := p.parseResample(ref); err != nil {
+			return err
+		}
+	}
 
-		// Derived column list: alias (c1, c2, …). Only valid on a derived
-		// table (subquery / VALUES); a parenthesis after a plain table name is
-		// not a column list and is left for the caller. Requires an explicit
-		// alias to precede it, which the IsEmpty guard above ensures.
-		if ref.Subquery != nil && p.curIs('(') {
-			cols, err := p.parseDerivedColumnList()
-			if err != nil {
+	// MATCH_RECOGNIZE ( … ), or PIVOT ( … ) | UNPIVOT ( … ), possibly chained
+	// (`src PIVOT(...) PIVOT(...)`, official docs). A clause applies to all that
+	// stands before it, so after another clause or an alias the ref is re-rooted
+	// in place with its contents moved to Nested. Each clause consumes its own
+	// trailing alias.
+	for p.startsSourceTransform() {
+		if ref.MatchRecognize != nil {
+			return p.syntaxErrorAtCur()
+		}
+		if ref.Pivot != nil || ref.Unpivot != nil || !ref.Alias.IsEmpty() {
+			inner := *ref
+			*ref = ast.TableRef{Nested: &inner, Loc: inner.Loc}
+		}
+		var alias ast.Ident
+		var err error
+		switch {
+		case p.curIs(kwPIVOT):
+			if ref.Pivot, err = p.parsePivotClause(); err == nil {
+				alias = ref.Pivot.Alias
+			}
+		case p.curIs(kwUNPIVOT):
+			if ref.Unpivot, err = p.parseUnpivotClause(); err == nil {
+				alias = ref.Unpivot.Alias
+			}
+		default:
+			if ref.MatchRecognize, err = p.parseMatchRecognizeClause(); err == nil {
+				alias = ref.MatchRecognize.Alias
+			}
+		}
+		if err != nil {
+			return err
+		}
+		ref.Loc.End = p.prev.Loc.End
+		if !alias.IsEmpty() {
+			if err := p.parseAliasColumns(ref); err != nil {
 				return err
 			}
-			ref.Columns = cols
-			ref.Loc.End = p.prev.Loc.End
 		}
 	}
 
@@ -1375,7 +1615,28 @@ func (p *Parser) parseTableSuffix(ref *ast.TableRef) error {
 	return p.parseTrailingSample(ref)
 }
 
-// parseDerivedColumnList parses a parenthesized derived-table column list:
+// parseAliasColumns parses the optional column list after an alias:
+// t (c1, c2, …).
+func (p *Parser) parseAliasColumns(ref *ast.TableRef) error {
+	if !p.curIs('(') {
+		return nil
+	}
+	cols, err := p.parseColumnNames()
+	if err != nil {
+		return err
+	}
+	ref.Columns = cols
+	ref.Loc.End = p.prev.Loc.End
+	return nil
+}
+
+// startsSourceTransform reports whether cur starts a MATCH_RECOGNIZE, a PIVOT or
+// an UNPIVOT.
+func (p *Parser) startsSourceTransform() bool {
+	return p.curIs(kwMATCH_RECOGNIZE) || p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT)
+}
+
+// parseColumnNames parses a parenthesized list of column names:
 //
 //	( col1 [, col2 …] )
 //
@@ -1383,7 +1644,7 @@ func (p *Parser) parseTableSuffix(ref *ast.TableRef) error {
 // non-empty (an empty "()" is rejected). Each iteration consumes one
 // identifier and either a ',' (continue) or ')' (stop), so the loop always
 // makes progress.
-func (p *Parser) parseDerivedColumnList() ([]ast.Ident, error) {
+func (p *Parser) parseColumnNames() ([]ast.Ident, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
@@ -1427,26 +1688,18 @@ func (p *Parser) parseTrailingSample(ref *ast.TableRef) error {
 //
 //	[ START WITH <condition> ] CONNECT BY [PRIOR] <condition> [ , … ]
 //
-// Snowflake documents START WITH before CONNECT BY. PRIOR appears as a
-// prefix operator inside the condition expressions (handled by the shared
-// expression parser). A bare START WITH with no following CONNECT BY is a
-// syntax error, surfaced by the CONNECT BY expect below.
+// START WITH may also follow CONNECT BY. PRIOR appears as a prefix operator
+// inside the condition expressions (handled by the shared expression parser). A
+// bare START WITH with no following CONNECT BY is a syntax error, surfaced by
+// the CONNECT BY expect below.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/connect-by
 func (p *Parser) parseConnectBy(stmt *ast.SelectStmt) error {
 	if !p.curIs(kwSTART) && !p.curIs(kwCONNECT) {
 		return nil
 	}
-
-	// Optional START WITH <condition>.
-	if p.curIs(kwSTART) {
-		p.advance() // consume START
-		if _, err := p.expect(kwWITH); err != nil {
-			return err
-		}
-		cond, err := p.parseExpr()
-		if err != nil {
-			return err
-		}
-		stmt.StartWith = cond
+	if err := p.parseStartWith(stmt); err != nil {
+		return err
 	}
 
 	// CONNECT BY <condition> [ , … ] (required when hierarchical clauses appear).
@@ -1465,7 +1718,26 @@ func (p *Parser) parseConnectBy(stmt *ast.SelectStmt) error {
 		return err
 	}
 	stmt.ConnectBy = conds
+	if len(conds) > 1 {
+		return nil
+	}
+	return p.parseStartWith(stmt)
+}
 
+// parseStartWith parses START WITH <condition> where stmt has none yet.
+func (p *Parser) parseStartWith(stmt *ast.SelectStmt) error {
+	if stmt.StartWith != nil || !p.curIs(kwSTART) {
+		return nil
+	}
+	p.advance() // consume START
+	if _, err := p.expect(kwWITH); err != nil {
+		return err
+	}
+	cond, err := p.parseExpr()
+	if err != nil {
+		return err
+	}
+	stmt.StartWith = cond
 	return nil
 }
 
@@ -1478,7 +1750,9 @@ func (p *Parser) parseConnectBy(stmt *ast.SelectStmt) error {
 //   - GROUP BY CUBE (expr, expr)
 //   - GROUP BY ROLLUP (expr, expr)
 //   - GROUP BY GROUPING SETS ((expr), (expr))
-//   - GROUP BY expr, expr
+//   - GROUP BY expr, expr, whose list may hold the three terms above
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/group-by
 func (p *Parser) parseGroupByClause() (*ast.GroupByClause, error) {
 	groupTok := p.advance() // consume GROUP
 	if _, err := p.expect(kwBY); err != nil {
@@ -1497,62 +1771,75 @@ func (p *Parser) parseGroupByClause() (*ast.GroupByClause, error) {
 		return clause, nil
 	}
 
-	// GROUP BY CUBE (...)
-	if p.curIs(kwCUBE) {
-		p.advance()
-		clause.Kind = ast.GroupByCube
-		items, err := p.parseParenExprList()
+	for {
+		item, err := p.parseGroupingTerm(true)
 		if err != nil {
 			return nil, err
 		}
-		clause.Items = items
-		clause.Loc.End = p.prev.Loc.End
-		return clause, nil
-	}
-
-	// GROUP BY ROLLUP (...)
-	if p.curIs(kwROLLUP) {
-		p.advance()
-		clause.Kind = ast.GroupByRollup
-		items, err := p.parseParenExprList()
-		if err != nil {
-			return nil, err
+		clause.Items = append(clause.Items, item)
+		if !p.curIs(',') {
+			break
 		}
-		clause.Items = items
-		clause.Loc.End = p.prev.Loc.End
-		return clause, nil
+		p.advance() // consume ','
 	}
-
-	// GROUP BY GROUPING SETS (...)
-	if p.curIs(kwGROUPING) {
-		// Check that the next token is SETS (keyword or ident)
-		if p.nextIs(kwSETS) || p.nextIsUnquotedWord("SETS") {
-			p.advance() // consume GROUPING
-			p.advance() // consume SETS
-			clause.Kind = ast.GroupByGroupingSets
-			items, err := p.parseParenExprList()
-			if err != nil {
-				return nil, err
-			}
-			clause.Items = items
-			clause.Loc.End = p.prev.Loc.End
-			return clause, nil
-		}
+	if grouping, ok := clause.Items[0].(*ast.GroupingExpr); ok && len(clause.Items) == 1 {
+		clause.Kind = grouping.Kind
+		clause.Items = grouping.Items
 	}
-
-	// Normal GROUP BY: comma-separated expressions
-	clause.Kind = ast.GroupByNormal
-	items, err := p.parseExprList()
-	if err != nil {
-		return nil, err
-	}
-	clause.Items = items
 	clause.Loc.End = p.prev.Loc.End
 	return clause, nil
 }
 
+// parseGroupingTerm parses one GROUP BY term: an expression, or a
+// *ast.GroupingExpr. A term of GROUPING SETS holds no GROUPING SETS itself,
+// which sets says.
+func (p *Parser) parseGroupingTerm(sets bool) (ast.Node, error) {
+	if err := p.enterNesting(); err != nil {
+		return nil, err
+	}
+	defer p.leaveNesting()
+
+	grouping := &ast.GroupingExpr{Loc: p.cur.Loc}
+	switch {
+	case p.curIs(kwCUBE) && p.nextIs('('):
+		grouping.Kind = ast.GroupByCube
+	case p.curIs(kwROLLUP) && p.nextIs('('):
+		grouping.Kind = ast.GroupByRollup
+	case sets && p.curIs(kwGROUPING) && p.nextIs(kwSETS):
+		grouping.Kind = ast.GroupByGroupingSets
+		p.advance() // consume GROUPING
+	default:
+		return p.parseExpr()
+	}
+	p.advance() // consume CUBE, ROLLUP or SETS
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	for {
+		var item ast.Node
+		var err error
+		if p.curIs('(') && p.nextIs(')') {
+			start := p.advance().Loc.Start
+			item = &ast.RowExpr{Loc: ast.Loc{Start: start, End: p.advance().Loc.End}}
+		} else if item, err = p.parseGroupingTerm(false); err != nil {
+			return nil, err
+		}
+		grouping.Items = append(grouping.Items, item)
+		if !p.curIs(',') {
+			break
+		}
+		p.advance() // consume ','
+	}
+	closeTok, err := p.expect(')')
+	if err != nil {
+		return nil, err
+	}
+	grouping.Loc.End = closeTok.Loc.End
+	return grouping, nil
+}
+
 // parseParenExprList parses ( expr, expr, ... ) — a parenthesized list of
-// expressions. Used by GROUP BY CUBE/ROLLUP/GROUPING SETS.
+// expressions.
 func (p *Parser) parseParenExprList() ([]ast.Node, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
@@ -1571,9 +1858,9 @@ func (p *Parser) parseParenExprList() ([]ast.Node, error) {
 // LIMIT / OFFSET / FETCH
 // ---------------------------------------------------------------------------
 
-// parseLimitOffsetFetch fills stmt.Limit, stmt.Offset, and stmt.Fetch
+// parseLimitOffsetFetch fills limit, offset, and fetch
 // by consuming any LIMIT, OFFSET, and FETCH clauses in any valid order.
-func (p *Parser) parseLimitOffsetFetch(stmt *ast.SelectStmt) error {
+func (p *Parser) parseLimitOffsetFetch(limit, offset *ast.Node, fetch **ast.FetchClause) error {
 	// LIMIT n [OFFSET n]
 	if p.curIs(kwLIMIT) {
 		p.advance() // consume LIMIT
@@ -1581,7 +1868,7 @@ func (p *Parser) parseLimitOffsetFetch(stmt *ast.SelectStmt) error {
 		if err != nil {
 			return err
 		}
-		stmt.Limit = limitExpr
+		*limit = limitExpr
 
 		if p.curIs(kwOFFSET) {
 			p.advance() // consume OFFSET
@@ -1589,19 +1876,22 @@ func (p *Parser) parseLimitOffsetFetch(stmt *ast.SelectStmt) error {
 			if err != nil {
 				return err
 			}
-			stmt.Offset = offsetExpr
+			*offset = offsetExpr
 		}
 		return nil
 	}
 
-	// OFFSET n [FETCH ...]
+	// OFFSET n [[ROW|ROWS] FETCH ...]
 	if p.curIs(kwOFFSET) {
 		p.advance() // consume OFFSET
 		offsetExpr, err := p.parseExpr()
 		if err != nil {
 			return err
 		}
-		stmt.Offset = offsetExpr
+		*offset = offsetExpr
+		if (p.curIs(kwROWS) || p.curIs(kwROW)) && p.nextIs(kwFETCH) {
+			p.advance() // consume ROWS or ROW
+		}
 	}
 
 	// FETCH [FIRST|NEXT] n [ROW|ROWS] [ONLY]
@@ -1632,7 +1922,7 @@ func (p *Parser) parseLimitOffsetFetch(stmt *ast.SelectStmt) error {
 			p.advance() // consume ONLY
 		}
 
-		stmt.Fetch = &ast.FetchClause{
+		*fetch = &ast.FetchClause{
 			Count: countExpr,
 			// p.prev is the last token consumed: ONLY, ROW/ROWS, or the
 			// end of the count expression.

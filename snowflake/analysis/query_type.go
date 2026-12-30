@@ -26,7 +26,7 @@ import (
 //     COMMENT, GRANT and REVOKE.
 func QueryTypeOf(node ast.Node) analysis.QueryType {
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOperationStmt,
+	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr,
 		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
 		return analysis.Select
 

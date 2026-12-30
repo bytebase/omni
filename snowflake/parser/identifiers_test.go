@@ -228,10 +228,19 @@ func TestParseObjectName_LeadingDot(t *testing.T) {
 }
 
 func TestParseObjectName_DoubleDot(t *testing.T) {
-	// "foo..bar" — error at the second dot.
-	_, err := testParseObjectName("foo..bar")
-	if err == nil {
-		t.Fatal("expected error for double dot, got nil")
+	// db..t leaves the schema out, which is PUBLIC.
+	// https://docs.snowflake.com/en/sql-reference/name-resolution
+	name, err := testParseObjectName("foo..bar")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if name.Database.Name != "foo" || name.Schema.Name != "PUBLIC" || name.Name.Name != "bar" {
+		t.Errorf("name = %+v", name)
+	}
+	for _, in := range []string{"foo...bar", "a.b..c", "..t", "foo.."} {
+		if _, err := testParseObjectName(in); err == nil {
+			t.Errorf("%s: expected an error", in)
+		}
 	}
 }
 

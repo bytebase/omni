@@ -27,15 +27,21 @@ func (q *querySpanExtractor) collectSelectPredicates(stmt *ast.SelectStmt) {
 	for _, condition := range stmt.ConnectBy {
 		q.collectConditionColumns(condition)
 	}
-	for _, item := range stmt.OrderBy {
+	q.collectTailPredicates(stmt.OrderBy, stmt.Limit, stmt.Offset, stmt.Fetch)
+}
+
+// collectTailPredicates records the columns the clauses that end a query read
+// to decide which rows return.
+func (q *querySpanExtractor) collectTailPredicates(orderBy []*ast.OrderItem, limit, offset ast.Node, fetch *ast.FetchClause) {
+	for _, item := range orderBy {
 		if item != nil {
 			q.collectNestedQueryColumns(item.Expr)
 		}
 	}
-	q.collectConditionColumns(stmt.Limit)
-	q.collectConditionColumns(stmt.Offset)
-	if stmt.Fetch != nil {
-		q.collectConditionColumns(stmt.Fetch.Count)
+	q.collectConditionColumns(limit)
+	q.collectConditionColumns(offset)
+	if fetch != nil {
+		q.collectConditionColumns(fetch.Count)
 	}
 }
 
@@ -112,6 +118,15 @@ func (q *querySpanExtractor) conditionColumns(expr ast.Node, bound map[string]bo
 		switch n := node.(type) {
 		case *ast.ColumnRef:
 			q.recordColumnRef(n, bound)
+			return false
+		case *ast.StarExpr:
+			columns, err := q.starColumns(n)
+			if err != nil {
+				q.setUntraced(n)
+			}
+			for _, column := range columns {
+				mergeSourceColumnSetInto(q.predicateColumns, column.SourceColumns)
+			}
 			return false
 		case *ast.DollarRef:
 			if n.Positional {
