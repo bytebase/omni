@@ -534,6 +534,25 @@ func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nSORT COLUMNS: (NAME: payload, DESCENDING)\nSKEWED AS DIRECTORIES\nSERDE PROPERTIES: 'a'='1', 'b'='2'\nLOCATION: file:/raw\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
 }
 
+func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {
+	t.Parallel()
+
+	text := definitions(engine.StarRocks, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{
+			Name:    "totals",
+			Columns: []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Aggregation: "SUM"}},
+			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Properties: map[string]string{"gram_num": "4"}}},
+			Layout:  &metadata.TableLayoutMetadata{KeyModel: "AGGREGATE", KeyColumns: []string{"k"}},
+		}},
+		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER"}},
+		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT 1", Refresh: "ASYNC"}},
+	}}})
+
+	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) PROPERTIES: 'gram_num'='4'", text[".totals"])
+	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER", text[".v"])
+	require.Equal(t, "MATERIALIZED VIEW mv AS\nSELECT 1\n\nREFRESH: ASYNC", text[".mv"])
+}
+
 func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 	t.Parallel()
 

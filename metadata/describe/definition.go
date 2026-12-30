@@ -456,6 +456,9 @@ func plainPartitions(partitions []*metadata.TablePartitionMetadata) string {
 		if count := partition.GetUseDefault(); count != "" && count != "0" {
 			definition += " PARTITIONS " + count
 		}
+		if facts := engineFacts(partition, ", "); facts != "" {
+			definition += " " + facts
+		}
 		if subpartitions := plainPartitions(partition.GetSubpartitions()); subpartitions != "" {
 			definition += "\n  " + strings.ReplaceAll(subpartitions, "\n", "\n  ")
 		}
@@ -707,9 +710,13 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 func engineFacts(object proto.Message, separator string) string {
 	m := object.ProtoReflect()
 	var facts []string
-	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks"} {
-		if field := m.Descriptor().Fields().ByName(name); field != nil && m.Has(field) {
+	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "properties"} {
+		switch field := m.Descriptor().Fields().ByName(name); {
+		case field == nil || !m.Has(field):
+		case field.Message() != nil && !field.IsMap():
 			facts = append(facts, messageFacts(m.Get(field).Message())...)
+		default:
+			facts = append(facts, fieldFact(field, m.Get(field)))
 		}
 	}
 	return strings.Join(facts, separator)
@@ -718,32 +725,33 @@ func engineFacts(object proto.Message, separator string) string {
 func messageFacts(m protoreflect.Message) []string {
 	var facts []string
 	for i := range m.Descriptor().Fields().Len() {
-		field := m.Descriptor().Fields().Get(i)
-		if !m.Has(field) {
-			continue
+		if field := m.Descriptor().Fields().Get(i); m.Has(field) {
+			facts = append(facts, fieldFact(field, m.Get(field)))
 		}
-		label, value := strings.ToUpper(strings.ReplaceAll(string(field.Name()), "_", " ")), m.Get(field)
-		var values []string
-		switch {
-		case field.IsMap():
-			value.Map().Range(func(key protoreflect.MapKey, value protoreflect.Value) bool {
-				values = append(values, sqlString(key.String())+"="+sqlString(value.String()))
-				return true
-			})
-			slices.Sort(values)
-		case field.IsList():
-			for i := range value.List().Len() {
-				values = append(values, factValue(field, value.List().Get(i)))
-			}
-		case field.Kind() == protoreflect.BoolKind:
-			facts = append(facts, label)
-			continue
-		default:
-			values = []string{factValue(field, value)}
-		}
-		facts = append(facts, plainFact(label, strings.Join(values, ", ")))
 	}
 	return facts
+}
+
+func fieldFact(field protoreflect.FieldDescriptor, value protoreflect.Value) string {
+	label := strings.ToUpper(strings.ReplaceAll(string(field.Name()), "_", " "))
+	var values []string
+	switch {
+	case field.IsMap():
+		value.Map().Range(func(key protoreflect.MapKey, value protoreflect.Value) bool {
+			values = append(values, sqlString(key.String())+"="+sqlString(value.String()))
+			return true
+		})
+		slices.Sort(values)
+	case field.IsList():
+		for i := range value.List().Len() {
+			values = append(values, factValue(field, value.List().Get(i)))
+		}
+	case field.Kind() == protoreflect.BoolKind:
+		return label
+	default:
+		values = []string{factValue(field, value)}
+	}
+	return plainFact(label, strings.Join(values, ", "))
 }
 
 func factValue(field protoreflect.FieldDescriptor, value protoreflect.Value) string {
@@ -805,6 +813,9 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	// Only ClickHouse syncs the granularity of a data-skipping index.
 	if granularity := index.GetGranularity(); granularity > 0 {
 		definition += fmt.Sprintf(" GRANULARITY %d", granularity)
+	}
+	if facts := engineFacts(index, ", "); facts != "" {
+		definition += " " + facts
 	}
 	return definition
 }
