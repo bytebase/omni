@@ -796,7 +796,7 @@ func (p *Parser) parseScriptFor() (ast.Node, error) {
 func (p *Parser) startsReverseRange() bool {
 	next := p.peekNext().Type
 	return next != kwDO && next != kwSCRIPT_LOOP &&
-		(next >= tokInt && next < tokDoubleColon || next >= 700 || next == '(' || next == '-' || next == ':')
+		(next >= tokInt && next < tokDoubleColon || next >= 700 || next == '(' || next == '-' || next == '+' || next == ':')
 }
 
 // parseScriptLoopBody parses the body of a FOR or a WHILE and its label:

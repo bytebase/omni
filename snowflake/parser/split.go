@@ -103,7 +103,7 @@ func Split(input string) []Segment {
 	holdsBody := false // whether the statement can have a block for a body
 	parens := 0        // the parentheses open in the statement
 	prev := tokEOF
-	takesStatement := false      // whether prev is the = of := or ASYNC
+	takesStatement := false      // whether prev is :=, DEFAULT or the ASYNC of a child job
 	parenHoldsStatement := false // whether prev is the ( of r := (...) or ASYNC (...)
 	startStatement := func() { starts, parens = true, 0 }
 
@@ -146,7 +146,7 @@ func Split(input string) []Segment {
 		case kwBEGIN, kwDECLARE:
 			// ALTER ALERT ... MODIFY ACTION BEGIN has no AS.
 			isBody := holdsBody && parens == 0 && (prev == kwAS || prev == kwACTION) ||
-				parenHoldsStatement && (next.Type == tokIdent || next.Type >= kwABORT)
+				parenHoldsStatement && startsBlockStatement(next)
 			switch {
 			case !started && !isBody:
 				// A name.
@@ -210,8 +210,9 @@ func Split(input string) []Segment {
 				open = open[:len(open)-1]
 			}
 		}
-		parenHoldsStatement = inBlock && tok.Type == int('(') && takesStatement
-		takesStatement = prev == int(':') && tok.Type == int('=') || tokIsWord(tok, "ASYNC")
+		parenHoldsStatement = top() != noConstruct && tok.Type == int('(') && takesStatement
+		takesStatement = prev == int(':') && tok.Type == int('=') || tok.Type == kwDEFAULT ||
+			tokIsWord(tok, "ASYNC") && (started || takesStatement)
 		prev, tok = tok.Type, next
 	}
 
@@ -238,6 +239,16 @@ func isTCLBeginFollower(tok Token) bool {
 		return true
 	}
 	return false
+}
+
+// startsBlockStatement reports whether tok, after ( BEGIN, starts a statement of
+// a block. After a column named BEGIN, the expression goes on instead.
+func startsBlockStatement(tok Token) bool {
+	switch tok.Type {
+	case kwIS, kwAND, kwOR, kwNOT, kwIN, kwBETWEEN, kwLIKE, kwILIKE, kwRLIKE, kwCOLLATE:
+		return false
+	}
+	return (isNameToken(tok.Type) || tok.Type >= kwABORT) && !tokIsWord(tok, "REGEXP")
 }
 
 // valueFollows reports whether an expression needs a value after a token of

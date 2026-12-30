@@ -1152,6 +1152,10 @@ func TestScript_AcceptedForms(t *testing.T) {
 		"RETURN TABLE(r);",
 		"RETURN TABLE(RESULTSET_FROM_CURSOR(c));",
 		"SHOW TABLES ->> SELECT * FROM $1;",
+		"LET r RESULTSET DEFAULT (BEGIN LOOP BREAK; END LOOP; END); RETURN 1;",
+		"SELECT async(begin IS NULL);",
+		"x := (begin IS NULL);",
+		"x := (begin REGEXP 'a');",
 		"FOR i IN 1 TO 3 DO NULL; END FOR;",
 		"FOR i IN REVERSE 1 TO 3 LOOP NULL; END LOOP;",
 		"NULL; EXCEPTION WHEN a OR OTHER CONTINUE THEN NULL;",
@@ -1161,6 +1165,12 @@ func TestScript_AcceptedForms(t *testing.T) {
 			t.Errorf("%s: Split cuts it into %d statements", sql, len(segments)-1)
 		}
 		mustScriptBlock(t, sql)
+	}
+	for _, bound := range []string{"1", "+1", "-1", "(1)", ":a", "a"} {
+		loop, ok := firstBodyStmt(t, mustScriptBlock(t, "BEGIN FOR i IN REVERSE "+bound+" TO 3 DO NULL; END FOR; END")).(*ast.ScriptForStmt)
+		if !ok || !loop.Reverse {
+			t.Errorf("FOR i IN REVERSE %s does not count down", bound)
+		}
 	}
 	block := mustScriptBlock(t, "DECLARE p PROCEDURE () RETURNS INT AS BEGIN RETURN 1; END; BEGIN CALL p(); END")
 	if d := decl(t, block, 0); d.Procedure == nil {
