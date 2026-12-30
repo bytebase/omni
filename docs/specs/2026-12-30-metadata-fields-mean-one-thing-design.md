@@ -26,9 +26,9 @@ The proposal is to store parts, give each part one meaning, and build a statemen
 1. **One fact, one field.** A field means the same in every engine, and no fact is stored twice.
 2. **Text only for what is text:** an expression, a view's query, the body of a trigger or an event, a routine's source.
 3. **A whole `CREATE` only where the text is source code, or the server states nothing better.** §4 lists these. Beside the text, only the object's name and signature and what the text does not state are stored. The name field is the object's name, whatever the text says.
-4. **Nothing is lost silently.** When a sync meets a clause no field holds, it stores the server's statement for that object, and a dump writes that statement.
+4. **A sync writes parts only, and does not fail on what it cannot read.** A statement is read clause by clause, so one that omni's parser refuses still gives its parts. The sync logs a clause no field holds, and the field that held whole statements is only ever read.
 
-So the old field stays readable for good, for that object and for metadata stored before (§5). A comparison cannot see such a clause, as today, and says that it could not read the object.
+The cost is that a dump leaves such a clause out until it gets a field. The test that holds the written statement to the server's (§8) shows a new clause of the forms it covers when a new release is added to it. Writing the whole statement in that case would keep the clause, but then the old field could never be removed. A status omni does not know is stored as disabled, since an event left off does less harm than one turned on.
 
 ## 3. What changes
 
@@ -197,7 +197,9 @@ Eight engines generate a migration from two snapshots: PostgreSQL, CockroachDB, 
 
 - No database needs a resync before it can be dumped or compared, unlike after #2526, because the old strings hold every fact the sync read.
 - **What the old sync never read stays unknown.** An old PostgreSQL snapshot does not say which triggers were disabled. If that were read as *enabled*, a comparison would write `ENABLE TRIGGER` for a trigger someone turned off. So the facts of §3.6 need a *not recorded* value, and a comparison skips them when either side has it.
-- A string that does not parse is dumped as it is, without its definer, as rule 4 says.
+- A stored string is read the same way as the server's statement in a sync. One with no body is no `CREATE EVENT`, and is dumped as it is.
+- **Bytebase reads stored metadata when it compares schemas, exports SDL or applies a declarative release.** A changelog's snapshot is never written again, and a database syncs on a schedule only where an interval is set, so the old form does not go away by itself. The dump text stored beside the metadata is shown as it is.
+- **Bytebase's API has to carry the parts.** Its schema editor sends the metadata through `v1.EventMetadata`, which has only `definition`. An event that comes back without its parts stops the migration with an error, so that conversion has to change with the omni version.
 - An earlier version of step 1 left the conversion to Bytebase, and failed on metadata that was not converted. That would have broken the dump of every stored schema with an event until Bytebase called it.
 - The cost is a parse of each old string on each load until the database is synced again. This is not measured, and should be on a schema with thousands of indexes before step 3.
 
@@ -243,7 +245,7 @@ Redshift's part of item 4 is only to stop writing the string: nothing under `red
 | Q1 | What happens to the definer of an event, trigger or view in the MySQL family? | Store it in a field, and leave it out of the dump and the comparison for all of them. Writing it can break a restore: a trigger whose definer does not exist is created, and then every insert into its table fails; and an ordinary account may not create an object for another one (both measured). This changes the event, whose restore script wrote the definer, so a restored event runs as whoever restored it |
 | Q2 | Does the old form get converted on load, or read by every reader? | By one function per object in omni, which every reader calls (§5) |
 | Q3 | Does Bytebase's API keep `definition` for these objects? | No. It carries the parts, as omni does, and a page that shows a statement asks omni to write one. This changes what an API client sees, so it needs a line in Bytebase's release notes |
-| Q4 | What does a dump do with a clause no field holds? | Write the server's statement, which the sync stores for that object (rule 4) |
+| Q4 | What does a dump do with a clause no field holds? | Leave it out, and log it in the sync (rule 4) |
 
 ## 8. What was measured
 

@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"regexp"
 	"slices"
 	"strconv"
@@ -701,11 +702,9 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	var events []*metadatapb.EventMetadata
 	if err := d.showCreate(ctx, "EVENT", names, func(i int, statement string) {
 		event := listed[i]
-		event.Body = catalog.EventBody(statement)
-		if event.Body == "" {
-			// A dump writes the statement of an event that holds one, and does not
-			// lose it.
-			event.Definition = statement
+		var unread string
+		if event.Body, unread = catalog.EventBody(statement); unread != "" {
+			slog.Warn("cannot read a clause of an event, no dump can write it", slog.String("database", databaseName), slog.String("event", event.Name), slog.String("clause", unread))
 		}
 		events = append(events, event)
 	}); err != nil {
@@ -718,12 +717,14 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 // is SLAVESIDE_DISABLED.
 func eventStatus(status string) metadatapb.EventMetadata_Status {
 	switch {
-	case status == "DISABLED":
-		return metadatapb.EventMetadata_STATUS_DISABLED
+	case status == "ENABLED":
+		return metadatapb.EventMetadata_STATUS_ENABLED
 	case strings.HasSuffix(status, "SIDE_DISABLED"):
 		return metadatapb.EventMetadata_STATUS_REPLICA_DISABLED
 	default:
-		return metadatapb.EventMetadata_STATUS_ENABLED
+		// A status of a newer release: an event left off does less harm than one
+		// turned on.
+		return metadatapb.EventMetadata_STATUS_DISABLED
 	}
 }
 

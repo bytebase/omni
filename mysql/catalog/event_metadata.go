@@ -14,7 +14,7 @@ import (
 // CREATE EVENT, and eventParts reads them from one.
 
 // UpgradeMetadata states by its parts each event that an older sync stored as
-// its CREATE EVENT. An event whose statement does not read is left as it is.
+// its CREATE EVENT.
 func UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
 	for _, schema := range meta.GetSchemas() {
 		for i, event := range schema.GetEvents() {
@@ -24,15 +24,14 @@ func UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
 }
 
 // upgradedEvent returns an event by its parts: event itself, or the parts of
-// the CREATE EVENT that an older sync stored. It returns event where that
-// statement does not read. SHOW CREATE EVENT doubles the backslashes of a
+// the CREATE EVENT that an older sync stored. SHOW CREATE EVENT doubles the backslashes of a
 // comment under every sql_mode.
 func upgradedEvent(event *metadata.EventMetadata) *metadata.EventMetadata {
 	if event.GetDefinition() == "" {
 		return event
 	}
-	parts, err := eventParts(event.GetDefinition(), mysqlparser.LexOptions{ANSIQuotes: true})
-	if err != nil {
+	parts, _, ok := eventParts(event.GetDefinition(), mysqlparser.LexOptions{ANSIQuotes: true})
+	if !ok {
 		return event
 	}
 	parts.Name = event.GetName()
@@ -43,54 +42,135 @@ func upgradedEvent(event *metadata.EventMetadata) *metadata.EventMetadata {
 	return parts
 }
 
-// EventBody returns the body of the server's CREATE EVENT statement, or "" for
-// one that does not read, such as one with a clause no field holds.
-func EventBody(statement string) string {
-	parts, err := eventParts(statement, mysqlparser.LexOptions{ANSIQuotes: true})
-	if err != nil {
-		return ""
-	}
-	return parts.GetBody()
+// EventBody returns the body of the server's CREATE EVENT statement, and the
+// words before it that belong to no clause the metadata has a field for.
+func EventBody(statement string) (body, unread string) {
+	parts, unread, _ := eventParts(statement, mysqlparser.LexOptions{ANSIQuotes: true})
+	return parts.GetBody(), unread
 }
 
-// eventParts returns the parts a CREATE EVENT states, whose header lex reads. A
-// server's header writes no string in '"', and quotes names so under ANSI_QUOTES.
-// The body is cut as text, so one written under any sql_mode reads.
-func eventParts(statement string, lex mysqlparser.LexOptions) (*metadata.EventMetadata, error) {
+// eventParts returns the parts a CREATE EVENT states, but for its name, whose
+// header lex reads. A server's header writes no string in '"', and quotes names
+// so under ANSI_QUOTES. The statement is read clause by clause and not parsed, so
+// that one of a release newer than the parser reads too: unread is what belongs
+// to no clause below. The body is cut as text. ok is false for a statement with
+// no body, which is no CREATE EVENT.
+func eventParts(statement string, lex mysqlparser.LexOptions) (event *metadata.EventMetadata, unread string, ok bool) {
 	header, body, ok := cutEventBody(statement, lex)
 	if !ok {
-		return nil, errors.New("not a CREATE EVENT statement")
+		return nil, "", false
 	}
-	list, err := mysqlparser.ParseWithOptions(header+"\nDO SELECT 1", mysqlparser.ParseOptions{Lex: lex})
-	if err != nil {
-		return nil, err
+	event = &metadata.EventMetadata{
+		Definer: accountName(eventDefiner(header, lex)),
+		Status:  metadata.EventMetadata_STATUS_ENABLED,
+		Body:    body,
 	}
-	var stmt *nodes.CreateEventStmt
-	if list != nil && len(list.Items) == 1 {
-		stmt, _ = list.Items[0].(*nodes.CreateEventStmt)
+	tokens := lex.Tokenize(header)
+	word := func(i int) string {
+		if i >= len(tokens) {
+			return ""
+		}
+		return strings.ToUpper(header[tokens[i].Loc:tokens[i].End])
 	}
-	if stmt == nil {
-		return nil, errors.New("not a CREATE EVENT statement")
+	follow := func(i int, words ...string) bool {
+		for j, w := range words {
+			if word(i+j) != w {
+				return false
+			}
+		}
+		return true
 	}
-	event := &metadata.EventMetadata{
-		Name:                 stmt.Name,
-		Definer:              accountName(eventDefiner(header, lex)),
-		Comment:              stmt.Comment,
-		OnCompletionPreserve: canonicalOnCompletion(stmt.OnCompletion) == "PRESERVE",
-		Body:                 body,
+
+	i := 0
+	for i < len(tokens) && !follow(i, "ON", "SCHEDULE") {
+		i++
 	}
-	switch canonicalEventStatus(stmt.Enable) {
-	case "DISABLE":
+	start := i + 2
+	i = scheduleEnd(word, start, len(tokens))
+	if start < min(i, len(tokens)) {
+		setEventSchedule(event, header[tokens[start].Loc:tokens[i-1].End])
+	}
+
+	var others []string
+	statusStated := false
+	for i < len(tokens) {
+		switch {
+		case follow(i, "ON", "COMPLETION", "NOT", "PRESERVE"):
+			i += 4
+		case follow(i, "ON", "COMPLETION", "PRESERVE"):
+			event.OnCompletionPreserve = true
+			i += 3
+		case follow(i, "ENABLE"):
+			statusStated = true
+			i++
+		case follow(i, "DISABLE", "ON", "SLAVE"), follow(i, "DISABLE", "ON", "REPLICA"):
+			event.Status, statusStated = metadata.EventMetadata_STATUS_REPLICA_DISABLED, true
+			i += 3
+		case follow(i, "DISABLE"):
+			event.Status, statusStated = metadata.EventMetadata_STATUS_DISABLED, true
+			i++
+		case follow(i, "COMMENT") && i+1 < len(tokens):
+			event.Comment = tokens[i+1].Str
+			i += 2
+		default:
+			others = append(others, header[tokens[i].Loc:tokens[i].End])
+			i++
+		}
+	}
+	if len(others) > 0 && !statusStated {
+		// A status of a newer release: an event left off does less harm than one
+		// turned on.
 		event.Status = metadata.EventMetadata_STATUS_DISABLED
-	case "DISABLE ON SLAVE":
-		event.Status = metadata.EventMetadata_STATUS_REPLICA_DISABLED
-	default:
-		event.Status = metadata.EventMetadata_STATUS_ENABLED
 	}
-	if stmt.Schedule != nil {
-		setEventSchedule(event, stmt.Schedule.RawText)
+	return event, strings.Join(others, " "), true
+}
+
+// scheduleEnd returns the index of the token after the schedule that begins at
+// start. A schedule is a run of values, and a word that follows a value is the
+// unit of an interval, STARTS, ENDS, or the first word of the next clause.
+func scheduleEnd(word func(int) string, start, count int) int {
+	depth := 0
+	interval, value := false, false
+	for i := start; i < count; i++ {
+		w := word(i)
+		switch {
+		case w == "(":
+			depth++
+			value = false
+		case w == ")":
+			depth--
+			value = true
+		case depth > 0:
+		case w == "ON" || w == "ENABLE" || w == "DISABLE" || w == "COMMENT":
+			return i
+		case w == "EVERY" || w == "INTERVAL":
+			interval, value = true, false
+		case w == "AT" || w == "STARTS" || w == "ENDS" || w == "DIV" || w == "MOD" || w == "COLLATE":
+			value = false
+		case isPlainWord(w) && value:
+			if !interval {
+				return i
+			}
+			interval = false
+		case isPlainWord(w):
+			// A function, or the type of the literal that follows.
+		default:
+			// A literal ends in a quote or a digit, and an operator does not.
+			last := w[len(w)-1]
+			value = last == '\'' || last == '"' || last == '`' || '0' <= last && last <= '9'
+		}
 	}
-	return event, nil
+	return max(start, count)
+}
+
+// isPlainWord says whether w is an unquoted word.
+func isPlainWord(w string) bool {
+	for i := range len(w) {
+		if c := w[i]; c != '_' && (c < 'A' || c > 'Z') && (i == 0 || c < '0' || c > '9') {
+			return false
+		}
+	}
+	return w != ""
 }
 
 // eventDefiner returns the account a CREATE EVENT header names, as it is written.
@@ -313,11 +393,11 @@ var eventCommentEscapes = strings.NewReplacer("\\", "\\\\", "'", "''", "\n", "\\
 // eventStatement returns the CREATE EVENT that makes event, in the form of
 // SHOW CREATE EVENT without its DEFINER. noBackslash says that the statement
 // runs under NO_BACKSLASH_ESCAPES. An event with no body, which the account may
-// not read, has no statement, and one stored as a statement that does not read
-// as parts has that statement.
+// not read, has no statement.
 func eventStatement(event *metadata.EventMetadata, noBackslash bool) string {
 	event = upgradedEvent(event)
 	if event.GetDefinition() != "" {
+		// It has no body, so it is no CREATE EVENT.
 		return textDefinition(event.GetDefinition())
 	}
 	if event.GetBody() == "" {
@@ -338,20 +418,20 @@ func eventStatement(event *metadata.EventMetadata, noBackslash bool) string {
 	return b.String()
 }
 
-// loadEvent installs a synced event.
+// loadEvent installs a synced event. One that this parser does not read, whose
+// body is of a newer release, is held as text.
 func (c *Catalog) loadEvent(event *metadata.EventMetadata) error {
-	asText := sqlModeReadsAsText(event.GetSqlMode())
 	event = upgradedEvent(event)
-	statement := eventStatement(event, asText && noBackslashEscapes(event.GetSqlMode()))
-	var err error
+	if event.GetDefinition() != "" {
+		return errors.New("not a CREATE EVENT statement")
+	}
 	db := c.GetDatabase(c.CurrentDatabase())
-	if asText && statement != "" {
-		err = c.defineEventText(db, event.GetName(), createHeader{}, statement, nil)
-	} else {
-		var stmt *nodes.CreateEventStmt
-		if stmt, err = parseFirstStatement[*nodes.CreateEventStmt](statement); err == nil {
-			err = c.DefineEvent(stmt)
-		}
+	stmt, err := parseFirstStatement[*nodes.CreateEventStmt](eventStatement(event, false))
+	text := eventStatement(event, noBackslashEscapes(event.GetSqlMode()))
+	if text != "" && (err != nil || sqlModeReadsAsText(event.GetSqlMode())) {
+		err = c.defineEventText(db, event.GetName(), createHeader{}, text, nil)
+	} else if err == nil {
+		err = c.DefineEvent(stmt)
 	}
 	if err != nil {
 		return err
@@ -369,9 +449,9 @@ func eventMetadata(e *Event) *metadata.EventMetadata {
 	if e.Definition != "" {
 		lex = sqlModeLexOptions(e.SQLMode)
 	}
-	event, err := eventParts(statement, lex)
-	if err != nil {
-		event = &metadata.EventMetadata{Definition: statement}
+	event, _, ok := eventParts(statement, lex)
+	if !ok {
+		event = &metadata.EventMetadata{}
 	}
 	event.Name = e.Name
 	event.Definer = accountName(e.Definer)
