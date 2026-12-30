@@ -1530,7 +1530,8 @@ func (c *Catalog) setSnapshotNotNullConstraints(o *metadataObject) {
 		if nn.Name != name {
 			c.yieldGuessedName(rel.OID, name)
 		}
-		nn.Name, nn.nameGuessed, nn.nameChosen = name, false, false
+		c.nameConstraint(nn, name)
+		nn.nameGuessed, nn.nameChosen = false, false
 		nn.ConNoInherit = col.GetNotNullNoInherit()
 		nn.Validated = !col.GetNotNullNotValidated()
 		// The sync reads locality for an ordinary table alone, as it does a
@@ -1590,7 +1591,8 @@ func (c *Catalog) setSnapshotPartitionNotNullConstraints(o *metadataObject) {
 		if nn.Name != m.GetName() {
 			c.yieldGuessedName(rel.OID, m.GetName())
 		}
-		nn.Name, nn.nameGuessed, nn.nameChosen = m.GetName(), false, false
+		c.nameConstraint(nn, m.GetName())
+		nn.nameGuessed, nn.nameChosen = false, false
 		nn.ConNoInherit = m.GetNoInherit()
 		nn.Validated = !m.GetNotValidated()
 	}

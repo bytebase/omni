@@ -1632,6 +1632,7 @@ func (c *Catalog) snapshotAlterState() (func(), *Catalog) {
 
 		c.constraints = make(map[uint32]*Constraint, len(snap.constraints))
 		c.consByRel = make(map[uint32][]*Constraint, len(snap.consByRel))
+		c.consByName = make(map[string][]*Constraint, len(snap.consByName))
 		for oid, cc := range snap.constraints {
 			con := origCons[oid]
 			if con == nil {
@@ -1641,6 +1642,7 @@ func (c *Catalog) snapshotAlterState() (func(), *Catalog) {
 			}
 			c.constraints[oid] = con
 			c.consByRel[con.RelOID] = append(c.consByRel[con.RelOID], con)
+			c.consByName[con.Name] = append(c.consByName[con.Name], con)
 		}
 
 		c.sequenceByOID = make(map[uint32]*Sequence, len(snap.sequenceByOID))
@@ -3345,7 +3347,7 @@ func (c *Catalog) renameIndexRelation(schema *Schema, idx *Index, newName string
 	idx.Name = newName
 	schema.Indexes[newName] = idx
 	if con != nil {
-		con.Name = newName
+		c.nameConstraint(con, newName)
 	}
 	return nil
 }
@@ -3633,7 +3635,8 @@ func (c *Catalog) renameConstraint(stmt *nodes.RenameStmt) error {
 		return err
 	}
 	for _, con := range toRename {
-		con.Name, con.nameGuessed, con.nameChosen = newName, false, false
+		c.nameConstraint(con, newName)
+		con.nameGuessed, con.nameChosen = false, false
 	}
 	return nil
 }
