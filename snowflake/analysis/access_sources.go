@@ -26,6 +26,9 @@ type namedSources struct {
 	// unnamed says why the text does not name everything the statement reads,
 	// or is nil.
 	unnamed error
+	// elsewhere is set for a statement that returns what no table holds: it
+	// reads a variable, or calls a function that is not in valueFunctions.
+	elsewhere bool
 }
 
 // sourcesOf returns what node names. A statement that defines or maintains an
@@ -129,6 +132,14 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 		return nil
 	case *ast.TableRef:
 		w.tableRef(n)
+	case *ast.FuncCallExpr:
+		if !unqualified(&n.Name) || !n.Method.IsEmpty() || !valueFunctions()[normalizeIdentifier(n.Name.Name)] {
+			w.sources.elsewhere = true
+		}
+	case *ast.DollarRef:
+		w.sources.elsewhere = w.sources.elsewhere || !n.Positional
+	case *ast.BindVariable:
+		w.sources.elsewhere = true
 	case *ast.InsertStmt:
 		w.sources.addTable(n.Target)
 	case *ast.InsertMultiStmt:
