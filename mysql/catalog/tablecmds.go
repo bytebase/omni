@@ -378,6 +378,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 		if _, exists := tbl.colByName[colKey]; exists {
 			return errDupColumn(colDef.Name)
 		}
+		if declared {
+			if err := checkColumnName(colDef.Name); err != nil {
+				return err
+			}
+		}
 
 		col := &Column{
 			Position: i + 1,
@@ -715,6 +720,10 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if declared && constraintHasFunctionalKeyPart(con) {
 				return errFunctionalIndexPrimaryKey()
 			}
+			// The name is not kept, and MySQL still checks it (prepare_key).
+			if err := checkNameLength(con.Name); err != nil {
+				return err
+			}
 			if hasPK {
 				return errMultiplePriKey()
 			}
@@ -849,6 +858,11 @@ func (c *Catalog) createTable(stmt *nodes.CreateTableStmt, declared bool, source
 			if conName == "" {
 				unnamedFKCount++
 				conName = fmt.Sprintf("%s_ibfk_%d", tableName, unnamedFKCount)
+				if isInnoDBEngine(tbl.Engine) {
+					if err := checkNameLength(conName); err != nil {
+						return err
+					}
+				}
 			}
 			if isInnoDBEngine(tbl.Engine) && foreignKeyConstraintNameExists(db, tbl, conName) {
 				return errFKDupName(conName)
@@ -1769,6 +1783,13 @@ func validatePartitionClauseShape(tbl *Table, pc *nodes.PartitionClause) error {
 	if err := checkPartitionNamesUnique(pc.Partitions); err != nil {
 		return err
 	}
+	subparts := 0
+	if partitionClauseHasSubpartitions(pc) {
+		subparts = max(pc.NumSubParts, 1)
+	}
+	if err := checkPartitionNames(pc.Partitions, subparts); err != nil {
+		return err
+	}
 	if pc.Type == nodes.PartitionRange && len(pc.Columns) > 0 {
 		// RANGE COLUMNS takes MAXVALUE in any partition: what it requires is
 		// bounds that strictly increase, compared column by column, and it
@@ -2539,7 +2560,10 @@ func allocIndexName(tbl *Table, baseName string) string {
 }
 
 func validateNonPrimaryIndexName(name string) error {
-	if strings.EqualFold(name, "PRIMARY") {
+	if err := checkNameLength(name); err != nil {
+		return err
+	}
+	if strings.EqualFold(name, "PRIMARY") || endsInSpace(name) {
 		return errWrongNameForIndex(name)
 	}
 	return nil

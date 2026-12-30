@@ -283,6 +283,9 @@ func checkPartitionDefinitions(tbl *Table, pc *nodes.PartitionClause) error {
 		return err
 	}
 	pi := buildPartitionInfo(pc)
+	if err := checkPartitionNameLengths(pi.Type, pc.Partitions); err != nil {
+		return err
+	}
 	return checkPartitionSequence(tbl, pi, pi.Partitions)
 }
 

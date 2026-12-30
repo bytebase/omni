@@ -4305,6 +4305,13 @@ func (c *Catalog) processUtility(stmt nodes.Node, source string) error {
 			return errUnknownSystemVariable(a.SystemVariable)
 		}
 	}
+	// An SDL may hold a name the server already stores: a rename of its table
+	// gives a foreign key one past 64 characters on 5.7.
+	if !c.loadingSDL {
+		if err := checkStatementNames(stmt); err != nil {
+			return err
+		}
+	}
 	if err := validateExpressionSemantics(stmt); err != nil {
 		return err
 	}

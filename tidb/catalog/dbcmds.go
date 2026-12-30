@@ -59,6 +59,9 @@ func (c *Catalog) createDatabase(stmt *nodes.CreateDatabaseStmt) error {
 			return err
 		}
 	}
+	if err := checkNameLength(name); err != nil {
+		return err
+	}
 	db := newDatabase(name, charset, collation)
 	db.PlacementPolicy = resolvePolicyRef(placementPolicy)
 	db.TiFlashReplica = tiFlashReplica

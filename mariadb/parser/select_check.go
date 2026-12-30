@@ -210,10 +210,7 @@ func (p *Parser) refuseSequenceCall(fc *nodes.FuncCallExpr) error {
 			return err
 		}
 	}
-	if identifierNameRefused(ref.Column) {
-		return &ParseError{Message: "Incorrect table name '" + ref.Column + "'", Position: fc.Loc.Start}
-	}
-	return nil
+	return refuseTableName(ref.Column, fc.Loc.Start)
 }
 
 // fitsNegatedInt64 reports whether the digits, with a minus sign, are an int64: at most

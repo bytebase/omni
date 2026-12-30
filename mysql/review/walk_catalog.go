@@ -277,6 +277,11 @@ var catalogCodes = map[int]review.FindingCode{
 	1061: review.DuplicateName,
 	1068: review.NameTaken,
 	1280: review.ReservedName,
+	1059: review.NameTooLong,
+	1102: review.UnsupportedForm,
+	1103: review.UnsupportedForm,
+	1166: review.UnsupportedForm,
+	1567: review.UnsupportedForm,
 	1553: review.IndexBacksConstraint,
 }
 
