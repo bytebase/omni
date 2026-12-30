@@ -24,25 +24,16 @@ import (
 // belong in a tape, and TestLiveSyncDatabaseShare needs a second account that
 // shares a database in.
 
-// dsnVariables are the environment variables a live test accepts, in the order
-// it reads them.
-var dsnVariables = []string{"SNOWFLAKE_DSN", "SNOWFLAKE_COMPAT_DSN"}
-
-// liveConfig reads the account's connection settings out of the first DSN
-// variable that is set, and skips the test when none is. The DSN is written in
+// liveConfig reads the account's connection settings out of SNOWFLAKE_DSN, and
+// skips the test when it is not set. The DSN is written in
 // gosnowflake's own form, user[:password]@account[/database][?warehouse=w],
 // which is the form a Snowflake user already has.
 func liveConfig(t *testing.T) driver.Config {
 	t.Helper()
-	var dsn, variable string
-	for _, name := range dsnVariables {
-		if value := os.Getenv(name); value != "" {
-			dsn, variable = value, name
-			break
-		}
-	}
+	const variable = "SNOWFLAKE_DSN"
+	dsn := os.Getenv(variable)
 	if dsn == "" {
-		t.Skipf("no %s to reach an account: the live tests need a scratch Snowflake account (a trial instance works), and skip rather than reach a stand-in", strings.Join(dsnVariables, " or "))
+		t.Skipf("no %s to reach an account: the live tests need a scratch Snowflake account (a trial instance works), and skip rather than reach a stand-in", variable)
 	}
 
 	config, err := gosnowflake.ParseDSN(dsn)

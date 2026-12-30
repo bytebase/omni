@@ -5,30 +5,28 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/enginetest/compat"
+	"github.com/bytebase/omni/snowflake/internal/testcontainer"
 )
 
 // TestCompatibility holds omni to testdata/compat.tsv: a statement for each
 // alternative of ../testdata/SnowflakeDocs.g4, the Syntax sections of
 // Snowflake's command reference converted by cmd/docsgrammar, and its
-// near-misses, with omni's verdict and the docs'. Snowflake has no server CI
-// can start, so the docs judge: a statement the grammar derives is accepted,
-// and a near-miss it does not is undocumented, which passes whatever omni
-// says. The judge is a recognizer, so every run asks it again and needs no
-// network.
-//
-// The docs are the weakest judge (§2.3 of
-// docs/specs/2026-11-11-engine-compatibility-without-servers-design.md). A
-// recording that asks a dedicated Snowflake account, SNOWFLAKE_COMPAT_DSN,
-// is the upgrade: it would add a pin row for the account and give this suite
-// compat.SourceEngine and a Judge.
+// near-misses, with omni's verdict and the pinned account's. The test replays
+// the committed file with no credentials or network. A recording
+// (OMNI_RECORD=1) asks the account about the rows not judged yet, and
+// OMNI_RECORD=verify about every row; both read SNOWFLAKE_DSN, and neither runs
+// a statement (compat.SnowflakeVerdict).
 func TestCompatibility(t *testing.T) {
 	compat.Check(t, compat.Suite{
-		Path:    filepath.Join("testdata", "compat.tsv"),
-		Pins:    filepath.Join("..", "testdata", "pins.tsv"),
-		Grammar: filepath.Join("..", "testdata", "SnowflakeDocs.g4"),
-		Tokens:  filepath.Join("..", "testdata", "tokens.tsv"),
-		Omni:    omniVerdict,
-		Source:  compat.SourceDocs,
+		Path:     filepath.Join("testdata", "compat.tsv"),
+		Pins:     testcontainer.Pins,
+		PinRole:  testcontainer.Parser,
+		Grammar:  filepath.Join("..", "testdata", "SnowflakeDocs.g4"),
+		Tokens:   filepath.Join("..", "testdata", "tokens.tsv"),
+		Omni:     omniVerdict,
+		Source:   compat.SourceEngine,
+		Judge:    testcontainer.Judge,
+		Parallel: testcontainer.JudgeParallel,
 	})
 }
 
