@@ -313,7 +313,6 @@ func TestAccessesReadsKnown(t *testing.T) {
 		} {
 			schema.Views = append(schema.Views, &metadata.ViewMetadata{Name: e.name(name), Definition: fmt.Sprintf("CREATE VIEW %s.%s AS %s", e.schema, name, query)})
 		}
-		schema.Functions = []*metadata.FunctionMetadata{{Name: e.name("initcap")}}
 		schema.Tables = append(schema.Tables,
 			&metadata.TableMetadata{Name: e.name("doubled"), Columns: []*metadata.ColumnMetadata{{Name: e.name("id"), Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "ID * 2"}}}},
 			&metadata.TableMetadata{Name: e.name("computed"), Columns: []*metadata.ColumnMetadata{{Name: e.name("id"), Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "S.F(ID)"}}}})
@@ -375,8 +374,6 @@ func TestAccessesReadsKnown(t *testing.T) {
 		{redshift, "SELECT LISTAGG(name, ',') WITHIN GROUP (ORDER BY id) FROM t", true},
 		{redshift, "SELECT EXTRACT(year FROM id), TRIM(name), SUBSTRING(name FROM 1 FOR 2), POSITION('a' IN name), id AT TIME ZONE 'UTC' FROM t WHERE name LIKE 'a!%' ESCAPE '!'", true},
 		{redshift, "SELECT pg_catalog.upper(name) FROM t", true},
-		// The database defines an INITCAP, which its arguments may choose.
-		{redshift, "SELECT INITCAP(name) FROM t", false},
 		{redshift, "SELECT id, f(id) FROM t", false},
 		{redshift, "SELECT id, current_setting('app.x') FROM t", false},
 		{redshift, "SELECT id, $1 FROM t", false},

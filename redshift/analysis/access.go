@@ -62,13 +62,8 @@ func (q *querySpanResolver) resolveAccess(statement string) (*analysis.Statement
 		return nil, err
 	}
 	// SET and FETCH have the type of a query too.
-	if _, ok := root.(*ast.SelectStmt); ok && known && access.Type == analysis.Select && len(access.Unexpanded) == 0 {
-		elsewhere, err := q.readsElsewhere(query)
-		if err != nil {
-			return nil, err
-		}
-		access.ReadsKnown = !elsewhere
-	}
+	_, isSelect := root.(*ast.SelectStmt)
+	access.ReadsKnown = known && isSelect && access.Type == analysis.Select && len(access.Unexpanded) == 0 && !readsElsewhere(query)
 	access.HasConditions = hasConditions(query)
 	return access, nil
 }
@@ -238,13 +233,7 @@ func (q *querySpanResolver) expandViews(tables, unexpanded analysis.ColumnSet) (
 		if err != nil {
 			return nil, false, err
 		}
-		if known {
-			elsewhere, err := inView.readsElsewhere(query)
-			if err != nil {
-				return nil, false, err
-			}
-			known = !elsewhere
-		}
+		known = known && !readsElsewhere(query)
 		reads := analysis.ColumnSet{}
 		inView.addNames(reads, unexpanded, query, named)
 		for read := range reads {
