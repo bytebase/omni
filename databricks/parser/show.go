@@ -98,7 +98,7 @@ func (p *Parser) parseShowStatistics() error {
 		return err
 	}
 	if p.matchWords("FOR", "COLUMNS") {
-		if err := p.parseIdentifierSeq(); err != nil {
+		if _, err := p.parseIdentifierSeq(); err != nil {
 			return err
 		}
 	} else {
@@ -241,7 +241,7 @@ func (p *Parser) parseRefreshMode(where bool) error {
 			clause = "SYNC or ASYNC"
 		case where && p.cur().Kind == kwWHERE:
 			clause = "WHERE"
-			if err := p.parseWhereClause(); err != nil {
+			if _, err := p.parseWhereClause(); err != nil {
 				return err
 			}
 		default:

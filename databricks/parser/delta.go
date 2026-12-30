@@ -1,6 +1,10 @@
 package parser
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 // The statements on Delta tables and on files: maintenance, bloom filter
 // indexes, COPY INTO, and the volume file commands. Each function names its
@@ -31,15 +35,15 @@ func (p *Parser) parseOptimize() (Statement, error) {
 		p.match(kwFULL)
 	}
 	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
+		if _, err := p.parseWhereClause(); err != nil {
 			return nil, err
 		}
 	}
 	if !extended && p.matchWords("ZORDER", "BY") {
 		if p.cur().Kind == tokLParen {
-			err = p.parseMultipartIdentifierParenList()
+			_, err = p.parseMultipartIdentifierParenList()
 		} else {
-			err = p.parseMultipartIdentifierList()
+			_, err = p.parseMultipartIdentifierList()
 		}
 		if err != nil {
 			return nil, err
@@ -99,7 +103,7 @@ func (p *Parser) parseSubquery() error {
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return err
 	}
 	_, err := p.expect(tokRParen)
@@ -137,7 +141,8 @@ func (p *Parser) parseRestoreTable() (Statement, error) {
 				if err := p.expectWords("AS", "OF"); err != nil {
 					return err
 				}
-				return p.parseValueExpression()
+				_, err := p.parseValueExpression()
+				return err
 			}
 			return p.errorf("expected VERSION or TIMESTAMP, got %q", p.cur().Text)
 		}
@@ -172,7 +177,7 @@ func (p *Parser) parseConvert() (Statement, error) {
 		if err := p.expectWords("PARTITIONED", "BY", "("); err != nil {
 			return nil, err
 		}
-		if err := p.parseColTypeList(); err != nil {
+		if _, err := p.parseColTypeList(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -196,13 +201,13 @@ func (p *Parser) parseFsck() (Statement, error) {
 		if err := p.expectWords("FILES", "MODIFIED", "BETWEEN"); err != nil {
 			return nil, err
 		}
-		if err := p.parseValueExpression(); err != nil {
+		if _, err := p.parseValueExpression(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(kwAND); err != nil {
 			return nil, err
 		}
-		if err := p.parseValueExpression(); err != nil {
+		if _, err := p.parseValueExpression(); err != nil {
 			return nil, err
 		}
 	}
@@ -248,7 +253,7 @@ func (p *Parser) parseReorg() (Statement, error) {
 	}
 	hasWhere := p.cur().Kind == kwWHERE
 	if hasWhere {
-		if err := p.parseWhereClause(); err != nil {
+		if _, err := p.parseWhereClause(); err != nil {
 			return nil, err
 		}
 	}
@@ -375,10 +380,10 @@ func (p *Parser) parseCacheSelect() (Statement, error) {
 		return nil, err
 	}
 	p.resetQueryMeta()
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return nil, err
 	}
-	if p.limitLoc != (Loc{}) || p.limitAll {
+	if p.limitLoc != (ast.Loc{}) || p.limitAll {
 		return nil, p.errorf("CACHE SELECT cannot have a LIMIT")
 	}
 	return p.stmtFrom(start, StmtCache, "", ""), nil
@@ -397,7 +402,7 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 	}
 	if p.matchWords("BY", "POSITION") {
 	} else if p.cur().Kind == tokLParen {
-		if err := p.parseIdentifierList(); err != nil {
+		if _, err := p.parseIdentifierList(); err != nil {
 			return nil, err
 		}
 	}
@@ -524,7 +529,7 @@ func (p *Parser) parseCopySelect() error {
 		return err
 	}
 	p.match(kwDISTINCT, kwALL)
-	if err := p.parseNamedExpressionSeq(); err != nil {
+	if _, err := p.parseNamedExpressionSeq(); err != nil {
 		return err
 	}
 	if _, err := p.expect(kwFROM); err != nil {

@@ -5,6 +5,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 func TestParseStatements(t *testing.T) {
@@ -1760,7 +1762,7 @@ func TestStatementSpansAndMultiStatement(t *testing.T) {
 		sql  string
 		want []struct {
 			kind StmtKind
-			loc  Loc
+			loc  ast.Loc
 		}
 	}{
 		{
@@ -1768,26 +1770,26 @@ func TestStatementSpansAndMultiStatement(t *testing.T) {
 			sql:  "SELECT 1;",
 			want: []struct {
 				kind StmtKind
-				loc  Loc
-			}{{StmtQuery, Loc{Start: 0, End: 8}}},
+				loc  ast.Loc
+			}{{StmtQuery, ast.Loc{Start: 0, End: 8}}},
 		},
 		{
 			name: "begin block with trailing semicolon excludes semicolon",
 			sql:  "BEGIN SELECT 1; END;",
 			want: []struct {
 				kind StmtKind
-				loc  Loc
-			}{{StmtCompound, Loc{Start: 0, End: 19}}},
+				loc  ast.Loc
+			}{{StmtCompound, ast.Loc{Start: 0, End: 19}}},
 		},
 		{
 			name: "two selects separated by semicolon",
 			sql:  "SELECT 1; SELECT 2",
 			want: []struct {
 				kind StmtKind
-				loc  Loc
+				loc  ast.Loc
 			}{
-				{StmtQuery, Loc{Start: 0, End: 8}},
-				{StmtQuery, Loc{Start: 10, End: 18}},
+				{StmtQuery, ast.Loc{Start: 0, End: 8}},
+				{StmtQuery, ast.Loc{Start: 10, End: 18}},
 			},
 		},
 		{
@@ -1795,10 +1797,10 @@ func TestStatementSpansAndMultiStatement(t *testing.T) {
 			sql:  "REFRESH a; SELECT 1",
 			want: []struct {
 				kind StmtKind
-				loc  Loc
+				loc  ast.Loc
 			}{
-				{StmtRefresh, Loc{Start: 0, End: 9}},
-				{StmtQuery, Loc{Start: 11, End: 19}},
+				{StmtRefresh, ast.Loc{Start: 0, End: 9}},
+				{StmtQuery, ast.Loc{Start: 11, End: 19}},
 			},
 		},
 		{
@@ -1806,10 +1808,10 @@ func TestStatementSpansAndMultiStatement(t *testing.T) {
 			sql:  "BEGIN SELECT 1; END; SELECT 2",
 			want: []struct {
 				kind StmtKind
-				loc  Loc
+				loc  ast.Loc
 			}{
-				{StmtCompound, Loc{Start: 0, End: 19}},
-				{StmtQuery, Loc{Start: 21, End: 29}},
+				{StmtCompound, ast.Loc{Start: 0, End: 19}},
+				{StmtQuery, ast.Loc{Start: 21, End: 29}},
 			},
 		},
 	}
@@ -1910,7 +1912,7 @@ func TestNames(t *testing.T) {
 		"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE; DELETE FROM d":                 {"t", "s", "d"},
 		"WITH s AS (SELECT 1 AS a FROM u) MERGE INTO s USING s ON s.a = 1 WHEN MATCHED THEN DELETE": {"u", "s"},
 		"WITH s AS (SELECT 1 AS a) MERGE INTO t USING d.s ON s.a = 1 WHEN MATCHED THEN DELETE":      {"t", "d.s"},
-		"SELECT IDENTIFIER('f')(1) FROM t":                                                          {"t"},
+		"SELECT IDENTIFIER('f')(1) FROM t":                                                          {"f()", "t"},
 		"CREATE TABLE t (a INT)":                                                                    nil,
 		// Names that IDENTIFIER writes out, and one it computes.
 		"SELECT * FROM IDENTIFIER('a' '.b'), IDENTIFIER('`c.d`').e, IDENTIFIER('f')(1)": {"a.b", "c.d.e", "ROWS f"},
