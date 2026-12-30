@@ -212,16 +212,11 @@ func TestParseList(t *testing.T) {
 		}
 	})
 
-	t.Run("double-slash in stage path is truncated by the lexer", func(t *testing.T) {
-		// KNOWN lexer limitation (flagged divergence): omni's lexer treats '//'
-		// as a line comment, so a stage path containing '//' is truncated at the
-		// '//'. This is a lexer-node concern, not a dml-copy parser bug — the
-		// token-contiguity stage reader faithfully captures what the lexer emits.
-		// Documented here so the behavior is tracked rather than silent; '//' in a
-		// stage path is not present in the official corpus or legacy grammar.
-		stmt := mustList(t, "LIST @s/a//b")
-		if stmt.Stage.Raw != "@s/a" {
-			t.Errorf("Stage.Raw = %q; lexer-truncation behavior changed — re-evaluate", stmt.Stage.Raw)
+	t.Run("a path holds what the lexer reads otherwise", func(t *testing.T) {
+		for _, stage := range []string{"@s/a//b", "@s/dt=2024-01-01/a-b.csv", "@%t/a", "@~/a", `@db."S 1".s/a`, "@db..s"} {
+			if stmt := mustList(t, "LIST "+stage+" PATTERN = 'a'"); stmt.Stage.Raw != stage {
+				t.Errorf("Stage.Raw = %q, want %q", stmt.Stage.Raw, stage)
+			}
 		}
 	})
 }

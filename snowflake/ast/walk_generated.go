@@ -657,6 +657,16 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.Args {
 			Walk(v, item)
 		}
+		for _, item := range n.Procedures {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		for _, item := range n.With {
+			if item != nil {
+				walkCTE(v, item)
+			}
+		}
 	case *CaseExpr:
 		Walk(v, n.Operand)
 		for _, item := range n.Whens {
@@ -1379,6 +1389,7 @@ func walkChildren(v Visitor, node Node) {
 			Walk(v, n.Name)
 		}
 	case *ExecuteImmediateStmt:
+		Walk(v, n.Expr)
 		for _, item := range n.Vars {
 			if item != nil {
 				Walk(v, item)
@@ -1472,6 +1483,10 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *GroupingExpr:
+		for _, item := range n.Items {
+			Walk(v, item)
+		}
 	case *IffExpr:
 		Walk(v, n.Cond)
 		Walk(v, n.Then)
@@ -1512,7 +1527,15 @@ func walkChildren(v Visitor, node Node) {
 		for i := range n.Pairs {
 			walkKeyValuePair(v, &n.Pairs[i])
 		}
+		if n.Star != nil {
+			Walk(v, n.Star)
+		}
 	case *LambdaExpr:
+		for _, item := range n.Types {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 		Walk(v, n.Body)
 	case *LikeExpr:
 		Walk(v, n.Expr)
@@ -1659,12 +1682,49 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *QuantifiedExpr:
+		if n.Query != nil {
+			Walk(v, n.Query)
+		}
+	case *QueryExpr:
+		for _, item := range n.With {
+			if item != nil {
+				walkCTE(v, item)
+			}
+		}
+		Walk(v, n.Query)
+		for _, item := range n.OrderBy {
+			if item != nil {
+				walkOrderItem(v, item)
+			}
+		}
+		Walk(v, n.Limit)
+		Walk(v, n.Offset)
+		if n.Fetch != nil {
+			walkFetchClause(v, n.Fetch)
+		}
+		if n.ForUpdate != nil {
+			walkForUpdateClause(v, n.ForUpdate)
+		}
 	case *RemoveStmt:
 		if n.Stage != nil {
 			Walk(v, n.Stage)
 		}
 		if n.Pattern != nil {
 			Walk(v, n.Pattern)
+		}
+	case *ResampleClause:
+		if n.Using != nil {
+			Walk(v, n.Using)
+		}
+		Walk(v, n.Increment)
+		for _, item := range n.PartitionBy {
+			Walk(v, item)
+		}
+		for _, item := range n.Metadata {
+			if item != nil {
+				walkSelectTarget(v, item)
+			}
 		}
 	case *ResultScanStmt:
 		Walk(v, n.Source)
@@ -1678,6 +1738,10 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Grantee != nil {
 			Walk(v, n.Grantee)
+		}
+	case *RowExpr:
+		for _, item := range n.Items {
+			Walk(v, item)
 		}
 	case *SampleClause:
 		Walk(v, n.Quantity)
@@ -1799,6 +1863,22 @@ func walkChildren(v Visitor, node Node) {
 		if n.Fetch != nil {
 			walkFetchClause(v, n.Fetch)
 		}
+	case *SemanticViewClause:
+		for _, item := range n.Items {
+			if item != nil {
+				walkSelectTarget(v, item)
+			}
+		}
+	case *SemanticViewSource:
+		if n.Name != nil {
+			Walk(v, n.Name)
+		}
+		for _, item := range n.Clauses {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		Walk(v, n.Where)
 	case *SetOperationStmt:
 		Walk(v, n.Left)
 		Walk(v, n.Right)
@@ -1826,6 +1906,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Qualifier != nil {
 			Walk(v, n.Qualifier)
 		}
+		if n.Ilike != nil {
+			Walk(v, n.Ilike)
+		}
 	case *SubqueryExpr:
 		Walk(v, n.Query)
 	case *TableConstraint:
@@ -1844,6 +1927,17 @@ func walkChildren(v Visitor, node Node) {
 		if n.DollarN != nil {
 			Walk(v, n.DollarN)
 		}
+		if n.Stage != nil {
+			Walk(v, n.Stage)
+		}
+		for _, item := range n.StageOptions {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.SemanticView != nil {
+			Walk(v, n.SemanticView)
+		}
 		if n.Nested != nil {
 			Walk(v, n.Nested)
 		}
@@ -1861,6 +1955,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.Unpivot != nil {
 			Walk(v, n.Unpivot)
+		}
+		if n.Resample != nil {
+			Walk(v, n.Resample)
 		}
 		if n.Sample != nil {
 			Walk(v, n.Sample)
@@ -2041,6 +2138,10 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 	}
 }
 
+func walkCTE(v Visitor, n *CTE) {
+	Walk(v, n.Query)
+}
+
 func walkWhenClause(v Visitor, n *WhenClause) {
 	Walk(v, n.Cond)
 	Walk(v, n.Result)
@@ -2159,8 +2260,12 @@ func walkMergeWhen(v Visitor, n *MergeWhen) {
 	}
 }
 
-func walkCTE(v Visitor, n *CTE) {
-	Walk(v, n.Query)
+func walkFetchClause(v Visitor, n *FetchClause) {
+	Walk(v, n.Count)
+}
+
+func walkForUpdateClause(v Visitor, n *ForUpdateClause) {
+	Walk(v, n.Wait)
 }
 
 func walkSelectTarget(v Visitor, n *SelectTarget) {
@@ -2177,10 +2282,6 @@ func walkGroupByClause(v Visitor, n *GroupByClause) {
 	for _, item := range n.Items {
 		Walk(v, item)
 	}
-}
-
-func walkFetchClause(v Visitor, n *FetchClause) {
-	Walk(v, n.Count)
 }
 
 func walkSetVar(v Visitor, n *SetVar) {

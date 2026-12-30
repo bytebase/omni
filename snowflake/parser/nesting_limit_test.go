@@ -54,7 +54,7 @@ var nestingShapes = []shape{
 	{"IFF", func(n int) string { return "SELECT " + nest(n, "IFF(true, ", "1", ", 0)") }},
 	{"array literal", func(n int) string { return "SELECT " + nest(n, "[", "1", "]") }},
 	{"object literal", func(n int) string { return "SELECT " + nest(n, "{'a': ", "1", "}") }},
-	{"lambda", func(n int) string { return "SELECT f(" + strings.Repeat("x -> ", n) + "1)" }},
+	{"lambda", func(n int) string { return "SELECT " + strings.Repeat("f(x -> ", n) + "1" + strings.Repeat(")", n) }},
 	{"subscript", func(n int) string { return "SELECT " + nest(n, "a[", "1", "]") }},
 	{"IN list", func(n int) string { return "SELECT " + nest(n, "1 IN (", "1", ")") }},
 	{"window ORDER BY", func(n int) string { return "SELECT " + nest(n, "f() OVER (ORDER BY ", "a", ")") }},

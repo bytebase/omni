@@ -2632,18 +2632,6 @@ func TestSelect_ColumnIlikeExpressionUntouched(t *testing.T) {
 	}
 }
 
-// Scope boundary: COUNT(* ILIKE 'pattern') is valid Snowflake (the wildcard
-// transforms also apply inside COUNT per its docs), but the COUNT(*) argument
-// path is special-cased (`*` then `)`) and has never parsed transforms — a
-// pre-existing, separate gap. The select-target reinterpretation must not
-// change that: it stays a LOUD parse error, never a silent truncation.
-func TestSelect_CountStarIlikeArgStillLoudError(t *testing.T) {
-	if _, err := Parse("SELECT COUNT(* ILIKE 'col1%') FROM t"); err == nil {
-		t.Fatal("COUNT(* ILIKE ...) unexpectedly parses now — update this pin " +
-			"(and make sure the select-target ILIKE unwrap did not leak into function args)")
-	}
-}
-
 // Non-transform star shapes are NOT reinterpreted: `* NOT ILIKE 'x'` is not a
 // documented star transform, so it stays an (invalid-SQL) expression target.
 // Nothing after the pattern follows here, so FROM still parses.

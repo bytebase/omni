@@ -112,7 +112,6 @@ func TestParseStreamPipeSessionCallNetworkGaps(t *testing.T) {
 		"ALTER PIPE p SET , COMMENT = 'c'",
 		"ALTER SESSION SET QUERY_TAG = 'x',",
 		"CALL p(1,)",
-		"CALL p() INTO v",
 		"CALL p() INTO :v.w",
 		"CALL p() INTO :",
 		"ALTER NETWORK POLICY IF EXISTS p ADD ALLOWED_NETWORK_RULE_LIST = ('a')",

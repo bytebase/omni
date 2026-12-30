@@ -373,19 +373,27 @@ func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orR
 		return nil, err
 	}
 	stmt.Name = name
+	if err := p.parseRoutineDefinition(stmt); err != nil {
+		return nil, err
+	}
+	return stmt, nil
+}
 
+// parseRoutineDefinition parses into stmt what follows the name of a function or
+// a procedure.
+func (p *Parser) parseRoutineDefinition(stmt *ast.CreateRoutineStmt) error {
 	// Argument list: ( [ <arg_name> <data_type> [ DEFAULT <expr> ] [, ...] ] ).
 	// A procedure's argument may give its mode (routineArgModes).
-	args, err := p.parseRoutineArgList(kind == ast.RoutineProcedure)
+	args, err := p.parseRoutineArgList(stmt.Kind == ast.RoutineProcedure)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	stmt.Args = args
 
 	// [ COPY GRANTS ] between the arguments and RETURNS
 	// (https://docs.snowflake.com/en/sql-reference/sql/create-function,
 	// https://docs.snowflake.com/en/sql-reference/sql/create-procedure).
-	if (kind == ast.RoutineFunction || kind == ast.RoutineProcedure) &&
+	if (stmt.Kind == ast.RoutineFunction || stmt.Kind == ast.RoutineProcedure) &&
 		p.curIs(kwCOPY) && p.nextIs(kwGRANTS) {
 		p.advance() // consume COPY
 		p.advance() // consume GRANTS
@@ -394,10 +402,10 @@ func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orR
 
 	// RETURNS { <data_type> | TABLE ( ... ) } [ [ NOT ] NULL ].
 	if _, err := p.expect(kwRETURNS); err != nil {
-		return nil, err
+		return err
 	}
 	if err := p.parseRoutineReturns(stmt); err != nil {
-		return nil, err
+		return err
 	}
 
 	// Property clauses, the optional EXECUTE AS clause, and the AS body may
@@ -412,14 +420,14 @@ func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orR
 		}
 		if p.curIsWord("EXECUTE") {
 			if err := p.parseRoutineExecuteAs(&stmt.ExecuteAs); err != nil {
-				return nil, err
+				return err
 			}
 			continue
 		}
 		if p.startsCopyOption() {
 			opt, err := p.parseCopyOption()
 			if err != nil {
-				return nil, err
+				return err
 			}
 			stmt.Options = append(stmt.Options, opt)
 			continue
@@ -428,7 +436,7 @@ func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orR
 	}
 
 	if err := checkRoutineArgModes(stmt); err != nil {
-		return nil, err
+		return err
 	}
 
 	// Optional AS <body>. A function may have no body (handler-only); when AS is
@@ -436,16 +444,16 @@ func (p *Parser) parseCreateRoutineBody(start ast.Loc, kind ast.RoutineKind, orR
 	if p.curIs(kwAS) {
 		body, dollar, end, err := p.parseRoutineBody()
 		if err != nil {
-			return nil, err
+			return err
 		}
 		stmt.Body = body
 		stmt.BodyDollar = dollar
 		stmt.Loc.End = end
-		return stmt, nil
+		return nil
 	}
 
 	stmt.Loc.End = p.prev.Loc.End
-	return stmt, nil
+	return nil
 }
 
 // parseRoutineArgList parses the parenthesized argument list:

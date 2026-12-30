@@ -265,7 +265,7 @@ func TestParseCopyIntoTable_TransformColumns(t *testing.T) {
 			t.Fatalf("Transform.From = %+v", stmt.Transform)
 		}
 		ref, ok := stmt.Transform.From[0].(*ast.TableRef)
-		if !ok || ref.Name == nil || ref.Name.Name.Name != "@mystage/data.csv" {
+		if !ok || ref.Stage == nil || ref.Stage.Raw != "@mystage/data.csv" {
 			t.Errorf("transform stage source = %+v", stmt.Transform.From[0])
 		}
 		if ref.Alias.Name != "d" {

@@ -1261,13 +1261,13 @@ func TestExpr_JsonLiteralMultiPair(t *testing.T) {
 // ---------------------------------------------------------------------------
 
 func TestExpr_Lambda(t *testing.T) {
-	node, err := testParseExpr("x -> x + 1")
+	node, err := testParseExpr("f(x -> x + 1)")
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	lam, ok := node.(*ast.LambdaExpr)
+	lam, ok := node.(*ast.FuncCallExpr).Args[0].(*ast.LambdaExpr)
 	if !ok {
-		t.Fatalf("expected *ast.LambdaExpr, got %T", node)
+		t.Fatalf("expected *ast.LambdaExpr, got %T", node.(*ast.FuncCallExpr).Args[0])
 	}
 	if len(lam.Params) != 1 {
 		t.Errorf("len(Params) = %d, want 1", len(lam.Params))

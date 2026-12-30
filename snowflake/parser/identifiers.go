@@ -75,6 +75,9 @@ func (p *Parser) parseNamePart() (ast.Ident, error) {
 //	schema.table
 //	database.schema.table
 //
+// database..table leaves the schema out, which is then PUBLIC
+// (https://docs.snowflake.com/en/sql-reference/name-resolution).
+//
 // Starts by parsing one identifier, then greedily consumes up to two more
 // dot-separated identifiers if present. Returns *ast.ObjectName with the
 // correct parts populated and Loc spanning all parts.
@@ -107,8 +110,10 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	}
 	p.advance() // consume first dot
 
-	second, err := p.parseNamePart()
-	if err != nil {
+	var second ast.Ident
+	if p.curIs('.') {
+		second = publicIdent(p.cur)
+	} else if second, err = p.parseNamePart(); err != nil {
 		return nil, err
 	}
 
