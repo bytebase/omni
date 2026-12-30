@@ -120,6 +120,19 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 
 // SyncDatabase reads the schema of the database the driver is connected to.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
+	// The recorded version can be empty, or older than the server since an
+	// upgrade, and the version chooses the queries: the server's own comes first.
+	version, err := d.getVersion(ctx)
+	if err != nil {
+		if d.engineVersion == "" {
+			return nil, err
+		}
+		version = d.engineVersion
+	}
+	return d.syncDatabase(ctx, version)
+}
+
+func (d *Driver) syncDatabase(ctx context.Context, version string) (*metadatapb.DatabaseSchemaMetadata, error) {
 	databases, err := d.getDatabases(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get databases: %w", err)
@@ -138,7 +151,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err := d.db.QueryRowContext(ctx, "SHOW search_path").Scan(&databaseMetadata.SearchPath); err != nil {
 		return nil, fmt.Errorf("failed to get search path for database %q: %w", d.databaseName, err)
 	}
-	isAtLeastPG10 := isAtLeastPG10(d.engineVersion)
+	isAtLeastPG10 := isAtLeastPG10(version)
 
 	txn, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -146,7 +159,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	}
 	defer txn.Rollback()
 
-	blocked, err := internalsBlocked(txn, d.engineVersion)
+	blocked, err := internalsBlocked(txn, version)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read whether the server allows crdb_internal: %w", err)
 	}
@@ -212,7 +225,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	// A database with no trigger function has no trigger and sends no query.
 	var triggerMap map[tableKey][]*metadatapb.TriggerMetadata
 	if hasTriggerFunction(functionMap) {
-		if releaseAtLeast(d.engineVersion, 26, 2) {
+		if releaseAtLeast(version, 26, 2) {
 			triggerMap, err = getCatalogTriggers(txn)
 		} else {
 			triggerMap, err = getTriggers(txn, blocked)
@@ -221,7 +234,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			return nil, fmt.Errorf("failed to get triggers from database %q: %w", d.databaseName, err)
 		}
 	}
-	statesIdentityOwner := releaseAtLeast(d.engineVersion, 25, 4)
+	statesIdentityOwner := releaseAtLeast(version, 25, 4)
 	sequenceMap, err := getSequences(txn, statesIdentityOwner, clauses.sequences)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get sequences from database %q: %w", d.databaseName, err)

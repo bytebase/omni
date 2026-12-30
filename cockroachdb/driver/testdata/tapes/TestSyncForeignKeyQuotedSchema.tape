@@ -15,6 +15,13 @@
 | CREATE TABLE app.child_ref ("references" INT8 REFERENCES app.parent_ref("references"));
 < ok 0 -
 > query
+| SHOW CLUSTER SETTING version;
+< result
+< column "version" "TEXT"
+< row
+: string
+| 25.2
+> query
 | SELECT datname, pg_encoding_to_char(encoding), datcollate FROM pg_database ORDER BY datname;
 < result
 < column "datname" "NAME"
