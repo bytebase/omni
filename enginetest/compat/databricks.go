@@ -18,6 +18,13 @@ type DatabricksAnswer struct {
 // holding it never runs, whatever else the text holds.
 const databricksSentinel = "omni sentinel"
 
+// databricksApart keeps what a probe adds after a statement out of a comment
+// the statement ends in. A line comment ending in a backslash goes on over one
+// line break (SqlBaseLexer.g4's SIMPLE_COMMENT) and would hide the addition, so
+// the statement would run; it cannot go on over two. databricksBody cuts such
+// a comment off already, and this holds should it misread one.
+const databricksApart = "\n\n"
+
 // DatabricksVerdict asks a Databricks SQL warehouse whether it takes a
 // statement's syntax, without running the statement. ask sends one request;
 // its error means the warehouse gave no answer.
@@ -31,12 +38,12 @@ const databricksSentinel = "omni sentinel"
 //     literal while it does, so the script never starts. An error that names
 //     the literal says the statement before it parsed and passed the builder's
 //     own checks. Any other error is the statement's, and a rejection.
-//   - The statement with a stray ")" on a line of its own, sent when the script
-//     took it: a script also takes LEAVE, IF, or two statements, which are no
-//     statement by themselves. A syntax error at the ")" says the text before it
-//     is one. ANTLR may also give up earlier on a text it could have read
-//     to the ")", so an earlier error is settled by EXPLAIN of the statement,
-//     which plans a command and does not run it.
+//   - The statement, without the comments that end it, with a stray ")" after a
+//     blank line, sent when the script took it: a script also takes LEAVE, IF,
+//     or two statements, which are no statement by themselves. A syntax error at
+//     the ")" says the text before it is one. ANTLR may also give up earlier on
+//     a text it could have read to the ")", so an earlier error is settled by
+//     EXPLAIN of the statement, which plans a command and does not run it.
 //   - SET, RESET, REFRESH, ADD and LIST read the rest of the text as their
 //     argument, the script's too, so EXPLAIN alone judges them.
 //
@@ -63,7 +70,8 @@ func DatabricksVerdict(statement string, ask func(sql string) (DatabricksAnswer,
 		return Accept, nil
 	}
 
-	a, err := ask("BEGIN\n" + databricksBody(statement) + "\n;\nSELECT DATE'" + databricksSentinel + "';\nEND")
+	body := databricksBody(statement)
+	a, err := ask("BEGIN\n" + body + databricksApart + ";\nSELECT DATE'" + databricksSentinel + "';\nEND")
 	if err != nil {
 		return "", err
 	}
@@ -78,7 +86,7 @@ func DatabricksVerdict(statement string, ask func(sql string) (DatabricksAnswer,
 		return databricksRejected(a)
 	}
 
-	a, err = ask(statement + "\n)")
+	a, err = ask(body + databricksApart + ")")
 	if err != nil {
 		return "", err
 	}
@@ -86,7 +94,7 @@ func DatabricksVerdict(statement string, ask func(sql string) (DatabricksAnswer,
 	case !a.Failed:
 		return "", errors.New("the statement ran with a stray ) after it")
 	case condition == "PARSE_SYNTAX_ERROR":
-		if strings.Contains(a.Message, fmt.Sprintf("(line %d, pos 0)", strings.Count(statement, "\n")+2)) {
+		if strings.Contains(a.Message, fmt.Sprintf("(line %d, pos 0)", strings.Count(body+databricksApart, "\n")+1)) {
 			return Accept, nil
 		}
 	case condition == "INVALID_STATEMENT_OR_CLAUSE":
@@ -194,7 +202,8 @@ func databricksComment(sql string) int {
 
 // databricksBody is a statement without the semicolons and comments that end
 // it: a semicolon left before a comment would end the statement twice in a
-// script, which refuses that. A quoted text or a $$ body is not looked into.
+// script, which refuses that, and a comment could hide what a probe adds. A
+// quoted text or a $$ body is not looked into.
 func databricksBody(statement string) string {
 	end := 0
 	for i := 0; i < len(statement); {
