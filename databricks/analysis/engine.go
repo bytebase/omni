@@ -23,8 +23,8 @@ var (
 	_ analysis.QueryValidator  = Engine
 )
 
-// Parse parses each statement of script into a *parser.ParsedStmt. A syntax
-// error is positioned in the script.
+// Parse parses each statement of script into a *parser.ParsedStmt, positioned in
+// the statement's Text. A syntax error is positioned in the script.
 func (engine) Parse(script string) ([]analysis.ParsedStatement, error) {
 	var parsed []analysis.ParsedStatement
 	for _, seg := range parser.Split(script) {

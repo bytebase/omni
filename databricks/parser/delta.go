@@ -463,48 +463,55 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 	evolution := false
 	for _, options := range []string{"FORMAT_OPTIONS", "COPY_OPTIONS"} {
 		if p.matchWords(options) {
-			from := p.pos
-			if err := p.parseStringPairs(); err != nil {
+			merges, err := p.parseCopyOptions()
+			if err != nil {
 				return nil, err
 			}
-			evolution = options == "COPY_OPTIONS" && mergesSchema(p.toks[from:p.pos])
+			evolution = merges && options == "COPY_OPTIONS"
 		}
 	}
 	return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: evolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
-// mergesSchema reports whether the pairs parseStringPairs read hold
-// 'mergeSchema' = 'true'.
-func mergesSchema(pairs []Token) bool {
-	for i := 1; i+2 < len(pairs); i += 4 { // a key, =, a value and a comma
-		if strings.EqualFold(unquoteStringLit(pairs[i].Text), "mergeSchema") {
-			return strings.EqualFold(unquoteStringLit(pairs[i+2].Text), "true")
-		}
-	}
-	return false
-}
-
-// parseStringPairs parses ('key' = 'value', ...).
-func (p *Parser) parseStringPairs() error {
+// parseCopyOptions parses ('key' = 'value', ...) and reports whether
+// mergeSchema may be true among them.
+func (p *Parser) parseCopyOptions() (mergesSchema bool, err error) {
 	if _, err := p.expect(tokLParen); err != nil {
-		return err
+		return false, err
 	}
 	for {
+		key := p.pos
 		if err := p.parseStringLit(); err != nil {
-			return err
+			return false, err
 		}
+		merge := p.mayBe(key, "mergeSchema")
 		if _, err := p.expect(tokEq); err != nil {
-			return err
+			return false, err
 		}
+		value := p.pos
 		if err := p.parseStringLit(); err != nil {
-			return err
+			return false, err
 		}
+		mergesSchema = mergesSchema || merge && p.mayBe(value, "true")
 		if !p.match(tokComma) {
 			break
 		}
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	_, err = p.expect(tokRParen)
+	return mergesSchema, err
+}
+
+// mayBe reports whether the string literal read from the token at from on is
+// text, in any case. One with a parameter may be anything.
+func (p *Parser) mayBe(from int, text string) bool {
+	var value strings.Builder
+	for _, tok := range p.toks[from:p.pos] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			return true
+		}
+		value.WriteString(unquoteStringLit(tok.Text))
+	}
+	return strings.EqualFold(value.String(), text)
 }
 
 // parseCopySource parses 'path' [WITH ([CREDENTIAL ...] [ENCRYPTION ...])].

@@ -6,6 +6,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/parser"
 )
 
 func TestStatementTypes(t *testing.T) {
@@ -35,9 +36,12 @@ func TestStatementTypes(t *testing.T) {
 
 		// A write that may add columns.
 		"COPY INTO t FROM '/Volumes/a/b/c' FILEFORMAT = CSV COPY_OPTIONS ('force' = 'true', 'mergeSchema' = 'true')":                        {analysis.Insert, analysis.AlterTable},
+		"COPY INTO t FROM 'x' FILEFORMAT = CSV COPY_OPTIONS ('a' = 'b' 'c', 'merge' \"Schema\" = 'tr' 'UE')":                                {analysis.Insert, analysis.AlterTable},
+		"COPY INTO t FROM 'x' FILEFORMAT = CSV COPY_OPTIONS ('mergeSchema' = :m)":                                                           {analysis.Insert, analysis.AlterTable},
+		"COPY INTO t FROM 'x' FILEFORMAT = CSV COPY_OPTIONS ('force' = :m, 'mergeSchema' = 'false')":                                        {analysis.Insert},
 		"COPY INTO t FROM '/Volumes/a/b/c' FILEFORMAT = CSV FORMAT_OPTIONS ('mergeSchema' = 'true') COPY_OPTIONS ('mergeSchema' = 'false')": {analysis.Insert},
-		"INSERT WITH SCHEMA EVOLUTION INTO t SELECT 1":                                     {analysis.Insert, analysis.AlterTable},
-		"MERGE WITH SCHEMA EVOLUTION INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE": {analysis.Merge, analysis.AlterTable},
+		"INSERT WITH SCHEMA EVOLUTION INTO t SELECT 1":                                                                                      {analysis.Insert, analysis.AlterTable},
+		"MERGE WITH SCHEMA EVOLUTION INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE":                                                  {analysis.Merge, analysis.AlterTable},
 
 		"CREATE CATALOG c":                           {analysis.CreateDatabase},
 		"ALTER CATALOG c OWNER TO a":                 {analysis.AlterDatabase},
@@ -103,7 +107,8 @@ func TestParse(t *testing.T) {
 	for _, statement := range parsed {
 		require.Equal(t, script[statement.Start:statement.End], statement.Text)
 	}
-	require.Contains(t, parsed[1].Text, "DROP TABLE t")
+	loc := parsed[1].Node.(*parser.ParsedStmt).Body[0].Loc
+	require.Equal(t, "DROP TABLE t", parsed[1].Text[loc.Start:loc.End])
 
 	parsed, err = Engine.Parse(" ; -- nothing\n")
 	require.NoError(t, err)
