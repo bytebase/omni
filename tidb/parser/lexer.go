@@ -5,6 +5,7 @@ import (
 	"math"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // tidbSupportedFeatures lists TiDB v8.5 feature IDs recognized in /*T![feature] */ comments.
@@ -2437,7 +2438,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 		ch := l.input[l.pos]
 
 		// Whitespace
-		if ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' {
+		if unicode.IsSpace(rune(ch)) {
 			l.pos++
 			continue
 		}

@@ -181,6 +181,11 @@ func TestRequireWhere(t *testing.T) {
 func TestRequireIsNull(t *testing.T) {
 	runCases(t, review.RequireIsNull, []ruleCase{
 		{
+			name: "a comparison spaced with a vertical tab and a form feed",
+			sql:  "SELECT * FROM t WHERE n\v=\fNULL;",
+			want: []finding{{0, "n\v=\fNULL", "`n = NULL` is never true.\n\nUse `IS NULL` instead.", []int{0}}},
+		},
+		{
 			name: "comparisons a predicate tests",
 			sql:  "SELECT * FROM t WHERE n = NULL OR NULL <> code;\nUPDATE t SET n = 1 WHERE NOT (code != NULL);\nSELECT * FROM t JOIN p ON t.p_id = NULL;",
 			want: []finding{

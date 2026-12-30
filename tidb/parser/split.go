@@ -16,7 +16,7 @@ func (s Segment) Empty() bool {
 	for i < len(t) {
 		b := t[i]
 		// Skip whitespace.
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			i++
 			continue
 		}
@@ -114,11 +114,11 @@ func skipToEndOfWord(sql string, i int) int {
 	return i
 }
 
-// skipWhitespace skips spaces, tabs, and newlines (NOT comments).
+// skipWhitespace skips whitespace (NOT comments).
 func skipWhitespace(sql string, i int) int {
 	for i < len(sql) {
 		b := sql[i]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			i++
 		} else {
 			break
@@ -155,7 +155,7 @@ func prevWord(sql string, i int) string {
 	j := i - 1
 	for j >= 0 {
 		b := sql[j]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if isSpace(b) {
 			j--
 		} else {
 			break
@@ -305,7 +305,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		// Whitespace and comments preserve the previous token in a CASE
 		// expression and leave routine characteristics open.
-		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
+		significant := !isSpace(b) &&
 			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !IsDashComment(sql, i) && b != '#'
 
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
@@ -547,7 +547,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 			switch b {
 			case ';', ':':
 				atStmtStart = true
-			case ' ', '\t', '\r', '\n':
+			case ' ', '\t', '\r', '\n', '\v', '\f':
 				// whitespace — transparent to atStmtStart.
 			default:
 				atStmtStart = false
@@ -608,6 +608,14 @@ func skipBacktick(sql string, i int) int {
 		i++
 	}
 	return i // unterminated
+}
+
+// isSpace reports whether c is whitespace between tokens. TiDB skips every byte
+// unicode.IsSpace holds for (skipWhitespace in pkg/parser/lexer.go), so the
+// lexer also skips 0x85 and 0xA0. They are left out here because a character's
+// later bytes hold them ("à" is C3 A0), and this is asked of any byte of a text.
+func isSpace(c byte) bool {
+	return c == ' ' || c >= '\t' && c <= '\r'
 }
 
 // IsDashComment reports whether a -- comment starts at sql[i]: two dashes at
@@ -854,7 +862,7 @@ func (c *splitCloses) skipHandlerConditions(sql string, i int) int {
 func (c *splitCloses) skipSpaceAndComments(sql string, i int) int {
 	for i < len(sql) {
 		switch {
-		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
+		case isSpace(sql[i]):
 			i++
 		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
