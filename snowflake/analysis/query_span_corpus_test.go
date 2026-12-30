@@ -119,6 +119,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 		"testdata/query-span/subquery.yaml",
 		"testdata/query-span/set-operator.yaml",
 		"testdata/query-span/cte.yaml",
+		"testdata/query-span/pivot.yaml",
 	}
 
 	for _, path := range paths {
@@ -144,33 +145,6 @@ func TestQuerySpanCorpus(t *testing.T) {
 					require.Equalf(t, tc.QuerySpan, renderCorpusSpan(span), "statement: %s", tc.Statement)
 				})
 			}
-		})
-	}
-}
-
-// TestQuerySpanPivotCorpusFailsClosed preserves testdata/query-span/pivot.yaml
-// for future pivot projection support while pinning the current fail-closed contract:
-// resolveQuerySpan must return an explicit PIVOT/UNPIVOT error rather than mis-attributing.
-func TestQuerySpanPivotCorpusFailsClosed(t *testing.T) {
-	raw, err := os.ReadFile("testdata/query-span/pivot.yaml")
-	require.NoError(t, err)
-	var cases []spanCorpusCase
-	require.NoError(t, yaml.Unmarshal(raw, &cases))
-	require.NotEmpty(t, cases)
-
-	for i, tc := range cases {
-		t.Run(fmt.Sprintf("%d_%s", i+1, tc.Description), func(t *testing.T) {
-			dbMetadata := &metadata.DatabaseSchemaMetadata{}
-			require.NoError(t, protojson.Unmarshal([]byte(tc.Metadata), dbMetadata))
-
-			_, err := checkedSpan(t, tc.Statement, resolveOptions{
-				DefaultDatabase:     tc.DefaultDatabase,
-				DefaultSchema:       "PUBLIC",
-				IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
-				ResolveTable:        resolveFromMetadata(dbMetadata),
-			})
-			require.Errorf(t, err, "expected fail-closed error for %s", tc.Statement)
-			require.Containsf(t, err.Error(), "PIVOT", "statement: %s", tc.Statement)
 		})
 	}
 }

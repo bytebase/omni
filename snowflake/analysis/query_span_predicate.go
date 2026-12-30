@@ -1,7 +1,6 @@
 package analysis
 
 import (
-	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -65,19 +64,6 @@ func (q *querySpanExtractor) collectJoinConditions(join *ast.JoinExpr, joined ta
 	q.collectConditionColumns(join.MatchCondition)
 }
 
-// collectTableFunctionArguments records the columns a table function in FROM
-// reads, such as FLATTEN's input: the function returns rows for each of its
-// argument values. An argument may name any relation before it in FROM.
-func (q *querySpanExtractor) collectTableFunctionArguments(call *ast.FuncCallExpr) {
-	var prior []analysis.QuerySpanResult
-	for _, member := range q.fromScopes[len(q.fromScopes)-1].members {
-		prior = slices.Concat(prior, member.querySpanResult())
-	}
-	restore := q.withFromSource(&derivedTable{Columns: prior})
-	defer restore()
-	q.collectConditionColumns(call)
-}
-
 // withFromSource makes source the FROM relation of the SELECT whose FROM
 // clause is being extracted, until the returned function restores it.
 func (q *querySpanExtractor) withFromSource(source tableSource) func() {
@@ -96,14 +82,13 @@ func (q *querySpanExtractor) collectConditionColumns(expr ast.Node) {
 	}
 	inCondition := q.inCondition
 	q.inCondition = true
-	q.conditionColumns(expr, nil)
+	q.conditionColumns(expr)
 	q.inCondition = inCondition
 }
 
-// conditionColumns records the columns expr reads. bound holds the parameters
-// of the lambdas enclosing expr, which name no column.
-func (q *querySpanExtractor) conditionColumns(expr ast.Node, bound map[string]bool) {
-	ast.Inspect(expr, func(node ast.Node) bool {
+// conditionColumns records the columns expr reads.
+func (q *querySpanExtractor) conditionColumns(expr ast.Node) {
+	inspectReads(expr, func(node ast.Node) bool {
 		if ref, ok := identifierColumn(node); ok {
 			if ref == nil || !q.recordResolvedColumn(ref) {
 				q.setUntraced(node)
@@ -112,7 +97,7 @@ func (q *querySpanExtractor) conditionColumns(expr ast.Node, bound map[string]bo
 		}
 		switch n := node.(type) {
 		case *ast.ColumnRef:
-			q.recordColumnRef(n, bound)
+			q.recordColumnRef(n)
 			return false
 		case *ast.StarExpr:
 			columns, err := q.starColumns(n)
@@ -129,16 +114,6 @@ func (q *querySpanExtractor) conditionColumns(expr ast.Node, bound map[string]bo
 					mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
 				}
 			}
-			return false
-		case *ast.LambdaExpr:
-			inner := make(map[string]bool, len(bound)+len(n.Params))
-			for name := range bound {
-				inner[name] = true
-			}
-			for _, param := range n.Params {
-				inner[normalizeIdentifier(param)] = true
-			}
-			q.conditionColumns(n.Body, inner)
 			return false
 		case *ast.SubqueryExpr:
 			q.collectNestedQuery(n.Query, true)
@@ -195,43 +170,25 @@ func (q *querySpanExtractor) collectNestedQuery(query ast.Node, compared bool) {
 
 // recordColumnRef records the columns ref reads: those of the column or the
 // select item it resolves to, else every column it could mean by name.
-func (q *querySpanExtractor) recordColumnRef(ref *ast.ColumnRef, bound map[string]bool) {
-	_, _, table, column := normalizeColumnRef(ref)
-	if len(ref.Parts) == 1 && bound[column] {
-		return
-	}
+func (q *querySpanExtractor) recordColumnRef(ref *ast.ColumnRef) {
 	if !q.recordResolvedColumn(ref) {
+		_, _, table, column := normalizeColumnRef(ref)
 		q.recordColumnsNamed(table, column)
 	}
 }
 
-// recordResolvedColumn records the columns behind the one ref resolves to in
-// the innermost FROM scope that has it, else behind the select item it names.
-// It reports whether ref names either.
+// recordResolvedColumn records the columns behind the one, or the select item,
+// that ref resolves to. It reports whether ref names either.
 func (q *querySpanExtractor) recordResolvedColumn(ref *ast.ColumnRef) bool {
-	database, schema, table, column := normalizeColumnRef(ref)
-	if field, err := q.getField(database, schema, table, column); err == nil {
-		mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
-		return true
-	}
-	if table == "" {
-		// Snowflake lets a condition name a select-list alias.
-		for i := len(q.fromScopes) - 1; i >= 0; i-- {
-			for _, item := range q.fromScopes[i].items {
-				if item.Name == column {
-					mergeSourceColumnSetInto(q.predicateColumns, item.SourceColumns)
-					return true
-				}
-			}
-		}
-	}
-	return false
+	field, err := q.getField(normalizeColumnRef(ref))
+	mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
+	return err == nil
 }
 
 // recordColumnsNamedIn over-approximates the columns node reads by name, for
 // a nested query that could not be resolved.
 func (q *querySpanExtractor) recordColumnsNamedIn(node ast.Node) {
-	ast.Inspect(node, func(n ast.Node) bool {
+	inspectReads(node, func(n ast.Node) bool {
 		ref, ok := identifierColumn(n)
 		if ok && ref == nil {
 			q.setUntraced(n)
@@ -278,32 +235,30 @@ func (q *querySpanExtractor) recordColumnsNamed(table, column string) {
 		if table != "" && qualifierMatched && !strings.EqualFold(access.Table, table) {
 			continue
 		}
-		catalog := q.accessTableColumns(access)
-		if catalog == nil {
-			continue
-		}
-		for _, name := range catalog.Columns {
-			if strings.EqualFold(name, column) {
-				q.predicateColumns[analysis.ColumnResource{Database: catalog.Database, Schema: catalog.Schema, Table: catalog.Name, Column: name}] = true
+		if source := q.accessTableColumns(access); source != nil {
+			for _, field := range columnsNamed(source, func(name string) bool { return strings.EqualFold(name, column) }) {
+				mergeSourceColumnSetInto(q.predicateColumns, field.SourceColumns)
 			}
 		}
 	}
 }
 
-// accessTableColumns returns the catalog table a statement names, or nil when
-// the catalog has no such table, as for a CTE name.
-func (q *querySpanExtractor) accessTableColumns(access analysis.ColumnResource) *catalogTable {
-	if table, ok := q.tableColumns[access]; ok {
-		return table
+// accessTableColumns returns the relation a statement names, or nil when the
+// catalog has no such one, as for a CTE name, or cannot trace it.
+func (q *querySpanExtractor) accessTableColumns(access analysis.ColumnResource) tableSource {
+	if source, ok := q.tableColumns[access]; ok {
+		return source
 	}
-	var result *catalogTable
+	var source tableSource
 	if q.resolveTable != nil {
 		if table, err := q.resolveTable(access.Database, access.Schema, access.Table); err == nil && table != nil {
-			result = &catalogTable{Database: access.Database, Schema: access.Schema, Name: table.Name, Columns: table.Columns}
+			if relation, err := q.relation(access, table); err == nil {
+				source = relation
+			}
 		}
 	}
-	q.tableColumns[access] = result
-	return result
+	q.tableColumns[access] = source
+	return source
 }
 
 func mergeSourceColumnSetInto(dst, src analysis.ColumnSet) {

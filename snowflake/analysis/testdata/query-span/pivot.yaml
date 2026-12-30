@@ -181,6 +181,11 @@
               schema: PUBLIC
               table: T1
               column: A
+            - server: ""
+              database: SNOWFLAKE
+              schema: PUBLIC
+              table: T1
+              column: B
           isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false
@@ -191,6 +196,11 @@
               schema: PUBLIC
               table: T1
               column: A
+            - server: ""
+              database: SNOWFLAKE
+              schema: PUBLIC
+              table: T1
+              column: B
           isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false
@@ -201,6 +211,11 @@
               schema: PUBLIC
               table: T1
               column: A
+            - server: ""
+              database: SNOWFLAKE
+              schema: PUBLIC
+              table: T1
+              column: B
           isplainfield: false
           sourcefieldpaths: []
           selectasterisk: false

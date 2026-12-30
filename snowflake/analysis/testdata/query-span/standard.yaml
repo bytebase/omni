@@ -956,7 +956,7 @@
   querySpan:
     type: 1
     results:
-        - name: A
+        - name: $1
           sourcecolumns:
             - server: ""
               database: SNOWFLAKE
@@ -966,7 +966,7 @@
           isplainfield: true
           sourcefieldpaths: []
           selectasterisk: false
-        - name: B
+        - name: $2
           sourcecolumns:
             - server: ""
               database: SNOWFLAKE
