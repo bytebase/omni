@@ -530,6 +530,12 @@ func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 		if err != nil {
 			return err
 		}
+		if kind := target.Name; target.ObjectType == "" && kind != nil && !kind.Name.Quoted && kind.Schema.IsEmpty() {
+			// The name alone is a table's, but SCHEMA and DATABASE want theirs.
+			if n := kind.Normalize(); n == "SCHEMA" || n == "DATABASE" {
+				return p.syntaxErrorAtCur()
+			}
+		}
 		stmt.GrantsOn = target
 		return nil
 	case p.curIs(kwTO):

@@ -1441,8 +1441,13 @@ func walkChildren(v Visitor, node Node) {
 			}
 		}
 	case *GrantStmt:
-		if n.Role != nil {
-			Walk(v, n.Role)
+		for _, item := range n.Roles {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.RoleClass != nil {
+			Walk(v, n.RoleClass)
 		}
 		if n.On != nil {
 			Walk(v, n.On)
@@ -1461,6 +1466,10 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.ContainerName != nil {
 			Walk(v, n.ContainerName)
+		}
+	case *GrantedRole:
+		if n.Name != nil {
+			Walk(v, n.Name)
 		}
 	case *Grantee:
 		if n.Name != nil {
@@ -1737,8 +1746,13 @@ func walkChildren(v Visitor, node Node) {
 		if n.On != nil {
 			Walk(v, n.On)
 		}
-		if n.Role != nil {
-			Walk(v, n.Role)
+		for _, item := range n.Roles {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.RoleClass != nil {
+			Walk(v, n.RoleClass)
 		}
 		if n.Grantee != nil {
 			Walk(v, n.Grantee)

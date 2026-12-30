@@ -2766,6 +2766,8 @@ const (
 	GrantedApplicationRole
 	// GrantedServiceRole is GRANT SERVICE ROLE <service>!<role> ...
 	GrantedServiceRole
+	// GrantedClassRole is GRANT <class> ROLE <instance>!<role> ...
+	GrantedClassRole
 )
 
 // String returns a human-readable name for the kind.
@@ -2779,6 +2781,8 @@ func (k GrantedRoleKind) String() string {
 		return "ApplicationRole"
 	case GrantedServiceRole:
 		return "ServiceRole"
+	case GrantedClassRole:
+		return "ClassRole"
 	default:
 		return "Unknown"
 	}
@@ -2925,7 +2929,7 @@ const (
 	GrantContainerNone     GrantContainerKind = iota // not an ALL/FUTURE form
 	GrantContainerDatabase                           // IN DATABASE <db>
 	GrantContainerSchema                             // IN SCHEMA <schema>
-	// The containers below are written only by INHERITED CALLER grants.
+	// The containers below are written only by INHERITED grants.
 	GrantContainerAccount            // IN ACCOUNT (no ContainerName)
 	GrantContainerApplication        // IN APPLICATION <app>
 	GrantContainerApplicationPackage // IN APPLICATION PACKAGE <pkg>
@@ -2935,7 +2939,8 @@ const (
 //
 // Field population by Kind:
 //   - GrantTargetAccount:  no other fields set.
-//   - GrantTargetObject:   ObjectType + Name (+ optional Signature).
+//   - GrantTargetObject:   ObjectType ("" where the statement writes none, which
+//     means a table) + Name (+ optional Signature).
 //   - GrantTargetAllIn / GrantTargetFutureIn: ObjectTypePlural + Container + ContainerName.
 //
 // ObjectType / ObjectTypePlural are uppercased free-form names (possibly
@@ -2955,7 +2960,7 @@ type GrantTarget struct {
 
 	// GrantTargetAllIn / GrantTargetFutureIn:
 	ObjectTypePlural string             // e.g. "TABLES", "VIEWS", "SCHEMAS"
-	Container        GrantContainerKind // DATABASE, SCHEMA, or (INHERITED CALLER) ACCOUNT / APPLICATION / APPLICATION PACKAGE
+	Container        GrantContainerKind // DATABASE, SCHEMA, or (INHERITED) ACCOUNT / APPLICATION / APPLICATION PACKAGE
 	ContainerName    *ObjectName        // the container's name; nil for IN ACCOUNT
 
 	Loc
@@ -2985,13 +2990,21 @@ func (a CurrentGrantsAction) String() string {
 	}
 }
 
+// GrantedRole is one role a GRANT or REVOKE names.
+type GrantedRole struct {
+	Name   *ObjectName // the role; the service or the class instance before `!`
+	Member Ident       // the role after `!` of a service or class role; zero otherwise
+
+	Loc
+}
+
 // GrantStmt represents a GRANT statement in any of its three shapes
 // (privileges, role, ownership). See GrantKind.
 //
 //	GRANT { <privileges> | ALL [PRIVILEGES] } ON <target> TO <grantee> [WITH GRANT OPTION]
-//	GRANT [DATABASE | APPLICATION] ROLE <name> TO <grantee> [WITH GRANT OPTION]
-//	GRANT ROLE <name> TO USER <user> [{FOR INTERVAL '<interval>' | UNTIL '<timestamp>'} [RESET EXPIRATION]]
-//	GRANT SERVICE ROLE <service>!<role> TO <grantee>
+//	GRANT [DATABASE | APPLICATION] ROLE <name> [, ...] TO <grantee> [WITH GRANT OPTION]
+//	GRANT ROLE <name> [, ...] TO <grantee> [{FOR INTERVAL '<interval>' | UNTIL '<timestamp>'} [RESET EXPIRATION]]
+//	GRANT { SERVICE | <class> } ROLE <name>!<role> [, ...] TO <grantee>
 //	GRANT OWNERSHIP ON <target> TO <grantee> [{REVOKE|COPY} CURRENT GRANTS]
 type GrantStmt struct {
 	Kind GrantKind
@@ -2999,14 +3012,14 @@ type GrantStmt struct {
 	// --- GrantPrivileges ---
 	Privileges    []*Privilege // explicit privilege list; nil when AllPrivileges is true
 	AllPrivileges bool         // ALL [PRIVILEGES]
-	GrantOption   bool         // WITH GRANT OPTION (also on an application role granted to an account role)
+	GrantOption   bool         // WITH GRANT OPTION (also on a role)
 
 	// --- GrantRole ---
-	Role            *ObjectName     // the role being granted (GrantRole); the service for a service role
-	RoleKind        GrantedRoleKind // account / database / application / service role
-	ServiceRole     Ident           // the role after `!` in SERVICE ROLE <service>!<role>; zero otherwise
-	ExpireInterval  string          // FOR INTERVAL '<n> <unit>' on a role granted to a user; "" when absent
-	ExpireUntil     string          // UNTIL '<timestamp>' on a role granted to a user; "" when absent
+	Roles           []*GrantedRole  // the roles being granted
+	RoleKind        GrantedRoleKind // account / database / application / service / class role
+	RoleClass       *ObjectName     // the class of a class role; nil otherwise
+	ExpireInterval  string          // FOR INTERVAL '<n> <unit>' on an account role; "" when absent
+	ExpireUntil     string          // UNTIL '<timestamp>' on an account role; "" when absent
 	ResetExpiration bool            // RESET EXPIRATION after FOR INTERVAL / UNTIL
 
 	// --- GrantOwnership ---
@@ -3025,12 +3038,8 @@ type GrantStmt struct {
 // (privileges, role). See RevokeKind.
 //
 //	REVOKE [GRANT OPTION FOR] { <privileges> | ALL [PRIVILEGES] } ON <target> FROM <grantee> [CASCADE|RESTRICT]
-//	REVOKE [DATABASE | APPLICATION] ROLE <name> FROM <grantee>
-//	REVOKE [GRANT OPTION FOR] [DATABASE | APPLICATION] ROLE <name> FROM ROLE <name> [CASCADE|RESTRICT]
-//	REVOKE SERVICE ROLE <service>!<role> FROM <grantee>
-//
-// GrantOptionFor, Cascade and Restrict are also set on the RevokeRole of a
-// role from an account role (or, for a database role, from a database role).
+//	REVOKE [GRANT OPTION FOR] [DATABASE | APPLICATION] ROLE <name> [, ...] FROM <grantee> [CASCADE|RESTRICT]
+//	REVOKE { SERVICE | <class> } ROLE <name>!<role> [, ...] FROM <grantee>
 type RevokeStmt struct {
 	Kind RevokeKind
 
@@ -3043,9 +3052,9 @@ type RevokeStmt struct {
 	Restrict       bool         // trailing RESTRICT
 
 	// --- RevokeRole ---
-	Role        *ObjectName     // the role being revoked (RevokeRole); the service for a service role
-	RoleKind    GrantedRoleKind // account / database / application / service role
-	ServiceRole Ident           // the role after `!` in SERVICE ROLE <service>!<role>; zero otherwise
+	Roles     []*GrantedRole  // the roles being revoked
+	RoleKind  GrantedRoleKind // account / database / application / service / class role
+	RoleClass *ObjectName     // the class of a class role; nil otherwise
 
 	// --- all kinds ---
 	Grantee *Grantee // the FROM subject
@@ -3059,6 +3068,7 @@ var (
 	_ Node = (*RevokeStmt)(nil)
 	_ Node = (*Grantee)(nil)
 	_ Node = (*GrantTarget)(nil)
+	_ Node = (*GrantedRole)(nil)
 )
 
 // ---------------------------------------------------------------------------
