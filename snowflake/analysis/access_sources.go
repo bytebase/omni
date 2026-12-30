@@ -42,10 +42,10 @@ func (s *namedSources) addTable(name *ast.ObjectName) {
 	}
 }
 
-// written returns the name that name stands for, as writtenName does, or name
+// written returns the name that name stands for, as parser.WrittenName does, or name
 // itself where the text does not say that.
 func (s *namedSources) written(name *ast.ObjectName) *ast.ObjectName {
-	written, err := writtenName(name)
+	written, err := parser.WrittenName(name)
 	if err != nil {
 		s.addUnnamed(err)
 		return name
@@ -231,7 +231,7 @@ func selfReferences(query ast.Node, self string) map[*ast.TableRef]bool {
 				return
 			}
 			// A name the text does not say is no reference it can tell.
-			if name, err := writtenName(n.Name); err == nil && unqualified(name) && normalizeIdentifier(name.Name) == self {
+			if name, err := parser.WrittenName(n.Name); err == nil && unqualified(name) && normalizeIdentifier(name.Name) == self {
 				references[n] = true
 			}
 		default:
@@ -368,50 +368,10 @@ func objectNameOf(ref *ast.ColumnRef) *ast.ObjectName {
 	return name
 }
 
-// isIdentifierCall reports whether the parser read part from IDENTIFIER(...)
-// or TABLE('...'), whose text it keeps as an unquoted name.
-func isIdentifierCall(part ast.Ident) bool {
-	return !part.Quoted && strings.Contains(part.Name, "(")
-}
-
 // isUnnamedDatabase reports whether database is what a USE leaves of a name
 // given as IDENTIFIER(...): the text of the call.
 func isUnnamedDatabase(database string) bool {
 	return strings.HasPrefix(database, "IDENTIFIER") && strings.Contains(database, "(")
-}
-
-// writtenName returns the name that name stands for: itself, or the name in
-// the string of IDENTIFIER('...') or TABLE('...').
-//
-// https://docs.snowflake.com/en/sql-reference/identifier-literal
-// https://docs.snowflake.com/en/sql-reference/literals-table
-func writtenName(name *ast.ObjectName) (*ast.ObjectName, error) {
-	if !slices.ContainsFunc(name.Parts(), isIdentifierCall) {
-		return name, nil
-	}
-	if unqualified(name) {
-		if text, ok := identifierLiteral(name.Name.Name); ok {
-			if written, errs := parser.ParseObjectName(text); len(errs) == 0 && !slices.ContainsFunc(written.Parts(), isIdentifierCall) {
-				return written, nil
-			}
-		}
-	}
-	return nil, fmt.Errorf("the text of the statement does not say what %s names", name)
-}
-
-// identifierLiteral returns the string in the text of an IDENTIFIER('...') or a
-// TABLE('...').
-func identifierLiteral(call string) (string, bool) {
-	_, argument, _ := strings.Cut(strings.TrimSuffix(call, ")"), "(")
-	expr, errs := parser.ParseExpr(argument)
-	if len(errs) > 0 {
-		return "", false
-	}
-	literal, ok := expr.(*ast.Literal)
-	if !ok || literal.Kind != ast.LitString {
-		return "", false
-	}
-	return literal.Value, true
 }
 
 // stringArgument returns the string call has for its one argument.

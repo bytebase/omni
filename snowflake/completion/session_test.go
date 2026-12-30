@@ -187,6 +187,8 @@ func TestEngineComplete(t *testing.T) {
 		{"PIVOT column list without a source alias", "SELECT p.| FROM orders PIVOT(SUM(id) FOR customer_id IN (1)) p (source, total)", []string{"column:SOURCE", "column:TOTAL"}, []string{"column:SRC"}},
 		{"PIVOT reads the source's own columns", "SELECT * FROM orders PIVOT(SUM(|) FOR customer_id IN (1)) p (source, total)", []string{"column:ID"}, []string{"column:TOTAL"}},
 		{"ORDER BY after a parenthesis sees the WITH", "WITH c AS (SELECT 1 AS n) SELECT n FROM c UNION (SELECT 2) ORDER BY (SELECT MAX(c.|) FROM c)", []string{"column:N"}, nil},
+		{"a table named by a string", "SELECT x.| FROM TABLE('orders') x", []string{"column:CUSTOMER_ID"}, nil},
+		{"a CTE named by a string", "WITH c AS (SELECT 1 AS n) SELECT q.| FROM (SELECT * FROM IDENTIFIER('c')) q", []string{"column:N"}, nil},
 		{"PIVOT value columns", "SELECT p.| FROM orders PIVOT(SUM(id) FOR customer_id IN (1, 'a')) AS p", []string{`column:"1"`, `column:"'a'"`, "column:SRC"}, []string{"column:ID"}},
 		{"UNION BY NAME outputs", "WITH x AS (SELECT 1 AS a UNION ALL BY NAME SELECT 2 AS b) SELECT x.| FROM x", []string{"column:A", "column:B"}, nil},
 		{"UNION outputs are the left's", "WITH x AS (SELECT 1 AS a UNION ALL SELECT 2 AS b) SELECT x.| FROM x", []string{"column:A"}, []string{"column:B"}},

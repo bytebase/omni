@@ -1,6 +1,12 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // parseIdent parses one identifier from the token stream. Accepts:
 //   - tokIdent (bare identifier)
@@ -206,4 +212,44 @@ func ParseObjectName(input string) (*ast.ObjectName, []ParseError) {
 	}
 
 	return obj, nil
+}
+
+// isIdentifierCall reports whether the parser read part from IDENTIFIER(...)
+// or TABLE('...'), whose text it keeps as an unquoted name.
+func isIdentifierCall(part ast.Ident) bool {
+	return !part.Quoted && strings.Contains(part.Name, "(")
+}
+
+// WrittenName returns the name that name stands for: itself, or the name in
+// the string of IDENTIFIER('...') or TABLE('...').
+//
+// https://docs.snowflake.com/en/sql-reference/identifier-literal
+// https://docs.snowflake.com/en/sql-reference/literals-table
+func WrittenName(name *ast.ObjectName) (*ast.ObjectName, error) {
+	if !slices.ContainsFunc(name.Parts(), isIdentifierCall) {
+		return name, nil
+	}
+	if name.Database.IsEmpty() && name.Schema.IsEmpty() {
+		if text, ok := identifierLiteral(name.Name.Name); ok {
+			if written, errs := ParseObjectName(text); len(errs) == 0 && !slices.ContainsFunc(written.Parts(), isIdentifierCall) {
+				return written, nil
+			}
+		}
+	}
+	return nil, fmt.Errorf("the text of the statement does not say what %s names", name)
+}
+
+// identifierLiteral returns the string in the text of an IDENTIFIER('...') or a
+// TABLE('...').
+func identifierLiteral(call string) (string, bool) {
+	_, argument, _ := strings.Cut(strings.TrimSuffix(call, ")"), "(")
+	expr, errs := ParseExpr(argument)
+	if len(errs) > 0 {
+		return "", false
+	}
+	literal, ok := expr.(*ast.Literal)
+	if !ok || literal.Kind != ast.LitString {
+		return "", false
+	}
+	return literal.Value, true
 }

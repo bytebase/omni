@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/snowflake/ast"
+	"github.com/bytebase/omni/snowflake/parser"
 )
 
 // maxOutputDepth bounds how deep the output columns of nested derived
@@ -349,6 +350,9 @@ func (b *scopeBuilder) relation(name *ast.ObjectName, alias ast.Ident, ctes cteM
 	item := &rangeItem{columns: func() []colInfo { return nil }}
 	if name == nil {
 		return item
+	}
+	if written, err := parser.WrittenName(name); err == nil {
+		name = written
 	}
 	parts := normalizeParts(name.Parts())
 	def, isCTE := ctes[parts[0]]

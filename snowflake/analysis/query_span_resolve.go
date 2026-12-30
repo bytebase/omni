@@ -1357,7 +1357,7 @@ func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (
 
 	switch {
 	case ref.Name != nil:
-		name, err := writtenName(ref.Name)
+		name, err := parser.WrittenName(ref.Name)
 		if err != nil {
 			return nil, err
 		}
