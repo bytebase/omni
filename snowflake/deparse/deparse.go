@@ -48,7 +48,10 @@ type definition struct {
 	// last are the statements that follow every object: a foreign key, a tag or
 	// a policy can name an object the one it is set on comes before.
 	last []string
-	err  error
+	// sequences are the database's sequences as a default names them, once one
+	// does.
+	sequences map[string]string
+	err       error
 }
 
 // DatabaseDefinition renders a synced database as the statements that create
@@ -374,12 +377,16 @@ func (d *definition) defaultOf(value string) string {
 	if !ok || strings.HasPrefix(value, "'") {
 		return value
 	}
-	for _, schema := range d.database.GetSchemas() {
-		for _, sequence := range schema.GetSequences() {
-			if path == d.database.GetName()+"."+schema.GetName()+"."+sequence.GetName() {
-				return qualified(schema.GetName(), sequence.GetName()) + ".NEXTVAL"
+	if d.sequences == nil {
+		d.sequences = map[string]string{}
+		for _, schema := range d.database.GetSchemas() {
+			for _, sequence := range schema.GetSequences() {
+				d.sequences[d.database.GetName()+"."+schema.GetName()+"."+sequence.GetName()] = qualified(schema.GetName(), sequence.GetName())
 			}
 		}
+	}
+	if sequence, ok := d.sequences[path]; ok {
+		return sequence + ".NEXTVAL"
 	}
 	// The sequence of another database, or one the metadata was narrowed of.
 	parts := strings.Split(path, ".")
@@ -625,9 +632,11 @@ func inSQL(tokens []token) bool {
 
 // unterminated cuts the semicolon that ends a statement.
 func unterminated(stmt string) string {
-	tokens := tokenize(stmt)
-	for i := len(tokens) - 1; i >= 0 && tokens[i].text == ";"; i-- {
-		stmt = stmt[:tokens[i].start]
+	if strings.Contains(stmt, ";") {
+		tokens := tokenize(stmt)
+		for i := len(tokens) - 1; i >= 0 && tokens[i].text == ";"; i-- {
+			stmt = stmt[:tokens[i].start]
+		}
 	}
 	return strings.TrimRight(stmt, " \t\r\n")
 }
@@ -635,11 +644,16 @@ func unterminated(stmt string) string {
 // createOnly turns a CREATE OR REPLACE into a CREATE: a dump restores into a
 // database that may hold the object, and replacing it would drop what it holds.
 func createOnly(stmt string) string {
-	tokens := tokenize(stmt)
-	if !word(tokens, 0, "CREATE") || !word(tokens, 1, "OR") || !word(tokens, 2, "REPLACE") || len(tokens) < 4 {
-		return stmt
+	lexer := parser.NewLexer(stmt)
+	var starts [4]int
+	for i := range starts {
+		loc := lexer.NextToken().Loc
+		if i < 3 && !strings.EqualFold(stmt[loc.Start:loc.End], []string{"CREATE", "OR", "REPLACE"}[i]) || loc.Start == loc.End {
+			return stmt
+		}
+		starts[i] = loc.Start
 	}
-	return stmt[:tokens[1].start] + stmt[tokens[3].start:]
+	return stmt[:starts[1]] + stmt[starts[3]:]
 }
 
 // currentDatabase makes an ALTER DATABASE alter the database it runs in,
@@ -731,14 +745,16 @@ func resolve(named map[[2]string][]*object, schema string, read reference) []*ob
 // statement that ends in a comment.
 func write(b *strings.Builder, stmt string) {
 	b.WriteString(stmt)
-	tokens := tokenize(stmt)
-	if len(tokens) == 0 {
-		// A comment, which a sync stores where the server states no statement.
-		b.WriteString("\n")
-		return
-	}
-	if strings.TrimSpace(stmt[tokens[len(tokens)-1].end:]) != "" {
-		b.WriteString("\n")
+	if strings.Contains(stmt, "--") || strings.Contains(stmt, "//") || strings.Contains(stmt, "/*") {
+		tokens := tokenize(stmt)
+		if len(tokens) == 0 {
+			// A comment, which a sync stores where the server states no statement.
+			b.WriteString("\n")
+			return
+		}
+		if strings.TrimSpace(stmt[tokens[len(tokens)-1].end:]) != "" {
+			b.WriteString("\n")
+		}
 	}
 	b.WriteString(";\n")
 }

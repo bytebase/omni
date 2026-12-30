@@ -90,8 +90,8 @@ type tableSource interface {
 	tableName() string
 	schemaName() string
 	databaseName() string
-	// querySpanResult returns the relation's columns. A derivedTable returns
-	// its own slice, which callers must copy before modifying.
+	// querySpanResult returns the relation's columns, in its own slice, which
+	// callers must copy before modifying.
 	querySpanResult() []analysis.QuerySpanResult
 }
 
@@ -115,6 +115,8 @@ type catalogTable struct {
 	Schema   string
 	Name     string
 	Columns  []string
+	// result is what querySpanResult returned.
+	result []analysis.QuerySpanResult
 }
 
 func (p *catalogTable) tableName() string    { return p.Name }
@@ -122,11 +124,13 @@ func (p *catalogTable) schemaName() string   { return p.Schema }
 func (p *catalogTable) databaseName() string { return p.Database }
 
 func (p *catalogTable) querySpanResult() []analysis.QuerySpanResult {
-	result := make([]analysis.QuerySpanResult, 0, len(p.Columns))
-	for _, column := range p.Columns {
-		result = append(result, p.column(column))
+	if p.result == nil {
+		p.result = make([]analysis.QuerySpanResult, 0, len(p.Columns))
+		for _, column := range p.Columns {
+			p.result = append(p.result, p.column(column))
+		}
 	}
-	return result
+	return p.result
 }
 
 func (p *catalogTable) column(name string) analysis.QuerySpanResult {
@@ -279,8 +283,12 @@ func (s fromScope) candidates(qualified bool) []tableSource {
 	return relations
 }
 
-// addJoinMember records a named relation of the FROM clause being extracted.
-func (q *querySpanExtractor) addJoinMember(member tableSource) {
+// addJoinMember records the relation that item of the FROM clause being extracted
+// names. A join names none, and its relations are recorded already.
+func (q *querySpanExtractor) addJoinMember(item ast.Node, member tableSource) {
+	if isJoin(item) {
+		return
+	}
 	scope := &q.fromScopes[len(q.fromScopes)-1]
 	scope.members = append(scope.members, member)
 }
@@ -1161,6 +1169,7 @@ func filterExcludedColumns(columns []analysis.QuerySpanResult, exclude []ast.Ide
 // collapse into an unnamed pseudo-table.
 func (q *querySpanExtractor) extractTableSourceFromFrom(froms []ast.Node) (tableSource, error) {
 	var result tableSource
+	owned := false
 	for _, item := range froms {
 		tableSource, err := q.extractTableSourceFromItem(item)
 		if err != nil {
@@ -1173,15 +1182,12 @@ func (q *querySpanExtractor) extractTableSourceFromFrom(froms []ast.Node) (table
 		// purposes; record each named item as a scope member so qualified
 		// references (alias.col, table.col) keep resolving, from a later
 		// LATERAL item too — the same fallback JOIN trees use.
-		q.addJoinMember(tableSource)
+		q.addJoinMember(item, tableSource)
 		if result == nil {
-			result = tableSource
+			result, owned = tableSource, isJoin(item)
 			continue
 		}
-		result = &derivedTable{
-			Name:    "",
-			Columns: slices.Concat(result.querySpanResult(), tableSource.querySpanResult()),
-		}
+		result, owned = joinColumns(result, tableSource, owned), true
 	}
 	return result, nil
 }
@@ -1206,14 +1212,14 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 		return nil, fmt.Errorf("failed to extract sensitive fields of the left part of the join: %w", err)
 	}
 	if left != nil {
-		q.addJoinMember(left)
+		q.addJoinMember(join.Left, left)
 	}
 	right, err := q.extractTableSourceFromItem(join.Right)
 	if err != nil {
 		return nil, fmt.Errorf("failed to extract sensitive fields of the right part of the join: %w", err)
 	}
 	if right != nil {
-		q.addJoinMember(right)
+		q.addJoinMember(join.Right, right)
 	}
 
 	var leftColumns, rightColumns []analysis.QuerySpanResult
@@ -1285,7 +1291,7 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 			usingNames = append(usingNames, name)
 		}
 
-		var result []analysis.QuerySpanResult
+		result := make([]analysis.QuerySpanResult, 0, len(leftColumns)+len(rightColumns))
 		for _, name := range usingNames {
 			var merged *analysis.QuerySpanResult
 			for _, leftColumn := range leftColumns {
@@ -1337,12 +1343,31 @@ func (q *querySpanExtractor) extractTableSourceFromJoin(join *ast.JoinExpr) (tab
 		return joined, nil
 	}
 
-	joined := &derivedTable{
-		Name:    "",
-		Columns: slices.Concat(leftColumns, rightColumns),
-	}
+	joined := joinColumns(left, right, isJoin(join.Left))
 	q.collectJoinConditions(join, joined)
 	return joined, nil
+}
+
+func isJoin(item ast.Node) bool {
+	_, ok := item.(*ast.JoinExpr)
+	return ok
+}
+
+// joinColumns returns the columns of left and then of right. When owned, left
+// was made by a join, which nothing else reads, and the columns grow in place,
+// so that a chain of joins does not copy its columns again at every join.
+func joinColumns(left, right tableSource, owned bool) *derivedTable {
+	var columns []analysis.QuerySpanResult
+	if left != nil {
+		columns = left.querySpanResult()
+	}
+	if !owned {
+		columns = slices.Clip(columns)
+	}
+	if right != nil {
+		columns = append(columns, right.querySpanResult()...)
+	}
+	return &derivedTable{Columns: columns}
 }
 
 func (q *querySpanExtractor) extractTableSourceFromTableRef(ref *ast.TableRef) (tableSource, error) {

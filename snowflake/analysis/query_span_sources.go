@@ -169,8 +169,9 @@ func (q *querySpanExtractor) traceView(r analysis.ColumnResource, view *Table) (
 	return source, nil
 }
 
-// viewQuery returns the query that definition, a CREATE VIEW, gives a view, and
-// the names it gives the columns, if any.
+// viewQuery returns the query of a view, which is what a sync stores as its
+// definition, and the names definition gives the columns, if any: a CREATE VIEW,
+// as an earlier sync stored it, can.
 func viewQuery(definition string) (query ast.Node, names []string, err error) {
 	file, err := parser.Parse(definition)
 	if err != nil {
@@ -186,7 +187,10 @@ func viewQuery(definition string) (query ast.Node, names []string, err error) {
 	case *ast.CreateMaterializedViewStmt:
 		query, columns = n.Query, n.Columns
 	default:
-		return nil, nil, errors.New("its definition is no CREATE VIEW")
+		if !isQuery(n) {
+			return nil, nil, errors.New("its definition is no query")
+		}
+		query = n
 	}
 	for _, column := range columns {
 		names = append(names, normalizeIdentifier(column.Name))
@@ -294,21 +298,24 @@ var tableFunctionColumns = map[string][]string{
 func (q *querySpanExtractor) tableFunction(call *ast.FuncCallExpr) (*derivedTable, error) {
 	var prior []analysis.QuerySpanResult
 	for _, member := range q.fromScopes[len(q.fromScopes)-1].members {
-		prior = slices.Concat(prior, member.querySpanResult())
+		prior = append(prior, member.querySpanResult()...)
 	}
 	restore := q.withFromSource(&derivedTable{Columns: prior})
 	defer restore()
-	q.collectConditionColumns(call)
 
 	name := normalizeIdentifier(call.Name.Name)
 	table := &derivedTable{Name: name}
 	if !unqualified(&call.Name) || tableFunctionColumns[name] == nil {
+		q.collectConditionColumns(call)
 		return table, nil
 	}
+	// A query in an argument is read once: twice at each level would take twice
+	// as long for each function nested in another's argument.
 	sources, err := q.collectSourceColumnsFromExpr(call)
 	if err != nil {
 		return nil, err
 	}
+	mergeSourceColumnSetInto(q.predicateColumns, sources)
 	for _, column := range tableFunctionColumns[name] {
 		table.Columns = append(table.Columns, analysis.QuerySpanResult{Name: column, SourceColumns: sources})
 	}
@@ -442,7 +449,7 @@ func (q *querySpanExtractor) matchColumns(input tableSource, match *ast.MatchRec
 	q.fromScopes[scope].members = nil
 	q.fromScopes[scope].pseudo = map[string]bool{"CLASSIFIER": true, "MATCH_NUMBER": true, "MATCH_SEQUENCE_NUMBER": true}
 	for _, symbol := range patternSymbols(match) {
-		q.addJoinMember(&derivedTable{Name: symbol, Columns: input.querySpanResult()})
+		q.addJoinMember(nil, &derivedTable{Name: symbol, Columns: input.querySpanResult()})
 	}
 	for _, define := range match.Define {
 		q.collectConditionColumns(define.Cond)

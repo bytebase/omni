@@ -2,6 +2,7 @@ package completion
 
 import (
 	"context"
+	"iter"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -29,25 +30,18 @@ type database struct {
 	schemas []*schema
 }
 
+// schema reads one schema of the synced metadata in place: a database can have
+// a million tables, and a completion reads the names of a schema or two.
 type schema struct {
-	name      string
-	relations []*relation
-	functions []routine
+	name string
+	meta *metadatapb.SchemaMetadata
 }
 
 type relation struct {
 	schema, name string
 	kind         analysis.CandidateType
 	comment      string
-	columns      []column
-}
-
-type column struct {
-	name, typ, comment string
-}
-
-type routine struct {
-	name, definition, comment string
+	columns      []*metadatapb.ColumnMetadata
 }
 
 func newCatalog(ctx context.Context, request analysis.CompletionRequest) *catalog {
@@ -96,32 +90,35 @@ func (c *catalog) database(name string) *database {
 func newDatabase(name string, meta *metadatapb.DatabaseSchemaMetadata) *database {
 	db := &database{name: name}
 	for _, s := range meta.GetSchemas() {
-		sc := &schema{name: s.GetName()}
-		add := func(name string, kind analysis.CandidateType, comment string, cols []*metadatapb.ColumnMetadata) {
-			r := &relation{schema: sc.name, name: name, kind: kind, comment: comment}
-			for _, col := range cols {
-				r.columns = append(r.columns, column{name: col.GetName(), typ: col.GetType(), comment: col.GetComment()})
-			}
-			sc.relations = append(sc.relations, r)
-		}
-		for _, t := range s.GetTables() {
-			add(t.GetName(), analysis.CandidateTable, t.GetComment(), t.GetColumns())
-		}
-		for _, t := range s.GetExternalTables() {
-			add(t.GetName(), analysis.CandidateTable, "", t.GetColumns())
-		}
-		for _, v := range s.GetViews() {
-			add(v.GetName(), analysis.CandidateView, v.GetComment(), v.GetColumns())
-		}
-		for _, v := range s.GetMaterializedViews() {
-			add(v.GetName(), analysis.CandidateMaterializedView, v.GetComment(), v.GetColumns())
-		}
-		for _, f := range s.GetFunctions() {
-			sc.functions = append(sc.functions, routine{name: f.GetName(), definition: f.GetSignature(), comment: f.GetComment()})
-		}
-		db.schemas = append(db.schemas, sc)
+		db.schemas = append(db.schemas, &schema{name: s.GetName(), meta: s})
 	}
 	return db
+}
+
+// relations yields the schema's tables and views.
+func (s *schema) relations() iter.Seq[relation] {
+	return func(yield func(relation) bool) {
+		for _, t := range s.meta.GetTables() {
+			if !yield(relation{schema: s.name, name: t.GetName(), kind: analysis.CandidateTable, comment: t.GetComment(), columns: t.GetColumns()}) {
+				return
+			}
+		}
+		for _, t := range s.meta.GetExternalTables() {
+			if !yield(relation{schema: s.name, name: t.GetName(), kind: analysis.CandidateTable, columns: t.GetColumns()}) {
+				return
+			}
+		}
+		for _, v := range s.meta.GetViews() {
+			if !yield(relation{schema: s.name, name: v.GetName(), kind: analysis.CandidateView, comment: v.GetComment(), columns: v.GetColumns()}) {
+				return
+			}
+		}
+		for _, v := range s.meta.GetMaterializedViews() {
+			if !yield(relation{schema: s.name, name: v.GetName(), kind: analysis.CandidateMaterializedView, comment: v.GetComment(), columns: v.GetColumns()}) {
+				return
+			}
+		}
+	}
 }
 
 func (db *database) schema(name string) *schema {
@@ -140,9 +137,9 @@ func (s *schema) relation(name string) *relation {
 	if s == nil {
 		return nil
 	}
-	for _, r := range s.relations {
+	for r := range s.relations() {
 		if r.name == name {
-			return r
+			return &r
 		}
 	}
 	return nil

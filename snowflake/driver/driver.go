@@ -29,18 +29,28 @@
 // an empty database of any name. An object the caller takes out of the metadata is
 // left out of the dump.
 //
-// Snowflake states the tags of one object at a time, a few objects in a second. A
-// sync asks only in an account that has a tag of its own, so a tag Snowflake
-// defines (SNOWFLAKE.CORE) is missed in an account with no other.
+// # A large database
+//
+// The number of requests follows the number of kinds and schemas, not of tables: a
+// list asks for the whole database, and for each schema where the database has more
+// than Snowflake answers at once. What Snowflake states of one object at a time (a
+// tag, a policy, the exact type of some columns, the keys of a table past the 10,000
+// a schema lists) is asked of 10,000 objects at most, eight requests at a time. The
+// sync logs a warning for the objects it leaves out.
+//
+// A sync asks for tags only in an account that has a tag of its own, so a tag
+// Snowflake defines (SNOWFLAKE.CORE) is missed in an account with no other. In a
+// database of more than 10,000 tables it reads those of tables and columns from
+// ACCOUNT_USAGE, which can be two hours behind, where the role may read it.
 //
 // # What a restore loses
 //
 // A dump holds no kind the sync does not read: a secret, a network rule, an image
 // or a git repository, a dataset, a backup set, or a kind Snowflake adds later. A
-// SHOW answers 10,000 rows at most, so what a schema has beyond that of one kind
-// is missing. It holds no grant, no owner, no row, no file of a stage, and no
-// option of the database itself but its tags. A streamlit restores only once its
-// files are in the stage.
+// function, a stage, a file format, a type or a tag past the 10,000 of its schema is
+// missing, for SHOW has no next page of those. It holds no grant, no owner, no row,
+// no file of a stage, and no option of the database itself but its tags. A streamlit
+// restores only once its files are in the stage.
 //
 // Snowflake states no credential and no encryption key of a stage. The sync does
 // not read a table's search optimization, whether its reclustering is suspended,
@@ -210,6 +220,8 @@ func Open(_ context.Context, cfg driver.Config) (*Driver, error) {
 		return nil, err
 	}
 	db := sql.OpenDB(gosnowflake.NewConnector(gosnowflake.SnowflakeDriver{}, *config))
+	// A connection is a login, so the sync keeps those it works with.
+	db.SetMaxIdleConns(maxParallel)
 	return &Driver{db: db, databaseName: cfg.Database}, nil
 }
 

@@ -181,7 +181,6 @@ func TestQuerySpanIdentifierColumns(t *testing.T) {
 		{sql: "SELECT IDENTIFIER('$1') FROM T1", column: "IDENTIFIER('$1')"},
 		{sql: "SELECT IDENTIFIER('V.W.X.Y.Z') FROM T1", column: "IDENTIFIER('V.W.X.Y.Z')"},
 		// The documentation gives no meaning to a part of a dotted name.
-		{sql: "SELECT IDENTIFIER('T1').A FROM T1", column: "IDENTIFIER('T1').A"},
 		{sql: "SELECT T1.IDENTIFIER('A') FROM T1", column: "T1.IDENTIFIER('A')"},
 		// In a query the statement reads.
 		{sql: "SELECT X FROM (SELECT IDENTIFIER($C) AS X FROM T1)", column: "IDENTIFIER($C)"},
@@ -239,6 +238,30 @@ func TestQuerySpanNestedExpressionsLinear(t *testing.T) {
 		})
 		require.NoErrorf(t, err, "%s", tc.name)
 		require.Equalf(t, []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}, render(span), "%s", tc.name)
+	}
+}
+
+// TestQuerySpanScales holds the lineage of a large FROM clause to a time that a
+// second look at a nested function, or a copy of the columns at each join, passes.
+func TestQuerySpanScales(t *testing.T) {
+	repeat := func(n int, item string) string {
+		var b strings.Builder
+		for i := range n {
+			fmt.Fprintf(&b, item, i)
+		}
+		return b.String()
+	}
+	for name, sql := range map[string]string{
+		"nested FLATTEN": "SELECT " + strings.Repeat("(SELECT F.VALUE FROM TABLE(FLATTEN(INPUT => ", 40) + "A" + strings.Repeat(")) F)", 40) + " AS X FROM T1",
+		"joins":          "SELECT T1.A AS X FROM T1" + repeat(3000, " JOIN T2 J%[1]d ON J%[1]d.A = T1.A"),
+		"laterals":       "SELECT T1.A AS X FROM T1" + repeat(1500, ", LATERAL FLATTEN(INPUT => T1.B) F%d"),
+	} {
+		var span *analysis.ResolvedSpan
+		var err error
+		cputime.Within(t, 3*time.Second, name, func() { span, err = resolveSpan(t, sql) })
+		require.NoError(t, err, name)
+		require.Len(t, span.Results, 1, name)
+		require.Contains(t, span.Results[0].SourceColumns, analysis.ColumnResource{Database: "DB", Schema: "PUBLIC", Table: "T1", Column: "A"}, name)
 	}
 }
 

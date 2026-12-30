@@ -3,7 +3,7 @@ package v1review
 import (
 	"errors"
 	"math"
-	"unicode/utf8"
+	"strings"
 
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/v1review/code"
@@ -176,23 +176,10 @@ func LinePosition(line int) *Position {
 // RuneLine returns the 1-based line of byteOffset in sql, counting a CR, an
 // LF, or a CRLF as one line break.
 func RuneLine(sql string, byteOffset int) int32 {
-	byteOffset = min(max(byteOffset, 0), len(sql))
-	line := int32(1)
-	for i := 0; i < byteOffset; {
-		r, size := utf8.DecodeRuneInString(sql[i:])
-		if i+size > byteOffset {
-			break
-		}
-		switch r {
-		case '\r':
-			line++
-		case '\n':
-			if i == 0 || sql[i-1] != '\r' {
-				line++
-			}
-		default:
-		}
-		i += size
+	before := sql[:min(max(byteOffset, 0), len(sql))]
+	line := 1 + strings.Count(before, "\n")
+	if returns := strings.Count(before, "\r"); returns > 0 {
+		line += returns - strings.Count(before, "\r\n")
 	}
-	return line
+	return int32(line)
 }

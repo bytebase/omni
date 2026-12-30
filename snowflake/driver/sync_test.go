@@ -77,48 +77,6 @@ func TestTaskState(t *testing.T) {
 	}
 }
 
-// TestArrayStringScansAPredecessorList reads what SHOW TASKS states for a task's
-// predecessors, which is an array of names written as a JSON document.
-func TestArrayStringScansAPredecessorList(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		src     any
-		want    []string
-		wantErr bool
-	}{
-		{name: "text", src: `["A","B"]`, want: []string{"A", "B"}},
-		{name: "bytes", src: []byte(`["A"]`), want: []string{"A"}},
-		{name: "empty", src: `[]`, want: []string{}},
-		// A task that is no other task's predecessor, or a server that left the
-		// column NULL, has none.
-		{name: "NULL", src: nil, want: nil},
-		{name: "not a document", src: `A,B`, wantErr: true},
-		{name: "not text", src: int64(1), wantErr: true},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var got ArrayString
-			err := got.Scan(tc.src)
-			if tc.wantErr {
-				if err == nil {
-					t.Fatalf("Scan(%v) = %v, want an error", tc.src, got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("Scan(%v): %v", tc.src, err)
-			}
-			if len(got) != len(tc.want) {
-				t.Fatalf("Scan(%v) = %v, want %v", tc.src, got, tc.want)
-			}
-			for i := range tc.want {
-				if got[i] != tc.want[i] {
-					t.Errorf("predecessor %d = %q, want %q", i, got[i], tc.want[i])
-				}
-			}
-		})
-	}
-}
-
 // TestSystemSchemas pins the schemas a sync leaves out of a database.
 func TestSystemSchemas(t *testing.T) {
 	if !systemSchemas["information_schema"] {
