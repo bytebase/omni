@@ -203,7 +203,7 @@ func skipTrivia(sql string, start, end int) int {
 		switch {
 		case isSpace(sql[i]):
 			i++
-		case sql[i] == '#', strings.HasPrefix(sql[i:end], "-- "), strings.HasPrefix(sql[i:end], "--\t"), strings.HasPrefix(sql[i:end], "--\n"), strings.HasPrefix(sql[i:end], "--\r"):
+		case sql[i] == '#', parser.IsDashComment(sql[:end], i):
 			for i < end && sql[i] != '\n' {
 				i++
 			}
