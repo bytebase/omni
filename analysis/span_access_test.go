@@ -267,7 +267,7 @@ func TestAccessesHasConditions(t *testing.T) {
 		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN ('a', 'b')) AS p", false},
 		{[]string{"snowflake"}, "SELECT * FROM t PIVOT (MAX(id) FOR name IN (ANY)) AS p", true},
 		{[]string{"snowflake"}, "SELECT id FROM t ORDER BY id OFFSET 5 FETCH NEXT 10 ROWS ONLY", false},
-		{[]string{"snowflake"}, "SELECT id FROM t LIMIT 10 OFFSET (SELECT MAX(id) FROM u)", true},
+		{[]string{"snowflake"}, "SELECT id FROM t LIMIT 10 OFFSET $n", true},
 		{[]string{"snowflake"}, "SELECT id FROM t QUALIFY ROW_NUMBER() OVER (ORDER BY name) = 1", true},
 		{[]string{"snowflake"}, "SELECT id FROM t CONNECT BY PRIOR id = name", true},
 		{[]string{"snowflake"}, "SELECT id FROM t MINUS SELECT id FROM u", true},
