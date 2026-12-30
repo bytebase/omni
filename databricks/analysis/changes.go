@@ -101,7 +101,11 @@ func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 		if len(parts) != 1 {
 			return
 		}
-		r.temporary[temporaryObject{object, strings.ToLower(parts[0])}] = node.Kind != parser.StmtDropTable
+		drops := node.Kind == parser.StmtDropTable
+		if drops && node.Conditional { // it may not run
+			return
+		}
+		r.temporary[temporaryObject{object, strings.ToLower(parts[0])}] = !drops
 	default:
 		r.addDatabase(parts, objectDepth[object])
 	}

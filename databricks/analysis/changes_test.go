@@ -156,14 +156,16 @@ func TestChangedRows(t *testing.T) {
 		"CREATE TEMPORARY TABLE Tmp AS SELECT 1 AS id; INSERT INTO t SELECT * FROM tmp; DELETE FROM tmp; DELETE FROM u; DROP TEMPORARY TABLE tmp; INSERT INTO t SELECT * FROM tmp": {
 			dml: 4, statements: []string{"DELETE FROM u", "INSERT INTO t SELECT * FROM tmp"},
 		},
-		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":          {dml: 2, statements: []string{"DELETE FROM u"}},
-		"CREATE TEMPORARY FUNCTION f() RETURN 1; UPDATE t SET a = 1 WHERE b = F(); DELETE FROM u":                       {dml: 2, statements: []string{"DELETE FROM u"}},
-		"CREATE TEMPORARY FUNCTION f() RETURN 1; DROP TEMPORARY TABLE IF EXISTS f; DELETE FROM t WHERE a = f()":         {dml: 1},
-		"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)":                                                 {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)"}},
-		"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1":                                                               {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1"}},
-		"INSERT INTO t VALUES (1), (2) AS x (a)":                                                                        {inserted: 2},
-		"BEGIN CREATE TEMP VIEW v AS SELECT 1 AS id; MERGE INTO t USING v ON t.id = v.id WHEN MATCHED THEN DELETE; END": {dml: 1},
-		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                               {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
+		"CREATE TEMP VIEW `a b``` AS SELECT 1 AS id; DELETE FROM t WHERE id IN (TABLE `A b```); DELETE FROM u":                                 {dml: 2, statements: []string{"DELETE FROM u"}},
+		"CREATE TEMPORARY FUNCTION f() RETURN 1; UPDATE t SET a = 1 WHERE b = F(); DELETE FROM u":                                              {dml: 2, statements: []string{"DELETE FROM u"}},
+		"CREATE TEMPORARY TABLE tmp AS SELECT 1 AS id; BEGIN IF a THEN DROP TEMPORARY TABLE tmp; END IF; INSERT INTO t SELECT * FROM tmp; END": {dml: 1},
+		"CREATE TEMPORARY TABLE tmp AS SELECT 1 AS id; BEGIN DROP TEMPORARY TABLE tmp; INSERT INTO t SELECT * FROM tmp; END":                   {dml: 1, statements: []string{"INSERT INTO t SELECT * FROM tmp"}},
+		"CREATE TEMPORARY FUNCTION f() RETURN 1; DROP TEMPORARY TABLE IF EXISTS f; DELETE FROM t WHERE a = f()":                                {dml: 1},
+		"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)":                                                                        {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2), (3) |> TABLESAMPLE (0 PERCENT)"}},
+		"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1":                                                                                      {dml: 1, statements: []string{"INSERT INTO t VALUES (1), (2) |> WHERE col1 > 1"}},
+		"INSERT INTO t VALUES (1), (2) AS x (a)":                                                                                               {inserted: 2},
+		"BEGIN CREATE TEMP VIEW v AS SELECT 1 AS id; MERGE INTO t USING v ON t.id = v.id WHEN MATCHED THEN DELETE; END":                        {dml: 1},
+		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                                                      {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
 	} {
 		changes := extractChanges(t, analysis.ChangeRequest{DefaultDatabase: "main", Script: script})
 		got := rows{dml: changes.DMLCount, inserted: changes.InsertCount}
