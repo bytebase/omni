@@ -157,6 +157,13 @@ type ParsedStmt struct {
 	Query *ast.Query
 	// Inner holds the explained statement when Kind == StmtExplain.
 	Inner Statement
+	// Body holds, in order, the statements inside a compound statement, those of
+	// its blocks, branches, loops and handlers too. It leaves out the ones that
+	// only a script has, and declarations and assignments.
+	Body []*ParsedStmt
+	// SchemaEvolution is true for INSERT and MERGE WITH SCHEMA EVOLUTION and for
+	// COPY INTO with the option mergeSchema, which may add columns to the table.
+	SchemaEvolution bool
 	// HasTransform is true when a query contains a Hive/Spark script transform
 	// (MAP, REDUCE, or SELECT TRANSFORM(...) USING ...).
 	HasTransform bool

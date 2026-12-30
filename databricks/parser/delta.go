@@ -460,14 +460,28 @@ func (p *Parser) parseCopyInto() (Statement, error) {
 			return nil, err
 		}
 	}
+	evolution := false
 	for _, options := range []string{"FORMAT_OPTIONS", "COPY_OPTIONS"} {
 		if p.matchWords(options) {
+			from := p.pos
 			if err := p.parseStringPairs(); err != nil {
 				return nil, err
 			}
+			evolution = options == "COPY_OPTIONS" && mergesSchema(p.toks[from:p.pos])
 		}
 	}
-	return p.stmtFrom(start, StmtInsert, "", target), nil
+	return &ParsedStmt{Kind: StmtInsert, Target: target, SchemaEvolution: evolution, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
+}
+
+// mergesSchema reports whether the pairs parseStringPairs read hold
+// 'mergeSchema' = 'true'.
+func mergesSchema(pairs []Token) bool {
+	for i := 1; i+2 < len(pairs); i += 4 { // a key, =, a value and a comma
+		if strings.EqualFold(unquoteStringLit(pairs[i].Text), "mergeSchema") {
+			return strings.EqualFold(unquoteStringLit(pairs[i+2].Text), "true")
+		}
+	}
+	return false
 }
 
 // parseStringPairs parses ('key' = 'value', ...).

@@ -3,6 +3,7 @@ package parser
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/databricks/ast"
@@ -26,6 +27,7 @@ type checkpoint struct {
 	offsetLoc      ast.Loc
 	tableRefCount  int
 	nameCount      int
+	bodyCount      int
 	cteScopeCount  int
 }
 
@@ -86,7 +88,11 @@ type Parser struct {
 	offsetLoc             ast.Loc
 	tableRefs             []TableRef
 	names                 []NameRef
-	cteScopes             []map[string]struct{}
+	// body holds the statements read so far of the compound statements around.
+	body []*ParsedStmt
+	// schemaEvolution says that the DML statement being read may add columns.
+	schemaEvolution bool
+	cteScopes       []map[string]struct{}
 
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.
@@ -166,6 +172,7 @@ func (p *Parser) save() checkpoint {
 		offsetLoc:      p.offsetLoc,
 		tableRefCount:  len(p.tableRefs),
 		nameCount:      len(p.names),
+		bodyCount:      len(p.body),
 		cteScopeCount:  len(p.cteScopes),
 	}
 }
@@ -189,6 +196,7 @@ func (p *Parser) restore(cp checkpoint) {
 		p.tableRefs = p.tableRefs[:cp.tableRefCount]
 	}
 	p.names = p.names[:cp.nameCount]
+	p.body = p.body[:cp.bodyCount]
 	if cp.cteScopeCount < len(p.cteScopes) {
 		p.cteScopes = p.cteScopes[:cp.cteScopeCount]
 	}
@@ -630,6 +638,7 @@ func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 	}
 	defer p.leaveNesting()
 	start := p.cur().Start
+	outer := len(p.body)
 	if _, err := p.expect(kwBEGIN); err != nil {
 		return nil, err
 	}
@@ -650,7 +659,21 @@ func (p *Parser) parseSingleCompoundStatement() (Statement, error) {
 		return nil, err
 	}
 	end := p.prevEnd()
-	return &ParsedStmt{Kind: StmtCompound, Loc: ast.Loc{Start: start, End: end}}, nil
+	body := slices.Clone(p.body[outer:])
+	p.body = p.body[:outer]
+	return &ParsedStmt{Kind: StmtCompound, Loc: ast.Loc{Start: start, End: end}, Body: body}, nil
+}
+
+// parseBodyStatement parses a statement of a compound statement and adds it to
+// the body. What a procedure it creates holds is that procedure's.
+func (p *Parser) parseBodyStatement() error {
+	outer := len(p.body)
+	stmt, err := p.parseStatement()
+	if err != nil {
+		return err
+	}
+	p.body = append(p.body[:outer], stmt.(*ParsedStmt))
+	return nil
 }
 
 // parseBeginEndCompoundBlock implements:
@@ -941,8 +964,7 @@ func (p *Parser) parseCompoundStatement(allowDecls bool, phase int) (int, error)
 		return phaseStatements, p.errorf("%s is not allowed in a script", p.cur().Text)
 	}
 
-	_, err := p.parseStatement()
-	return phaseStatements, err
+	return phaseStatements, p.parseBodyStatement()
 }
 
 func (p *Parser) isDeclareHandlerAhead() bool {
@@ -1131,8 +1153,7 @@ func (p *Parser) parseDeclareHandlerStatement() error {
 		}
 		p.restore(cp)
 	}
-	_, err := p.parseStatement()
-	return err
+	return p.parseBodyStatement()
 }
 
 func (p *Parser) parseWhileStatement() error {
@@ -1360,6 +1381,7 @@ func (p *Parser) parseStatement() (Statement, error) {
 		return nil, err
 	}
 	defer p.leaveNesting()
+	p.schemaEvolution = false
 
 	switch p.cur().Kind {
 	case kwSELECT, kwVALUES, kwTABLE, tokLParen, kwMAP, kwREDUCE:
