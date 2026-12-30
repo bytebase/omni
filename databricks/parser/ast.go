@@ -21,7 +21,30 @@ func (e *ParseError) Error() string {
 // ParseResult holds the parsed statements from a Databricks SQL input.
 type ParseResult struct {
 	Statements []Statement
+	// Names are the tables, views and routines the statements name: the ones a
+	// query reads or calls, a DML statement writes, or CALL runs, those inside a
+	// script included. The names a statement creates or drops are not here, nor
+	// are CTEs or a name an IDENTIFIER clause computes.
+	Names []NameRef
 }
+
+// NameRef is one name a statement uses.
+type NameRef struct {
+	TableRef
+	Kind NameKind
+}
+
+// NameKind is what a name is used as. The three resolve by rules of their own.
+type NameKind int
+
+const (
+	// NameTable is a table or view.
+	NameTable NameKind = iota
+	// NameFunction is a function an expression or a FROM clause calls.
+	NameFunction
+	// NameProcedure is a procedure CALL runs.
+	NameProcedure
+)
 
 // Statement is implemented by every top-level Databricks SQL statement node.
 type Statement interface {

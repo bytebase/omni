@@ -525,7 +525,7 @@ func (p *Parser) parseFieldIdent() (string, error) {
 	table := p.ddlTable
 	if p.cur.Type != '.' {
 		if table == nil || table.Name != first {
-			return "", &ParseError{Message: "Incorrect table name '" + first + "'", Position: pos}
+			return "", wrongTableName(first, pos)
 		}
 		return second, nil
 	}
@@ -535,11 +535,11 @@ func (p *Parser) parseFieldIdent() (string, error) {
 		return "", err
 	}
 	if table == nil {
-		return "", &ParseError{Message: "Incorrect database name '" + first + "'", Position: pos}
+		return "", wrongDatabaseName(first, pos)
 	}
 	if table.Schema != "" {
 		if table.Schema != first {
-			return "", &ParseError{Message: "Incorrect database name '" + first + "'", Position: pos}
+			return "", wrongDatabaseName(first, pos)
 		}
 	} else {
 		if err := refuseDatabaseName(first, pos); err != nil {
@@ -547,7 +547,7 @@ func (p *Parser) parseFieldIdent() (string, error) {
 		}
 	}
 	if table.Name != second {
-		return "", &ParseError{Message: "Incorrect table name '" + second + "'", Position: pos}
+		return "", wrongTableName(second, pos)
 	}
 	if table.Schema == "" {
 		p.ddlFieldDBs = append(p.ddlFieldDBs, first)
@@ -655,7 +655,7 @@ func (p *Parser) parseColumnDef() (*nodes.ColumnDef, error) {
 	}
 	// A column's name is checked for length alone: `` and `a ` are both names here.
 	if utf8.RuneCountInString(col.Name) > maxIdentifierChars {
-		return nil, &ParseError{Message: "Identifier name '" + col.Name + "' is too long", Position: start}
+		return nil, tooLongName(col.Name, start)
 	}
 	if err := refuseColumnAttributes(col, start); err != nil {
 		return nil, err

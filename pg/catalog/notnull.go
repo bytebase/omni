@@ -338,7 +338,8 @@ func (c *Catalog) atAddNotNullConstraint(rel *Relation, con *nodes.Constraint, r
 			if err := c.checkExplicitConstraintNameFree(rel.OID, con.Conname); err != nil {
 				return err
 			}
-			existing.Name, existing.nameGuessed = con.Conname, false
+			c.nameConstraint(existing, con.Conname)
+			existing.nameGuessed = false
 		}
 		if isLocal {
 			existing.ConIsLocal = true

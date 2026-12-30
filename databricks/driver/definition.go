@@ -209,7 +209,7 @@ func isIceberg(info *catalogapi.TableInfo) bool {
 
 // columnDefinition writes one column of a table.
 func columnDefinition(column *catalogapi.ColumnInfo, columns []catalogapi.ColumnInfo) (string, error) {
-	field, err := parseField(column)
+	field, err := parseField(column.Name, column.TypeJson)
 	if err != nil {
 		return "", err
 	}
@@ -261,13 +261,15 @@ type dataField struct {
 		IdentityStep   *json.Number      `json:"delta.identity.step"`
 		IdentityInsert bool              `json:"delta.identity.allowExplicitInsert"`
 		Collations     map[string]string `json:"__COLLATIONS"`
+		Mode           string            `json:"mode"`
 	} `json:"metadata"`
 }
 
-func parseField(column *catalogapi.ColumnInfo) (*dataField, error) {
+// parseField reads a column or parameter from the JSON the service states it in.
+func parseField(name, typeJSON string) (*dataField, error) {
 	field := &dataField{}
-	if err := json.Unmarshal([]byte(column.TypeJson), field); err != nil {
-		return nil, fmt.Errorf("%w: column %q: %w", errNotRendered, column.Name, err)
+	if err := json.Unmarshal([]byte(typeJSON), field); err != nil {
+		return nil, fmt.Errorf("%w: column %q: %w", errNotRendered, name, err)
 	}
 	return field, nil
 }

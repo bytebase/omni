@@ -82,6 +82,9 @@ func (c *Catalog) renameTable(stmt *nodes.RenameTableStmt) error {
 			continue
 		}
 
+		if err := tbl.checkRename(newName); err != nil {
+			return rollback(err)
+		}
 		undo := renameUndo{
 			oldDB:    oldDB,
 			newDB:    newDB,

@@ -30,6 +30,7 @@ const (
 	ErrRowIsReferenced                   = 1451
 	ErrIsAView                           = 1965
 	ErrTableMustHaveColumns              = 1113
+	ErrTooLongIdent                      = 1059
 	ErrDupColumn                         = 1060
 	ErrDupKeyName                        = 1061
 	ErrDupEntry                          = 1062
@@ -116,6 +117,7 @@ var sqlStateMap = map[int]string{
 	ErrRowIsReferenced:                   "23000",
 	ErrIsAView:                           "42S02",
 	ErrTableMustHaveColumns:              "42000",
+	ErrTooLongIdent:                      "42000",
 	ErrDupColumn:                         "42S21",
 	ErrDupKeyName:                        "42000",
 	ErrDupEntry:                          "23000",
@@ -342,6 +344,11 @@ func errTablesDifferentMetadata() error {
 func errDupColumn(name string) error {
 	return &Error{Code: ErrDupColumn, SQLState: sqlState(ErrDupColumn),
 		Message: fmt.Sprintf("Duplicate column name '%s'", name)}
+}
+
+func errTooLongIdent(name string) error {
+	return &Error{Code: ErrTooLongIdent, SQLState: sqlState(ErrTooLongIdent),
+		Message: fmt.Sprintf("Identifier name '%s' is too long", name)}
 }
 
 func errDupKeyName(name string) error {

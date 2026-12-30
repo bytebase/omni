@@ -573,7 +573,7 @@ func (c *Catalog) reusePartitionIndexConstraint(schema *Schema, rel *Relation, c
 				return true, errDuplicateObject("constraint", name)
 			}
 		}
-		con.Name = name
+		c.nameConstraint(con, name)
 	}
 	con.Validated = true
 
@@ -1944,7 +1944,7 @@ func (c *Catalog) yieldGuessedName(relOID uint32, name string) {
 			return
 		}
 		if i := indexOfAttNum(rel, con.Columns[0]); i >= 0 {
-			con.Name = c.chooseNotNullConstraintName(rel, rel.Columns[i].Name)
+			c.nameConstraint(con, c.chooseNotNullConstraintName(rel, rel.Columns[i].Name))
 		}
 		return
 	}
@@ -1953,8 +1953,8 @@ func (c *Catalog) yieldGuessedName(relOID uint32, name string) {
 // constraintNameHeldBesides reports whether a table or domain constraint of
 // namespace nsOID other than except holds name.
 func (c *Catalog) constraintNameHeldBesides(nsOID uint32, name string, except *DomainConstraint) bool {
-	for _, con := range c.constraints {
-		if con.Name != name {
+	for _, con := range c.consByName[name] {
+		if con.Name != name || c.constraints[con.OID] != con {
 			continue
 		}
 		conNS := con.Namespace
@@ -1985,32 +1985,7 @@ func (c *Catalog) constraintNameHeldBesides(nsOID uint32, name string, except *D
 //
 // pg: src/backend/catalog/pg_constraint.c — ConstraintNameExists
 func (c *Catalog) constraintNameInNamespace(nsOID uint32, name string) bool {
-	for _, con := range c.constraints {
-		if con.Name != name {
-			continue
-		}
-		conNS := con.Namespace
-		if conNS == 0 {
-			if rel := c.relationByOID[con.RelOID]; rel != nil && rel.Schema != nil {
-				conNS = rel.Schema.OID
-			}
-		}
-		if conNS == nsOID {
-			return true
-		}
-	}
-	for typeOID, dt := range c.domainTypes {
-		bt := c.typeByOID[typeOID]
-		if bt == nil || bt.Namespace != nsOID {
-			continue
-		}
-		for _, dc := range dt.allConstraints() {
-			if dc.Name == name {
-				return true
-			}
-		}
-	}
-	return false
+	return c.constraintNameHeldBesides(nsOID, name, nil)
 }
 
 // chooseNotNullConstraintName picks PostgreSQL 18's default NOT NULL
@@ -2279,6 +2254,17 @@ func (c *Catalog) constraintByOID(oid uint32) *Constraint {
 func (c *Catalog) registerConstraint(relOID uint32, con *Constraint) {
 	c.constraints[con.OID] = con
 	c.consByRel[relOID] = append(c.consByRel[relOID], con)
+	c.consByName[con.Name] = append(c.consByName[con.Name], con)
+}
+
+// nameConstraint gives the registered constraint con another name, which only
+// this may do: consByName finds it by the name.
+func (c *Catalog) nameConstraint(con *Constraint, name string) {
+	if con.Name == name {
+		return
+	}
+	con.Name = name
+	c.consByName[name] = append(c.consByName[name], con)
 }
 
 // resolveVisibleOperatorOID finds the operator matching (name, left, right)

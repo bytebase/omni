@@ -438,10 +438,11 @@ func (l *Lexer) NextToken() Token {
 }
 
 // dollarQuotedEnd returns the end of the body quoted by $$ or $tag$ at start,
-// or 0 when there is none.
+// or 0 when there is none. The workspace takes letters only in a tag: $a1$ and
+// $a_b$ are syntax errors.
 func dollarQuotedEnd(src string, start int) int {
 	i := start + 1
-	for i < len(src) && (src[i] == '_' || src[i]|0x20 >= 'a' && src[i]|0x20 <= 'z' || i > start+1 && src[i] >= '0' && src[i] <= '9') {
+	for i < len(src) && src[i]|0x20 >= 'a' && src[i]|0x20 <= 'z' {
 		i++
 	}
 	if i >= len(src) || src[i] != '$' {

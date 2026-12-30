@@ -116,7 +116,7 @@ con.check.add.boolean/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.boolean/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.boolean/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.boolean/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.boolean/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.boolean/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.boolean/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.boolean/missing-db:rel.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.boolean/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -178,7 +178,7 @@ con.check.add.fkcolumn/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.fkcolumn/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.fkcolumn/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.fkcolumn/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.fkcolumn/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.fkcolumn/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.fkcolumn/missing-db:rel.t_child	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.fkcolumn/missing-db:rel.t_child+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.fkcolumn/missing:rel.t_child	10.7.8-11.8.10/lctn0	1146	1146
@@ -204,7 +204,7 @@ con.check.add.generated/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.generated/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.generated/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.generated/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.generated/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.generated/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.generated/missing-db:rel.t_gen	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.generated/missing-db:rel.t_gen+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.generated/missing:rel.t_gen	10.7.8-11.8.10/lctn0	1146	1146
@@ -275,7 +275,7 @@ con.check.add.null/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.null/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.null/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.null/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.null/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.null/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.null/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.null/missing-db:rel.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.null/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -344,7 +344,7 @@ con.check.add.twocolumns/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.twocolumns/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.twocolumns/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.twocolumns/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.twocolumns/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.twocolumns/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.twocolumns/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.twocolumns/missing-db:rel.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.twocolumns/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -379,7 +379,7 @@ con.check.add.violated.checksoff/lock=none	10.7.8/lctn0	1845	ok
 con.check.add.violated.checksoff/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.violated.checksoff/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.violated.checksoff/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add.violated.checksoff/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add.violated.checksoff/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.violated.checksoff/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.violated.checksoff/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
 con.check.add.violated.checksoff/missing:rel.t_plain.a	10.7.8-11.8.10/lctn0	1054	1054
@@ -412,8 +412,8 @@ con.check.add.withcolumn/lock=none	11.8.10/lctn0	ok	ok
 con.check.add.withcolumn/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.withcolumn/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add.withcolumn/long64:x	10.7.8-11.8.10/lctn0	1054	1054
-con.check.add.withcolumn/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
-con.check.add.withcolumn/long65:x	10.7.8-11.8.10/lctn0	1059	1064
+con.check.add.withcolumn/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
+con.check.add.withcolumn/long65:x	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add.withcolumn/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add.withcolumn/missing-db:rel.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add.withcolumn/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -444,7 +444,7 @@ con.check.add/lock=none	10.7.8/lctn0	1845	ok
 con.check.add/lock=none	11.8.10/lctn0	ok	ok
 con.check.add/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.check.add/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.check.add/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.check.add/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.check.add/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.check.add/missing-db:rel.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.check.add/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -524,7 +524,7 @@ con.fk.add.cascade/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.cascade/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.cascade/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.cascade/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.cascade/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.cascade/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.cascade/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.cascade/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.cascade/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -605,7 +605,7 @@ con.fk.add.crossdb/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.crossdb/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.crossdb/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.crossdb/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.crossdb/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.crossdb/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.crossdb/missing-db:other.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.crossdb/missing-db:other.t_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.crossdb/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -653,7 +653,7 @@ con.fk.add.existingindex/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.existingindex/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.existingindex/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.existingindex/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.existingindex/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.existingindex/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.existingindex/missing-db:rel.t_idx	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.existingindex/missing-db:rel.t_idx+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.existingindex/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -700,7 +700,7 @@ con.fk.add.ifnotexists/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.ifnotexists/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.ifnotexists/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.ifnotexists/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.ifnotexists/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.ifnotexists/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.ifnotexists/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.ifnotexists/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
 con.fk.add.ifnotexists/missing:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1146
@@ -741,7 +741,7 @@ con.fk.add.indexname/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.indexname/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.indexname/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.indexname/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.indexname/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.indexname/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.indexname/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.indexname/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.indexname/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -786,7 +786,7 @@ con.fk.add.inline/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.inline/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.inline/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.inline/long64:x	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.inline/long65:x	10.7.8-11.8.10/lctn0	1059	1064
+con.fk.add.inline/long65:x	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.inline/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.inline/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.inline/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -834,7 +834,7 @@ con.fk.add.match.partial/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.match.partial/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.match.partial/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.match.partial/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.match.partial/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.match.partial/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.match.partial/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.match.partial/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.match.partial/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -880,7 +880,7 @@ con.fk.add.match.simple/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.match.simple/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.match.simple/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.match.simple/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.match.simple/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.match.simple/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.match.simple/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.match.simple/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.match.simple/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -925,7 +925,7 @@ con.fk.add.match/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.match/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.match/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.match/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.match/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.match/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.match/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.match/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.match/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -1022,7 +1022,7 @@ con.fk.add.parentnonunique/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.parentnonunique/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.parentnonunique/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.parentnonunique/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.parentnonunique/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.parentnonunique/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.parentnonunique/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.parentnonunique/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.parentnonunique/missing-db:rel.t_idx	10.7.8-11.8.10/lctn0	1005	1005
@@ -1076,7 +1076,7 @@ con.fk.add.setdefault/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.setdefault/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.setdefault/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.setdefault/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.setdefault/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.setdefault/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.setdefault/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.setdefault/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.setdefault/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -1125,7 +1125,7 @@ con.fk.add.setnull.update/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.setnull.update/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.setnull.update/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.setnull.update/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.setnull.update/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.setnull.update/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.setnull.update/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.setnull.update/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
 con.fk.add.setnull.update/missing:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1146
@@ -1165,7 +1165,7 @@ con.fk.add.setnull/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.setnull/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.setnull/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.setnull/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.setnull/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.setnull/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.setnull/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.setnull/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.setnull/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -1248,7 +1248,7 @@ con.fk.add.updatefirst/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add.updatefirst/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add.updatefirst/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add.updatefirst/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add.updatefirst/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add.updatefirst/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add.updatefirst/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add.updatefirst/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add.updatefirst/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -1294,7 +1294,7 @@ con.fk.add/lock=none	10.7.8/lctn0	1846	ok
 con.fk.add/lock=none	11.8.10/lctn0	ok	ok
 con.fk.add/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.fk.add/long64:fk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.fk.add/long65:fk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.fk.add/long65:fk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.fk.add/missing-db:rel.t_empty	10.7.8-11.8.10/lctn0	1146	1049
 con.fk.add/missing-db:rel.t_empty+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 con.fk.add/missing-db:rel.t_parent	10.7.8-11.8.10/lctn0	1005	1005
@@ -1407,7 +1407,7 @@ con.oracle.check.add/lock=none	10.7.8/lctn0	1845	ok
 con.oracle.check.add/lock=none	11.8.10/lctn0	ok	ok
 con.oracle.check.add/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.oracle.check.add/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.oracle.check.add/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.oracle.check.add/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.oracle.check.add/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.oracle.check.add/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
 con.oracle.check.add/missing:rel.t_plain.a	10.7.8-11.8.10/lctn0	1054	1054
@@ -1435,7 +1435,7 @@ con.pk.add/lock=exclusive	10.7.8-11.8.10/lctn0	ok	ok
 con.pk.add/lock=none	10.7.8-11.8.10/lctn0	ok	ok
 con.pk.add/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.pk.add/long64:pk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.pk.add/long65:pk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.pk.add/long65:pk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.pk.add/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.pk.add/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
 con.pk.add/missing:rel.t_plain.a	10.7.8-11.8.10/lctn0	1072	1072
@@ -1464,7 +1464,7 @@ con.unique.add.indexname/lock=none	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add.indexname/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add.indexname/long64:u_idx	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add.indexname/long64:u_new	10.7.8-11.8.10/lctn0	ok	ok
-con.unique.add.indexname/long65:u_idx	10.7.8-11.8.10/lctn0	1059	ok
+con.unique.add.indexname/long65:u_idx	10.7.8-11.8.10/lctn0	1059	1059
 con.unique.add.indexname/long65:u_new	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add.indexname/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.unique.add.indexname/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -1491,7 +1491,7 @@ con.unique.add/lock=exclusive	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add/lock=none	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add/lock=shared	10.7.8-11.8.10/lctn0	ok	ok
 con.unique.add/long64:u_new	10.7.8-11.8.10/lctn0	ok	ok
-con.unique.add/long65:u_new	10.7.8-11.8.10/lctn0	1059	ok
+con.unique.add/long65:u_new	10.7.8-11.8.10/lctn0	1059	1059
 con.unique.add/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.unique.add/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
 con.unique.add/missing:rel.t_plain.a	10.7.8-11.8.10/lctn0	1072	1072
@@ -1518,7 +1518,7 @@ con.wait/lock=exclusive	10.7.8-11.8.10/lctn0	1064	1064
 con.wait/lock=none	10.7.8-11.8.10/lctn0	1064	1064
 con.wait/lock=shared	10.7.8-11.8.10/lctn0	1064	1064
 con.wait/long64:chk_new	10.7.8-11.8.10/lctn0	ok	ok
-con.wait/long65:chk_new	10.7.8-11.8.10/lctn0	1059	ok
+con.wait/long65:chk_new	10.7.8-11.8.10/lctn0	1059	1059
 con.wait/missing-db:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1049
 con.wait/missing:rel.t_plain	10.7.8-11.8.10/lctn0	1146	1146
 con.wait/missing:rel.t_plain.a	10.7.8-11.8.10/lctn0	1054	1054
@@ -1663,7 +1663,7 @@ seq.create.options/collision:s_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.create.options/collision:s_new=t_plain+if-not-exists	10.7.8-11.8.10/lctn0	ok	ok
 seq.create.options/collision:s_new=t_plain+or-replace	10.7.8-11.8.10/lctn0	ok	ok
 seq.create.options/long64:s_new	10.7.8-11.8.10/lctn0	ok	ok
-seq.create.options/long65:s_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.create.options/long65:s_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.create.options/missing:rel	10.7.8-11.8.10/lctn0	1049	1049
 seq.create.pastbigint	10.7.8/lctn0	1064	ok
 seq.create.pastbigint	11.8.10/lctn0	ok	ok
@@ -1702,7 +1702,7 @@ seq.create/collision:s_new=s_plain+or-replace	10.7.8-11.8.10/lctn0	ok	ok
 seq.create/collision:s_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.create/collision:s_new=t_plain+if-not-exists	10.7.8-11.8.10/lctn0	ok	ok
 seq.create/long64:s_new	10.7.8-11.8.10/lctn0	ok	ok
-seq.create/long65:s_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.create/long65:s_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.create/missing:rel	10.7.8-11.8.10/lctn0	1049	1049
 seq.drop	10.7.8-11.8.10/lctn0	ok	ok
 seq.drop.astable	10.7.8-11.8.10/lctn0	ok	ok
@@ -1749,7 +1749,7 @@ seq.rename/clauses-on	10.7.8-11.8.10/lctn0	ok	ok
 seq.rename/collision:s_new=s_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.rename/collision:s_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.rename/long64:s_new	10.7.8-11.8.10/lctn0	ok	ok
-seq.rename/long65:s_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.rename/long65:s_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.rename/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	1146	1049
 seq.rename/missing-db:rel.s_plain+if-exists	10.7.8-11.8.10/lctn0	ok	1049
 seq.rename/missing:rel	10.7.8-11.8.10/lctn0	1025	1049
@@ -1773,7 +1773,7 @@ seq.table.default/case:rel.s_plain	10.7.8-11.8.10/lctn0	1146	ok
 seq.table.default/case:t_new	10.7.8-11.8.10/lctn0	ok	ok
 seq.table.default/collision:t_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.table.default/long64:t_new	10.7.8-11.8.10/lctn0	ok	ok
-seq.table.default/long65:t_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.table.default/long65:t_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.table.default/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	1146	ok
 seq.table.default/missing:rel	10.7.8-11.8.10/lctn0	1049	1049
 seq.table.default/missing:rel.s_plain	10.7.8-11.8.10/lctn0	1146	ok
@@ -1785,7 +1785,7 @@ seq.table.like/case:rel.s_plain	10.7.8-11.8.10/lctn0	1146	1146
 seq.table.like/case:t_new	10.7.8-11.8.10/lctn0	ok	1146
 seq.table.like/collision:t_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.table.like/long64:t_new	10.7.8-11.8.10/lctn0	ok	1146
-seq.table.like/long65:t_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.table.like/long65:t_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.table.like/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	1146	1146
 seq.table.like/missing:rel	10.7.8-11.8.10/lctn0	1049	1049
 seq.table.like/missing:rel.s_plain	10.7.8-11.8.10/lctn0	1146	1146
@@ -1796,7 +1796,7 @@ seq.table.select/case:rel.s_plain	10.7.8-11.8.10/lctn0	1146	ok
 seq.table.select/case:t_new	10.7.8-11.8.10/lctn0	ok	ok
 seq.table.select/collision:t_new=t_plain	10.7.8-11.8.10/lctn0	1050	1050
 seq.table.select/long64:t_new	10.7.8-11.8.10/lctn0	ok	ok
-seq.table.select/long65:t_new	10.7.8-11.8.10/lctn0	1103	1064
+seq.table.select/long65:t_new	10.7.8-11.8.10/lctn0	1103	1103
 seq.table.select/missing-db:rel.s_plain	10.7.8-11.8.10/lctn0	1146	ok
 seq.table.select/missing:rel	10.7.8-11.8.10/lctn0	1049	1049
 seq.table.select/missing:rel.s_plain	10.7.8-11.8.10/lctn0	1146	1146

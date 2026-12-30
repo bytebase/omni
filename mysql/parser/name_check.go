@@ -9,15 +9,15 @@ import (
 
 // The name checks MySQL's parser runs. A database or table name that is empty, ends in
 // a space or runs past 64 characters is 1102, 1103 or 1059 from check_db_name and
-// check_table_name, and a routine, trigger or event name is 1458 from
-// check_routine_name. The statements below call them from a grammar action, so the
+// check_table_name, and a routine, trigger or event name 1458 or 1059 from
+// sp_check_name. The statements below call them from a grammar action, so the
 // answer does not change with a syntax error after the statement. SELECT 1 FROM `a `.t
 // and CREATE TABLE `a `.t (...) reach the same checks only after parsing, when the tree
 // is resolved, and keep reading.
 //
 // Ref: table_ident, sp_name and the DROP, RENAME, VIEW, TRIGGER and GRANT actions in
-// MySQL 8.0 sql/sql_yacc.yy; check_db_name, check_table_name and check_routine_name in
-// sql/sql_parse.cc and sql/table.cc.
+// MySQL 8.0 sql/sql_yacc.yy; check_db_name and check_table_name in sql/table.cc and
+// sp_check_name in sql/sp.cc.
 
 const maxIdentifierChars = 64
 
@@ -40,22 +40,37 @@ func refuseRepeatedTables(refs []*nodes.TableRef) error {
 	return nil
 }
 
-func identifierNameRefused(name string) bool {
-	return name == "" || strings.HasSuffix(name, " ") || utf8.RuneCountInString(name) > maxIdentifierChars
+// maxIdentifierBytes is NAME_LEN, past which a database or table name is wrong rather
+// than too long.
+const maxIdentifierBytes = 3 * maxIdentifierChars
+
+// refuseName is check_table_name and check_db_name: a name that is empty, ends in a space
+// or runs past maxIdentifierBytes is code, wrong for its kind, and one past 64 characters
+// is 1059, ER_TOO_LONG_IDENT.
+func refuseName(name, kind string, code, pos int) error {
+	if name == "" || len(name) > maxIdentifierBytes || strings.IndexByte(" \t\n\v\f\r", name[len(name)-1]) >= 0 {
+		return &ParseError{Message: "Incorrect " + kind + " name '" + name + "'", Position: pos, Code: code}
+	}
+	return refuseLongName(name, pos)
 }
 
-func refuseDatabaseName(name string, pos int) error {
-	if identifierNameRefused(name) {
-		return &ParseError{Message: "Incorrect database name '" + name + "'", Position: pos}
+func refuseLongName(name string, pos int) error {
+	if utf8.RuneCountInString(name) > maxIdentifierChars {
+		return &ParseError{Message: "Identifier name '" + name + "' is too long", Position: pos, Code: 1059}
 	}
 	return nil
 }
 
+func refuseDatabaseName(name string, pos int) error { return refuseName(name, "database", 1102, pos) }
+
+func refuseTableName(name string, pos int) error { return refuseName(name, "table", 1103, pos) }
+
+// refuseRoutineName is sp_check_name.
 func refuseRoutineName(name string, pos int) error {
-	if identifierNameRefused(name) {
-		return &ParseError{Message: "Incorrect routine name '" + name + "'", Position: pos}
+	if name == "" || strings.HasSuffix(name, " ") {
+		return &ParseError{Message: "Incorrect routine name '" + name + "'", Position: pos, Code: 1458}
 	}
-	return nil
+	return refuseLongName(name, pos)
 }
 
 // parseNamedTableRef is parseTableRef where the grammar action holds the names to the
@@ -78,10 +93,7 @@ func refuseTableRefName(ref *nodes.TableRef, qualified bool, pos int) error {
 			return err
 		}
 	}
-	if identifierNameRefused(ref.Name) {
-		return &ParseError{Message: "Incorrect table name '" + ref.Name + "'", Position: pos}
-	}
-	return nil
+	return refuseTableName(ref.Name, pos)
 }
 
 // parseNamedRoutineRef reads sp_name into a TableRef, the way routines hold their name.

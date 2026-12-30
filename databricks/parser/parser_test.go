@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -1432,6 +1433,8 @@ func TestParseErrors(t *testing.T) {
 		{"empty tablesample in pipe", "FROM t |> TABLESAMPLE ()"},
 		{"unrecognized character at in select", "SELECT @x"},
 		{"unrecognized character dollar in select", "SELECT $1"},
+		{"digit in a dollar quote's tag", "CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS $a1$return 1$a1$"},
+		{"underscore in a dollar quote's tag", "CREATE FUNCTION f() RETURNS INT LANGUAGE PYTHON AS $a_b$return 1$a_b$"},
 		{"pipe set dotted target", "FROM t |> SET a.b = 1"},
 		{"qualified star on parenthesized expression", "SELECT (a + b).* FROM t"},
 		{"qualified star on star", "SELECT *.* FROM t"},
@@ -1894,6 +1897,45 @@ func TestParseEveryAlternativeChecks(t *testing.T) {
 	for _, sql := range reject {
 		if _, err := Parse(sql); err == nil {
 			t.Errorf("Parse(%q) accepted, want an error", sql)
+		}
+	}
+}
+
+func TestNames(t *testing.T) {
+	for sql, want := range map[string][]string{
+		"SELECT f(a), CAST(b AS INT), s.g(h(1)) FROM t, tf(1) WHERE EXISTS (SELECT 1 FROM c.s.u)":   {"f()", "s.g()", "h()", "t", "tf()", "c.s.u"},
+		"WITH q AS (SELECT 1) SELECT * FROM q JOIN `odd.name`":                                      {"odd.name"},
+		"BEGIN IF f() THEN INSERT INTO t SELECT * FROM u; END IF; CALL p(1); END":                   {"f()", "t", "u", "CALL p"},
+		"MERGE INTO t USING s ON t.a = s.a WHEN MATCHED THEN DELETE; DELETE FROM d":                 {"t", "s", "d"},
+		"WITH s AS (SELECT 1 AS a FROM u) MERGE INTO s USING s ON s.a = 1 WHEN MATCHED THEN DELETE": {"u", "s"},
+		"WITH s AS (SELECT 1 AS a) MERGE INTO t USING d.s ON s.a = 1 WHEN MATCHED THEN DELETE":      {"t", "d.s"},
+		"SELECT IDENTIFIER('f')(1) FROM IDENTIFIER('t')":                                            nil,
+		"CREATE TABLE t (a INT)": nil,
+		// Read first as a call and then as a column and a list.
+		"SELECT a FROM t WHERE a IN (1)": {"t"},
+	} {
+		res, err := Parse(sql)
+		if err != nil {
+			t.Errorf("%s: %v", sql, err)
+			continue
+		}
+		var got []string
+		for _, ref := range res.Names {
+			name := strings.Join(ref.Parts, ".")
+			if text := strings.ReplaceAll(sql[ref.Loc.Start:ref.Loc.End], "`", ""); text != name {
+				t.Errorf("%s: %s is at %q", sql, name, text)
+			}
+			switch ref.Kind {
+			case NameFunction:
+				name += "()"
+			case NameProcedure:
+				name = "CALL " + name
+			default:
+			}
+			got = append(got, name)
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: names = %q, want %q", sql, got, want)
 		}
 	}
 }

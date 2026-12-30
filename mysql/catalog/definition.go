@@ -2135,7 +2135,7 @@ func scanAccountPart(s string, pos int) (int, bool) {
 	default:
 		// Unquoted part: a run of bytes up to the '@' separator or whitespace.
 		i := pos
-		for i < len(s) && s[i] != '@' && s[i] != ' ' && s[i] != '\t' && s[i] != '\r' && s[i] != '\n' {
+		for i < len(s) && s[i] != '@' && !mysqlparser.IsSpace(s[i]) {
 			i++
 		}
 		if i == pos {

@@ -18,7 +18,7 @@ func (s Segment) Empty() bool {
 	for i < len(t) {
 		b := t[i]
 		// Skip whitespace.
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			i++
 			continue
 		}
@@ -122,11 +122,11 @@ func skipToEndOfWord(sql string, i int) int {
 	return i
 }
 
-// skipWhitespace skips spaces, tabs, and newlines (NOT comments).
+// skipWhitespace skips whitespace (NOT comments).
 func skipWhitespace(sql string, i int) int {
 	for i < len(sql) {
 		b := sql[i]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			i++
 		} else {
 			break
@@ -163,7 +163,7 @@ func prevWord(sql string, i int) string {
 	j := i - 1
 	for j >= 0 {
 		b := sql[j]
-		if b == ' ' || b == '\t' || b == '\n' || b == '\r' {
+		if IsSpace(b) {
 			j--
 		} else {
 			break
@@ -317,7 +317,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 
 		// Whitespace and comments preserve the previous token in a CASE
 		// expression and leave routine characteristics open.
-		significant := b != ' ' && b != '\t' && b != '\r' && b != '\n' &&
+		significant := !IsSpace(b) &&
 			!(b == '/' && i+1 < len(sql) && sql[i+1] == '*') && !IsDashComment(sql, i) && b != '#'
 
 		// While scanning optional CREATE PROCEDURE characteristics between ')'
@@ -633,7 +633,7 @@ func (mode *LexOptions) split(sql string, yield func(Segment) bool) {
 				atStmtStart = true
 			case ':':
 				atStmtStart = true
-			case ' ', '\t', '\r', '\n':
+			case ' ', '\t', '\r', '\n', '\v', '\f':
 				// whitespace — transparent to atStmtStart
 			default:
 				atStmtStart = false
@@ -739,7 +739,7 @@ func (mode LexOptions) packageHeadTokens(head string) []string {
 		}
 		c := head[i]
 		switch {
-		case c == ' ' || c == '\t' || c == '\n' || c == '\r':
+		case IsSpace(c):
 			i++
 		case IsDashComment(head, i):
 			i = skipDashComment(head, i)
@@ -818,7 +818,7 @@ func isPackageHeadIdentByte(b byte) bool {
 func (mode LexOptions) skipSpaceAndComments(sql string, i int) int {
 	for i < len(sql) {
 		switch {
-		case sql[i] == ' ' || sql[i] == '\t' || sql[i] == '\n' || sql[i] == '\r':
+		case IsSpace(sql[i]):
 			i++
 		case IsDashComment(sql, i):
 			i = skipDashComment(sql, i)
@@ -960,6 +960,14 @@ func skipBacktick(sql string, i int) int {
 		i++
 	}
 	return i // unterminated
+}
+
+// IsSpace reports whether c is whitespace between tokens: the server's
+// my_isspace, which takes a vertical tab and a form feed besides the space, the
+// tab and the line breaks.
+// https://github.com/MariaDB/server/blob/mariadb-10.11.20/mysys/charset.c#L87-L88
+func IsSpace(c byte) bool {
+	return c == ' ' || c >= '\t' && c <= '\r'
 }
 
 // IsDashComment reports whether a -- comment starts at sql[i], by the server's
