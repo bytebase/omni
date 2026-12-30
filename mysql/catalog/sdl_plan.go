@@ -388,7 +388,7 @@ func scanMySQLComment(sql string, i int) (int, bool) {
 	case '#':
 		return mysqlLineCommentEnd(sql, i), true
 	case '-':
-		if i+1 < len(sql) && sql[i+1] == '-' && (i+2 >= len(sql) || isViewBodySpaceByte(sql[i+2])) {
+		if mysqlparser.IsDashComment(sql, i) {
 			return mysqlLineCommentEnd(sql, i), true
 		}
 	case '/':

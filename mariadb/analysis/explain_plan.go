@@ -10,6 +10,7 @@ import (
 	"unicode"
 
 	"github.com/bytebase/omni/mariadb/ast"
+	"github.com/bytebase/omni/mariadb/parser"
 )
 
 // AffectedRowsQuery returns the statement to EXPLAIN for the rows stmt, parsed from statement,
@@ -91,7 +92,7 @@ func trimLeadingComments(text string) string {
 				return text
 			}
 			text = text[2+end+2:]
-		case (strings.HasPrefix(text, "--") && (len(text) == 2 || text[2] <= ' ')) || strings.HasPrefix(text, "#"):
+		case strings.HasPrefix(text, "#") || text != "" && parser.IsDashComment(text, 0):
 			end := strings.IndexByte(text, '\n')
 			if end < 0 {
 				return ""

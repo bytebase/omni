@@ -309,10 +309,14 @@ func execOpenerAt(text string, i int) int {
 	return j
 }
 
-// isDashComment reports whether a "-- " comment starts at i: two dashes and a
-// space or control character, as MySQL requires.
+// isDashComment reports whether a -- comment starts at i. It is the parser's
+// IsDashComment, which this package cannot import: the parser's tests import
+// this one.
 func isDashComment(text string, i int) bool {
-	return i+2 < len(text) && text[i] == '-' && text[i+1] == '-' && text[i+2] <= ' '
+	if i+1 >= len(text) || text[i] != '-' || text[i+1] != '-' {
+		return false
+	}
+	return i+2 == len(text) || text[i+2] > 0 && text[i+2] <= ' ' || text[i+2] == 0x7f
 }
 
 // commentEnd returns the offset just past the "*/" that closes a block comment

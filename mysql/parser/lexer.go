@@ -1873,7 +1873,7 @@ func (l *Lexer) scanExecClose(pos int, m *execCloseMemo) int {
 				break
 			}
 
-		case ch == '#', isDashComment(l.input, pos):
+		case ch == '#', IsDashComment(l.input, pos):
 			// A line comment runs to the end of the line, taking any "*/" with it.
 			for pos < len(l.input) && l.input[pos] != '\n' {
 				pos++
@@ -2123,7 +2123,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			continue
 		}
 
-		if isDashComment(l.input, l.pos) {
+		if IsDashComment(l.input, l.pos) {
 			l.pos = skipDashComment(l.input, l.pos)
 			continue
 		}

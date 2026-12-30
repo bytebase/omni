@@ -161,6 +161,21 @@ func TestSyntax(t *testing.T) {
 	})
 }
 
+// TestSkipTrivia: a comment ends the search for a statement's first token
+// nowhere the server reads one, a control byte after its dashes included.
+func TestSkipTrivia(t *testing.T) {
+	for _, trivia := range []string{" \t\n", "-- c\n", "--\n", "--\f c\n", "--\x01c\n", "--\x7f c\n", "# c\n", "/* c */", "--"} {
+		if got := skipTrivia(trivia+"x", 0, len(trivia)); got != len(trivia) {
+			t.Errorf("skipTrivia(%q) = %d, want %d", trivia, got, len(trivia))
+		}
+	}
+	for _, code := range []string{"--x", "--\x00 c\n", "- c\n", "/*! c */"} {
+		if got := skipTrivia(code, 0, len(code)); got != 0 {
+			t.Errorf("skipTrivia(%q) = %d, want 0", code, got)
+		}
+	}
+}
+
 func TestRequireWhere(t *testing.T) {
 	runCases(t, review.RequireWhere, []ruleCase{
 		{

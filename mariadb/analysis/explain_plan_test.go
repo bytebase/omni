@@ -569,3 +569,19 @@ func TestCapAffectedRowsByParenthesizedLimit(t *testing.T) {
 		require.Equalf(t, tc.want, CapAffectedRowsByLimit(parseSingleStatement(t, tc.statement), 1000), "%q", tc.statement)
 	}
 }
+
+func TestTrimLeadingComments(t *testing.T) {
+	for text, want := range map[string]string{
+		" -- c\n# c\n/* c */ WHERE a": "WHERE a",
+		"--\x01c\n--\x7f c\nWHERE a":  "WHERE a",
+		"-- c":                        "",
+		"--":                          "",
+		"--1":                         "--1",
+		"--\x00 c\nWHERE a":           "--\x00 c\nWHERE a",
+		"/*! c */ WHERE a":            "/*! c */ WHERE a",
+	} {
+		if got := trimLeadingComments(text); got != want {
+			t.Errorf("trimLeadingComments(%q) = %q, want %q", text, got, want)
+		}
+	}
+}
