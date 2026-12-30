@@ -136,6 +136,97 @@ var columnCases = []string{
 	"MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED THEN INSERT (b) VALUES (‸)",
 	"MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED AND ‸ IS NOT NULL THEN INSERT (a) VALUES (1)",
 	"MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED BY SOURCE AND ‸ IS NOT NULL THEN DELETE",
+	"SELECT ‸ AS x FROM t FULL OUTER JOIN u ON t.a = u.a",
+	"SELECT ‸ AS x FROM t RIGHT JOIN u USING (a)",
+	"SELECT t.‸ AS x FROM t JOIN u USING (a)",
+	"SELECT 1 AS x FROM t JOIN u USING (a) JOIN v ON ‸ IS NOT NULL",
+	"SELECT ‸ AS x FROM t AS k JOIN t AS l ON k.a = l.a",
+	"SELECT l.‸ AS x FROM t AS k JOIN u AS l ON k.a = l.a",
+	"SELECT 1 AS x FROM t JOIN LATERAL (SELECT ‸ AS y FROM u) s",
+	"SELECT 1 AS x FROM t, LATERAL (SELECT 1 AS y FROM u WHERE ‸ IS NOT NULL) s",
+	"SELECT ‸ AS x FROM t, LATERAL (SELECT c AS y FROM u) s",
+	"SELECT ‸ AS x FROM (SELECT a AS k FROM t UNION ALL SELECT a FROM u)",
+	"SELECT ‸ AS x FROM (SELECT a AS k FROM t EXCEPT SELECT a FROM u) s",
+	"SELECT ‸ AS x FROM (WITH w AS (SELECT a AS k FROM t) SELECT * FROM w)",
+	"SELECT ‸ AS x FROM (SELECT DISTINCT a, b AS k FROM t)",
+	"SELECT ‸ AS x FROM (FROM t |> EXTEND a + 1 AS e)",
+	"SELECT ‸ AS x FROM (TABLE u)",
+	"SELECT ‸ AS x FROM (SELECT 1 AS one FROM t) JOIN (SELECT 2 AS two) ON true",
+	"SELECT ‸ AS x FROM t WHERE a IN (SELECT a FROM u)",
+	"SELECT a AS k, count(*) AS n FROM t GROUP BY GROUPING SETS ((‸), ())",
+	"SELECT a AS k, count(*) AS n FROM t GROUP BY ROLLUP (‸)",
+	"SELECT a AS k, count(*) AS n FROM t GROUP BY a ORDER BY max(‸)",
+	"SELECT a AS k, sum(a) FILTER (WHERE ‸ IS NOT NULL) AS s FROM t GROUP BY a",
+	"SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ‸) AS x FROM t",
+	"SELECT 1 AS k, (SELECT ‸) AS x FROM t",
+	"SELECT 1 AS k, (SELECT max(1) FROM u WHERE ‸ IS NOT NULL) AS x FROM t",
+	"SELECT 1 AS k, 2 AS k2 FROM t ORDER BY k, ‸",
+	"SELECT a AS k FROM t WHERE a = 1 ORDER BY abs(‸)",
+	"SELECT a AS k FROM t ORDER BY (SELECT max(‸) FROM u)",
+	"SELECT 1 AS x FROM t WHERE a BETWEEN 1 AND ‸",
+	"SELECT 1 AS x FROM t WHERE a IN (1, ‸)",
+	"SELECT named_struct('f', ‸) AS x FROM t",
+	"SELECT arr[‸] AS x FROM t",
+	"SELECT array(1)[0] + ‸ AS x FROM t",
+	"SELECT filter(arr, e -> exists(arr, i -> i = ‸)) AS x FROM t",
+	"SELECT 1 AS x FROM t WHERE exists(arr, e -> e = ‸)",
+	"SELECT z.‸ AS x FROM t VERSION AS OF 1 AS z JOIN u ON true",
+	"SELECT ‸ AS x FROM t LATERAL VIEW posexplode(arr) e AS p, item",
+	"SELECT e.‸ AS x FROM t LATERAL VIEW OUTER explode(arr) e AS item",
+	"SELECT ‸ AS x FROM t LATERAL VIEW explode(arr) e AS item LATERAL VIEW explode(array(item)) g AS item2",
+	"SELECT ‸ AS x FROM u UNPIVOT INCLUDE NULLS (val FOR name IN (a AS first, `order` AS second))",
+	"SELECT ‸ AS x FROM u PIVOT (sum(`order`) AS s, max(`order`) AS m FOR a IN (1 AS one, 2 AS two))",
+	"SELECT one_s, ‸ AS x FROM u PIVOT (sum(`order`) AS s, max(`order`) AS m FOR a IN (1 AS one, 2 AS two))",
+	"SELECT one AS k, ‸ AS x FROM u PIVOT (sum(`order`) AS s FOR a IN (1 AS one, 2 AS two))",
+	"SELECT ‸ AS x FROM u PIVOT (sum(a) FOR (c, `order`) IN (('x', 1) AS one))",
+	"SELECT inline(array(struct(1, 2))) AS (p, q), 1 AS x FROM t ORDER BY ‸",
+	"SELECT ‸ AS x FROM (SELECT inline(array(struct(1, 2))) AS (p, q) FROM t)",
+	"SELECT ‸ AS x FROM u AS z PIVOT (sum(`order`) FOR a IN (1 AS one))",
+	"SELECT z.‸ AS x FROM u AS z PIVOT (sum(`order`) FOR a IN (1 AS one))",
+	"SELECT 1 AS x FROM u AS z PIVOT (sum(‸) FOR a IN (1 AS one))",
+	"SELECT ‸ AS x FROM (SELECT a, `order` FROM u) AS z UNPIVOT (val FOR name IN (a, `order`))",
+	"(SELECT 1 AS k) ORDER BY ‸",
+	"(SELECT a AS k FROM t UNION ALL SELECT a FROM u) ORDER BY ‸",
+	"(SELECT a AS k FROM t) UNION ALL SELECT ‸ FROM u",
+	"SELECT 1 AS x FROM ((SELECT a AS k FROM t) ORDER BY ‸)",
+	"INSERT INTO t AS z REPLACE ON z.‸ <=> s.a (SELECT * FROM t WHERE false) AS s",
+	"INSERT INTO t AS z REPLACE ON z.a <=> s.‸ (SELECT * FROM t WHERE false) AS s",
+	"INSERT INTO t AS z REPLACE ON t.‸ <=> 1 (SELECT * FROM t WHERE false) AS s",
+	"SELECT ‸ AS x FROM (SELECT explode(arr) FROM t)",
+	"SELECT ‸ AS x FROM (SELECT t.* FROM t, u)",
+	"SELECT ‸ AS x FROM (SELECT count(*), max(a) AS m FROM t)",
+	"SELECT ‸ AS x FROM (VALUES (1, 'x') AS w(p, q))",
+	"SELECT ‸ AS x FROM explode(array(1)) AS w(item)",
+	"SELECT ‸ AS x FROM explode_outer(array(1))",
+	"SELECT ‸ AS x FROM inline(array(struct(1, 2)))",
+	"SELECT ‸ AS x FROM stack(2, 1, 2, 3, 4)",
+	"SELECT ‸ AS x FROM json_tuple('{}', 'a', 'b')",
+	"WITH w AS (SELECT 1 AS k), z AS (SELECT * FROM w) SELECT ‸ AS x FROM z JOIN w ON true",
+	"WITH w AS (WITH i AS (SELECT 1 AS k) SELECT k AS m FROM i) SELECT ‸ AS x FROM w",
+	"FROM t |> EXTEND 1 AS k, ‸ AS l",
+	"FROM t |> SELECT a, b |> EXTEND a AS k |> DROP a |> WHERE ‸ IS NOT NULL",
+	"FROM t |> SET a = 2 |> SELECT ‸ AS x",
+	"FROM t |> AGGREGATE sum(a) AS s, count(*) AS n GROUP BY b |> ORDER BY ‸",
+	"FROM t |> AGGREGATE sum(a) AS s |> SELECT ‸ AS x",
+	"FROM t AS k |> JOIN u AS l ON k.a = l.a |> SELECT l.‸ AS x",
+	"FROM t |> JOIN u ON t.a = u.a |> WHERE u.‸ IS NOT NULL",
+	"FROM t |> SELECT a AS k |> AS z |> JOIN u ON z.‸ IS NOT NULL",
+	"FROM u |> UNPIVOT (val FOR name IN (a, `order`)) |> SELECT ‸ AS x",
+	"FROM t |> SELECT a AS k |> UNION ALL (SELECT 1) |> SELECT ‸ AS x",
+	"SELECT a AS k FROM t |> WHERE ‸ IS NOT NULL",
+	"UPDATE t SET a = (SELECT max(‸) FROM u) WHERE false",
+	"UPDATE t SET b = 'x' WHERE a IN (SELECT ‸ FROM u)",
+	"DELETE FROM t AS k WHERE k.‸ IS NOT NULL",
+	"INSERT INTO t (a, ‸) SELECT NULL, NULL",
+	"INSERT INTO t (a) VALUES (‸)",
+	"INSERT INTO t BY NAME SELECT ‸ AS a FROM u",
+	"INSERT INTO u REPLACE USING (‸) SELECT * FROM u WHERE false",
+	"WITH w AS (SELECT 1 AS k) INSERT INTO t (a) SELECT ‸ FROM w",
+	"MERGE INTO t AS k USING u AS s ON k.a = s.a WHEN MATCHED THEN UPDATE SET b = s.‸",
+	"MERGE INTO t USING u ON t.a = u.a WHEN MATCHED THEN UPDATE SET a = 1, ‸ = NULL",
+	"MERGE INTO t USING u ON t.a = u.a WHEN NOT MATCHED BY SOURCE THEN UPDATE SET b = ‸",
+	"MERGE INTO t USING (SELECT a AS sa, c FROM u) ON a = sa WHEN NOT MATCHED THEN INSERT (a) VALUES (‸)",
+	"COMMENT ON COLUMN t.‸ IS 'x'",
 }
 
 // relationCases hold a caret where a table can come.
@@ -158,6 +249,53 @@ var relationCases = []string{
 	"MERGE INTO t USING ‸ ON false WHEN MATCHED THEN DELETE",
 	"WITH w AS (SELECT 1 AS k) INSERT INTO t (a) SELECT 1 FROM ‸",
 	"DESCRIBE TABLE ‸",
+	"DESCRIBE EXTENDED ‸",
+	"SHOW COLUMNS IN ‸",
+	"SHOW TBLPROPERTIES ‸",
+	"SHOW CREATE TABLE ‸",
+	"TABLE ‸",
+	"SELECT 1 AS x FROM t WHERE EXISTS (TABLE ‸)",
+	"SELECT 1 AS x FROM t LEFT JOIN (u JOIN ‸ ON true) ON true",
+	"SELECT 1 AS x FROM t WHERE a IN (SELECT 1 FROM ‸)",
+	"WITH w AS (SELECT 1 AS k) SELECT 1 AS x FROM t JOIN ‸ ON true",
+	"WITH w AS (WITH z AS (SELECT 1 AS k) SELECT 1 AS k FROM ‸) SELECT 1 AS x FROM w",
+	"WITH w AS (WITH z AS (SELECT 1 AS k) SELECT * FROM z) SELECT 1 AS x FROM ‸",
+	"WITH RECURSIVE r AS (SELECT 1 AS n UNION ALL SELECT 1 FROM ‸ WHERE false) SELECT 1 AS x FROM r",
+	"SELECT 1 AS x FROM t UNION ALL SELECT 1 FROM ‸",
+	"FROM t |> UNION ALL (SELECT * FROM ‸)",
+	"UPDATE t SET a = (SELECT max(1) FROM ‸) WHERE false",
+	"UPDATE ‸ SET a = 1 WHERE false",
+	"INSERT INTO t (a) TABLE ‸",
+	"INSERT INTO u TABLE ‸",
+}
+
+// callCases hold a caret where completion offers functions, or none, and a call
+// to put there.
+var callCases = []struct{ sql, call string }{
+	{"SELECT 1 AS x FROM t LIMIT ‸", "abs(1)"},
+	{"SELECT 1 AS x FROM t LIMIT 1 + ‸", "abs(1)"},
+	{"SELECT 1 AS x FROM t LIMIT 1 OFFSET ‸", "abs(1)"},
+	{"FROM t |> LIMIT ‸", "abs(1)"},
+	{"SELECT 1 AS x FROM t TABLESAMPLE (‸ ROWS)", "abs(1)"},
+	{"SELECT 1 AS x FROM t TIMESTAMP AS OF ‸", "current_timestamp()"},
+	{"SELECT 1 AS x FROM t VERSION AS OF ‸", "abs(1)"},
+	{"CREATE FUNCTION f1(x INT DEFAULT ‸) RETURNS INT RETURN x", "abs(1)"},
+	{"CREATE TABLE n1 (a INT DEFAULT ‸) TBLPROPERTIES ('delta.feature.allowColumnDefaults' = 'supported')", "abs(1)"},
+	{"CREATE TABLE n2 (a INT, b INT GENERATED ALWAYS AS (‸))", "abs(a)"},
+	{"CREATE TABLE n3 (a INT) OPTIONS ('a' = ‸)", "concat('a')"},
+	{"CREATE TABLE n4 (a INT) TBLPROPERTIES ('a' = ‸)", "concat('a')"},
+	{"CREATE TABLE n5 (a INT) COMMENT ‸", "concat('a')"},
+	{"SHOW TABLES LIKE ‸", "concat('a')"},
+	{"COMMENT ON TABLE t IS ‸", "concat('a')"},
+}
+
+// scopeGaps are the names completion misses, or offers where none is found.
+var scopeGaps = map[string]string{
+	// Their columns depend on the types and the number of the arguments.
+	"SELECT ‸ AS x FROM inline(array(struct(1, 2)))": "col1",
+	"SELECT ‸ AS x FROM stack(2, 1, 2, 3, 4)":        "col1",
+	// A subquery of ORDER BY reads what the query returns, not its tables.
+	"SELECT a AS k FROM t ORDER BY (SELECT max(‸) FROM u)": "`Mixed Case`",
 }
 
 // TestScopeMatchesTheServer holds the columns and relations offered at a caret to
@@ -193,6 +331,11 @@ func TestScopeMatchesTheServer(t *testing.T) {
 	add(columnCases, analysis.CandidateColumn)
 	add(relationCases, analysis.CandidateTable, analysis.CandidateView, analysis.CandidateMaterializedView)
 
+	for _, c := range callCases {
+		name, _, _ := strings.Cut(c.call, "(")
+		offered := texts(completeAt(t, fixtureRequest(), c.sql), analysis.CandidateFunction)
+		probes = append(probes, probe{c.sql, c.call, slices.Contains(offered, name+"()")})
+	}
 	statements := make([]string, len(probes))
 	for i, p := range probes {
 		statements[i] = strings.Replace(p.sql, "‸", p.name, 1)
@@ -202,15 +345,20 @@ func TestScopeMatchesTheServer(t *testing.T) {
 	}
 	for i, condition := range ask(t, fixtureSchema, statements) {
 		p := probes[i]
-		if found := !notFound(condition); found != p.offered {
+		if found := !notFound(condition); found != p.offered && scopeGaps[p.sql] != p.name {
 			t.Errorf("%s\n\t%s offered: %t, the warehouse says %q", p.sql, p.name, p.offered, condition)
+		} else if found == p.offered && scopeGaps[p.sql] == p.name {
+			t.Errorf("%s\n\t%s is no longer a gap", p.sql, p.name)
 		}
 	}
 }
 
-// notFound reports whether an error condition says that a name names nothing.
+// notFound reports whether an error condition says that a name names nothing
+// that can be used there, or that a call does not fit.
 func notFound(condition string) bool {
-	return strings.HasPrefix(condition, "UNRESOLVED_") || strings.HasPrefix(condition, "TABLE_OR_VIEW_NOT_FOUND") || condition == "DELTA_MERGE_UNRESOLVED_EXPRESSION"
+	return strings.HasPrefix(condition, "UNRESOLVED_") || strings.HasPrefix(condition, "TABLE_OR_VIEW_NOT_FOUND") ||
+		strings.HasPrefix(condition, "UNSUPPORTED_SUBQUERY_EXPRESSION_CATEGORY") || condition == "DELTA_MERGE_UNRESOLVED_EXPRESSION" || condition == "DELTA_INSERT_REPLACE_ON_UNRESOLVED_COLUMNS_IN_CONDITION" ||
+		condition == "PARSE_SYNTAX_ERROR" || condition == "ONLY_SECRET_FUNCTION_SUPPORTED_HERE"
 }
 
 // namesOf returns, as SQL, the names to try at the caret of a statement: one or

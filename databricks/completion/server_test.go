@@ -52,9 +52,10 @@ const perScript = 50
 // ask returns the error condition each statement meets, "" when it runs. A
 // script runs them one after another and catches their errors, so many of them
 // cost one request; it is a session of its own, whose temporary views no other
-// sees. A write that meets another script's has found its names, and counts as
-// one that runs. A warehouse runs ten scripts at once. A tape replays a client's requests
-// in order, so each script has its own client.
+// sees. A write that meets another script's, and a time after the last write,
+// have found their names, and count as statements that run. A warehouse runs ten
+// scripts at once. A tape replays a client's requests in order, so each script
+// has its own client.
 func ask(t *testing.T, schema string, statements []string) []string {
 	t.Helper()
 	out := make([]string, len(statements))
@@ -100,7 +101,7 @@ func script(statements []string) string {
       DECLARE EXIT HANDLER FOR SQLEXCEPTION
       BEGIN
         GET DIAGNOSTICS CONDITION 1 met = CONDITION_IDENTIFIER;
-        IF coalesce(met, '') NOT LIKE 'DELTA_CONCURRENT%' THEN
+        IF NOT coalesce(met, '') RLIKE '^DELTA_(CONCURRENT|METADATA_CHANGED|TIMESTAMP_GREATER_THAN_COMMIT)' THEN
           SET answers = answers || ask.pos || ' ' || coalesce(met, 'UNNAMED') || '\n';
         END IF;
       END;

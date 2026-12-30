@@ -48,7 +48,7 @@ func complete(stmt string, caret int, cat *catalog, readOnly bool) []analysis.Ca
 	}
 	if !expected.NoName {
 		p, levels := s.atCaret()
-		if p.kind != kindExpr || !s.endsOperand(start-1) {
+		if p.kind != kindExpr && p.kind != kindConstant && p.kind != kindTags || p.begins || !s.endsOperand(start-1) {
 			c.names(p, levels, qualifier)
 		}
 	}
@@ -281,6 +281,17 @@ func (c *collector) names(p place, levels [][]*source, qualifier []string) {
 	switch p.kind {
 	case kindExpr:
 		c.expression(p, levels, qualifier)
+	case kindConstant:
+		c.functions(c.cat.schemaAt(qualifier), len(qualifier) == 0, false)
+		if len(qualifier) == 1 {
+			c.qualifiers(qualifier)
+		}
+	case kindTags:
+		if len(qualifier) == 0 {
+			for _, name := range []string{"has_tag", "has_tag_value"} {
+				c.function(name, name, analysis.CandidateFunction, "", "")
+			}
+		}
 	case kindColumn:
 		for _, src := range p.sources {
 			if len(qualifier) == 0 || src.namedBy(qualifier) {

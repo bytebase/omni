@@ -15,6 +15,8 @@ type kind int
 const (
 	kindNone     kind = iota // a new name, an alias, or nothing a catalog holds
 	kindExpr                 // an expression
+	kindConstant             // an expression that calls functions and reads no column
+	kindTags                 // a policy's condition, which only asks for tags
 	kindRelation             // a table or a view
 	kindColumn               // a column of the place's sources, and nothing else
 	kindSchema
@@ -38,6 +40,8 @@ type place struct {
 	from bool
 	// noCall says that a table function does not fit.
 	noCall bool
+	// begins says that the expression starts at the caret, whatever comes before.
+	begins bool
 	env    *env
 }
 
@@ -162,7 +166,7 @@ var blockWords = map[string]bool{"BEGIN": true, "THEN": true, "ELSE": true, "DO"
 var statementWords = map[string]bool{
 	"SELECT": true, "WITH": true, "FROM": true, "VALUES": true, "INSERT": true, "UPDATE": true, "DELETE": true, "MERGE": true,
 	"SET": true, "CALL": true, "CREATE": true, "ALTER": true, "DROP": true, "TRUNCATE": true, "IF": true, "WHILE": true,
-	"RETURN": true, "OPTIMIZE": true, "DESCRIBE": true, "SHOW": true, "USE": true, "COPY": true, "REFRESH": true, "ANALYZE": true,
+	"DECLARE": true, "EXECUTE": true, "RETURN": true, "OPTIMIZE": true, "DESCRIBE": true, "SHOW": true, "USE": true, "COPY": true, "REFRESH": true, "ANALYZE": true,
 }
 
 // statement returns the tokens of the statement at the caret, which in a script
@@ -287,8 +291,7 @@ func (s *scope) after(stages []span, n int, e *env) []*source {
 			parts, _ := s.chain(c.lo)
 			out = []*source{s.relation(parts, "", e)}
 		case "VALUES":
-			columns, _ := s.values(c.span)
-			out = []*source{{columns: fixed(columns)}}
+			out, _, _ = s.item(c.lo-1, c.hi, -1, false, nil, e)
 		}
 	}
 	for _, c := range s.clauses(first) {
@@ -383,6 +386,8 @@ func (s *scope) selected(list span, from []*source, aliasesOnly bool) []column {
 				continue
 			}
 			out = append(out, resolve(parts, from))
+		case s.text(end) == "(" && s.next(end) == item.hi && len(parts) == 1 && !aliasesOnly && tableFunctionColumns[strings.ToLower(parts[0])] != nil:
+			out = append(out, s.functionColumns(parts)...) // a generator without an alias
 		case s.text(item.hi-1) == ")" && s.in(item.hi-1):
 			// AS (a, b) names what a generator returns.
 			for i := item.lo; i < item.hi; i = s.next(i) {
@@ -424,7 +429,7 @@ var operandWords = map[string]bool{
 	"NOT": true, "IN": true, "LIKE": true, "ILIKE": true, "RLIKE": true, "REGEXP": true, "BETWEEN": true, "CASE": true, "WHEN": true,
 	"THEN": true, "ELSE": true, "SET": true, "QUALIFY": true, "DIV": true, "FROM": true, "EXTEND": true, "AGGREGATE": true,
 	"DROP": true, "USING": true, "RETURN": true, "IF": true, "WHILE": true, "UNTIL": true, "ELSEIF": true, "ANY": true,
-	"SOME": true, "VALUES": true, "FOR": true,
+	"SOME": true, "VALUES": true, "FOR": true, "LIMIT": true, "OFFSET": true, "OF": true, "DEFAULT": true, "IMMEDIATE": true,
 }
 
 // endsOperand reports whether the token at i ends an operand, so that a name
@@ -504,6 +509,9 @@ func (s *scope) sorts(block span, x int) bool {
 // inBlock returns the place of x in a query without set operations or pipes.
 func (s *scope) inBlock(block span, x int, e *env) place {
 	clauses := s.clauses(block)
+	if s.text(block.lo) == "(" && s.startsQuery(block.lo+1) {
+		return s.afterBracketed(block, x, e)
+	}
 	var from []*source
 	for _, c := range clauses {
 		if c.word != "FROM" {
@@ -523,9 +531,9 @@ func (s *scope) inBlock(block span, x int, e *env) place {
 		}
 		switch c.word {
 		case "LIMIT", "OFFSET":
-			return place{}
+			return place{kind: kindConstant}
 		case "TABLE":
-			return place{kind: kindRelation, from: true}
+			return place{kind: kindRelation, from: true, noCall: true}
 		case "INSERT":
 			return s.inStatement(span{c.lo - 1, c.hi}, e)
 		case "VALUES":
@@ -553,6 +561,33 @@ func (s *scope) inBlock(block span, x int, e *env) place {
 			}
 		}
 		return p
+	}
+	return place{}
+}
+
+// afterBracketed returns the place of x in a clause after a query in brackets:
+// ORDER BY reads what the query does, as it would without them.
+func (s *scope) afterBracketed(block span, x int, e *env) place {
+	inner := span{block.lo + 1, s.match[block.lo]}
+	for _, c := range s.clauses(span{inner.hi + 1, block.hi}) {
+		switch {
+		case x < c.lo || x >= c.hi:
+		case c.word == "LIMIT" || c.word == "OFFSET":
+			return place{kind: kindConstant}
+		default:
+			p := place{kind: kindExpr, sources: []*source{{columns: func() []column { return s.output(inner, e) }}}}
+			q := s.query(inner)
+			if len(q.operands) != 1 || len(s.stages(q.operands[0])) != 1 {
+				return p
+			}
+			for _, in := range s.clauses(q.operands[0]) {
+				if in.word == "FROM" {
+					from, _ := s.from(in.span, nil, e.with(q, len(q.ctes)))
+					p.sources = append(p.sources, from...)
+				}
+			}
+			return p
+		}
 	}
 	return place{}
 }
@@ -589,7 +624,11 @@ func (s *scope) inStage(st span, x int, in []*source, e *env) place {
 			return *p
 		}
 		return place{}
-	case s.is(st.lo, "LIMIT"), s.is(st.lo, "OFFSET"), s.is(st.lo, "AS"), s.is(st.lo, "TABLESAMPLE"):
+	case s.is(st.lo, "LIMIT"), s.is(st.lo, "OFFSET"):
+		return place{kind: kindConstant}
+	case s.is(st.lo, "TABLESAMPLE") && s.text(x) == "(":
+		return s.inSample(x)
+	case s.is(st.lo, "AS"), s.is(st.lo, "TABLESAMPLE"):
 		return place{}
 	case s.is(st.lo, "UNION"), s.is(st.lo, "INTERSECT"), s.is(st.lo, "EXCEPT"), s.is(st.lo, "MINUS"):
 		st.lo++
@@ -602,6 +641,15 @@ func (s *scope) inStage(st span, x int, in []*source, e *env) place {
 		return s.inQuery(st, e)
 	}
 	return place{kind: kindExpr, sources: in}
+}
+
+// inSample returns the place in the brackets of TABLESAMPLE at open: a number of
+// rows can be computed, a percentage cannot.
+func (s *scope) inSample(open int) place {
+	if s.is(s.match[open]-1, "PERCENT") {
+		return place{}
+	}
+	return place{kind: kindConstant}
 }
 
 // inAssignments returns the place of x in column = value, ...: a column of
@@ -744,6 +792,13 @@ func common(left, right []*source) *source {
 func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*source, *place, int) {
 	var at *place
 	var items []*source
+	pivot := func(i int, in []*source) ([]*source, int) {
+		open := s.find(span{i, hi}, func(i int) bool { return s.text(i) == "(" })
+		if x == open && open < hi {
+			at = &place{kind: kindExpr, sources: in}
+		}
+		return []*source{s.pivoted(i, &source{columns: func() []column { return columnsOf(in) }})}, s.next(open)
+	}
 	inside := &place{}
 	if lateral {
 		inside = &place{kind: kindExpr, sources: slices.Clone(before)}
@@ -799,20 +854,21 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 		case s.is(end, "FOR") && !s.is(end+1, "AS"):
 			end++
 		case (s.is(end, "VERSION") || s.is(end, "TIMESTAMP") || s.is(end, "SYSTEM_VERSION") || s.is(end, "SYSTEM_TIME")) && s.is(end+1, "AS", "OF"):
-			end = s.next(end + 3)
-			if s.text(end) == "(" {
-				end = s.next(end)
+			end = s.pastValue(end + 3)
+			if x >= start+3 && x < end {
+				at = &place{}
+				if s.is(start, "TIMESTAMP") || s.is(start, "SYSTEM_TIME") {
+					at.kind = kindConstant
+				}
 			}
 		case (s.is(end, "TABLESAMPLE") || s.is(end, "WITH") || s.is(end, "REPEATABLE")) && s.text(end+1) == "(":
+			if x == end+1 && s.is(end, "TABLESAMPLE") {
+				p := s.inSample(x)
+				at = &p
+			}
 			end = s.next(end + 1)
 		case s.is(end, "PIVOT"), s.is(end, "UNPIVOT"), s.is(end, "MATCH_RECOGNIZE"):
-			group := s.find(span{end, hi}, func(i int) bool { return s.text(i) == "(" })
-			if x == group && group < hi {
-				at = &place{kind: kindExpr, sources: items}
-			}
-			input := items
-			items = []*source{s.pivoted(end, &source{columns: func() []column { return columnsOf(input) }})}
-			end = s.next(group)
+			items, end = pivot(end, items)
 		}
 		if end == start {
 			break
@@ -841,8 +897,43 @@ func (s *scope) item(i, hi, x int, lateral bool, before []*source, e *env) ([]*s
 		}
 		end = s.next(end)
 	}
-	src := &source{alias: alias, columns: func() []column { return renamed(columnsOf(items), names) }}
-	return []*source{src}, at, end
+	out := []*source{{alias: alias, columns: func() []column { return renamed(columnsOf(items), names) }}}
+	for end < hi && (s.is(end, "PIVOT") || s.is(end, "UNPIVOT")) {
+		out, end = pivot(end, out)
+	}
+	return out, at, end
+}
+
+// pastValue returns the token after the value at i, operands with arithmetic
+// between them: current_timestamp() - INTERVAL 1 DAY.
+func (s *scope) pastValue(i int) int {
+	for {
+		for s.text(i) == "-" || s.text(i) == "+" {
+			i++
+		}
+		switch {
+		case s.is(i, "INTERVAL"):
+			for i++; s.in(i) && !s.isName(i) && s.text(i) != ")" && s.text(i) != ","; i++ {
+				if s.isName(i + 1) { // its unit
+					i++
+				}
+			}
+		case s.isName(i):
+			if _, i = s.chain(i); s.text(i) == "(" {
+				i = s.next(i)
+			} else if s.in(i) && s.toks[i].Kind == parser.TokString { // TIMESTAMP '...'
+				i++
+			}
+		default:
+			i = s.next(i)
+		}
+		switch s.text(i) {
+		case "-", "+", "*", "/", "%", "||":
+			i++
+		default:
+			return min(i, len(s.toks))
+		}
+	}
 }
 
 // values reads the rows of VALUES and returns its columns and the token after.
@@ -869,7 +960,8 @@ func (s *scope) values(sp span) ([]column, int) {
 }
 
 // pivoted returns what PIVOT or UNPIVOT at i makes of a relation: the columns
-// it does not name, and the ones its lists add.
+// it does not name, and the ones its lists add. PIVOT makes one of each value, or
+// with several aggregates one of each value and aggregate: one_s.
 func (s *scope) pivoted(i int, in *source) *source {
 	unpivot := s.is(i, "UNPIVOT")
 	if s.is(i, "MATCH_RECOGNIZE") {
@@ -895,12 +987,25 @@ func (s *scope) pivoted(i int, in *source) *source {
 			}
 		}
 	} else if s.text(list+1) == "(" {
+		suffixes := []string{""}
+		if aggregates := s.split(span{group.lo, s.find(group, func(i int) bool { return s.is(i, "FOR") })}); len(aggregates) > 1 {
+			suffixes = nil
+			for _, a := range aggregates {
+				if s.isName(a.hi - 1) {
+					suffixes = append(suffixes, "_"+s.toks[a.hi-1].name)
+				}
+			}
+		}
 		for _, item := range s.split(span{list + 2, s.match[list+1]}) {
 			last := s.toks[item.hi-1]
-			if last.name != "" {
-				added = append(added, column{name: last.name})
-			} else {
-				added = append(added, column{name: strings.Trim(last.Text, `'"`)})
+			name := last.name
+			if name == "" {
+				name = strings.Trim(last.Text, `'"`)
+			}
+			for _, suffix := range suffixes {
+				if name != ")" { // the text of an expression names it
+					added = append(added, column{name: name + suffix})
+				}
 			}
 		}
 	}

@@ -29,7 +29,7 @@ func (s *scope) inStatement(sp span, e *env) place {
 	if x == lo {
 		return place{env: e}
 	}
-	if s.startsQuery(lo) && s.text(lo) != "(" {
+	if s.startsQuery(lo) {
 		return s.inQuery(sp, e)
 	}
 	var p place
@@ -42,6 +42,12 @@ func (s *scope) inStatement(sp span, e *env) place {
 		p = s.inUpdate(span{lo + 1, sp.hi}, x, e)
 	case "MERGE":
 		p = s.inMerge(span{lo + 1, sp.hi}, x, e)
+	case "EXECUTE":
+		p = place{kind: kindConstant}
+		if into := s.find(span{lo, x}, func(i int) bool { return s.is(i, "INTO") }); into < x &&
+			s.find(span{into, x}, func(i int) bool { return s.is(i, "USING") }) == x {
+			p.kind = kindNone // a variable
+		}
 	case "CALL":
 		p = place{kind: kindExpr}
 		if _, end := s.chain(lo + 1); x < end {
@@ -92,8 +98,12 @@ func (s *scope) inInsert(sp span, x int, e *env) place {
 		return place{}
 	}
 	target := []*source{s.relation(parts, "", nil)}
-	if s.isName(end) && !s.oneOf(end, notAliases) {
+	if s.is(end, "AS") && s.isName(end+1) {
+		end++
+	}
+	if s.isName(end) && end != s.caret && (s.is(end-1, "AS") || !s.oneOf(end, notAliases) && !s.startsQuery(end)) {
 		target[0].alias = s.toks[end].name
+		end++
 	}
 	if s.is(sp.lo, "COPY") {
 		if s.text(x) == "(" && x == end {
@@ -113,6 +123,10 @@ func (s *scope) inInsert(sp span, x int, e *env) place {
 	}
 	if s.text(x) == "(" && (x == end || s.is(x-1, "PARTITION") || s.is(x-1, "USING") || s.text(x-1) == ")") {
 		return place{kind: kindColumn, sources: target}
+	}
+	if s.find(span{end, x}, func(i int) bool { return s.is(i, "REPLACE", "ON") }) < x && s.text(query) == "(" {
+		source, _, _ := s.item(query, sp.hi, x, false, nil, e)
+		target = append(target, source...)
 	}
 	if s.find(span{end, x}, func(i int) bool { return s.is(i, "WHERE") || s.is(i, "ON") }) < x {
 		return place{kind: kindExpr, sources: target}
@@ -218,7 +232,22 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 		}
 		return place{kind: kindExpr, sources: s.objectTable(sp)}
 	}
+	if s.find(span{sp.lo, x}, func(i int) bool { return s.is(i, "TIMESTAMP", "AS", "OF") }) < x || // RESTORE, CLONE
+		s.is(sp.lo, "ALTER") && s.find(span{sp.lo, x}, func(i int) bool { return s.is(i, "DEFAULT") }) < x {
+		return place{kind: kindConstant}
+	}
 	if x != s.caret { // in brackets
+		item := s.itemBefore(x)
+		switch {
+		case (create || s.is(sp.lo, "ALTER")) && s.find(item, func(i int) bool { return s.is(i, "DEFAULT") }) < item.hi:
+			return place{kind: kindConstant}
+		case create && s.text(item.hi) == "(" && s.is(item.hi-3, "GENERATED", "ALWAYS", "AS"):
+			return place{kind: kindExpr, sources: s.listed(sp)}
+		case s.is(x-1, "OPTIONS") && item.hi > item.lo && s.text(item.hi-1) != ".":
+			return place{kind: kindConstant, begins: item.hi == s.caret && s.endsOperand(item.hi-1) && s.find(item, func(i int) bool { return s.text(i) == "=" }) == item.hi}
+		case s.is(item.hi-1, "MASK"):
+			return place{kind: kindFunction}
+		}
 		if create && s.text(x) == "(" && s.is(x-1, "BY") {
 			return place{kind: kindColumn, sources: s.listed(sp)}
 		}
@@ -229,6 +258,17 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 			return place{kind: kindRelation, from: true}
 		}
 		return place{}
+	}
+	if create && s.find(span{sp.lo, x}, func(i int) bool { return s.is(i, "POLICY") }) < x {
+		in := 0 // the clause of the caret
+		for i := sp.lo; i < x; i = s.next(i) {
+			if s.is(i, "WHEN") || s.is(i, "MATCH", "COLUMNS") || s.is(i, "ON") || s.is(i, "USING") {
+				in = i
+			}
+		}
+		if s.is(in, "WHEN") || s.is(in, "MATCH") {
+			return place{kind: kindTags, begins: x == in+2 && s.is(in, "MATCH")}
+		}
 	}
 	start, qualifier := s.caretChain()
 	i := start - 1
@@ -275,7 +315,7 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 		}
 	case s.is(i, "CATALOG"):
 		return place{kind: kindCatalog}
-	case s.is(i, "FUNCTION"):
+	case s.is(i, "FUNCTION"), s.is(i, "MASK"), s.is(i-1, "ROW", "FILTER"):
 		return place{kind: kindFunction}
 	case s.is(i, "PROCEDURE"):
 		return place{kind: kindProcedure}
@@ -309,6 +349,24 @@ func (s *scope) inObject(sp span, x int, e *env) place {
 		return place{kind: kindColumn, sources: s.objectTable(sp)}
 	}
 	return place{}
+}
+
+// itemBefore returns what comes before the caret, or before the bracket that
+// holds it, in its item of the list in the brackets at open.
+func (s *scope) itemBefore(open int) span {
+	item := span{open + 1, s.caret}
+	for _, b := range s.open {
+		if b > open {
+			item.hi = b
+			break
+		}
+	}
+	for i := item.lo; i < item.hi; i = s.next(i) {
+		if s.text(i) == "," {
+			item.lo = i + 1
+		}
+	}
+	return item
 }
 
 // objectTable returns the table the statement is on.

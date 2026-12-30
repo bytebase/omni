@@ -43,8 +43,8 @@ func ExpectedAt(prefix string) Expectation {
 	past, at := c.run(name, "omni_name")
 	out := Expectation{NoName: at || past && name.word != takenAsName}
 	// Whether a name fits can depend on what follows it: ON TABLE t TO x, or a
-	// column list before an INSERT's query.
-	for _, rest := range []string{" TO x" + c.closers, c.closers + " SELECT 1"} {
+	// column list before an INSERT's query. TIMESTAMP AS OF takes a call alone.
+	for _, rest := range []string{" TO x" + c.closers, c.closers + " SELECT 1", "()" + c.closers} {
 		w := &probe{at: len(toks)}
 		followed := &cut{text: prefix, toks: toks, closers: rest}
 		if past, _ := followed.run(w, "omni_name"); past && w.word == takenAsName {

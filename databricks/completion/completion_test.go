@@ -61,7 +61,28 @@ func TestNames(t *testing.T) {
 		{"SELECT a ‸ FROM t", want{ofColumn: "", ofFunction: "", ofTable: ""}},
 		{"SELECT a AS ‸ FROM t", want{ofColumn: "", ofFunction: "", ofTable: "", ofKeyword: ""}},
 		{"SELECT * FROM t ‸", want{ofColumn: "", ofTable: "", ofSchema: ""}},
-		{"SELECT * FROM t LIMIT ‸", want{ofColumn: ""}},
+		{"SELECT * FROM t LIMIT fl‸", want{ofColumn: "", ofFunction: "flatten() float() floor()"}},
+		{"SELECT * FROM t LIMIT omni_completion.‸", want{ofFunction: "f()", ofTable: ""}},
+		{"SELECT * FROM t LIMIT 1 ‸", want{ofFunction: ""}},
+		{"SELECT z.a‸ FROM t TIMESTAMP AS OF current_timestamp() - INTERVAL 1 DAY AS z", want{ofColumn: "a arr"}},
+		{"SELECT z.a‸ FROM t TIMESTAMP AS OF TIMESTAMP '2026-01-01' z", want{ofColumn: "a arr"}},
+		{"SELECT * FROM t TIMESTAMP AS OF date_sub(fl‸, 1)", want{ofColumn: "", ofFunction: "flatten() float() floor()"}},
+		{"SELECT * FROM t VERSION AS OF ‸", want{ofFunction: "", ofColumn: ""}},
+		{"RESTORE TABLE t TO TIMESTAMP AS OF fl‸", want{ofFunction: "flatten() float() floor()"}},
+		{"EXECUTE IMMEDIATE fl‸", want{ofFunction: "flatten() float() floor()"}},
+		{"EXECUTE IMMEDIATE 'SELECT 1' INTO ‸", want{ofFunction: ""}},
+		{"BEGIN DECLARE x INT DEFAULT fl‸", want{ofFunction: "flatten() float() floor()"}},
+		{"ALTER TABLE t ALTER COLUMN a SET DEFAULT fl‸", want{ofFunction: "flatten() float() floor()"}},
+		{"CREATE CONNECTION c TYPE mysql OPTIONS (host 'x', password fl‸)", want{ofFunction: "flatten() float() floor()"}},
+		{"ALTER TABLE t ALTER COLUMN a SET MASK ‸", want{ofFunction: "f tf", ofSchema: schemas}},
+		{"ALTER TABLE t SET ROW FILTER ‸ ON (a)", want{ofFunction: "f tf", ofSchema: schemas}},
+		{"CREATE TABLE x (a INT MASK ‸)", want{ofFunction: "f tf"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER ‸ TO x FOR TABLES", want{ofFunction: "f tf"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES WHEN ‸", want{ofFunction: "has_tag() has_tag_value()"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES WHEN has_tag('a') AND ‸", want{ofFunction: "has_tag() has_tag_value()"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS ‸", want{ofFunction: "has_tag() has_tag_value()"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS has_tag('a') AS k, ‸", want{ofFunction: "has_tag() has_tag_value()"}},
+		{"CREATE POLICY p ON TABLE t ROW FILTER f TO x FOR TABLES MATCH COLUMNS has_tag('a') ‸", want{ofFunction: ""}},
 		{"SELECT 'a ‸' FROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
 		{"SELECT \"a ‸\" FROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
 		{"SELECT a -- ‸\nFROM t", want{ofColumn: "", ofKeyword: "", ofFunction: ""}},
@@ -323,7 +344,7 @@ func TestPlacesMatchTheParser(t *testing.T) {
 			case parser.NameProcedure:
 				fits = p.kind == kindProcedure
 			default:
-				fits = p.kind == kindExpr || p.kind == kindRelation && p.from
+				fits = p.kind == kindExpr || p.kind == kindConstant || p.kind == kindTags || p.kind == kindFunction || p.kind == kindRelation && p.from
 			}
 			if !fits {
 				wrong = append(wrong, sql[:start]+"‸"+sql[start:])
@@ -333,9 +354,8 @@ func TestPlacesMatchTheParser(t *testing.T) {
 	require.Greater(t, names, 1000)
 	slices.Sort(wrong)
 	wrong = slices.Compact(wrong)
-	// The rest are functions in options, policies, LIMIT and time travel, which
-	// have none of the names in scope, and words the corpus uses as odd names.
-	require.LessOrEqual(t, len(wrong), 70, strings.Join(wrong, "\n"))
+	// The rest are keywords used as names and the sources of a streaming flow.
+	require.LessOrEqual(t, len(wrong), 20, strings.Join(wrong, "\n"))
 }
 
 // TestCandidatesParse puts each candidate at the caret of a statement that a
