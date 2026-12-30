@@ -39,6 +39,10 @@ func (p *Parser) parseShowStmt() (ast.Node, error) {
 	stmt := &ast.ShowStmt{Loc: ast.Loc{Start: start.Start}}
 
 	// SHOW GRANTS ... and SHOW FUTURE GRANTS ... are handled specially.
+	if p.atWords("CALLER", "GRANTS") {
+		p.advance() // consume CALLER
+		stmt.Caller = true
+	}
 	if p.curIs(kwGRANTS) {
 		p.advance() // consume GRANTS
 		if err := p.parseShowGrantsOpts(stmt); err != nil {
@@ -445,54 +449,23 @@ func (p *Parser) startsScopeName() bool {
 	return p.isObjectTypeWord(p.cur.Type)
 }
 
-// parseShowPrivilegeList parses the WITH PRIVILEGES <priv> [, ...] list, reusing
-// the GRANT privilege grammar (each privilege is an open-ended uppercased word
-// run). The list ends at the pipe or EOF.
+// parseShowPrivilegeList parses the WITH PRIVILEGES <priv> [, ...] list.
 func (p *Parser) parseShowPrivilegeList() ([]*ast.Privilege, error) {
 	var privs []*ast.Privilege
 	for {
-		priv, err := p.parseShowPrivilege()
+		start := p.cur.Loc.Start
+		name, err := p.parsePrivilege(func() bool {
+			return p.curIs(',') || p.curIs(tokFlow) || p.curIs(tokEOF) || p.curIs(';')
+		})
 		if err != nil {
 			return nil, err
 		}
-		privs = append(privs, priv)
-		if p.curIs(',') {
-			p.advance() // consume ','
-			continue
+		privs = append(privs, &ast.Privilege{Name: name, Loc: ast.Loc{Start: start, End: p.prev.Loc.End}})
+		if !p.curIs(',') {
+			return privs, nil
 		}
-		break
+		p.advance() // consume ','
 	}
-	return privs, nil
-}
-
-// parseShowPrivilege parses one privilege word run in a WITH PRIVILEGES list. It
-// mirrors parsePrivilege but terminates on a comma or the result pipe rather
-// than on ON.
-func (p *Parser) parseShowPrivilege() (*ast.Privilege, error) {
-	if !p.isPrivilegeWord(p.cur.Type) {
-		return nil, p.syntaxErrorAtCur()
-	}
-	startLoc := p.cur.Loc
-	var b strings.Builder
-	first := p.advance()
-	b.WriteString(strings.ToUpper(first.Str))
-	endLoc := first.Loc
-	for {
-		if p.curIs(',') || p.curIs(tokFlow) || p.curIs(tokEOF) {
-			break
-		}
-		if !p.isPrivilegeWord(p.cur.Type) {
-			break
-		}
-		part := p.advance()
-		b.WriteByte(' ')
-		b.WriteString(strings.ToUpper(part.Str))
-		endLoc = part.Loc
-	}
-	return &ast.Privilege{
-		Name: b.String(),
-		Loc:  ast.Loc{Start: startLoc.Start, End: endLoc.End},
-	}, nil
 }
 
 // parseShowPipe parses an optional trailing result pipe: ->> <query>. The piped
@@ -514,55 +487,52 @@ func (p *Parser) parseShowPipe(stmt *ast.ShowStmt) error {
 // SHOW GRANTS
 // ---------------------------------------------------------------------------
 
-// parseShowGrantsOpts parses the optional tail of SHOW GRANTS:
+// parseShowGrantsOpts parses the optional tail of SHOW [ CALLER ] GRANTS:
 //
 //	ON ACCOUNT
-//	ON <object_type> <name>
-//	TO { ROLE | USER | SHARE | DATABASE ROLE | APPLICATION [ROLE] | <class> ROLE } <name>
-//	OF { ROLE | SHARE } <name>
+//	ON [ <object_type> ] <name>
+//	TO <grantee>
+//	OF { ROLE | DATABASE ROLE | APPLICATION ROLE | SHARE | <class> ROLE } <name>
+//
+// https://docs.snowflake.com/en/sql-reference/sql/show-grants
+// https://docs.snowflake.com/en/sql-reference/sql/show-caller-grants
 //
 // On entry GRANTS has already been consumed. stmt.IsGrants is set here.
 func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 	stmt.IsGrants = true
 
+	var err error
 	switch {
 	case p.curIs(kwON):
 		p.advance() // consume ON
-		target, err := p.parseGrantTarget()
-		if err != nil {
-			return err
-		}
-		if kind := target.Name; target.ObjectType == "" && kind != nil && !kind.Name.Quoted && kind.Schema.IsEmpty() {
-			// The name alone is a table's, but SCHEMA and DATABASE want theirs.
-			if n := kind.Normalize(); n == "SCHEMA" || n == "DATABASE" {
-				return p.syntaxErrorAtCur()
-			}
-		}
-		stmt.GrantsOn = target
-		return nil
+		stmt.GrantsOn, err = p.parseShowGrantsTarget()
+		return err
 	case p.curIs(kwTO):
 		p.advance() // consume TO
 		// The page's INCLUDE HIERARCHY forms name ROLE, DATABASE ROLE or
 		// USER, so a bare role name takes no clause.
 		explicit := p.curIs(kwROLE) || p.curIs(kwDATABASE) || p.curIs(kwUSER)
-		grantee, err := p.parseGrantee()
-		if err != nil {
+		if stmt.GrantsTo, err = p.parseGrantee(); err != nil {
 			return err
 		}
-		stmt.GrantsTo = grantee
 		if explicit {
 			p.parseShowGrantsIncludeHierarchy(stmt)
 		}
 		return p.parseShowGrantsToShareIn(stmt)
 	case p.curIs(kwOF):
 		p.advance() // consume OF
-		grantee, err := p.parseGrantee()
-		if err != nil {
+		if stmt.GrantsTo, err = p.parseGrantee(); err != nil {
 			return err
 		}
-		stmt.GrantsTo = grantee
+		switch g := stmt.GrantsTo; g.Kind {
+		case ast.GranteeUser, ast.GranteeApplication, ast.GranteeDatabase:
+			return &ParseError{
+				Position: g.Loc.Start, End: g.Loc.End,
+				Message: "syntax error: " + g.Kind.String() + " is granted to no one",
+			}
+		}
 		return nil
-	case p.curIs(kwIN):
+	case p.curIs(kwIN) && !stmt.Caller:
 		// IN DCM PROJECT <name> (project.go).
 		p.advance() // consume IN
 		words := p.startsShowProjectScope("GRANTS")
@@ -573,6 +543,27 @@ func (p *Parser) parseShowGrantsOpts(stmt *ast.ShowStmt) error {
 	}
 	// Bare SHOW GRANTS — no options.
 	return nil
+}
+
+// parseShowGrantsTarget reads what follows SHOW GRANTS ON: ACCOUNT, or an object.
+// No class's name is a type here, and a name alone is a table's.
+func (p *Parser) parseShowGrantsTarget() (*ast.GrantTarget, error) {
+	start := p.cur.Loc
+	if p.curIs(kwACCOUNT) && !p.nameFollows("ACCOUNT") {
+		p.advance() // consume ACCOUNT
+		return &ast.GrantTarget{Kind: ast.GrantTargetAccount, Loc: start}, nil
+	}
+	objectType, name, err := p.parseTypedName(false, objectTypes, shownObjectTypes)
+	if err != nil {
+		return nil, err
+	}
+	if objectType == "" && !name.Name.Quoted && name.Schema.IsEmpty() {
+		switch name.Normalize() {
+		case "SCHEMA", "DATABASE", "VIEW":
+			return nil, p.syntaxErrorAtCur()
+		}
+	}
+	return p.finishTargetObject(objectType, name, start)
 }
 
 // parseShowFutureGrants parses the tail of SHOW FUTURE GRANTS:
@@ -614,15 +605,15 @@ func (p *Parser) parseShowFutureGrants(stmt *ast.ShowStmt) error {
 
 	case p.curIs(kwTO):
 		p.advance() // consume TO
-		explicit := p.curIs(kwROLE) || p.curIs(kwDATABASE)
+		if !p.nameFollows("ROLE") && !p.nameFollows("DATABASE", "ROLE") {
+			return p.syntaxErrorAtCur()
+		}
 		grantee, err := p.parseGrantee()
 		if err != nil {
 			return err
 		}
 		stmt.GrantsTo = grantee
-		if explicit {
-			p.parseShowGrantsIncludeHierarchy(stmt)
-		}
+		p.parseShowGrantsIncludeHierarchy(stmt)
 		return nil
 
 	default:
@@ -691,7 +682,7 @@ func (p *Parser) parseDescribeStmt(short bool) (ast.Node, error) {
 	if !p.isObjectTypeWord(p.cur.Type) {
 		return nil, p.syntaxErrorAtCur()
 	}
-	objectType, unit, err := p.parseTypedName(p.startsDescribeNameUnit)
+	objectType, unit, err := p.parseLooseTypedName(p.startsDescribeNameUnit)
 	if err != nil {
 		return nil, err
 	}

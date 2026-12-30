@@ -279,7 +279,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 		return target, p.parseInsertColumns()
 	}
 	if (p.peek(1).Kind == kwBY && p.peek(2).Kind == kwNAME && p.atReplaceUsingOrOn(3)) && p.cur().Kind.isIdentifier() {
-		p.advance() // the alias before BY NAME
+		p.advanceName() // the alias before BY NAME
 	}
 	before := p.pos
 	if err := p.parseInsertColumns(); err != nil {

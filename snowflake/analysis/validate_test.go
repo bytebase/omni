@@ -114,6 +114,12 @@ func TestValidateQuery(t *testing.T) {
 			valid:       false,
 			gotAllQuery: false,
 		},
+		{
+			// A carriage return ends the comment, and the DELETE runs.
+			statement:   "SELECT 1 -- a\r; DELETE FROM t",
+			valid:       false,
+			gotAllQuery: false,
+		},
 	}
 
 	for _, test := range tests {

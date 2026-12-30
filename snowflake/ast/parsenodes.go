@@ -2705,6 +2705,7 @@ const (
 	GranteeApplication                        // TO APPLICATION <name>
 	GranteeApplicationRole                    // TO APPLICATION ROLE <name>
 	GranteeClassRole                          // TO <class> ROLE <instance>!<role> (class instance role)
+	GranteeDatabase                           // TO DATABASE <name>, which no page writes
 )
 
 // String returns the SQL keyword(s) for the grantee kind.
@@ -2724,6 +2725,8 @@ func (k GranteeKind) String() string {
 		return "APPLICATION ROLE"
 	case GranteeClassRole:
 		return "ROLE"
+	case GranteeDatabase:
+		return "DATABASE"
 	default:
 		return "UNKNOWN"
 	}
@@ -3043,6 +3046,7 @@ type ShowStmt struct {
 	// SHOW GRANTS specifics.
 	IsGrants bool         // SHOW GRANTS ...
 	Future   bool         // SHOW FUTURE GRANTS ...
+	Caller   bool         // SHOW CALLER GRANTS ...
 	GrantsOn *GrantTarget // ON <target> (SHOW GRANTS ON ... / SHOW FUTURE GRANTS IN ...)
 	GrantsTo *Grantee     // TO/OF <grantee> (SHOW GRANTS TO/OF ...)
 	// IncludeHierarchy is SHOW GRANTS TO ... INCLUDE HIERARCHY, which the

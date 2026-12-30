@@ -102,11 +102,11 @@ func (p *Parser) parseObjectName() (*ast.ObjectName, error) {
 	}, nil
 }
 
-// parseTypedName reads <type> <name> where the type may be any words: the last of
+// parseLooseTypedName reads <type> <name> where the type may be any words: the last of
 // the space-separated names is the name, and the ones before it are the type,
 // which is "" when there is none. more reports whether cur begins another. A
 // reserved word is only ever part of the type.
-func (p *Parser) parseTypedName(more func() bool) (string, *ast.ObjectName, error) {
+func (p *Parser) parseLooseTypedName(more func() bool) (string, *ast.ObjectName, error) {
 	var words []string
 	for {
 		if p.cur.Type >= 700 && !isNameToken(p.cur.Type) {
