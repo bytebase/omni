@@ -87,8 +87,19 @@ func TestChangedResources(t *testing.T) {
 			affected("Main", "s", "t"), affected("c", "default", "t"), affected("c", "x", "t"), affected("c", "y", "t"),
 		},
 		"USE c.s; DROP TABLE t; SET CATALOG MAIN; DROP TABLE t": {affected("c", "s", "t"), affected("Main", "default", "t")},
-		"USE IDENTIFIER(:s); DROP TABLE t; DROP TABLE a.b.t":    {affected("a", "b", "t")},
-		"BEGIN USE s; IF TRUE THEN DROP TABLE t; END IF; END":   {affected("Main", "s", "t")},
+		"USE CATALOG 'Ot' \"her\"; DROP TABLE t; SET CATALOG 'a-b'; DROP TABLE t; USE CATALOG :c; DROP TABLE t": {
+			affected("other", "default", "t"), affected("a-b", "default", "t"),
+		},
+		"CREATE CATALOG 'c'":                                  {in("c")},
+		"DROP CATALOG 'a-b'":                                  {in("a-b")},
+		"REFRESH STREAMING TABLE Other.s.t FULL SYNC":         {written("other", "s", "t")},
+		"REFRESH TABLE s.t":                                   {written("Main", "s", "t")},
+		"REFRESH FOREIGN TABLE c.s.t":                         {written("c", "s", "t")},
+		"REFRESH FOREIGN SCHEMA c.s":                          {in("c")},
+		"REFRESH MATERIALIZED VIEW other.s.v FULL":            {in("other")},
+		"REFRESH '/Volumes/a/b/c'; REFRESH FUNCTION c.s.f":    nil,
+		"USE IDENTIFIER(:s); DROP TABLE t; DROP TABLE a.b.t":  {affected("a", "b", "t")},
+		"BEGIN USE s; IF TRUE THEN DROP TABLE t; END IF; END": {affected("Main", "s", "t")},
 
 		// A temporary table hides one of the catalog.
 		"CREATE TEMPORARY TABLE t (a INT); INSERT INTO t VALUES (1); INSERT INTO s.t VALUES (1); DROP TEMPORARY TABLE t; DROP TABLE t": {
@@ -116,12 +127,14 @@ func TestChangedRows(t *testing.T) {
 		"USE s; UPDATE t SET a = 1; USE CATALOG `a``b`; DELETE FROM t; USE workspace.default; DELETE FROM u": {dml: 3, statements: []string{
 			"USE `main`.`s`;\nUPDATE t SET a = 1", "USE `a``b`.`default`;\nDELETE FROM t", "USE `workspace`.`default`;\nDELETE FROM u",
 		}},
-		"USE s; USE main.default; DELETE FROM t":                          {dml: 1, statements: []string{"DELETE FROM t"}},
-		"USE IDENTIFIER(:s); DELETE FROM t":                               {dml: 1},
-		"FROM u INSERT INTO t SELECT a INSERT INTO v SELECT b":            {dml: 2},
-		"COPY INTO t FROM '/Volumes/a/b/c' FILEFORMAT = CSV":              {dml: 1},
-		"BEGIN INSERT INTO t VALUES (1); DELETE FROM t WHERE a = 1; END":  {dml: 1, inserted: 1, statements: []string{"DELETE FROM t WHERE a = 1"}},
-		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)": {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
+		"USE s; USE main.default; DELETE FROM t":                                                           {dml: 1, statements: []string{"DELETE FROM t"}},
+		"USE IDENTIFIER(:s); DELETE FROM t":                                                                {dml: 1},
+		"FROM u INSERT INTO t SELECT a INSERT INTO v SELECT b":                                             {dml: 2},
+		"FROM u INSERT OVERWRITE DIRECTORY '/Volumes/a/b/c' USING parquet SELECT a INSERT INTO v SELECT b": {dml: 1},
+		"FROM u INSERT OVERWRITE t SELECT 1 INSERT INTO v SELECT 1":                                        {dml: 2},
+		"COPY INTO t FROM '/Volumes/a/b/c' FILEFORMAT = CSV":                                               {dml: 1},
+		"BEGIN INSERT INTO t VALUES (1); DELETE FROM t WHERE a = 1; END":                                   {dml: 1, inserted: 1, statements: []string{"DELETE FROM t WHERE a = 1"}},
+		"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)":                                  {dml: 1, statements: []string{"WITH c AS (SELECT 1) DELETE FROM t WHERE a IN (SELECT * FROM c)"}},
 	} {
 		changes := extractChanges(t, analysis.ChangeRequest{DefaultDatabase: "main", Script: script})
 		got := rows{dml: changes.DMLCount, inserted: changes.InsertCount}

@@ -812,9 +812,13 @@ func (p *Parser) parseRefresh() (Statement, error) {
 	}
 	var target string
 	if forms := p.refreshDatabricksForms(&target); len(forms) > 0 {
+		object := strings.ToUpper(p.cur().Text)
+		if object != "TABLE" {
+			object += " " + strings.ToUpper(p.peek(1).Text)
+		}
 		cp := p.save()
 		if err := p.firstComplete(forms...); err == nil {
-			return p.stmtFrom(start, StmtRefresh, "", target), nil
+			return p.stmtFrom(start, StmtRefresh, object, target), nil
 		}
 		p.restore(cp)
 	}

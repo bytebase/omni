@@ -48,9 +48,18 @@ type changeReader struct {
 
 func (r *changeReader) read(node *parser.ParsedStmt, text string) {
 	switch node.Kind {
-	case parser.StmtCompound, parser.StmtMultiInsert:
+	case parser.StmtCompound:
 		for _, inner := range node.Body {
 			r.read(inner, text)
+		}
+		return
+	case parser.StmtMultiInsert:
+		// The text of one INSERT lacks the FROM clause they share.
+		for _, insert := range node.Body {
+			if insert.Target != "" { // not INSERT OVERWRITE DIRECTORY
+				r.addTable(nameParts(insert.Target), false)
+				r.changes.DMLCount++
+			}
 		}
 		return
 	case parser.StmtUse, parser.StmtSetCatalog:
@@ -104,6 +113,13 @@ func changedObject(node *parser.ParsedStmt) (object string, affectsData bool) {
 		return "VIEW", false
 	case parser.StmtRepair, parser.StmtTag:
 		return cmp.Or(node.ObjectType, "TABLE"), false
+	case parser.StmtRefresh:
+		// REFRESH TABLE takes a streaming table too.
+		object := strings.TrimPrefix(node.ObjectType, "FOREIGN ")
+		if object == "STREAMING TABLE" {
+			object = "TABLE"
+		}
+		return object, false
 	case parser.StmtCreateObject, parser.StmtAlterObject, parser.StmtDropObject, parser.StmtUndrop,
 		parser.StmtComment, parser.StmtSync:
 		return node.ObjectType, false

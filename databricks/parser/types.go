@@ -268,10 +268,26 @@ func (p *Parser) parseCatalogIdentifierReference() (string, error) {
 		return dynamicIdentifier, nil
 	}
 	if p.atStringLit() {
-		text := p.cur().Text
-		return text, p.parseStringLit()
+		return p.parseStringName()
 	}
 	return p.parseErrorCapturingIdentifier()
+}
+
+// parseStringName parses the name of a catalog in a string of one or more
+// literals and returns it as a quoted identifier.
+func (p *Parser) parseStringName() (string, error) {
+	first := p.pos
+	if err := p.parseStringLit(); err != nil {
+		return "", err
+	}
+	var name strings.Builder
+	for _, tok := range p.toks[first:p.pos] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			return dynamicIdentifier, nil
+		}
+		name.WriteString(unquoteStringLit(tok.Text))
+	}
+	return "`" + strings.ReplaceAll(name.String(), "`", "``") + "`", nil
 }
 
 // parseIdentifierSeq parses: errorCapturingIdentifier (COMMA errorCapturingIdentifier)*
