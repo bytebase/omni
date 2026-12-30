@@ -19,9 +19,6 @@ func (p *Parser) parseQuery() error {
 
 	p.queryDepth++
 	defer func() { p.queryDepth-- }()
-	prevQueryParen := p.queryParenDepth
-	p.queryParenDepth = p.parenDepth
-	defer func() { p.queryParenDepth = prevQueryParen }()
 	prevCTEScopes := len(p.cteScopes)
 	defer func() {
 		if len(p.cteScopes) > prevCTEScopes {
@@ -112,7 +109,7 @@ func (p *Parser) isValuesQueryAt(i int, inParens bool) bool {
 	next := p.peek(i + 1).Kind
 	switch next {
 	case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -245,14 +242,14 @@ func (p *Parser) parseCTEs() error {
 	if err != nil {
 		return err
 	}
-	seen[exactIdentName(name)] = struct{}{}
+	seen[normalizeIdentName(name)] = struct{}{}
 	for p.match(tokComma) {
 		name, err := p.parseNamedQuery(isRecursive, scope)
 		if err != nil {
 			return err
 		}
-		key := exactIdentName(name)
-		if _, dup := seen[key]; dup {
+		key := normalizeIdentName(name)
+		if _, dup := seen[key]; dup && name != dynamicIdentifier {
 			return p.errorf("duplicate CTE name %q in WITH clause", name)
 		}
 		seen[key] = struct{}{}
@@ -261,9 +258,13 @@ func (p *Parser) parseCTEs() error {
 }
 
 func (p *Parser) parseNamedQuery(isRecursive bool, scope map[string]struct{}) (string, error) {
+	isClause := p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen
 	name, err := p.parseErrorCapturingIdentifier()
 	if err != nil {
 		return "", err
+	}
+	if isClause && name != dynamicIdentifier {
+		return "", p.errorf("IDENTIFIER needs a string here, got %q", p.peek(1).Text)
 	}
 	if p.cur().Kind == tokLParen {
 		// Could be optional columnAliases=identifierList followed by AS? / MAX RECURSION LEVEL / (query), OR directly (query)!
@@ -285,13 +286,6 @@ afterAliases:
 		p.advance()
 	}
 	if p.match(kwAS) {
-		// Databricks SQL / SQL-standard AS [NOT] MATERIALIZED CTE hint.
-		if p.cur().Kind == kwNOT && isWord(p.peek(1), "MATERIALIZED") && p.peek(2).Kind == tokLParen {
-			p.advance()
-			p.advance()
-		} else if isWord(p.cur(), "MATERIALIZED") && p.peek(1).Kind == tokLParen {
-			p.advance()
-		}
 	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return "", err
@@ -326,16 +320,11 @@ func (p *Parser) parseQueryTerm() error {
 	for {
 		switch p.cur().Kind {
 		case kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
-			op := p.advance().Kind
+			p.advance()
 			if p.queryDepth == 1 {
 				p.hasPipe = false
 			}
 			p.match(kwDISTINCT, kwALL)
-			// Databricks SQL UNION [ALL | DISTINCT] BY NAME extension.
-			if op == kwUNION && p.cur().Kind == kwBY && isWord(p.peek(1), "NAME") {
-				p.advance()
-				p.advance()
-			}
 			if err := p.parseQueryPrimary(); err != nil {
 				return err
 			}
@@ -351,142 +340,9 @@ func (p *Parser) parseQueryTerm() error {
 			if p.pos == beforePos {
 				p.hasEmptyPipe = true
 			}
-		case tokPipe:
-			if !p.isSingleBarPipeStart() {
-				return nil
-			}
-			p.advance()
-			if p.queryDepth == 1 {
-				p.hasPipe = true
-			}
-			if err := p.parseOperatorPipeRightSide(); err != nil {
-				return err
-			}
 		default:
 			return nil
 		}
-	}
-}
-
-// isSingleBarPipeStart reports whether `|` at p.cur() introduces a Databricks
-// Runtime 18.0+ single-bar pipe stage rather than a bitwise OR operator.
-// To preserve bitwise OR expressions whose right operand is a non-reserved
-// keyword (such as `SELECT flags | limit FROM t` or `SELECT flags | offset AS
-// masked FROM t`), it rejects positions inside a SELECT projection list ahead
-// of a top-level FROM clause and confirms via speculative parse that a valid
-// pipe stage follows `|`.
-func (p *Parser) isSingleBarPipeStart() bool {
-	if p.queryDepth <= 0 || p.cur().Kind != tokPipe || p.parenDepth != p.queryParenDepth {
-		return false
-	}
-	if !p.isSingleBarPipeStageAt(1) {
-		return false
-	}
-	if p.inSelectList && p.hasSelectListFromAhead() {
-		return false
-	}
-	if p.probingSingleBarPipe {
-		return true
-	}
-	cp := p.save()
-	p.probingSingleBarPipe = true
-	p.advance() // consume '|'
-	err := p.parseOperatorPipeRightSide()
-	validEnd := err == nil && p.isValidSingleBarPipeEnd()
-	p.probingSingleBarPipe = false
-	p.restore(cp)
-	return validEnd
-}
-
-// hasSelectListFromAhead reports whether a depth-0 FROM keyword appears ahead
-// in the current SELECT projection list. The result is memoized per
-// parseSelectClause invocation in p.selectListFromPos so long bitwise-OR chains
-// containing candidate keywords (such as `limit | limit | ... FROM t`) scan at
-// most once in O(N) total time.
-func (p *Parser) hasSelectListFromAhead() bool {
-	if p.selectListFromPos == -2 {
-		return false
-	}
-	if p.selectListFromPos > p.pos {
-		return true
-	}
-	depth := 0
-	for i := p.pos + 1; i < len(p.toks); i++ {
-		k := p.toks[i].Kind
-		switch k {
-		case tokEOF:
-			p.selectListFromPos = -2
-			return false
-		case tokLParen, tokLBracket:
-			depth++
-		case tokRParen, tokRBracket:
-			if depth == 0 {
-				p.selectListFromPos = -2
-				return false
-			}
-			depth--
-		case tokSemicolon, tokOperatorPipe:
-			if depth == 0 {
-				p.selectListFromPos = -2
-				return false
-			}
-		case kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
-			if depth == 0 {
-				prevK := p.toks[i-1].Kind
-				nextK := tokEOF
-				if i+1 < len(p.toks) {
-					nextK = p.toks[i+1].Kind
-				}
-				if prevK == tokPipe || nextK == kwALL || nextK == kwDISTINCT || nextK == kwBY ||
-					nextK == kwSELECT || nextK == kwFROM || nextK == kwVALUES || nextK == kwTABLE || nextK == tokLParen {
-					p.selectListFromPos = -2
-					return false
-				}
-			}
-		case kwFROM:
-			if depth == 0 {
-				p.selectListFromPos = i
-				return true
-			}
-		}
-	}
-	p.selectListFromPos = -2
-	return false
-}
-
-func (p *Parser) isValidSingleBarPipeEnd() bool {
-	switch p.cur().Kind {
-	case tokEOF, tokSemicolon, tokRParen, tokOperatorPipe,
-		kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
-		return true
-	case tokPipe:
-		return p.parenDepth == p.queryParenDepth && p.isSingleBarPipeStageAt(1)
-	default:
-		return p.isQueryOrgStart()
-	}
-}
-
-func (p *Parser) isSingleBarPipeStageAt(off int) bool {
-	k := p.peek(off).Kind
-	next := p.peek(off + 1).Kind
-	switch k {
-	case kwSELECT, kwWHERE, kwEXTEND, kwDROP, kwAGGREGATE, kwLIMIT, kwOFFSET,
-		kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS, kwTABLESAMPLE, kwPIVOT, kwUNPIVOT:
-		return next != tokEOF && next != tokSemicolon && next != tokRParen && next != tokComma
-	case kwAS:
-		return next.isIdentifier()
-	case kwSET:
-		return next.isIdentifier() && p.peek(off+2).Kind == tokEq
-	case kwORDER, kwSORT, kwCLUSTER, kwDISTRIBUTE:
-		return next == kwBY
-	case kwJOIN, kwNATURAL:
-		return next != tokEOF && next != tokSemicolon && next != tokRParen
-	case kwINNER, kwCROSS, kwSEMI, kwANTI:
-		return next == kwJOIN
-	case kwLEFT, kwRIGHT, kwFULL:
-		return next == kwJOIN || ((next == kwOUTER || next == kwSEMI || next == kwANTI) && p.peek(off+2).Kind == kwJOIN)
-	default:
-		return false
 	}
 }
 
@@ -495,6 +351,13 @@ func (p *Parser) parseOperatorPipeRightSide() error {
 	case kwSELECT:
 		if err := p.parseSelectClause(false); err != nil {
 			return err
+		}
+		// sql-ref-syntax-qry-select-pipeop: the one stage beside AGGREGATE
+		// that groups.
+		if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
+			if err := p.parseAggregationClause(false); err != nil {
+				return err
+			}
 		}
 		if p.cur().Kind == kwWINDOW {
 			return p.parseWindowClause()
@@ -559,6 +422,12 @@ func (p *Parser) parseOperatorPipeRightSide() error {
 		return nil
 	case kwTABLESAMPLE:
 		return p.parseSample()
+	case tokIdent:
+		// sql-ref-syntax-qry-pipeline: the one stage whose word has no token.
+		if p.atWords("BIN", "BY") {
+			return p.parseBinBy()
+		}
+		return p.parseQueryOrganization(true, false)
 	case kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT:
 		p.advance()
 		p.match(kwDISTINCT, kwALL)
@@ -573,7 +442,7 @@ func (p *Parser) parseOperatorPipeRightSide() error {
 		if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
 			cpAgg := p.save()
 			p.windowSpecSeen = false
-			if err := p.parseAggregationClause(true); err == nil && (p.isStatementEnd() || p.cur().Kind == tokRParen || p.cur().Kind == tokOperatorPipe || p.isSingleBarPipeStart() || p.isQueryOrgStart()) {
+			if err := p.parseAggregationClause(true); err == nil && (p.isStatementEnd() || p.cur().Kind == tokRParen || p.cur().Kind == tokOperatorPipe || p.isQueryOrgStart()) {
 				if p.windowSpecSeen {
 					return p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
 				}
@@ -584,7 +453,7 @@ func (p *Parser) parseOperatorPipeRightSide() error {
 		hasAggExprs := false
 		aggHasWindow := false
 		if p.cur().Kind != tokEOF && p.cur().Kind != tokSemicolon &&
-			p.cur().Kind != tokRParen && p.cur().Kind != tokOperatorPipe && !p.isSingleBarPipeStart() && !p.isQueryOrgStart() {
+			p.cur().Kind != tokRParen && p.cur().Kind != tokOperatorPipe && !p.isQueryOrgStart() {
 			p.windowSpecSeen = false
 			if err := p.parseNamedExpressionSeq(); err != nil {
 				return err
@@ -627,7 +496,7 @@ func (p *Parser) isQueryOrgStart() bool {
 	case kwLIMIT, kwOFFSET:
 		switch p.peek(1).Kind {
 		case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe,
-			tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+			tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -767,20 +636,22 @@ func (p *Parser) parseQuerySpecification() error {
 			return err
 		}
 	}
+	// QUALIFY and WINDOW come in either order.
+	qualified := p.atQualifyClause(0)
+	if qualified {
+		p.advance()
+		if err := p.parseBooleanExpression(); err != nil {
+			return err
+		}
+	}
 	if p.cur().Kind == kwWINDOW {
 		if err := p.parseWindowClause(); err != nil {
 			return err
 		}
 	}
-	// Databricks SQL QUALIFY extension: allow `QUALIFY <booleanExpression>` when
-	// QUALIFY is followed by an expression (outside the strict Spark grammar, only
-	// accepted when an expression follows, never as a stray trailing word).
-	if p.cur().Kind == tokIdent && isWord(p.cur(), "QUALIFY") && !p.isStatementEnd() && p.peek(1).Kind != tokRParen {
-		cp := p.save()
+	if !qualified && p.atQualifyClause(0) {
 		p.advance()
-		if err := p.parseBooleanExpression(); err != nil {
-			p.restore(cp)
-		}
+		return p.parseBooleanExpression()
 	}
 	return nil
 }
@@ -841,7 +712,7 @@ func (p *Parser) parseTransformClause() error {
 	}
 
 	if p.cur().Kind == kwROW && p.peek(1).Kind == kwFORMAT {
-		if err := p.parseTransformRowFormat(); err != nil {
+		if _, err := p.parseRowFormatKind(); err != nil {
 			return err
 		}
 	}
@@ -879,28 +750,12 @@ func (p *Parser) parseTransformClause() error {
 		}
 	}
 	if p.cur().Kind == kwROW && p.peek(1).Kind == kwFORMAT {
-		if err := p.parseTransformRowFormat(); err != nil {
+		if _, err := p.parseRowFormatKind(); err != nil {
 			return err
 		}
 	}
 	if p.cur().Kind == kwRECORDREADER {
 		return p.errorf("custom RECORDREADER is not supported in TRANSFORM")
-	}
-	return nil
-}
-
-// parseTransformRowFormat parses a TRANSFORM's ROW FORMAT. Spark v4.0.5
-// outside Hive mode refuses ROW FORMAT SERDE there
-// (SparkSqlAstBuilder.withScriptIOSchema,
-// UNSUPPORTED_FEATURE.TRANSFORM_NON_HIVE); ROW FORMAT DELIMITED is read.
-func (p *Parser) parseTransformRowFormat() error {
-	start := p.cur()
-	rf, err := p.parseRowFormatKind()
-	if err != nil {
-		return err
-	}
-	if rf == rowFormatSerde {
-		return &ParseError{Message: "TRANSFORM with ROW FORMAT SERDE is only supported in Hive mode", Position: start.Start}
 	}
 	return nil
 }
@@ -925,7 +780,7 @@ func (p *Parser) matchSetQuantifierIfFollowedByExpr() bool {
 			p.advance()
 			return true
 		case tokIdent:
-			if isWord(p.peek(2), "QUALIFY") && p.peek(3).Kind != tokEOF && p.peek(3).Kind != tokSemicolon && p.peek(3).Kind != tokRParen {
+			if p.atQualifyClause(2) {
 				p.advance()
 				return true
 			}
@@ -940,7 +795,7 @@ func (p *Parser) matchSetQuantifierIfFollowedByExpr() bool {
 			return false
 		}
 	case tokEOF, tokSemicolon, tokComma, tokRParen, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -966,13 +821,7 @@ func (p *Parser) parseSelectClause(allowFrom bool) error {
 		}
 	}
 	p.matchSetQuantifierIfFollowedByExpr()
-	prevInSelectList := p.inSelectList
-	prevSelectFromPos := p.selectListFromPos
-	p.inSelectList = allowFrom
-	p.selectListFromPos = -1
 	err := p.parseNamedExpressionSeq()
-	p.inSelectList = prevInSelectList
-	p.selectListFromPos = prevSelectFromPos
 	return err
 }
 
@@ -1088,6 +937,14 @@ func (p *Parser) parseRelation(isJoinedOrComma bool) error {
 			if err := p.parseUnpivotClause(); err != nil {
 				return err
 			}
+		case p.atMatchRecognize():
+			if err := p.parseMatchRecognize(); err != nil {
+				return err
+			}
+		case p.atWords("BIN", "BY"):
+			if err := p.parseBinBy(); err != nil {
+				return err
+			}
 		default:
 			return nil
 		}
@@ -1138,9 +995,9 @@ func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
 	case kwLATERAL:
 		return p.peek(2).Kind != kwVIEW
 	case tokLParen:
-		return p.isLateralParenRelation()
+		return p.isLateralParenRelation(inJoinOrComma)
 	case tokIdent:
-		if isWord(p.peek(1), "QUALIFY") && p.peek(2).Kind != tokEOF && p.peek(2).Kind != tokSemicolon && p.peek(2).Kind != tokRParen {
+		if p.atQualifyClause(1) {
 			return false
 		}
 	}
@@ -1151,7 +1008,7 @@ func (p *Parser) isLateralRelationModifier(inJoinOrComma bool) bool {
 // kwLATERAL and p.peek(1) at tokLParen) is the LATERAL modifier before a
 // parenthesized query or relation rather than a table-valued function call
 // named `lateral(...)`.
-func (p *Parser) isLateralParenRelation() bool {
+func (p *Parser) isLateralParenRelation(inJoinOrComma bool) bool {
 	if p.peek(2).Kind == tokRParen {
 		return false
 	}
@@ -1239,6 +1096,16 @@ func (p *Parser) isLateralParenRelation() bool {
 		for p.peek(pos).Kind == tokDot && p.peek(pos+1).Kind.isIdentifier() {
 			pos += 2
 		}
+		if inJoinOrComma {
+			// A parenthesized table or function, which LATERAL cannot modify.
+			end := pos
+			if p.peek(pos).Kind == tokLParen {
+				end = p.matchingCloseOffset(pos) + 1
+			}
+			if end == hi {
+				return true
+			}
+		}
 		if isPlainIdent(p.peek(pos).Kind) && pos+1 == hi {
 			return true
 		}
@@ -1311,6 +1178,9 @@ func (p *Parser) parseJoinRelation() error {
 		return p.errorf("LATERAL can only be used with subqueries and table-valued functions")
 	}
 	if !natural {
+		if p.atNearest() {
+			return p.parseNearest(jt, isLateral)
+		}
 		if p.match(kwON) {
 			return p.parseBooleanExpression()
 		}
@@ -1392,7 +1262,7 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 					return false, err
 				}
 			}
-			return true, p.parseTableAlias()
+			return true, p.parseRelationAlias()
 		}
 		if err := p.parseRelation(true); err != nil {
 			return false, err
@@ -1405,7 +1275,11 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 				return false, err
 			}
 		}
-		return false, p.parseTableAlias()
+		return false, p.parseRelationAlias()
+	}
+
+	if p.atStream() {
+		return p.parseStream()
 	}
 
 	// functionTable (`funcName(...)` or `IDENTIFIER(expr)(...)`) or dynamic tableName (`IDENTIFIER(expr) ...`).
@@ -1422,22 +1296,7 @@ func (p *Parser) parseRelationPrimary() (bool, error) {
 	if !isDyn {
 		p.recordTableRef(parts, loc)
 	}
-	if p.isTemporalClauseStart() {
-		if err := p.parseTemporalClause(); err != nil {
-			return false, err
-		}
-	}
-	if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
-		if err := p.parseOptionsClause(); err != nil {
-			return false, err
-		}
-	}
-	if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
-		if err := p.parseSample(); err != nil {
-			return false, err
-		}
-	}
-	return false, p.parseTableAlias()
+	return false, p.parseTableSuffix()
 }
 
 func (p *Parser) isValuesFollowedByRelationClause() bool {
@@ -1465,7 +1324,7 @@ func (p *Parser) isValuesFollowedByRelationClause() bool {
 		kwSELECT, kwFROM, kwMAP, kwREDUCE, kwSET, kwINTO:
 		return !p.isStatementEndAt(2) && p.peek(2).Kind != tokRParen && p.peek(2).Kind != tokComma
 	case tokIdent:
-		if isWord(p.peek(1), "QUALIFY") && !p.isStatementEndAt(2) && p.peek(2).Kind != tokRParen && p.peek(2).Kind != tokComma {
+		if p.atQualifyClause(1) {
 			return true
 		}
 	}
@@ -1548,14 +1407,14 @@ func (p *Parser) parseInlineTable() error {
 			return err
 		}
 	}
-	return p.parseTableAlias()
+	return p.parseRelationAlias()
 }
 
 func (p *Parser) parseFunctionTable() (bool, error) {
 	// Single-pass handling for IDENTIFIER(expr)(tableArgs) vs IDENTIFIER(tableArgs)
 	// without reparsing nested IDENTIFIER(...) arguments.
 	// Spark v4.0.5 rejects empty `IDENTIFIER()` with PARSE_SYNTAX_ERROR.
-	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
+	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && !p.atIdentifierClausePart() {
 		p.advance()
 		p.advance()
 		if p.cur().Kind == tokRParen {
@@ -1592,45 +1451,23 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 					return false, err
 				}
 			}
-			return true, p.parseTableAlias()
+			return true, p.parseRelationAlias()
 		}
 		if singlePlainArg {
 			// IDENTIFIER(expr) without a second `(...)` is an identifierReference
 			// tableName, which accepts temporalClause?, optionsClause?, sample?, tableAlias.
-			if p.isTemporalClauseStart() {
-				if err := p.parseTemporalClause(); err != nil {
-					return false, err
-				}
-			}
-			if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
-				if err := p.parseOptionsClause(); err != nil {
-					return false, err
-				}
-			}
-			if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
-				if err := p.parseSample(); err != nil {
-					return false, err
-				}
-			}
-			return false, p.parseTableAlias()
+			return false, p.parseTableSuffix()
 		}
-		return true, p.parseTableAlias()
+		return true, p.parseRelationAlias()
 	}
 
-	// Spark v4.0.5 AstBuilder.visitTableValuedFunction rejects qualified TVF names
-	// (e.g. `FROM lateral.f(1)`, `FROM db.f(1)`), whereas Databricks SQL permits
-	// schema- and catalog-qualified table-valued functions (`ParseDatabricks`).
-	if p.allowQualifiedTVF {
-		if _, err := p.parseMultipartIdentifier(); err != nil {
-			return false, err
-		}
-	} else {
-		if _, err := p.parseIdentifier(); err != nil {
-			return false, err
-		}
-		if p.cur().Kind == tokDot {
-			return false, p.errorf("table-valued function name cannot be qualified")
-		}
+	// A table-valued function's name may be qualified (sql-ref-names-function-name).
+	_, _, _, isDyn, err := p.parseIdentifierReferenceParts()
+	if err != nil {
+		return false, err
+	}
+	if isDyn && p.cur().Kind != tokLParen {
+		return false, p.parseTableSuffix()
 	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return false, err
@@ -1648,7 +1485,7 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 			return false, err
 		}
 	}
-	return true, p.parseTableAlias()
+	return true, p.parseRelationAlias()
 }
 
 func (p *Parser) parseFunctionTableArgument() error {
@@ -1778,7 +1615,7 @@ func (p *Parser) isSelectQueryAt(selectOffset int, inParens bool) bool {
 	next := p.peek(selectOffset + 1).Kind
 	switch next {
 	case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast,
 		tokSlash, tokPercent,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1817,7 +1654,7 @@ func (p *Parser) isFromQueryAt(fromOffset int) bool {
 	next := p.peek(fromOffset + 1).Kind
 	switch next {
 	case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe,
-		tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 		tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 		tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 		tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1837,7 +1674,7 @@ func (p *Parser) isFromQueryAt(fromOffset int) bool {
 			return false
 		}
 		switch p.peek(closeOff + 1).Kind {
-		case tokDot, tokLBracket, tokDoubleColon, kwCOLLATE,
+		case tokDot, tokLBracket, tokDoubleColon, tokTryCast, kwCOLLATE,
 			tokPlus, tokMinus, tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -1886,7 +1723,7 @@ func (p *Parser) isTableQueryAt(tableOffset int) bool {
 	case kwLIMIT, kwOFFSET:
 		switch p.peek(pos + 1).Kind {
 		case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe,
-			tokDot, tokLBracket, tokDoubleColon,
+			tokDot, tokLBracket, tokDoubleColon, tokTryCast,
 			tokAsterisk, tokSlash, tokPercent, kwDIV,
 			tokConcatPipe, tokPipe, tokAmpersand, tokHat,
 			tokShiftLeft, tokShiftRight, tokShiftRightU,
@@ -2093,7 +1930,8 @@ func (p *Parser) isAsImplicitTableAlias() bool {
 	return false
 }
 
-// parseTableAlias parses: (AS? strictIdentifier identifierList?)?
+// parseTableAlias parses: (AS? strictIdentifier identifierList? | AS identifierList)?
+// The second form names the columns alone (sql-ref-names-table-alias).
 func (p *Parser) parseTableAlias() error {
 	if p.cur().Kind == kwAS {
 		// `AS` itself as an implicit table alias when followed by a delimiter
@@ -2105,6 +1943,9 @@ func (p *Parser) parseTableAlias() error {
 			return nil
 		}
 		p.advance()
+		if p.cur().Kind == tokLParen {
+			return p.parseIdentifierList()
+		}
 		if _, err := p.parseStrictIdentifier(); err != nil {
 			return err
 		}
@@ -2132,6 +1973,10 @@ func (p *Parser) parseTableAlias() error {
 // Spark v4.0.5 getTableAliasWithoutColumnAlias (used by DELETE, UPDATE, and
 // MERGE) forbids column alias lists on DML table aliases.
 func (p *Parser) parseDMLTableAlias() error {
+	if p.cur().Kind == kwAS && p.isAsDMLTableAlias() {
+		p.advance()
+		return nil
+	}
 	if p.match(kwAS) {
 		if _, err := p.parseStrictIdentifier(); err != nil {
 			return err
@@ -2153,17 +1998,27 @@ func (p *Parser) parseDMLTableAlias() error {
 	return nil
 }
 
+// isAsDMLTableAlias reports whether AS is the alias itself: DELETE FROM t AS
+// WHERE a, where WHERE starts the clause, but not DELETE FROM t AS WHERE.
+func (p *Parser) isAsDMLTableAlias() bool {
+	if p.isStatementEndAt(1) {
+		return true
+	}
+	switch next := p.peek(1).Kind; next {
+	case kwWHERE, kwSET, kwUSING, kwON:
+		return !p.isStatementEndAt(2) && p.peek(2).Kind != next
+	}
+	return false
+}
+
 func (p *Parser) canBeImplicitTableAlias() bool {
 	k := p.cur().Kind
-	if !k.isStrictIdentifier() {
+	if !k.isStrictIdentifier() || (p.keysClause > 0 && p.pos == p.keysClause) {
 		return false
 	}
 	if k == tokIdent || k == tokBackquoted {
 		// Don't swallow QUALIFY when followed by an expression.
-		if k == tokIdent && isWord(p.cur(), "QUALIFY") && !p.isStatementEnd() && p.peek(1).Kind != tokRParen {
-			return false
-		}
-		return true
+		return !p.atQualifyClause(0) && !p.atRelationClause()
 	}
 	next := p.peek(1).Kind
 	// If keyword is at end of relation (EOF, ';', ',', ')', '|>'), it is a valid strict alias.
@@ -2184,7 +2039,7 @@ func (p *Parser) canBeImplicitTableAlias() bool {
 	case kwWITH:
 		return next != tokLParen && next != kwROLLUP && next != kwCUBE
 	case kwFOR:
-		return next != kwSYSTEM_TIME && next != kwSYSTEM_VERSION && next != kwVERSION && next != kwTIMESTAMP
+		return next != kwSYSTEM_TIME && next != kwSYSTEM_VERSION && next != kwVERSION && next != kwTIMESTAMP && !p.atWords("FOR", "READ", "ONLY")
 	case kwWHERE, kwHAVING, kwLIMIT, kwOFFSET, kwON, kwSET,
 		kwSELECT, kwINSERT, kwMAP, kwREDUCE, kwWHEN, kwTHEN, kwELSE, kwEND,
 		kwVALUES, kwFROM, kwDO, kwUNTIL, kwINTO, kwAS, kwBY:
@@ -2467,14 +2322,8 @@ func (p *Parser) parsePivotClause() error {
 		if err := p.parseExpression(); err != nil {
 			return err
 		}
-		if p.match(kwAS) {
-			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
-			}
-		} else if p.cur().Kind != tokComma && p.cur().Kind != tokRParen && p.cur().Kind.isIdentifier() {
-			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
-			}
+		if err := p.parseListedAlias(); err != nil {
+			return err
 		}
 		if !p.match(tokComma) {
 			break
@@ -2535,7 +2384,7 @@ func (p *Parser) parseUnpivotClause() error {
 			if _, err := p.expect(tokRParen); err != nil {
 				return err
 			}
-			if err := p.parseOptionalUnpivotAlias(); err != nil {
+			if err := p.parseListedAlias(); err != nil {
 				return err
 			}
 			if !p.match(tokComma) {
@@ -2566,7 +2415,7 @@ func (p *Parser) parseUnpivotClause() error {
 			if _, err := p.parseMultipartIdentifier(); err != nil {
 				return err
 			}
-			if err := p.parseOptionalUnpivotAlias(); err != nil {
+			if err := p.parseListedAlias(); err != nil {
 				return err
 			}
 			if !p.match(tokComma) {
@@ -2591,8 +2440,11 @@ func (p *Parser) parseUnpivotClause() error {
 	return nil
 }
 
-func (p *Parser) parseOptionalUnpivotAlias() error {
-	if p.match(kwAS) {
+// parseListedAlias parses the optional alias of a value in the list of PIVOT or
+// UNPIVOT. AS with no name after it is the alias itself.
+func (p *Parser) parseListedAlias() error {
+	if p.cur().Kind == kwAS && p.peek(1).Kind != tokComma && p.peek(1).Kind != tokRParen {
+		p.advance()
 		_, err := p.parseErrorCapturingIdentifier()
 		return err
 	}
@@ -2739,7 +2591,7 @@ func (p *Parser) isGroupingAnalyticsStart() bool {
 	case kwHAVING, kwWINDOW, kwLIMIT, kwOFFSET, kwUNION, kwINTERSECT, kwEXCEPT, kwMINUS:
 		return after2 != tokEOF && after2 != tokSemicolon && after2 != tokComma && after2 != tokRParen
 	case tokIdent:
-		return isWord(p.peek(closeIdx+1), "QUALIFY") && after2 != tokEOF && after2 != tokSemicolon && after2 != tokComma && after2 != tokRParen
+		return p.atQualifyClause(closeIdx + 1)
 	}
 	return false
 }

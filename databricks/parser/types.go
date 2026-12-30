@@ -17,7 +17,19 @@ func normalizeIdentName(s string) string {
 // parseIdentifier parses Spark's identifier rule:
 //
 //	identifier : strictIdentifier | strictNonReserved ;
+//
+// or IDENTIFIER('name') in its place (sql-ref-names-identifier-clause), whose
+// argument is a string or a parameter marker where one name is expected. After
+// a dot, IDENTIFIER before a parenthesis that opens neither is refused:
+// a.IDENTIFIER(b) is no call of a function named identifier.
 func (p *Parser) parseIdentifier() (string, error) {
+	if p.matchLiteralIdentifierClause() {
+		return dynamicIdentifier, nil
+	}
+	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && p.pos > 0 && p.toks[p.pos-1].Kind == tokDot &&
+		!p.isStringLitAt(2) && !p.atParameterMarker(2) {
+		return "", p.errorf("IDENTIFIER after a dot needs a string, got %q", p.peek(2).Text)
+	}
 	if !p.cur().Kind.isIdentifier() {
 		return "", p.errorf("expected identifier, got %q", p.cur().Text)
 	}
@@ -25,8 +37,43 @@ func (p *Parser) parseIdentifier() (string, error) {
 	return tok.Text, nil
 }
 
-// parseStrictIdentifier parses Spark's strictIdentifier rule.
+// dynamicIdentifier stands for a name an IDENTIFIER clause computes. It is
+// quoted so that its dots do not read as qualification.
+const dynamicIdentifier = "`IDENTIFIER(...)`"
+
+// matchLiteralIdentifierClause consumes IDENTIFIER('name'), the form of the
+// clause that stands for one part of a name.
+func (p *Parser) matchLiteralIdentifierClause() bool {
+	if p.cur().Kind != kwIDENTIFIER || p.peek(1).Kind != tokLParen {
+		return false
+	}
+	cp := p.save()
+	p.advance()
+	p.advance()
+	if p.parseStringLit() == nil && p.match(tokRParen) {
+		return true
+	}
+	p.restore(cp)
+	return false
+}
+
+// atIdentifierClausePart reports whether IDENTIFIER('name') comes next as the
+// first part of a longer name.
+func (p *Parser) atIdentifierClausePart() bool {
+	cp := p.save()
+	defer p.restore(cp)
+	return p.matchLiteralIdentifierClause() && p.cur().Kind == tokDot
+}
+
+// parseStrictIdentifier parses Spark's strictIdentifier rule, or
+// IDENTIFIER('name') in its place.
 func (p *Parser) parseStrictIdentifier() (string, error) {
+	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
+		if p.matchLiteralIdentifierClause() {
+			return dynamicIdentifier, nil
+		}
+		return "", p.errorf("IDENTIFIER needs a string here, got %q", p.peek(2).Text)
+	}
 	if !p.cur().Kind.isStrictIdentifier() {
 		return "", p.errorf("expected identifier, got %q", p.cur().Text)
 	}
@@ -86,8 +133,17 @@ func (p *Parser) parseMultipartIdentifier() (string, error) {
 	return raw, err
 }
 
+// parseMultipartIdentifierParts returns the name as written, its unquoted
+// parts and its range. A name with an IDENTIFIER clause in it has no parts:
+// the workspace computes them. IDENTIFIER(expression) is a whole name, and
+// IDENTIFIER('name') may be a part of one.
 func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) {
 	start := p.cur().Start
+	if !p.atIdentifierClausePart() {
+		if ok, err := p.matchIdentifierClause(); ok || err != nil {
+			return dynamicIdentifier, nil, Loc{Start: start, End: p.prevEnd()}, err
+		}
+	}
 	first, err := p.parseErrorCapturingIdentifier()
 	if err != nil {
 		return "", nil, Loc{}, err
@@ -97,6 +153,7 @@ func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) 
 	}
 	var b strings.Builder
 	b.WriteString(first)
+	dynamic := first == dynamicIdentifier
 	parts := []string{unquoteIdentPart(first)}
 	for p.match(tokDot) {
 		part, err := p.parseErrorCapturingIdentifier()
@@ -105,9 +162,30 @@ func (p *Parser) parseMultipartIdentifierParts() (string, []string, Loc, error) 
 		}
 		b.WriteByte('.')
 		b.WriteString(part)
+		dynamic = dynamic || part == dynamicIdentifier
 		parts = append(parts, unquoteIdentPart(part))
 	}
+	if dynamic {
+		parts = nil
+	}
 	return b.String(), parts, Loc{Start: start, End: p.prevEnd()}, nil
+}
+
+// matchIdentifierClause consumes IDENTIFIER(expression)
+// (sql-ref-names-identifier-clause). Unquoted, IDENTIFIER before a
+// parenthesis is always the clause: CREATE TABLE identifier (a INT) is
+// refused.
+func (p *Parser) matchIdentifierClause() (bool, error) {
+	if p.cur().Kind != kwIDENTIFIER || p.peek(1).Kind != tokLParen {
+		return false, nil
+	}
+	p.advance()
+	p.advance()
+	if err := p.parseExpression(); err != nil {
+		return false, err
+	}
+	_, err := p.expect(tokRParen)
+	return err == nil, err
 }
 
 // parseMultipartIdentifierList parses: multipartIdentifier (COMMA multipartIdentifier)*
@@ -145,29 +223,14 @@ func (p *Parser) parseTableIdentifier() (string, error) {
 //	    : IDENTIFIER_KW LEFT_PAREN expression RIGHT_PAREN
 //	    | multipartIdentifier
 //	    ;
-//
-// When `IDENTIFIER` is followed by `(` that does not form a single parenthesized
-// expression (e.g. `CREATE TABLE identifier (a INT)`, `CREATE FUNCTION identifier(x INT) ...`,
-// `INSERT INTO identifier (a, b) ...`), it falls back to multipartIdentifier so
-// objects named `identifier` do not require quoting.
 func (p *Parser) parseIdentifierReference() (string, error) {
 	raw, _, _, _, err := p.parseIdentifierReferenceParts()
 	return raw, err
 }
 
 func (p *Parser) parseIdentifierReferenceParts() (string, []string, Loc, bool, error) {
-	start := p.cur().Start
-	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
-		cp := p.save()
-		p.advance()
-		p.advance()
-		if err := p.parseExpression(); err == nil && p.match(tokRParen) {
-			return "IDENTIFIER(...)", nil, Loc{Start: start, End: p.prevEnd()}, true, nil
-		}
-		p.restore(cp)
-	}
 	raw, parts, loc, err := p.parseMultipartIdentifierParts()
-	return raw, parts, loc, false, err
+	return raw, parts, loc, err == nil && parts == nil, err
 }
 
 // parseCatalogIdentifierReference parses:
@@ -178,20 +241,14 @@ func (p *Parser) parseIdentifierReferenceParts() (string, []string, Loc, bool, e
 //	    | stringLit
 //	    ;
 func (p *Parser) parseCatalogIdentifierReference() (string, error) {
-	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
-		p.advance()
-		p.advance()
-		if err := p.parseExpression(); err != nil {
-			return "", err
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return "", err
-		}
-		return "IDENTIFIER(...)", nil
+	if ok, err := p.matchIdentifierClause(); err != nil {
+		return "", err
+	} else if ok {
+		return dynamicIdentifier, nil
 	}
-	if p.isStringLit() {
-		tok := p.advance()
-		return tok.Text, nil
+	if p.atStringLit() {
+		text := p.cur().Text
+		return text, p.parseStringLit()
 	}
 	return p.parseErrorCapturingIdentifier()
 }
@@ -242,12 +299,23 @@ func (p *Parser) parseIdentifierCommentList() error {
 	return err
 }
 
+// parseStringLit parses a string literal: one or more adjacent strings, any of
+// which may be a parameter marker, as 'a' 'b' and 'a' :b are.
 func (p *Parser) parseStringLit() error {
-	if p.cur().Kind == tokString || p.cur().Kind == tokDoubleQuoted {
-		p.advance()
-		return nil
+	if !p.atStringLit() {
+		return p.errorf("expected string literal, got %q", p.cur().Text)
 	}
-	return p.errorf("expected string literal, got %q", p.cur().Text)
+	for p.atStringLit() {
+		if !p.matchParameterMarker() {
+			p.advance()
+		}
+	}
+	return nil
+}
+
+// atStringLit reports whether parseStringLit would read something here.
+func (p *Parser) atStringLit() bool {
+	return p.isStringLit() || p.atParameterMarker(0)
 }
 
 func (p *Parser) isStringLit() bool {
@@ -329,9 +397,6 @@ func (p *Parser) parseCollateClause(strictName bool) error {
 	if err != nil {
 		return err
 	}
-	if isTrimSparkCollation(name) {
-		return p.errorf("TRIM specifier in collation %q is not supported", name)
-	}
 	if strictName && !isValidSparkCollation(name) {
 		return p.errorf("invalid collation name %q", name)
 	}
@@ -386,9 +451,7 @@ func (p *Parser) parseDataTypeWithKind() (TokenKind, error) {
 			}
 			return kwARRAY, p.expectGT()
 		}
-		if !p.relaxFunctionDataTypes {
-			return tokEOF, p.errorf("incomplete ARRAY type definition; expected ARRAY<elementType>")
-		}
+		return tokEOF, p.errorf("incomplete ARRAY type definition; expected ARRAY<elementType>")
 	case kwMAP:
 		if p.peek(1).Kind == tokLT {
 			p.advance()
@@ -404,9 +467,7 @@ func (p *Parser) parseDataTypeWithKind() (TokenKind, error) {
 			}
 			return kwMAP, p.expectGT()
 		}
-		if !p.relaxFunctionDataTypes {
-			return tokEOF, p.errorf("incomplete MAP type definition; expected MAP<keyType, valueType>")
-		}
+		return tokEOF, p.errorf("incomplete MAP type definition; expected MAP<keyType, valueType>")
 	case kwSTRUCT:
 		if p.peek(1).Kind == tokNeq {
 			p.advance()
@@ -423,9 +484,7 @@ func (p *Parser) parseDataTypeWithKind() (TokenKind, error) {
 			}
 			return kwSTRUCT, p.expectGT()
 		}
-		if !p.relaxFunctionDataTypes {
-			return tokEOF, p.errorf("incomplete STRUCT type definition; expected STRUCT<...>")
-		}
+		return tokEOF, p.errorf("incomplete STRUCT type definition; expected STRUCT<...>")
 	case kwINTERVAL:
 		p.advance()
 		if p.cur().Kind == kwYEAR || p.cur().Kind == kwMONTH {
@@ -456,12 +515,52 @@ func (p *Parser) parseDataTypeWithKind() (TokenKind, error) {
 		return kwINTERVAL, p.parseOptionalTypeParams(kwINTERVAL, 0, false, "INTERVAL")
 	}
 
+	if ok, err := p.parseDatabricksType(); ok {
+		return tokIdent, err
+	}
+
 	// Primitive / named type.
 	kind, maxParams, requireParams, typeName, err := p.parsePrimitiveTypeName()
 	if err != nil {
 		return tokEOF, err
 	}
 	return kind, p.parseOptionalTypeParams(kind, maxParams, requireParams, typeName)
+}
+
+// parseDatabricksType parses the types Spark 4.0 does not have
+// (sql-ref-datatypes): TIME, BLOB, FILE, GEOMETRY, GEOGRAPHY, and TIMESTAMP
+// with the words for its time zone. It reports false when none comes next.
+func (p *Parser) parseDatabricksType() (bool, error) {
+	switch {
+	case p.matchWords("TIMESTAMP", "WITH", "LOCAL", "TIME", "ZONE"),
+		p.matchWords("TIMESTAMP", "WITHOUT", "TIME", "ZONE"),
+		p.matchWords("BLOB"):
+		return true, nil
+	case p.matchWords("TIME"):
+		if p.match(tokLParen) {
+			if err := p.parseIntegerLit(); err != nil {
+				return true, err
+			}
+			if _, err := p.expect(tokRParen); err != nil {
+				return true, err
+			}
+		}
+		p.matchWords("WITHOUT", "TIME", "ZONE")
+		return true, nil
+	case p.matchWords("FILE"):
+		p.matchWords("EXTERNAL")
+		return true, nil
+	case p.matchWords("GEOMETRY"), p.matchWords("GEOGRAPHY"):
+		if _, err := p.expect(tokLParen); err != nil {
+			return true, err
+		}
+		if !p.matchAnyWord("4326", "ANY") {
+			return true, p.errorf("unsupported spatial reference system %q", p.cur().Text)
+		}
+		_, err := p.expect(tokRParen)
+		return true, err
+	}
+	return false, nil
 }
 
 func dayTimeIntervalRank(k TokenKind) (int, bool) {
@@ -491,7 +590,7 @@ func (p *Parser) parsePrimitiveTypeName() (TokenKind, int, bool, string, error) 
 		return kwSTRING, 0, false, tok.Text, nil
 	case kwCHARACTER, kwCHAR, kwVARCHAR:
 		p.advance()
-		return tok.Kind, 1, !p.relaxFunctionDataTypes, tok.Text, nil
+		return tok.Kind, 1, true, tok.Text, nil
 	case kwDECIMAL, kwDEC, kwNUMERIC:
 		p.advance()
 		return tok.Kind, 2, false, tok.Text, nil
@@ -502,10 +601,6 @@ func (p *Parser) parsePrimitiveTypeName() (TokenKind, int, bool, string, error) 
 		p.advance()
 		return tok.Kind, 0, false, tok.Text, nil
 	default:
-		if p.relaxFunctionDataTypes && tok.Kind.isIdentifier() {
-			p.advance()
-			return tok.Kind, 2, false, tok.Text, nil
-		}
 		return tokEOF, 0, false, "", p.errorf("unsupported data type %q", tok.Text)
 	}
 }
@@ -519,33 +614,34 @@ func (p *Parser) parseOptionalTypeParams(kind TokenKind, maxParams int, requireP
 	}
 	cp := p.save()
 	p.advance()
-	if p.cur().Kind != tokInt {
+	if p.cur().Kind != tokInt && !p.atParameterMarker(0) {
 		p.restore(cp)
 		if requireParams {
 			return p.errorf("data type %q requires a length parameter", typeName)
 		}
 		return nil
 	}
-	if !p.relaxFunctionDataTypes && maxParams == 0 {
+	if maxParams == 0 {
 		return p.errorf("data type %q does not accept parameters", typeName)
 	}
-	firstTok := p.advance()
-	params := []string{firstTok.Text}
+	params := []string{p.typeParamText()}
+	if err := p.parseIntegerLit(); err != nil {
+		return err
+	}
 	for p.match(tokComma) {
-		tok, err := p.expect(tokInt)
-		if err != nil {
+		params = append(params, p.typeParamText())
+		if err := p.parseIntegerLit(); err != nil {
 			p.restore(cp)
 			return err
 		}
-		params = append(params, tok.Text)
-		if !p.relaxFunctionDataTypes && len(params) > maxParams {
+		if len(params) > maxParams {
 			return p.errorf("data type %q accepts at most %d parameter(s)", typeName, maxParams)
 		}
 	}
 	if _, err := p.expect(tokRParen); err != nil {
 		return err
 	}
-	if !p.relaxFunctionDataTypes && (kind == kwDECIMAL || kind == kwDEC || kind == kwNUMERIC) {
+	if kind == kwDECIMAL || kind == kwDEC || kind == kwNUMERIC {
 		prec, err := strconv.Atoi(params[0])
 		if err != nil || prec > 38 {
 			return p.errorf("DECIMAL precision %s exceeds maximum precision 38", params[0])
@@ -558,6 +654,15 @@ func (p *Parser) parseOptionalTypeParams(kind TokenKind, maxParams int, requireP
 		}
 	}
 	return nil
+}
+
+// typeParamText returns the coming type parameter, or 0 for a parameter
+// marker, whose value no parser knows.
+func (p *Parser) typeParamText() string {
+	if p.atParameterMarker(0) {
+		return "0"
+	}
+	return p.cur().Text
 }
 
 func (p *Parser) parseComplexColTypeList() error {
@@ -623,78 +728,8 @@ func (p *Parser) parseColType() error {
 	return nil
 }
 
-func (p *Parser) parseColDefinitionList() error {
-	if err := p.parseColDefinition(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseColDefinition(); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func (p *Parser) parseColDefinition() error {
-	if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-		return err
-	}
-	typeKind, err := p.parseDataTypeWithKind()
-	if err != nil {
-		return err
-	}
-	var seenNotNull, seenDefault, seenGenerated, seenComment bool
-	for {
-		switch {
-		case p.cur().Kind == kwNOT && p.peek(1).Kind == kwNULL:
-			if seenNotNull {
-				return p.errorf("duplicate NOT NULL descriptor in column definition")
-			}
-			seenNotNull = true
-			p.advance()
-			p.advance()
-		case p.cur().Kind == kwDEFAULT:
-			if seenDefault {
-				return p.errorf("duplicate DEFAULT descriptor in column definition")
-			}
-			seenDefault = true
-			if err := p.parseDefaultExpression(); err != nil {
-				return err
-			}
-		case p.cur().Kind == kwGENERATED:
-			if p.disallowGeneratedCols {
-				return p.errorf("GENERATED column specification is not allowed in function parameters")
-			}
-			if seenGenerated {
-				return p.errorf("duplicate GENERATED descriptor in column definition")
-			}
-			seenGenerated = true
-			if err := p.parseGenerationExpression(typeKind); err != nil {
-				return err
-			}
-		case p.cur().Kind == kwCOMMENT:
-			if seenComment {
-				return p.errorf("duplicate COMMENT descriptor in column definition")
-			}
-			seenComment = true
-			if err := p.parseCommentSpec(); err != nil {
-				return err
-			}
-		default:
-			return nil
-		}
-	}
-}
-
 func (p *Parser) parseDefaultExpression() error {
 	if _, err := p.expect(kwDEFAULT); err != nil {
-		return err
-	}
-	if !p.relaxFunctionDataTypes {
-		prevDisallow := p.disallowParamMarkers
-		p.disallowParamMarkers = true
-		err := p.parseExpression()
-		p.disallowParamMarkers = prevDisallow
 		return err
 	}
 	return p.parseExpression()
@@ -725,14 +760,10 @@ func (p *Parser) parseGenerationExpression(colType TokenKind) error {
 		if _, err := p.expect(tokLParen); err != nil {
 			return err
 		}
-		prevDisallow := p.disallowParamMarkers
-		p.disallowParamMarkers = true
-		err := p.parseExpression()
-		p.disallowParamMarkers = prevDisallow
-		if err != nil {
+		if err := p.parseExpression(); err != nil {
 			return err
 		}
-		_, err = p.expect(tokRParen)
+		_, err := p.expect(tokRParen)
 		return err
 	}
 	if _, err := p.expect(kwBY); err != nil {
@@ -845,7 +876,7 @@ func (p *Parser) parseQualifiedColTypeWithPosition() error {
 	if err := p.parseTableSchemaDataType(); err != nil {
 		return err
 	}
-	var seenNotNull, seenDefault, seenComment, seenPosition bool
+	var seenNotNull, seenDefault, seenComment, seenPosition, seenMask bool
 	for {
 		switch {
 		case p.isNot() && p.peek(1).Kind == kwNULL:
@@ -877,6 +908,14 @@ func (p *Parser) parseQualifiedColTypeWithPosition() error {
 			}
 			seenPosition = true
 			if err := p.parseColPosition(); err != nil {
+				return err
+			}
+		case p.atWords("MASK"):
+			if seenMask {
+				return p.errorf("duplicate MASK descriptor in column definition")
+			}
+			seenMask = true
+			if err := p.parseColumnMask(); err != nil {
 				return err
 			}
 		default:
@@ -1034,9 +1073,24 @@ func (p *Parser) parseProperty() (string, error) {
 }
 
 func (p *Parser) parsePropertyKey() (string, error) {
-	if p.cur().Kind == tokString || p.cur().Kind == tokDoubleQuoted {
-		tok := p.advance()
-		return decodePropertyKey(tok.Text, true), nil
+	if p.atStringLit() {
+		first := p.pos
+		if err := p.parseStringLit(); err != nil {
+			return "", err
+		}
+		// 'key' 'value' is a pair without its =, not a key of two strings.
+		if p.pos > first+1 && p.toks[first].Kind != tokColon && (p.cur().Kind == tokComma || p.cur().Kind == tokRParen) {
+			p.pos = first + 1
+		}
+		var key strings.Builder
+		for _, tok := range p.toks[first:p.pos] {
+			if tok.Kind == tokString || tok.Kind == tokDoubleQuoted {
+				key.WriteString(decodePropertyKey(tok.Text, true))
+			} else {
+				key.WriteString(tok.Text)
+			}
+		}
+		return key.String(), nil
 	}
 	raw, err := p.parseMultipartIdentifier()
 	if err != nil {
@@ -1050,8 +1104,11 @@ func (p *Parser) parsePropertyKey() (string, error) {
 }
 
 func (p *Parser) parsePropertyValue() error {
+	if p.atStringLit() {
+		return p.parseStringLit()
+	}
 	switch p.cur().Kind {
-	case tokInt, tokDecimal, kwTRUE, kwFALSE, tokString, tokDoubleQuoted:
+	case tokInt, tokDecimal, kwTRUE, kwFALSE:
 		p.advance()
 		return nil
 	default:
@@ -1158,7 +1215,7 @@ func (p *Parser) parsePartitionSpecDynamic(requireValues bool) (hasDynamic bool,
 			if p.cur().Kind == kwDEFAULT {
 				return false, p.errorf("DEFAULT is not allowed in PARTITION specification")
 			}
-			if err := p.parseLiteralConstant("partition spec"); err != nil {
+			if err := p.parseConstant(); err != nil {
 				return false, err
 			}
 		} else {
@@ -1229,6 +1286,10 @@ func (p *Parser) parseBucketSpec() error {
 		}
 	}
 	if _, err := p.expect(kwINTO); err != nil {
+		return err
+	}
+	if p.matchParameterMarker() {
+		_, err := p.expect(kwBUCKETS)
 		return err
 	}
 	numTok, err := p.expect(tokInt)
@@ -1386,7 +1447,8 @@ func validateRowAndFileFormat(rf rowFormatKind, fileFormat string) string {
 		}
 	case rowFormatSerde:
 		switch fmtLower {
-		case "parquet", "orc", "avro":
+		case "textfile", "sequencefile", "rcfile":
+		default:
 			return "ROW FORMAT SERDE is incompatible with " + fileFormat
 		}
 	}
@@ -1483,7 +1545,7 @@ func (p *Parser) parseTransform() (builtinErr error, parseErr error) {
 			tok0 := p.cur().Kind
 			tok1 := p.peek(1).Kind
 			isIntLit := tok0 == tokInt || ((tok0 == tokMinus || tok0 == tokPlus) && tok1 == tokInt)
-			if err := p.parseLiteralConstant("partition transform"); err == nil && (p.cur().Kind == tokComma || p.cur().Kind == tokRParen) {
+			if err := p.parseConstant(); err == nil && (p.cur().Kind == tokComma || p.cur().Kind == tokRParen) {
 				if isIntLit {
 					argKinds = append(argKinds, transformArgInt)
 				} else {
@@ -1529,9 +1591,17 @@ func (p *Parser) parseTransform() (builtinErr error, parseErr error) {
 }
 
 func (p *Parser) parseRoutineCharacteristics() error {
-	var seenLanguage, seenDet, seenDataAccess, seenNullCall, seenComment, seenSecurity bool
+	var seenLanguage, seenDet, seenDataAccess, seenNullCall, seenComment, seenSecurity, seenCollation bool
 	for {
 		switch {
+		case p.atWords("DEFAULT", "COLLATION"):
+			if seenCollation {
+				return p.errorf("duplicate DEFAULT COLLATION clause in CREATE FUNCTION")
+			}
+			seenCollation = true
+			if err := p.parseCollationSpec(); err != nil {
+				return err
+			}
 		case p.match(kwLANGUAGE):
 			if seenLanguage {
 				return p.errorf("duplicate LANGUAGE clause in CREATE FUNCTION")

@@ -1,6 +1,9 @@
 package parser
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 func (p *Parser) parseUse() (Statement, error) {
 	start := p.cur().Start
@@ -14,6 +17,14 @@ func (p *Parser) parseUse() (Statement, error) {
 			return &ParsedStmt{Kind: StmtUse, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
+	}
+	if p.cur().Kind == kwCATALOG && !p.isStatementEndAt(1) {
+		p.advance()
+		target, err := p.parseCatalogToUse()
+		if err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtUse, "", target), nil
 	}
 	target, err := p.parseIdentifierReference()
 	if err != nil {
@@ -35,11 +46,26 @@ func (p *Parser) parseSetCatalog() (Statement, error) {
 	if _, err := p.expect(kwCATALOG); err != nil {
 		return nil, err
 	}
-	target, err := p.parseCatalogIdentifierReference()
+	target, err := p.parseCatalogToUse()
 	if err != nil {
 		return nil, err
 	}
 	return &ParsedStmt{Kind: StmtSetCatalog, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+}
+
+// parseCatalogToUse parses what USE CATALOG and SET CATALOG name: a catalog,
+// or an expression, whose target is empty (sql-ref-syntax-ddl-use-catalog,
+// sql-ref-syntax-aux-conf-mgmt-set-catalog).
+func (p *Parser) parseCatalogToUse() (string, error) {
+	var target string
+	err := p.firstComplete(func() (err error) {
+		target, err = p.parseCatalogIdentifierReference()
+		return err
+	}, func() error {
+		target = ""
+		return p.parseExpression()
+	})
+	return target, err
 }
 
 // parseSetResetStatement implements setResetStatement from SqlBaseParser.g4:
@@ -107,8 +133,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 			}
 			return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
-		if p.isStringLit() || p.cur().Kind == kwLOCAL {
-			p.advance()
+		if p.match(kwLOCAL) || p.parseStringLit() == nil {
 			return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		return nil, p.errorf("invalid timezone in SET TIME ZONE")
@@ -148,6 +173,12 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 		return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 
+	if ok, err := p.parseSetSession(); err != nil {
+		return nil, err
+	} else if ok {
+		return p.stmtFrom(start, StmtSet, "", ""), nil
+	}
+
 	// General Spark SET configuration:
 	//   SET                 (already handled)
 	//   SET -v
@@ -165,6 +196,84 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 		return nil, p.errorf("invalid SET syntax %q; expected 'SET', 'SET key', or 'SET key=value'", raw)
 	}
 	return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: endPos}}, nil
+}
+
+// parseSetSession parses the SET statements Databricks adds: COLLATION,
+// RECIPIENT, QUERY_TAGS and PATH (sql-ref-syntax-aux-conf-mgmt-set-*). It
+// reports false when SET reads or writes a configuration key.
+func (p *Parser) parseSetSession() (bool, error) {
+	switch {
+	case p.atWords("QUERY_TAGS", "="):
+		return false, p.errorf("expected QUERY_TAGS['key'] = 'value'")
+	case p.atWords("QUERY_TAGS", "["):
+		for {
+			if err := p.expectWords("QUERY_TAGS", "["); err != nil {
+				return true, err
+			}
+			if err := p.parseStringLit(); err != nil {
+				return true, err
+			}
+			if err := p.expectWords("]", "="); err != nil {
+				return true, err
+			}
+			if !p.matchAnyWord("UNSET", "NULL") {
+				if err := p.parseStringLit(); err != nil {
+					return true, err
+				}
+			}
+			if !p.match(tokComma) {
+				return true, nil
+			}
+		}
+	case p.atWords("PATH", "="):
+		return p.parseSetPath()
+	case p.cur().Kind == tokEOF || p.isStatementEndAt(1) || p.peek(1).Kind == tokEq:
+		return false, nil
+	case p.matchWords("COLLATION"):
+		name, err := p.parseErrorCapturingIdentifier()
+		if err == nil && !isValidSparkCollation(name) {
+			err = p.errorf("invalid collation name %q", name)
+		}
+		return true, err
+	case p.matchWords("RECIPIENT"):
+		_, err := p.parseErrorCapturingIdentifier()
+		return true, err
+	}
+	return false, nil
+}
+
+// pathWords are the schemas SET PATH names by one word
+// (sql-ref-syntax-aux-conf-mgmt-set-path).
+var pathWords = []string{"DEFAULT_PATH", "SYSTEM_PATH", "CURRENT_SCHEMA", "CURRENT_DATABASE", "PATH"}
+
+// parseSetPath parses SET PATH = schema, .... It reports false for any other
+// value, which sets a configuration key of the name PATH.
+func (p *Parser) parseSetPath() (bool, error) {
+	cp := p.save()
+	p.matchWords("PATH", "=")
+	var bare string
+	for {
+		name, err := p.parseMultipartIdentifier()
+		if err != nil {
+			p.restore(cp)
+			return false, nil
+		}
+		if isPartCount(name, 1) && !strings.Contains(name, "(") &&
+			!slices.ContainsFunc(pathWords, func(w string) bool { return strings.EqualFold(w, name) }) {
+			bare = name
+		}
+		if !p.match(tokComma) {
+			break
+		}
+	}
+	if !p.isStatementEnd() {
+		p.restore(cp)
+		return false, nil
+	}
+	if bare != "" {
+		return true, p.errorf("a schema of SET PATH needs at least two name parts, got %q", bare)
+	}
+	return true, nil
 }
 
 // isValidSparkSetTail validates the trimmed text after SET for either
@@ -262,6 +371,12 @@ func (p *Parser) parseAnalyze() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
+	if ok, err := p.parseAnalyzeDatabricks(); ok {
+		if err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtAnalyze, "", target), nil
+	}
 	if p.cur().Kind == kwPARTITION {
 		if err := p.parsePartitionSpec(false); err != nil {
 			return nil, err
@@ -327,6 +442,12 @@ func (p *Parser) parseShow() (Statement, error) {
 	if _, err := p.expect(kwSHOW); err != nil {
 		return nil, err
 	}
+	if ok, err := p.parseShowDatabricks(); ok {
+		if err != nil {
+			return nil, err
+		}
+		return p.stmtFrom(start, StmtShow, "", ""), nil
+	}
 	switch p.cur().Kind {
 	case kwNAMESPACES, kwDATABASES, kwSCHEMAS:
 		p.advance()
@@ -335,31 +456,19 @@ func (p *Parser) parseShow() (Statement, error) {
 				return nil, err
 			}
 		}
-		if p.match(kwLIKE) {
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-		} else if p.isStringLit() {
-			p.advance()
+		if err := p.parseLikePattern(); err != nil {
+			return nil, err
 		}
 
 	case kwTABLES:
 		p.advance()
-		// Databricks Unity Catalog: SHOW TABLES DROPPED [{FROM|IN} schema] [LIKE pattern]
-		if p.cur().Kind == tokIdent && isWord(p.cur(), "DROPPED") {
-			p.advance()
-		}
 		if p.match(kwFROM, kwIN) {
 			if _, err := p.parseIdentifierReference(); err != nil {
 				return nil, err
 			}
 		}
-		if p.match(kwLIKE) {
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-		} else if p.isStringLit() {
-			p.advance()
+		if err := p.parseLikePattern(); err != nil {
+			return nil, err
 		}
 
 	case kwTABLE:
@@ -419,12 +528,8 @@ func (p *Parser) parseShow() (Statement, error) {
 				return nil, err
 			}
 		}
-		if p.match(kwLIKE) {
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-		} else if p.isStringLit() {
-			p.advance()
+		if err := p.parseLikePattern(); err != nil {
+			return nil, err
 		}
 
 	case kwPARTITIONS:
@@ -454,28 +559,20 @@ func (p *Parser) parseShow() (Statement, error) {
 
 	case kwCURRENT:
 		p.advance()
-		if !p.matchNamespace() && !p.match(kwCATALOG) {
-			return nil, p.errorf("expected NAMESPACE, DATABASE, SCHEMA, or CATALOG after SHOW CURRENT")
+		if !p.matchNamespace() {
+			return nil, p.errorf("expected NAMESPACE, DATABASE or SCHEMA after SHOW CURRENT")
 		}
 
 	case kwCATALOGS:
 		p.advance()
-		if p.match(kwLIKE) {
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-		} else if p.isStringLit() {
-			p.advance()
+		if err := p.parseLikePattern(); err != nil {
+			return nil, err
 		}
 
 	case kwFUNCTIONS:
 		return p.parseShowFunctionsTail(start)
 
 	default:
-		// Databricks SQL / Unity Catalog SHOW commands.
-		if stmt, ok, err := p.tryParseDatabricksShow(start); ok || err != nil {
-			return stmt, err
-		}
 		// SHOW (USER | SYSTEM | ALL) FUNCTIONS ...
 		if p.cur().Kind.isIdentifier() && p.peek(1).Kind == kwFUNCTIONS {
 			scope := p.advance().Text
@@ -490,146 +587,33 @@ func (p *Parser) parseShow() (Statement, error) {
 	return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
-// tryParseDatabricksShow handles Databricks SQL / Unity Catalog SHOW commands
-// beyond Apache Spark 4.0.5 (VOLUMES, PROCEDURES, EXTERNAL LOCATIONS,
-// STORAGE/SERVICE CREDENTIALS, CONNECTIONS, SHARES, ALL IN SHARE, RECIPIENTS,
-// PROVIDERS, GROUPS, USERS, and GRANTS).
-func (p *Parser) tryParseDatabricksShow(start int) (Statement, bool, error) {
-	w0 := strings.ToUpper(p.cur().Text)
-	w1 := strings.ToUpper(p.peek(1).Text)
-
-	parseOptionalLike := func() error {
-		if p.match(kwLIKE) {
-			return p.parseStringLit()
-		}
-		if p.isStringLit() {
-			p.advance()
-		}
-		return nil
-	}
-
-	switch {
-	case w0 == "GRANTS":
-		p.advance()
-		// SHOW GRANTS TO RECIPIENT <recipient_name>
-		if p.cur().Kind == kwTO && isWord(p.peek(1), "RECIPIENT") {
-			p.advance()
-			p.advance()
-			if _, err := p.parseIdentifier(); err != nil {
-				return nil, true, err
-			}
-			return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-		}
-		if p.cur().Kind != kwON && !p.isStatementEnd() {
-			if p.isStringLit() {
-				p.advance()
-			} else if _, err := p.parseIdentifier(); err != nil {
-				return nil, true, err
-			}
-		}
-		if p.match(kwON) {
-			if err := p.parseGrantSecurableObject(); err != nil {
-				return nil, true, err
-			}
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case w0 == "VOLUMES" || w0 == "PROCEDURES":
-		p.advance()
-		if p.match(kwFROM, kwIN) {
-			if _, err := p.parseIdentifierReference(); err != nil {
-				return nil, true, err
-			}
-		}
-		if err := parseOptionalLike(); err != nil {
-			return nil, true, err
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case (w0 == "EXTERNAL" && w1 == "LOCATIONS") ||
-		((w0 == "STORAGE" || w0 == "SERVICE") && w1 == "CREDENTIALS"):
-		p.advance()
-		p.advance()
-		if err := parseOptionalLike(); err != nil {
-			return nil, true, err
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case w0 == "CONNECTIONS" || w0 == "CREDENTIALS" || w0 == "RECIPIENTS" || w0 == "PROVIDERS" || w0 == "USERS":
-		p.advance()
-		if err := parseOptionalLike(); err != nil {
-			return nil, true, err
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case w0 == "SHARES":
-		p.advance()
-		if p.cur().Kind == kwIN && isWord(p.peek(1), "PROVIDER") {
-			p.advance()
-			p.advance()
-			if _, err := p.parseIdentifier(); err != nil {
-				return nil, true, err
-			}
-		}
-		if err := parseOptionalLike(); err != nil {
-			return nil, true, err
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case p.cur().Kind == kwALL && p.peek(1).Kind == kwIN && isWord(p.peek(2), "SHARE"):
-		p.advance()
-		p.advance()
-		p.advance()
-		if _, err := p.parseIdentifier(); err != nil {
-			return nil, true, err
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-
-	case w0 == "GROUPS":
-		p.advance()
-		if p.cur().Kind == kwWITH && isWord(p.peek(1), "USER") {
-			p.advance()
-			p.advance()
-			if p.isStringLit() {
-				p.advance()
-			} else if _, err := p.parseIdentifier(); err != nil {
-				return nil, true, err
-			}
-		}
-		return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, true, nil
-	}
-	return nil, false, nil
-}
-
 func (p *Parser) parseShowFunctionsTail(start int) (Statement, error) {
 	if _, err := p.expect(kwFUNCTIONS); err != nil {
 		return nil, err
 	}
-	// SqlBaseParser.g4:309 SHOW identifier? FUNCTIONS ((FROM | IN)
-	// ns=identifierReference)? (LIKE? (legacy=multipartIdentifier |
-	// pattern=stringLit))?: FROM and IN are nonReserved (:1931), so a lone
-	// FROM or IN at the end is the legacy pattern, as a lone LIKE is.
-	if (p.cur().Kind == kwFROM || p.cur().Kind == kwIN) && !p.isStatementEndAt(1) {
+	// SHOW [kind] FUNCTIONS [{FROM | IN} schema] [[LIKE] {function | 'pattern'}]
+	// (sql-ref-syntax-aux-show-functions). A lone FROM, IN or LIKE at the end
+	// is the function's name, and after a schema only a pattern may come.
+	scoped := (p.cur().Kind == kwFROM || p.cur().Kind == kwIN) && !p.isStatementEndAt(1)
+	if scoped {
 		p.advance()
 		if _, err := p.parseIdentifierReference(); err != nil {
 			return nil, err
 		}
 	}
-	if p.cur().Kind == kwLIKE {
-		if p.isStatementEndAt(1) {
-			p.advance()
-		} else {
-			p.advance()
-			if p.isStringLit() {
-				p.advance()
-			} else if _, err := p.parseMultipartIdentifier(); err != nil {
-				return nil, err
-			}
+	if p.cur().Kind == kwLIKE && !p.isStatementEndAt(1) {
+		p.advance()
+	}
+	switch {
+	case p.isStatementEnd():
+	case p.atStringLit():
+		if err := p.parseStringLit(); err != nil {
+			return nil, err
 		}
-	} else if !p.isStatementEnd() {
-		if p.isStringLit() {
-			p.advance()
-		} else if _, err := p.parseMultipartIdentifier(); err != nil {
+	case scoped:
+		return nil, p.errorf("the pattern of SHOW FUNCTIONS must be a string, got %q", p.cur().Text)
+	default:
+		if _, err := p.parseMultipartIdentifier(); err != nil {
 			return nil, err
 		}
 	}
@@ -667,15 +651,19 @@ func (p *Parser) parseDescribe() (Statement, error) {
 		p.restore(cp)
 	}
 
-	// 2b. Databricks Unity Catalog / Delta Lake DESCRIBE forms:
-	//   DESCRIBE CATALOG [EXTENDED] <name>
-	//   DESCRIBE (VOLUME | CONNECTION | SHARE | RECIPIENT | PROVIDER | DETAIL) <name>
-	//   DESCRIBE (EXTERNAL LOCATION | (STORAGE | SERVICE) CREDENTIAL) <name>
-	//   DESCRIBE HISTORY <table_name> [LIMIT <n>]
-	if stmt, ok := p.tryParseDatabricksDescribe(start); ok {
-		return stmt, nil
+	// 2b. The forms of Unity Catalog and Delta.
+	var target string
+	if forms := p.describeDatabricksForms(&target); len(forms) > 0 {
+		err := p.firstComplete(forms...)
+		if err == nil {
+			return p.stmtFrom(start, StmtDescribe, "", target), nil
+		}
+		// DESCRIBE CATALOG a.b is refused, not read as a table and its column.
+		if p.restore(cp); p.atWords("CATALOG") && p.peek(1).Kind.isIdentifier() && p.peek(2).Kind == tokDot {
+			return nil, err
+		}
+		p.restore(cp)
 	}
-	p.restore(cp)
 
 	// 3. DESCRIBE QUERY? query
 	if p.cur().Kind == kwQUERY {
@@ -718,48 +706,6 @@ func (p *Parser) parseDescribe() (Statement, error) {
 	}
 
 	return nil, p.errorf("invalid DESCRIBE statement")
-}
-
-func (p *Parser) tryParseDatabricksDescribe(start int) (Statement, bool) {
-	if p.isStatementEndAt(1) {
-		return nil, false
-	}
-	w0 := strings.ToUpper(p.cur().Text)
-	w1 := strings.ToUpper(p.peek(1).Text)
-	switch {
-	case p.cur().Kind == kwCATALOG:
-		p.advance()
-		if p.cur().Kind == kwEXTENDED && !p.isStatementEndAt(1) {
-			p.advance()
-		}
-		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, true
-		}
-	case (w0 == "EXTERNAL" && w1 == "LOCATION") || ((w0 == "STORAGE" || w0 == "SERVICE") && w1 == "CREDENTIAL"):
-		p.advance()
-		p.advance()
-		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, true
-		}
-	case w0 == "VOLUME" || w0 == "CONNECTION" || w0 == "SHARE" || w0 == "RECIPIENT" || w0 == "PROVIDER" || w0 == "DETAIL":
-		p.advance()
-		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, true
-		}
-	case w0 == "HISTORY":
-		p.advance()
-		if target, err := p.parseIdentifierReference(); err == nil {
-			if p.match(kwLIMIT) {
-				if err := p.parseExpression(); err != nil {
-					return nil, false
-				}
-			}
-			if p.isStatementEnd() {
-				return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, true
-			}
-		}
-	}
-	return nil, false
 }
 
 func (p *Parser) tryParseDescribeRelationBody() (string, bool) {
@@ -823,9 +769,8 @@ func (p *Parser) parseDescribeRelationTail(isExtended bool) (string, error) {
 }
 
 func (p *Parser) parseDescribeFuncName() error {
-	if p.isStringLit() {
-		p.advance()
-		return nil
+	if p.atStringLit() {
+		return p.parseStringLit()
 	}
 	if p.isComparisonOp() || p.isDescribeOp() {
 		p.advance()
@@ -846,36 +791,18 @@ func (p *Parser) isDescribeOp() bool {
 	return false
 }
 
-func (p *Parser) parseCommentOn() (Statement, error) {
-	start := p.cur().Start
-	if _, err := p.expect(kwCOMMENT); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwON); err != nil {
-		return nil, err
-	}
-	if !p.matchNamespace() && !p.match(kwTABLE) {
-		return nil, p.errorf("expected TABLE, DATABASE, SCHEMA, or NAMESPACE after COMMENT ON")
-	}
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwIS); err != nil {
-		return nil, err
-	}
-	if !p.match(kwNULL) {
-		if err := p.parseStringLit(); err != nil {
-			return nil, err
-		}
-	}
-	return &ParsedStmt{Kind: StmtComment, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
 func (p *Parser) parseRefresh() (Statement, error) {
 	start := p.cur().Start
 	if _, err := p.expect(kwREFRESH); err != nil {
 		return nil, err
+	}
+	var target string
+	if forms := p.refreshDatabricksForms(&target); len(forms) > 0 {
+		cp := p.save()
+		if err := p.firstComplete(forms...); err == nil {
+			return p.stmtFrom(start, StmtRefresh, "", target), nil
+		}
+		p.restore(cp)
 	}
 	// SqlBaseParser.g4:323-325: REFRESH TABLE identifierReference, REFRESH
 	// FUNCTION identifierReference, or REFRESH (stringLit | .*?). Text after
@@ -896,8 +823,10 @@ func (p *Parser) parseRefresh() (Statement, error) {
 			return nil, err
 		}
 	}
-	if p.isStringLit() {
-		p.advance()
+	if p.atStringLit() {
+		if err := p.parseStringLit(); err != nil {
+			return nil, err
+		}
 		return &ParsedStmt{Kind: StmtRefresh, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	// Spark v4.0.5 `REFRESH .*?` accepts trailing top-level `;` (e.g. `REFRESH;`,
@@ -948,11 +877,7 @@ func (p *Parser) parseCacheTable() (Statement, error) {
 		if isQualifiedIdent(target) {
 			return nil, p.errorf("CACHE TABLE AS SELECT cannot specify a qualified table name %q", target)
 		}
-		prevDisallow := p.disallowParamMarkers
-		p.disallowParamMarkers = true
-		err := p.parseQuery()
-		p.disallowParamMarkers = prevDisallow
-		if err != nil {
+		if err := p.parseQuery(); err != nil {
 			return nil, err
 		}
 	}
@@ -986,27 +911,6 @@ func (p *Parser) parseClearCache() (Statement, error) {
 	return &ParsedStmt{Kind: StmtClearCache, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
-func (p *Parser) parseRepairTable() (Statement, error) {
-	start := p.cur().Start
-	p.match(kwMSCK)
-	if _, err := p.expect(kwREPAIR); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwTABLE); err != nil {
-		return nil, err
-	}
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if p.match(kwADD, kwDROP, kwSYNC) {
-		if _, err := p.expect(kwPARTITIONS); err != nil {
-			return nil, err
-		}
-	}
-	return &ParsedStmt{Kind: StmtRepair, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
 func (p *Parser) parseManageResource() (Statement, error) {
 	start := p.cur().Start
 	if !p.match(kwADD, kwLIST) {
@@ -1030,20 +934,13 @@ func (p *Parser) parseCall() (Statement, error) {
 	if _, err := p.expect(kwCALL); err != nil {
 		return nil, err
 	}
-	var target string
-	var err error
-	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen {
-		closeOff := p.matchingCloseOffset(1)
-		if closeOff > 0 && p.peek(closeOff+1).Kind != tokLParen {
-			target, err = p.parseMultipartIdentifier()
-		} else {
-			target, err = p.parseIdentifierReference()
-		}
-	} else {
-		target, err = p.parseIdentifierReference()
-	}
+	target, err := p.parseIdentifierReference()
 	if err != nil {
 		return nil, err
+	}
+	if target == dynamicIdentifier && p.isStatementEnd() {
+		// The workspace reads CALL IDENTIFIER(1) as a call of its own.
+		return p.stmtFrom(start, StmtCall, "", target), nil
 	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return nil, err
@@ -1072,9 +969,8 @@ func (p *Parser) parseExecuteImmediate() (Statement, error) {
 	if _, err := p.expect(kwIMMEDIATE); err != nil {
 		return nil, err
 	}
-	if p.isStringLit() {
-		p.advance()
-	} else if _, err := p.parseMultipartIdentifier(); err != nil {
+	// The statement is any expression (sql-ref-syntax-aux-execute-immediate).
+	if err := p.parseExpression(); err != nil {
 		return nil, err
 	}
 	if p.match(kwINTO) {
@@ -1125,295 +1021,4 @@ func (p *Parser) parseExecuteImmediateArgs() (dupErr error, parseErr error) {
 		}
 	}
 	return nil, nil
-}
-
-// parseGrantRevoke parses Databricks SQL Unity Catalog / Hive Metastore
-// GRANT <privileges> ON <securable> TO <principal> and
-// REVOKE <privileges> ON <securable> FROM <principal> statements.
-// This is an intentional Databricks SQL dialect delta beyond Spark 4.0.5
-// (which rejects GRANT/REVOKE with INVALID_STATEMENT_OR_CLAUSE). Bare
-// `GRANT`, `GRANT zzz`, `GRANT ROLE`, `REVOKE`, `REVOKE zzz`, `REVOKE ROLE`
-// without `ON ... TO/FROM ...` are still rejected.
-func (p *Parser) parseGrantRevoke() (Statement, error) {
-	start := p.cur().Start
-	isGrantOrDeny := p.match(kwGRANT)
-	if !isGrantOrDeny && p.cur().Kind == tokIdent && isWord(p.cur(), "DENY") {
-		p.advance()
-		isGrantOrDeny = true
-	}
-	if !isGrantOrDeny {
-		if _, err := p.expect(kwREVOKE); err != nil {
-			return nil, err
-		}
-	}
-	if p.isStatementEnd() || p.cur().Kind == kwROLE {
-		return nil, p.errorf("expected privilege list after GRANT/REVOKE/DENY")
-	}
-	// Parse comma-separated privilege names before ON (each privilege is 1..4
-	// identifier/keyword words such as SELECT, ALL PRIVILEGES, USE CATALOG,
-	// CREATE EXTERNAL TABLE, READ FILES).
-	if err := p.parseGrantPrivilegeList(); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwON); err != nil {
-		return nil, err
-	}
-	// Parse Databricks SQL securable object explicitly so trailing expressions
-	// or garbage before TO/FROM fail strict Parse.
-	if err := p.parseGrantSecurableObject(); err != nil {
-		return nil, err
-	}
-	dirKw := kwTO
-	if !isGrantOrDeny {
-		dirKw = kwFROM
-	}
-	if _, err := p.expect(dirKw); err != nil {
-		return nil, err
-	}
-	if p.isStatementEnd() {
-		return nil, p.errorf("expected principal in GRANT/REVOKE")
-	}
-	// Parse principal: optional USER/GROUP/ROLE prefix followed by a single
-	// identifier or string literal, leaving any trailing tokens for strict
-	// top-level validation.
-	if (p.cur().Kind == kwUSER || p.cur().Kind == kwGROUP || p.cur().Kind == kwROLE) && !p.isStatementEndAt(1) {
-		p.advance()
-	}
-	if p.isStringLit() {
-		p.advance()
-	} else if _, err := p.parseIdentifier(); err != nil {
-		return nil, err
-	}
-	return &ParsedStmt{Kind: StmtHiveNative, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
-func (p *Parser) parseGrantPrivilegeList() error {
-	for {
-		words := 0
-		for !p.isStatementEnd() && p.cur().Kind != kwON && p.cur().Kind != tokComma {
-			k := p.cur().Kind
-			if k != tokIdent && !k.isKeyword() {
-				return p.errorf("invalid privilege token %q in GRANT/REVOKE", p.cur().Text)
-			}
-			p.advance()
-			words++
-			if words > 4 {
-				return p.errorf("invalid privilege specification in GRANT/REVOKE")
-			}
-		}
-		if words == 0 {
-			return p.errorf("expected privilege name in GRANT/REVOKE")
-		}
-		if !p.match(tokComma) {
-			return nil
-		}
-	}
-}
-
-func (p *Parser) parseGrantSecurableObject() error {
-	if p.isStatementEnd() {
-		return p.errorf("expected securable object after ON")
-	}
-	w0 := strings.ToUpper(p.cur().Text)
-	w1 := strings.ToUpper(p.peek(1).Text)
-	// Two-word nameless securable objects: ANY FILE, ANONYMOUS FUNCTION.
-	if (w0 == "ANY" && w1 == "FILE") || (w0 == "ANONYMOUS" && w1 == "FUNCTION") {
-		p.advance()
-		p.advance()
-		return nil
-	}
-	// Single-word nameless securable object: METASTORE.
-	if w0 == "METASTORE" {
-		p.advance()
-		return nil
-	}
-	// Two-word named securable object types.
-	if (w0 == "EXTERNAL" && (w1 == "LOCATION" || w1 == "METADATA")) ||
-		((w0 == "STORAGE" || w0 == "SERVICE") && w1 == "CREDENTIAL") ||
-		(w0 == "REGISTERED" && w1 == "MODEL") ||
-		(w0 == "CLEAN" && w1 == "ROOM") {
-		p.advance()
-		p.advance()
-		_, err := p.parseMultipartIdentifier()
-		return err
-	}
-	// Single-word named securable object types.
-	switch w0 {
-	case "CATALOG", "SCHEMA", "DATABASE", "TABLE", "VIEW", "FUNCTION",
-		"VOLUME", "SHARE", "RECIPIENT", "PROVIDER", "CONNECTION",
-		"MODEL", "CREDENTIAL":
-		p.advance()
-		_, err := p.parseMultipartIdentifier()
-		return err
-	}
-	// Bare table/object name without explicit TABLE keyword.
-	_, err := p.parseMultipartIdentifier()
-	return err
-}
-
-// parseCopyInto parses Databricks SQL COPY INTO <target> FROM (<source> | (<query>))
-// [FILEFORMAT = <fmt>] [FILES = (...)] [PATTERN = ...] [FORMAT_OPTIONS (...)]
-// [COPY_OPTIONS (...)].
-func (p *Parser) parseCopyInto() (Statement, error) {
-	start := p.cur().Start
-	p.advance() // COPY
-	if _, err := p.expect(kwINTO); err != nil {
-		return nil, err
-	}
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwFROM); err != nil {
-		return nil, err
-	}
-	if p.match(tokLParen) {
-		if err := p.parseQuery(); err != nil {
-			return nil, err
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return nil, err
-		}
-	} else if err := p.parseStringLit(); err != nil {
-		return nil, err
-	}
-	for !p.isStatementEnd() {
-		switch {
-		case isWord(p.cur(), "FILEFORMAT"):
-			p.advance()
-			if _, err := p.expect(tokEq); err != nil {
-				return nil, err
-			}
-			if _, err := p.parseIdentifier(); err != nil {
-				return nil, err
-			}
-		case isWord(p.cur(), "PATTERN"):
-			p.advance()
-			if _, err := p.expect(tokEq); err != nil {
-				return nil, err
-			}
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-		case isWord(p.cur(), "FILES"):
-			p.advance()
-			if _, err := p.expect(tokEq); err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(tokLParen); err != nil {
-				return nil, err
-			}
-			if err := p.parseStringLit(); err != nil {
-				return nil, err
-			}
-			for p.match(tokComma) {
-				if err := p.parseStringLit(); err != nil {
-					return nil, err
-				}
-			}
-			if _, err := p.expect(tokRParen); err != nil {
-				return nil, err
-			}
-		case isWord(p.cur(), "FORMAT_OPTIONS") || isWord(p.cur(), "COPY_OPTIONS"):
-			p.advance()
-			if err := p.parsePropertyList(); err != nil {
-				return nil, err
-			}
-		default:
-			return nil, p.errorf("unexpected token %q in COPY INTO statement", p.cur().Text)
-		}
-	}
-	return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
-// parseOptimize parses Databricks Delta Lake OPTIMIZE <target> [WHERE <pred>]
-// [ZORDER BY (<cols>) | FULL].
-func (p *Parser) parseOptimize() (Statement, error) {
-	start := p.cur().Start
-	p.advance() // OPTIMIZE
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
-			return nil, err
-		}
-	}
-	if p.cur().Kind == kwFULL {
-		p.advance()
-	}
-	if isWord(p.cur(), "ZORDER") {
-		p.advance()
-		if _, err := p.expect(kwBY); err != nil {
-			return nil, err
-		}
-		if p.cur().Kind == tokLParen {
-			if err := p.parseIdentifierList(); err != nil {
-				return nil, err
-			}
-		} else if err := p.parseIdentifierSeq(); err != nil {
-			return nil, err
-		}
-	}
-	return &ParsedStmt{Kind: StmtRepair, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
-// parseVacuum parses Databricks Delta Lake VACUUM <target> [LITE | FULL]
-// [RETAIN <n> HOURS] [DRY RUN].
-func (p *Parser) parseVacuum() (Statement, error) {
-	start := p.cur().Start
-	p.advance() // VACUUM
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if isWord(p.cur(), "LITE") || p.cur().Kind == kwFULL {
-		p.advance()
-	}
-	if isWord(p.cur(), "RETAIN") {
-		p.advance()
-		if err := p.parseNumber(); err != nil {
-			return nil, err
-		}
-		if !p.match(kwHOURS, kwHOUR) {
-			return nil, p.errorf("expected HOURS after VACUUM RETAIN")
-		}
-	}
-	if isWord(p.cur(), "DRY") {
-		p.advance()
-		if !isWord(p.cur(), "RUN") {
-			return nil, p.errorf("expected RUN after DRY in VACUUM")
-		}
-		p.advance()
-	}
-	return &ParsedStmt{Kind: StmtRepair, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
-}
-
-// parseRestoreTable parses Databricks Delta Lake RESTORE [TABLE] <target>
-// TO (VERSION | TIMESTAMP) AS OF <expr>.
-func (p *Parser) parseRestoreTable() (Statement, error) {
-	start := p.cur().Start
-	p.advance() // RESTORE
-	p.match(kwTABLE)
-	target, err := p.parseIdentifierReference()
-	if err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwTO); err != nil {
-		return nil, err
-	}
-	if !p.match(kwVERSION, kwTIMESTAMP) {
-		return nil, p.errorf("expected VERSION or TIMESTAMP after RESTORE ... TO")
-	}
-	if _, err := p.expect(kwAS); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwOF); err != nil {
-		return nil, err
-	}
-	if err := p.parseExpression(); err != nil {
-		return nil, err
-	}
-	return &ParsedStmt{Kind: StmtAlterTable, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
 }

@@ -14,8 +14,8 @@ import (
 )
 
 // Split splits script into Databricks SQL segments at top-level semicolons
-// using databricks/parser's Spark 4.0.5 lexer, keeping compound BEGIN ... END
-// scripting blocks intact. Each segment's Text includes leading whitespace and
+// using databricks/parser's lexer, keeping compound BEGIN ... END scripting
+// blocks and procedure bodies intact. Each segment's Text includes leading whitespace and
 // comments since the previous segment, the terminating semicolon when present,
 // and any same-line trailing comment after the semicolon, so byte offsets stay
 // contiguous with script[Start:End]. Empty segments (lone semicolons,

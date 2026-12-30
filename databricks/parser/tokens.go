@@ -63,6 +63,8 @@ const (
 	tokHintStart    // /*+
 	tokHintEnd      // */
 	tokQuestion     // ?
+	tokTryCast      // ?::
+	tokDollarQuoted // $$...$$ or $tag$...$tag$
 
 	// Keywords (matching SqlBaseLexer.g4).
 	kwStart

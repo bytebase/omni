@@ -43,6 +43,24 @@ func TestExtractViewDependencies(t *testing.T) {
 			},
 		},
 		{
+			name:           "materialized view with Databricks clauses",
+			sql:            "CREATE OR REPLACE MATERIALIZED VIEW mv (id INT, CONSTRAINT c EXPECT (id > 0)) CLUSTER BY AUTO SCHEDULE EVERY 1 HOUR AS SELECT id FROM src QUALIFY row_number() OVER (ORDER BY id) = 1",
+			defaultCatalog: "cat",
+			defaultSchema:  "sch",
+			want:           []viewDependency{{Catalog: "cat", Schema: "sch", Table: "src"}},
+		},
+		{
+			name:           "relations only Databricks has",
+			sql:            "SELECT * FROM STREAM a.s JOIN h@v3 APPROX NEAREST BY DISTANCE h.x, m MATCH_RECOGNIZE (ORDER BY x PATTERN (p) DEFINE p AS x > 1)",
+			defaultCatalog: "cat",
+			defaultSchema:  "sch",
+			want: []viewDependency{
+				{Catalog: "cat", Schema: "a", Table: "s"},
+				{Catalog: "cat", Schema: "sch", Table: "h"},
+				{Catalog: "cat", Schema: "sch", Table: "m"},
+			},
+		},
+		{
 			name:           "alter view as query",
 			sql:            "ALTER VIEW analytics.v_daily AS SELECT * FROM raw.events JOIN dim_users ON raw.events.uid = dim_users.id",
 			defaultCatalog: "main",
@@ -209,6 +227,16 @@ func TestQualifyViewDDL(t *testing.T) {
 			name: "create materialized view is untouched",
 			ddl:  "CREATE MATERIALIZED VIEW `workspace`.`omni_record`.`totals` AS SELECT 1",
 			want: "CREATE MATERIALIZED VIEW `workspace`.`omni_record`.`totals` AS SELECT 1",
+		},
+		{
+			name: "view with a policy column list and Databricks clauses",
+			ddl:  "CREATE VIEW sch.v (id COMMENT 'x') DEFAULT COLLATION UTF8_LCASE WITH SCHEMA EVOLUTION AS SELECT 1",
+			want: "CREATE VIEW " + target + " (id COMMENT 'x') DEFAULT COLLATION UTF8_LCASE WITH SCHEMA EVOLUTION AS SELECT 1",
+		},
+		{
+			name: "metric view",
+			ddl:  "CREATE VIEW sch.v WITH METRICS LANGUAGE YAML AS $$\nversion: 1\n$$",
+			want: "CREATE VIEW " + target + " WITH METRICS LANGUAGE YAML AS $$\nversion: 1\n$$",
 		},
 		{
 			name: "create table is untouched",

@@ -1,0 +1,516 @@
+package parser
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+)
+
+// What Databricks adds to a relation of the FROM clause: streams, table
+// versions, WATERMARK, MATCH_RECOGNIZE, BIN BY and NEAREST BY joins. Each
+// function names its page of
+// https://docs.databricks.com/aws/en/sql/language-manual/.
+
+// atQualifyClause reports whether the word at offset starts a QUALIFY clause
+// (sql-ref-syntax-qry-select-qualify). QUALIFY is no reserved word, so before
+// the end of a relation or another clause it is a name.
+func (p *Parser) atQualifyClause(offset int) bool {
+	if tok := p.peek(offset); tok.Kind != tokIdent || !isWord(tok, "QUALIFY") {
+		return false
+	}
+	switch p.peek(offset + 1).Kind {
+	case tokDot, tokLBracket, tokRBracket, kwJOIN, kwON, kwUSING, kwAS:
+		return false
+	case kwINNER, kwCROSS, kwLEFT, kwRIGHT, kwFULL, kwSEMI, kwANTI, kwNATURAL:
+		return p.peek(offset+2).Kind == tokLParen // the function of that name
+	}
+	return !p.isClauseStartAt(offset + 1)
+}
+
+// atRelationClause reports whether a clause of this file starts here, where a
+// name would be the relation's alias.
+func (p *Parser) atRelationClause() bool {
+	return p.atMatchRecognize() || p.atWords("BIN", "BY") || p.atNearest() || p.atWatermark()
+}
+
+// parseRelationAlias parses the alias of a relation, before which a WATERMARK
+// clause may come.
+func (p *Parser) parseRelationAlias() error {
+	if p.atWatermark() {
+		if err := p.parseWatermark(); err != nil {
+			return err
+		}
+	}
+	return p.parseTableAlias()
+}
+
+// atWatermark reports whether WATERMARK starts the clause, which has DELAY OF
+// before the relation ends, rather than names the relation.
+func (p *Parser) atWatermark() bool {
+	if !p.atWords("WATERMARK") {
+		return false
+	}
+	for off := 1; ; off++ {
+		tok := p.peek(off)
+		switch tok.Kind {
+		case tokEOF, tokSemicolon, tokRParen, tokComma, kwJOIN, kwWHERE, kwSELECT:
+			return false
+		case tokLParen, tokLBracket:
+			if off = p.matchingCloseOffset(off); off < 0 {
+				return false
+			}
+		default:
+			if off > 1 && isWord(tok, "DELAY") && isWord(p.peek(off+1), "OF") {
+				return true
+			}
+		}
+	}
+}
+
+// parseWatermark parses WATERMARK expr [AS name] DELAY OF interval
+// (sql-ref-syntax-qry-select-watermark).
+func (p *Parser) parseWatermark() error {
+	if err := p.expectWords("WATERMARK"); err != nil {
+		return err
+	}
+	if err := p.parseExpression(); err != nil {
+		return err
+	}
+	if p.match(kwAS) {
+		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+			return err
+		}
+	}
+	if err := p.expectWords("DELAY", "OF"); err != nil {
+		return err
+	}
+	if p.cur().Kind != kwINTERVAL {
+		return p.errorf("expected an INTERVAL after DELAY OF, got %q", p.cur().Text)
+	}
+	start := p.pos
+	if err := p.parseInterval(); err != nil {
+		return err
+	}
+	// A delay is not negative; INTERVAL 1 DAY -2 HOURS is not.
+	values, negative := 0, false
+	for i, tok := range p.toks[start:p.pos] {
+		switch {
+		case tok.Kind == tokMinus:
+			negative = true
+		case tok.Kind == tokInt, tok.Kind == tokString, tok.Kind == tokDoubleQuoted:
+			values++
+			negative = negative || i == 1 && strings.HasPrefix(strings.TrimSpace(unquoteStringLit(tok.Text)), "-")
+		}
+	}
+	if values == 1 && negative {
+		return p.errorf("the delay of a watermark must not be negative")
+	}
+	return nil
+}
+
+// parseTableSuffix parses what may follow a table's name: its version, its
+// options, a sample, a watermark and an alias (sql-ref-names-table-name,
+// delta-history).
+func (p *Parser) parseTableSuffix() error {
+	if !p.matchTableVersion() && p.isTemporalClauseStart() {
+		if err := p.parseTemporalClause(); err != nil {
+			return err
+		}
+	}
+	if p.atWords("WITH", "(") {
+		if err := p.parseTableOptions(); err != nil {
+			return err
+		}
+	}
+	if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
+		if err := p.parseSample(); err != nil {
+			return err
+		}
+	}
+	return p.parseRelationAlias()
+}
+
+// parseTableOptions parses WITH (CREDENTIAL name), as a path takes it, or
+// WITH (key = value, ...).
+func (p *Parser) parseTableOptions() error {
+	if p.atWords("WITH", "(", "CREDENTIAL") && p.peek(3).Kind.isIdentifier() && p.peek(4).Kind == tokRParen {
+		return p.parseCredentialClause(false)
+	}
+	return p.parseOptionsClause()
+}
+
+// atStream reports whether STREAM reads the relation after it as a stream,
+// rather than names a relation.
+func (p *Parser) atStream() bool {
+	if tok := p.cur(); tok.Kind != tokIdent || !isWord(tok, "STREAM") {
+		return false
+	}
+	cp := p.save()
+	defer p.restore(cp)
+	p.advance()
+	return p.canBeImplicitTableAlias()
+}
+
+// parseStream parses STREAM table [WITH (option)] or STREAM function(...)
+// (sql-ref-streaming). It reports whether the relation is a function.
+func (p *Parser) parseStream() (bool, error) {
+	p.advance()
+	if p.canStartFunctionCall() {
+		return p.parseFunctionTable()
+	}
+	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
+	if err != nil {
+		return false, err
+	}
+	if !isDyn {
+		p.recordTableRef(parts, loc)
+	}
+	if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
+		p.advance()
+		p.advance()
+		if err := p.parseStreamOptions(); err != nil {
+			return false, err
+		}
+	}
+	return false, p.parseRelationAlias()
+}
+
+// streamOptions are the keys STREAM table WITH (...) takes; the workspace
+// refuses any other as a syntax error (sql-ref-streaming).
+var streamOptions = []string{
+	"skipChangeCommits", "readChangeFeed", "startingVersion", "startingTimestamp",
+	"withEventTimeOrder", "maxFilesPerTrigger", "maxBytesPerTrigger",
+}
+
+// parseStreamOptions parses key [= value], ...) of a stream.
+func (p *Parser) parseStreamOptions() error {
+	seen := clauseSet{}
+	for {
+		key, err := p.parsePropertyKey()
+		if err != nil {
+			return err
+		}
+		if !slices.ContainsFunc(streamOptions, func(o string) bool { return strings.EqualFold(o, key) }) {
+			return p.errorf("%q is no option of a stream", key)
+		}
+		if err := p.once(seen, strings.ToUpper(key)); err != nil {
+			return err
+		}
+		if p.match(tokEq) || (p.cur().Kind != tokComma && p.cur().Kind != tokRParen) {
+			if err := p.parsePropertyValue(); err != nil {
+				return err
+			}
+		}
+		if !p.match(tokComma) {
+			break
+		}
+	}
+	_, err := p.expect(tokRParen)
+	return err
+}
+
+var nearestWords = []string{"APPROX", "EXACT"}
+
+// atNearest reports whether a NEAREST BY clause starts here.
+func (p *Parser) atNearest() bool {
+	return slices.ContainsFunc(nearestWords, func(w string) bool { return p.atWords(w, "NEAREST") }) &&
+		(p.peek(2).Kind == kwBY || p.peek(2).Kind == tokInt)
+}
+
+// parseNearest parses (APPROX | EXACT) NEAREST [k] BY (DISTANCE | SIMILARITY)
+// expr (sql-ref-syntax-qry-select-join).
+func (p *Parser) parseNearest(jt joinKind, lateral bool) error {
+	if jt != joinInner && jt != joinLeftOuter {
+		return p.errorf("NEAREST BY is only supported for INNER and LEFT OUTER joins")
+	}
+	if lateral {
+		return p.errorf("LATERAL cannot be combined with NEAREST BY")
+	}
+	p.advance()
+	p.advance()
+	p.match(tokInt)
+	if err := p.expectWords("BY"); err != nil {
+		return err
+	}
+	if !p.matchAnyWord("DISTANCE", "SIMILARITY") {
+		return p.errorf("expected DISTANCE or SIMILARITY, got %q", p.cur().Text)
+	}
+	return p.parseExpression()
+}
+
+// parseBinBy parses BIN BY (RANGE start TO end BIN WIDTH width [ALIGN TO
+// origin] DISTRIBUTE UNIFORM (columns) [BIN_START AS name] [BIN_END AS name]
+// [BIN_DISTRIBUTE_RATIO AS name]) [alias] (sql-ref-syntax-qry-select-bin-by).
+func (p *Parser) parseBinBy() error {
+	if err := p.expectWords("BIN", "BY", "(", "RANGE"); err != nil {
+		return err
+	}
+	if _, err := p.parseMultipartIdentifier(); err != nil {
+		return err
+	}
+	if err := p.expectWords("TO"); err != nil {
+		return err
+	}
+	if _, err := p.parseMultipartIdentifier(); err != nil {
+		return err
+	}
+	if err := p.expectWords("BIN", "WIDTH"); err != nil {
+		return err
+	}
+	if err := p.parseExpression(); err != nil {
+		return err
+	}
+	if p.matchWords("ALIGN", "TO") {
+		if err := p.parseExpression(); err != nil {
+			return err
+		}
+	}
+	if err := p.expectWords("DISTRIBUTE", "UNIFORM"); err != nil {
+		return err
+	}
+	if err := p.parseMultipartIdentifierParenList(); err != nil {
+		return err
+	}
+	for _, column := range []string{"BIN_START", "BIN_END", "BIN_DISTRIBUTE_RATIO"} {
+		if !p.matchWords(column) {
+			continue
+		}
+		if err := p.expectWords("AS"); err != nil {
+			return err
+		}
+		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+			return err
+		}
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return err
+	}
+	return p.parseDMLTableAlias()
+}
+
+// matchRecognizeWords are the words a MATCH_RECOGNIZE body can start with.
+var matchRecognizeWords = []string{"PARTITION", "ORDER", "MEASURES", "ONE", "ALL", "AFTER", "PATTERN"}
+
+// atMatchRecognize reports whether a MATCH_RECOGNIZE clause starts here,
+// rather than an alias of that name with a list of columns.
+func (p *Parser) atMatchRecognize() bool {
+	if !p.atWords("MATCH_RECOGNIZE", "(") || p.peek(3).Kind == tokComma || p.peek(3).Kind == tokRParen {
+		return false
+	}
+	return slices.ContainsFunc(matchRecognizeWords, func(w string) bool { return isWord(p.peek(2), w) })
+}
+
+// parseMatchRecognize parses MATCH_RECOGNIZE
+// (sql-ref-syntax-qry-select-match-recognize).
+func (p *Parser) parseMatchRecognize() error {
+	if err := p.expectWords("MATCH_RECOGNIZE", "("); err != nil {
+		return err
+	}
+	if p.matchWords("PARTITION", "BY") {
+		if err := p.parseMultipartIdentifierList(); err != nil {
+			return err
+		}
+	}
+	if p.matchWords("ORDER", "BY") {
+		if err := p.parseSortItemList(); err != nil {
+			return err
+		}
+	}
+	if p.matchWords("MEASURES") {
+		for {
+			if err := p.parseExpression(); err != nil {
+				return err
+			}
+			if err := p.expectWords("AS"); err != nil {
+				return err
+			}
+			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+				return err
+			}
+			if !p.match(tokComma) {
+				break
+			}
+		}
+	}
+	if p.matchWords("ONE") {
+		if err := p.expectWords("ROW", "PER", "MATCH"); err != nil {
+			return err
+		}
+	} else if p.matchWords("ALL") {
+		if err := p.expectWords("ROWS", "PER", "MATCH"); err != nil {
+			return err
+		}
+		if !p.matchWords("SHOW", "EMPTY", "MATCHES") && !p.matchWords("OMIT", "EMPTY", "MATCHES") {
+			p.matchWords("WITH", "UNMATCHED", "ROWS")
+		}
+	}
+	if p.matchWords("AFTER") {
+		if err := p.expectWords("MATCH", "SKIP"); err != nil {
+			return err
+		}
+		if !p.matchWords("PAST", "LAST", "ROW") && !p.matchWords("TO", "NEXT", "ROW") {
+			if err := p.expectWords("TO"); err != nil {
+				return err
+			}
+			if !p.match(kwFIRST, kwLAST) {
+				return p.errorf("expected FIRST or LAST, got %q", p.cur().Text)
+			}
+			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+				return err
+			}
+		}
+	}
+	if err := p.expectWords("PATTERN", "("); err != nil {
+		return err
+	}
+	if err := p.parseRowPattern(); err != nil {
+		return err
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return err
+	}
+	if p.matchWords("SUBSET") {
+		for {
+			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+				return err
+			}
+			if _, err := p.expect(tokEq); err != nil {
+				return err
+			}
+			if err := p.parseIdentifierList(); err != nil {
+				return err
+			}
+			if !p.match(tokComma) {
+				break
+			}
+		}
+	}
+	if err := p.expectWords("DEFINE"); err != nil {
+		return err
+	}
+	for {
+		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+			return err
+		}
+		if err := p.expectWords("AS"); err != nil {
+			return err
+		}
+		if err := p.parseExpression(); err != nil {
+			return err
+		}
+		if !p.match(tokComma) {
+			break
+		}
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return err
+	}
+	return p.parseDMLTableAlias()
+}
+
+// parseRowPattern parses the alternatives of a row pattern, each a sequence
+// of quantified terms.
+func (p *Parser) parseRowPattern() error {
+	if err := p.enterNesting(); err != nil {
+		return err
+	}
+	defer p.leaveNesting()
+	for {
+		for {
+			if err := p.parseRowPatternTerm(); err != nil {
+				return err
+			}
+			if p.cur().Kind == tokRParen || p.cur().Kind == tokPipe || p.cur().Kind == tokComma || p.atExclusionEnd() {
+				break
+			}
+		}
+		if !p.match(tokPipe) {
+			return nil
+		}
+	}
+}
+
+// atExclusionEnd reports whether -} comes next.
+func (p *Parser) atExclusionEnd() bool {
+	return p.cur().Kind == tokMinus && p.peek(1).Text == "}"
+}
+
+func (p *Parser) parseRowPatternTerm() error {
+	switch {
+	case p.cur().Kind == tokHat || p.cur().Text == "$":
+		p.advance()
+	case p.match(tokLParen):
+		if err := p.parseRowPattern(); err != nil {
+			return err
+		}
+		if _, err := p.expect(tokRParen); err != nil {
+			return err
+		}
+	case p.cur().Text == "{" && p.peek(1).Kind == tokMinus:
+		p.advance()
+		p.advance()
+		if err := p.parseRowPattern(); err != nil {
+			return err
+		}
+		if !p.atExclusionEnd() {
+			return p.errorf("expected -}, got %q", p.cur().Text)
+		}
+		p.advance()
+		p.advance()
+	case p.matchWords("PERMUTE", "("):
+		if err := p.parseRowPattern(); err != nil {
+			return err
+		}
+		if p.cur().Kind != tokComma {
+			return p.errorf("PERMUTE requires at least 2 patterns")
+		}
+		for p.match(tokComma) {
+			if err := p.parseRowPattern(); err != nil {
+				return err
+			}
+		}
+		if _, err := p.expect(tokRParen); err != nil {
+			return err
+		}
+	default:
+		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+			return err
+		}
+	}
+	return p.parseRowPatternQuantifier()
+}
+
+// parseRowPatternQuantifier parses [* | + | ? | {n} | {n,} | {,m} | {n,m}]
+// and the ? that makes the quantifier reluctant.
+func (p *Parser) parseRowPatternQuantifier() error {
+	switch {
+	case p.match(tokAsterisk, tokPlus, tokQuestion):
+	case p.cur().Text == "{" && p.peek(1).Kind != tokMinus:
+		p.advance()
+		least := p.cur()
+		hasLeast := p.match(tokInt)
+		if p.match(tokComma) {
+			most := p.cur()
+			hasMost := p.match(tokInt)
+			if hasLeast && hasMost {
+				low, err1 := strconv.Atoi(least.Text)
+				high, err2 := strconv.Atoi(most.Text)
+				if err1 == nil && err2 == nil && low > high {
+					return p.errorf("the largest count of a quantifier is below its smallest")
+				}
+			}
+			hasLeast = hasLeast || hasMost
+		}
+		if !hasLeast {
+			return p.errorf("expected a count, got %q", p.cur().Text)
+		}
+		if p.cur().Text != "}" {
+			return p.errorf("expected }, got %q", p.cur().Text)
+		}
+		p.advance()
+	default:
+		return nil
+	}
+	p.match(tokQuestion)
+	return nil
+}
