@@ -983,12 +983,14 @@ func eventBody(definition string) string {
 // eventStatus reads the STATUS of information_schema.EVENTS.
 func eventStatus(status string) metadatapb.EventMetadata_Status {
 	switch strings.ToUpper(status) {
-	case "DISABLED":
-		return metadatapb.EventMetadata_STATUS_DISABLED
+	case "ENABLED":
+		return metadatapb.EventMetadata_STATUS_ENABLED
 	case "SLAVESIDE_DISABLED":
 		return metadatapb.EventMetadata_STATUS_REPLICA_DISABLED
 	default:
-		return metadatapb.EventMetadata_STATUS_ENABLED
+		// A status of a newer release: an event left off does less harm than one
+		// turned on.
+		return metadatapb.EventMetadata_STATUS_DISABLED
 	}
 }
 

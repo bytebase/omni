@@ -103,8 +103,8 @@ func eventCanonicalKey(e *Event, n *Normalizer) string {
 	kind := "parts"
 	if e.Definition != "" {
 		// An event held as text is compared by the parts its text states.
-		parts, err := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
-		if err != nil {
+		parts, _, ok := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
+		if !ok {
 			return encodeKeyFields("text", e.Definition)
 		}
 		kind = "text"

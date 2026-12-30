@@ -147,8 +147,8 @@ func eventCanonicalKey(e *Event, n *Normalizer) string {
 	if e.Definition != "" {
 		// An event held as text is compared by the parts its text states, and the
 		// sql_mode it is read under.
-		parts, err := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
-		if err != nil {
+		parts, _, ok := eventParts(e.Definition, sqlModeLexOptions(e.SQLMode))
+		if !ok {
 			return encodeKeyFields("text", e.Definition, "mode", expandSQLModeForRead(e.SQLMode))
 		}
 		kind = "text"

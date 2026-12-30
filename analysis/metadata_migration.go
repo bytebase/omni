@@ -36,11 +36,11 @@ type MetadataExtractor interface {
 }
 
 // MetadataUpgrader reads metadata that an older sync stored in a form that this
-// one no longer writes. A caller applies it once, to metadata it loads from its
-// store: no other capability reads the older form.
+// one no longer writes. Every capability reads both forms, so only a caller that
+// shows the parts itself has to upgrade them.
 type MetadataUpgrader interface {
 	// UpgradeMetadata rewrites meta in place. An object it cannot read stays
-	// as it was, and a dump of it fails.
+	// as it was.
 	UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata)
 }
 

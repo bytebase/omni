@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/metadata"
@@ -79,10 +80,11 @@ func TestEventMetadataRoundTrip(t *testing.T) {
 				t.Errorf("through the catalog (-want +got):\n%s", diff)
 			}
 
-			statement, err := eventStatement(event, noBackslashEscapes(event.SqlMode))
-			require.NoError(t, err)
-			parts, err := eventParts(statement, sqlModeLexOptions(event.SqlMode))
-			require.NoError(t, err)
+			statement := eventStatement(event, noBackslashEscapes(event.SqlMode))
+			parts, unread, ok := eventParts(statement, sqlModeLexOptions(event.SqlMode))
+			require.True(t, ok)
+			require.Empty(t, unread)
+			parts.Name = event.Name
 			parts.Definer, parts.SqlMode = event.Definer, event.SqlMode
 			if diff := cmp.Diff(event, parts, protocmp.Transform()); diff != "" {
 				t.Errorf("through %s (-want +got):\n%s", statement, diff)
@@ -91,16 +93,111 @@ func TestEventMetadataRoundTrip(t *testing.T) {
 	}
 }
 
-// TestStoredEventStatementFailsTheDump holds a dump to failing on an event that
-// was not upgraded, rather than leaving it out.
-func TestStoredEventStatementFailsTheDump(t *testing.T) {
+// TestStoredEventStatement dumps, loads and compares an event that an older
+// sync stored as its CREATE EVENT as it does the same event by its parts.
+func TestStoredEventStatement(t *testing.T) {
 	t.Parallel()
 
-	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{Events: []*metadata.EventMetadata{{Name: "e", Definition: "CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY DO SELECT 1"}}}}}
-	for _, sdl := range []bool{false, true} {
-		_, err := DatabaseDefinition(meta, DefinitionOptions{SDLFormat: sdl})
-		require.ErrorContains(t, err, "event e ")
+	for _, mode := range []string{"", "ANSI_QUOTES"} {
+		stored := &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Events: []*metadata.EventMetadata{{
+			Name: "e", SqlMode: mode, TimeZone: "SYSTEM", CharacterSetClient: "utf8mb4", CollationConnection: "utf8mb4_general_ci",
+			Definition: "CREATE DEFINER=`a@b`@`%` EVENT `e` ON SCHEDULE EVERY '1:30' HOUR_MINUTE STARTS '2035-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'it''s \\\\ x' DO DELETE FROM t"}}}}}
+		parts := proto.CloneOf(stored)
+		UpgradeMetadata(parts)
+		require.Empty(t, parts.Schemas[0].Events[0].GetDefinition())
+
+		for _, sdl := range []bool{false, true} {
+			want, err := DatabaseDefinition(parts, DefinitionOptions{SDLFormat: sdl})
+			require.NoError(t, err)
+			require.Contains(t, want, "CREATE EVENT `e` ON SCHEDULE EVERY '1:30' HOUR_MINUTE STARTS '2035-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'it''s \\\\ x' DO DELETE FROM t;")
+			got, err := DatabaseDefinition(stored, DefinitionOptions{SDLFormat: sdl})
+			require.NoError(t, err)
+			require.Equal(t, want, got)
+		}
+
+		load := func(meta *metadata.DatabaseSchemaMetadata) *Catalog {
+			c := New()
+			report, err := c.LoadMetadataInto(t.Context(), meta, "db")
+			require.NoError(t, err)
+			require.Empty(t, report.Degraded)
+			return c
+		}
+		fromStored, fromParts := load(stored), load(parts)
+		require.True(t, Diff(fromStored, fromParts).IsEmpty())
+		require.Empty(t, cmp.Diff(fromParts.DatabaseMetadata("db"), fromStored.DatabaseMetadata("db"), protocmp.Transform()))
 	}
+}
+
+// TestStoredEventStatementOfNewerRelease reads by its parts a stored statement
+// that the parser refuses, and leaves out only what no field holds.
+func TestStoredEventStatementOfNewerRelease(t *testing.T) {
+	t.Parallel()
+
+	const at = "STARTS '2035-01-01 00:00:00'"
+	for name, tc := range map[string]struct{ stored, dumped string }{
+		"a clause after the interval": {
+			"EVERY 1 DAY NEW CLAUSE ON COMPLETION PRESERVE ENABLE COMMENT 'c' DO SELECT 1",
+			"EVERY 1 DAY ON COMPLETION PRESERVE ENABLE COMMENT 'c' DO SELECT 1"},
+		"a clause after a time": {
+			"EVERY 1 DAY " + at + " NEW (1, 2) ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1",
+			"EVERY 1 DAY " + at + " ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1"},
+		"a clause before the comment": {
+			"AT '2035-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE NEW = 'x' COMMENT 'c' DO SELECT 1",
+			"AT '2035-01-01 00:00:00' ON COMPLETION NOT PRESERVE ENABLE COMMENT 'c' DO SELECT 1"},
+		"a unit": {
+			"EVERY 2 FORTNIGHT " + at + " ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1",
+			"EVERY 2 FORTNIGHT " + at + " ON COMPLETION NOT PRESERVE ENABLE DO SELECT 1"},
+		"a status": {
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE PAUSED DO SELECT 1",
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE DISABLE DO SELECT 1"},
+		"the later name of a replica": {
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE DISABLE ON REPLICA DO SELECT 1",
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE DISABLE ON SLAVE DO SELECT 1"},
+		"a body": {
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE ENABLE DO SOME FUTURE STATEMENT (((",
+			"EVERY 1 DAY ON COMPLETION NOT PRESERVE ENABLE DO SOME FUTURE STATEMENT ((("},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			stored := &metadata.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadata.SchemaMetadata{{Events: []*metadata.EventMetadata{{
+				Name: "e", Definition: "CREATE DEFINER=`root`@`%` EVENT `e` ON SCHEDULE " + tc.stored}}}}}
+			for _, sdl := range []bool{false, true} {
+				dump, err := DatabaseDefinition(stored, DefinitionOptions{SDLFormat: sdl})
+				require.NoError(t, err)
+				require.Contains(t, dump, "CREATE EVENT `e` ON SCHEDULE "+tc.dumped)
+			}
+			c := New()
+			report, err := c.LoadMetadataInto(t.Context(), stored, "db")
+			require.NoError(t, err)
+			require.Empty(t, report.Degraded)
+			require.Len(t, c.GetDatabase("db").Events, 1)
+			require.True(t, Diff(c, c).IsEmpty())
+
+			UpgradeMetadata(stored)
+			require.Empty(t, stored.Schemas[0].Events[0].GetDefinition())
+			require.Equal(t, "root@%", stored.Schemas[0].Events[0].GetDefiner())
+		})
+	}
+}
+
+// FuzzEventParts holds any statement with a body to its parts: it reads, and
+// the CREATE EVENT written from the parts reads as the same ones.
+func FuzzEventParts(f *testing.F) {
+	for _, seed := range []string{
+		"CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'c' DO SELECT 1",
+		"CREATE DEFINER=`a`@`%` EVENT `e` ON SCHEDULE EVERY (1+2) HOUR STARTS NOW() + INTERVAL 1 DAY ENDS '2035-01-01' NEW X DO BEGIN END",
+		"EVENT DO x", "EVENT ON SCHEDULE DO x", "EVENT ON SCHEDULE ) COMMENT DO x", "EVENT ON SCHEDULE EVERY DO x", "",
+	} {
+		f.Add(seed)
+	}
+	f.Fuzz(func(t *testing.T, statement string) {
+		event := upgradedEvent(&metadata.EventMetadata{Name: "e", Definition: statement})
+		if event.GetDefinition() == "" && event.GetBody() == "" && statement != "" {
+			t.Fatalf("%q is lost", statement)
+		}
+		_ = eventStatement(event, false)
+	})
 }
 
 // TestUpgradedDefiner reads the accounts a stored statement quotes.

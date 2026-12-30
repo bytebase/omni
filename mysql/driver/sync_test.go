@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
@@ -446,4 +447,109 @@ func TestUpgradedEventsAreAsSynced(t *testing.T) {
 	if diff := catalog.Diff(load(upgraded), load(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{events}})); !diff.IsEmpty() {
 		t.Errorf("upgraded and synced events differ: %+v", diff.Events)
 	}
+}
+
+// eventCases are CREATE EVENT statements, each under the sql_mode it runs in,
+// that reach every clause and what SHOW CREATE EVENT writes in its own way.
+var eventCases = []struct{ mode, statement string }{
+	{"", "CREATE EVENT once ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DO DELETE FROM t"},
+	{"", "CREATE EVENT once_dropped ON SCHEDULE AT '2035-06-01 12:00:00' + INTERVAL 1 DAY DISABLE DO DELETE FROM t"},
+	{"", "CREATE EVENT bounds ON SCHEDULE EVERY 2 WEEK STARTS '2035-01-01 01:02:03' ENDS '2036-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT ends_only ON SCHEDULE EVERY 1 QUARTER STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT expression ON SCHEDULE EVERY 60*2 SECOND STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT padded ON SCHEDULE EVERY '05' MINUTE STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_year_month ON SCHEDULE EVERY '1-6' YEAR_MONTH STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_day_hour ON SCHEDULE EVERY '3 04' DAY_HOUR STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_day_minute ON SCHEDULE EVERY '1 02:03' DAY_MINUTE STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_day_second ON SCHEDULE EVERY '1 02:03:04' DAY_SECOND STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_hour_minute ON SCHEDULE EVERY '1:30' HOUR_MINUTE STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_hour_second ON SCHEDULE EVERY '01:30:05' HOUR_SECOND STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT every_minute_second ON SCHEDULE EVERY '10:05' MINUTE_SECOND STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT disabled ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DISABLE DO DELETE FROM t"},
+	{"", "CREATE EVENT replica ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DISABLE ON SLAVE DO DELETE FROM t"},
+	{"", "CREATE EVENT `na``me \"q\" é` ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT comment_escapes ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' COMMENT 'it''s \\\\ \\n line\\r \\t tab \\Z sub \\0 nul \"q\" é' DO DELETE FROM t"},
+	{"", "CREATE DEFINER=`a``b@c`@`10.0.%` EVENT definer ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DO DELETE FROM t"},
+	{"", "CREATE EVENT body ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DO BEGIN\n  -- it's a comment\n  DELETE FROM t WHERE b = 'it''s \\\\ \\n 50%' OR b = \"x\"; /* done */\nEND"},
+	{"NO_BACKSLASH_ESCAPES", "CREATE EVENT no_escapes ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' COMMENT 'it''s fine' DO DELETE FROM t WHERE b = 'C:\\'"},
+	{"NO_BACKSLASH_ESCAPES", "CREATE EVENT no_escapes_comment ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' COMMENT 'C:\\dir' DO DELETE FROM t"},
+	{"ANSI_QUOTES", "CREATE EVENT \"ansi`s\" ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' COMMENT 'it''s \\\\ \\n' DO DELETE FROM \"t\" WHERE \"b\" = 'x'"},
+	{"ANSI_QUOTES,NO_BACKSLASH_ESCAPES", "CREATE EVENT ansi_no_escapes ON SCHEDULE EVERY 1 DAY STARTS '2035-01-01 00:00:00' DO DELETE FROM \"t\" WHERE \"b\" = 'C:\\'"},
+}
+
+// TestEventStatementIsTheServers holds the CREATE EVENT a dump writes from an
+// event's parts to SHOW CREATE EVENT, which an older sync stored, byte for byte
+// but for the DEFINER, and a dump of that older form to the same script.
+func TestEventStatementIsTheServers(t *testing.T) {
+	for _, role := range []string{testcontainer.Default, testcontainer.MySQL84, testcontainer.MySQL57} {
+		t.Run(role, func(t *testing.T) {
+			ctx := context.Background()
+			d := openTestDriver(t, role, "omni_event_statements")
+			// A temporary change of the mode has to hold for the next statement.
+			d.db.SetMaxOpenConns(1)
+			if _, err := d.db.ExecContext(ctx, "CREATE TABLE t (b VARCHAR(20))"); err != nil {
+				t.Fatal(err)
+			}
+			for _, tc := range eventCases {
+				if _, err := d.db.ExecContext(ctx, "SET SESSION sql_mode = '"+tc.mode+"'"); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := d.db.ExecContext(ctx, tc.statement); err != nil {
+					t.Fatalf("%s: %v", tc.statement, err)
+				}
+			}
+			if _, err := d.db.ExecContext(ctx, "SET SESSION sql_mode = DEFAULT"); err != nil {
+				t.Fatal(err)
+			}
+			synced, err := d.SyncDatabase(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			events := synced.GetSchemas()[0].GetEvents()
+			if len(events) != len(eventCases) {
+				t.Fatalf("synced %d events, want %d", len(events), len(eventCases))
+			}
+			for _, event := range events {
+				var name, mode, zone, statement, client, connection, collation string
+				quoted := "`" + strings.ReplaceAll(event.GetName(), "`", "``") + "`"
+				if err := d.db.QueryRowContext(ctx, "SHOW CREATE EVENT "+quoted).Scan(&name, &mode, &zone, &statement, &client, &connection, &collation); err != nil {
+					t.Fatal(err)
+				}
+				stored := proto.CloneOf(event)
+				stored.Reset()
+				stored.Name, stored.Definition, stored.Comment = event.GetName(), statement, event.GetComment()
+				stored.SqlMode, stored.TimeZone = event.GetSqlMode(), event.GetTimeZone()
+				stored.CharacterSetClient, stored.CollationConnection = event.GetCharacterSetClient(), event.GetCollationConnection()
+
+				got, old := dumpEvent(t, event), dumpEvent(t, stored)
+				if got != old {
+					t.Errorf("%s: the dump of the stored statement differs:\n%s\nfrom the parts:\n%s", name, old, got)
+				}
+				_, afterDefiner, _ := strings.Cut(statement, " EVENT ")
+				want := "CREATE EVENT " + afterDefiner
+				switch name {
+				case "replica":
+					// The spelling of MySQL 8.4, which older releases refuse.
+					want = strings.Replace(want, "DISABLE ON REPLICA", "DISABLE ON SLAVE", 1)
+				case "no_escapes_comment":
+					// The server doubles the backslash, which would then stay
+					// doubled under the event's sql_mode.
+					want = strings.Replace(want, `C:\\dir`, `C:\dir`, 1)
+				default:
+				}
+				if !strings.Contains(got, "\n"+want+";;\n") {
+					t.Errorf("%s: the dump\n%s\nlacks the server's\n%s", name, got, want)
+				}
+			}
+		})
+	}
+}
+
+func dumpEvent(t *testing.T, event *metadatapb.EventMetadata) string {
+	t.Helper()
+	dump, err := catalog.DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{Events: []*metadatapb.EventMetadata{event}}}}, catalog.DefinitionOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return dump
 }
