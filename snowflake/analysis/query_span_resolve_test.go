@@ -127,6 +127,7 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT A LIKE ANY (B, 'x') AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B"}},
 		{"SELECT A FROM TABLE('DB.PUBLIC.T1')", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		{"SELECT T1.A, X.E FROM IDENTIFIER('t1'), TABLE('T3') X", []string{"A<-DB.PUBLIC.T1.A plain", "E<-DB.PUBLIC.T3.E plain"}},
+		{"WITH R (X, Y) AS (SELECT A, B FROM T1 UNION ALL SELECT Y, X FROM TABLE('r')) SELECT * FROM R", []string{"X<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain", "Y<-DB.PUBLIC.T1.A,DB.PUBLIC.T1.B plain"}},
 		{"WITH T1 AS (SELECT E FROM T3) SELECT * FROM TABLE('T1')", []string{"E<-DB.PUBLIC.T3.E plain"}},
 		{"SELECT A FROM DB..T1", []string{"A<-DB.PUBLIC.T1.A plain"}},
 		// IDENTIFIER of a string is the column named in it.

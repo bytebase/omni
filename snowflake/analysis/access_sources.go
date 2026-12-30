@@ -227,7 +227,11 @@ func selfReferences(query ast.Node, self string) map[*ast.TableRef]bool {
 			add(n.Left)
 			add(n.Right)
 		case *ast.TableRef:
-			if n.Name != nil && unqualified(n.Name) && normalizeIdentifier(n.Name.Name) == self {
+			if n.Name == nil {
+				return
+			}
+			// A name the text does not say is no reference it can tell.
+			if name, err := writtenName(n.Name); err == nil && unqualified(name) && normalizeIdentifier(name.Name) == self {
 				references[n] = true
 			}
 		default:

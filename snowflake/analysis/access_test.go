@@ -172,6 +172,7 @@ func TestAccessesCTEScope(t *testing.T) {
 		// The recursive term of UNION ALL reads the CTE, with the keyword or
 		// without it. The anchor and any other body read the table.
 		{"recursion", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT r.id FROM r JOIN u ON r.id = u.id) SELECT * FROM r", []string{"T", "U"}},
+		{"recursion by a string", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT r.id FROM TABLE('r') JOIN IDENTIFIER('R') AS s ON r.id = s.id) SELECT * FROM r", []string{"T"}},
 		{"recursion without the keyword", "WITH r AS (SELECT id FROM t UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"T"}},
 		{"recursion after two anchors", "WITH RECURSIVE r AS (SELECT id FROM t UNION ALL SELECT id FROM u UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"T", "U"}},
 		{"the anchor of a recursion", "WITH RECURSIVE r AS (SELECT id FROM r UNION ALL SELECT id FROM r) SELECT * FROM r", []string{"R"}},
