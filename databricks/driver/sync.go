@@ -399,23 +399,89 @@ func (d *Driver) showCreateTable(ctx context.Context, info *catalogapi.TableInfo
 	return stmt, nil
 }
 
-// metricViewReads returns the full names a metric view reads: the sources its
-// YAML names, or what a source that is a query reads.
+// metricViewReads returns the full names a metric view reads: its source, which
+// the listing states, and its joins', which only its YAML does.
 func metricViewReads(info *catalogapi.TableInfo) []string {
 	catalog, schema := info.Properties["view.catalogAndNamespace.part.0"], info.Properties["view.catalogAndNamespace.part.1"]
 	resolve := func(parts []string) []string {
 		return slices.Concat([]string{catalog, schema}[:3-len(parts)], parts)
 	}
-	_, reads := dbxanalysis.QualifyReads(info.Properties["metric_view.from.sql"], resolve)
-	for _, match := range metricViewSource.FindAllStringSubmatch(info.ViewDefinition, -1) {
-		_, source := dbxanalysis.QualifyReads("SELECT * FROM "+strings.Trim(match[1], `"'`), resolve)
-		reads = append(reads, source...)
+	var reads []string
+	for _, source := range append(metricViewSources(info.ViewDefinition), info.Properties["metric_view.from.name"], info.Properties["metric_view.from.sql"]) {
+		if source == "" {
+			continue
+		}
+		_, read := dbxanalysis.QualifyReads(source, resolve)
+		if len(read) == 0 {
+			_, read = dbxanalysis.QualifyReads("SELECT * FROM "+source, resolve)
+		}
+		reads = append(reads, read...)
 	}
 	return reads
 }
 
-// metricViewSource matches a table a metric view or one of its joins names.
-var metricViewSource = regexp.MustCompile(`(?m)^[ \t]*(?:-[ \t]+)?source:[ \t]*(\S+)[ \t\r]*$`)
+const (
+	yamlSourceKey = `(?:source|"source"|'source')[ \t]*:[ \t]+`
+	yamlQuoted    = `"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'`
+)
+
+// A source in the YAML of a metric view, on a line of its own or in a flow
+// mapping, {name: n, source: t}.
+var (
+	yamlBlockSource = regexp.MustCompile(`^([ \t]*(?:-[ \t]+)*)` + yamlSourceKey + `(` + yamlQuoted + `|.*)`)
+	yamlFlowSource  = regexp.MustCompile(`[{,][ \t]*` + yamlSourceKey + `(` + yamlQuoted + `|[^,}\]]*)`)
+	yamlComment     = regexp.MustCompile(`(?:^|[ \t])#.*`)
+)
+
+// metricViewSources returns what each source in the YAML of a metric view is: a
+// name or a query. It reads no more YAML than that takes, since only the order of
+// a dump rests on it.
+func metricViewSources(yaml string) []string {
+	var sources []string
+	lines := strings.Split(strings.ReplaceAll(yaml, "\r\n", "\n"), "\n")
+	for i, line := range lines {
+		for _, match := range yamlFlowSource.FindAllStringSubmatch(line, -1) {
+			sources = append(sources, yamlText(match[1]))
+		}
+		match := yamlBlockSource.FindStringSubmatch(line)
+		if match == nil {
+			continue
+		}
+		value := match[2]
+		if !strings.HasPrefix(value, `"`) && !strings.HasPrefix(value, "'") {
+			// The lines indented under the key are the value's too.
+			value = yamlComment.ReplaceAllString(value, "")
+			isBlock := strings.HasPrefix(value, "|") || strings.HasPrefix(value, ">")
+			if isBlock {
+				value = ""
+			}
+			for _, next := range lines[i+1:] {
+				text := strings.TrimLeft(next, " \t")
+				if text != "" && len(next)-len(text) <= len(match[1]) {
+					break
+				}
+				if !isBlock {
+					text = yamlComment.ReplaceAllString(text, "")
+				}
+				value += "\n" + text
+			}
+		}
+		sources = append(sources, yamlText(value))
+	}
+	return sources
+}
+
+func yamlText(value string) string {
+	value = strings.TrimSpace(value)
+	switch {
+	case len(value) > 1 && value[0] == '"' && value[len(value)-1] == '"':
+		return strings.NewReplacer(`\"`, `"`, `\\`, `\`, `\n`, "\n").Replace(value[1 : len(value)-1])
+	case len(value) > 1 && value[0] == '\'' && value[len(value)-1] == '\'':
+		return strings.ReplaceAll(value[1:len(value)-1], "''", "'")
+	default:
+		return value
+	}
+}
 
 // convertToDependencyColumns keeps the full names that are in a catalog, in name
 // order. Unity Catalog stores a name in lower case and allows no dot in one.

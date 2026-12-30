@@ -459,6 +459,24 @@ func TestInlineLimitRunsAWriteOnce(t *testing.T) {
 	require.Equal(t, []string{"inline"}, w.events)
 }
 
+// TestStatementsOfTheDriverPassTheInlineLimit holds that what a sync asks is
+// read from cloud storage when it is over the limit.
+func TestStatementsOfTheDriverPassTheInlineLimit(t *testing.T) {
+	for _, statement := range []string{
+		"SHOW TABLE EXTENDED IN `c`.`s` LIKE 'a|b'",
+		"SHOW CREATE TABLE `c`.`s`.`a`",
+		"SELECT table_schema FROM `c`.`information_schema`.`table_constraints` ORDER BY ALL",
+	} {
+		t.Run(statement, func(t *testing.T) {
+			w := newLargeWorkspace(t, idColumn, idRows(1, 2), idRows(3, 1))
+			result, err := openLargeDriver(t, w).queryStatement(context.Background(), statement)
+			require.NoError(t, err)
+			require.Len(t, result.Rows, 3)
+			require.Equal(t, []string{"inline", "external", "get 0", "link 1", "get 1"}, w.events)
+		})
+	}
+}
+
 // TestStorageUsesTheCallersConnection downloads through Config.Dial and
 // Config.TLS over a real connection, asking TLS for the storage's own host once.
 func TestStorageUsesTheCallersConnection(t *testing.T) {

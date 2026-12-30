@@ -188,7 +188,8 @@ func isIcebergProperty(name, value string) bool {
 	case "write.data.path", "write.metadata.path":
 		return true
 	default:
-		return icebergDefaults[name] == value || hasAnyPrefix(name, "delta.", "databricks.")
+		standard, ok := icebergDefaults[name]
+		return ok && standard == value || hasAnyPrefix(name, "delta.", "databricks.")
 	}
 }
 

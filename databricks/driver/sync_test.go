@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"net/http"
 	"strings"
 	"sync"
@@ -247,6 +248,40 @@ func TestParseConstraints(t *testing.T) {
 			require.Equal(t, tc.want, parseConstraints(tc.information, tc.names))
 		})
 	}
+}
+
+// TestMetricViewReads reads sources in the forms of YAML the pinned workspace
+// accepted.
+func TestMetricViewReads(t *testing.T) {
+	for _, tc := range []struct {
+		name, yaml string
+		properties map[string]string
+		want       []string
+	}{
+		{name: "a comment", yaml: "source: s.t # upstream\n", want: []string{"cat.s.t"}},
+		{name: "a comment on the next line", yaml: "source: s.t\n  # upstream\ndimensions:\n", want: []string{"cat.s.t"}},
+		{name: "quoted keys and values", yaml: "\"source\" : 's.t'  # up\njoins:\n  - 'source': \"s.u\" # j\n    name: u\n", want: []string{"cat.s.t", "cat.s.u"}},
+		{name: "a flow mapping", yaml: "joins:\n  - {name: u, source: s.u, on: source.id = u.id}\n", want: []string{"cat.s.u"}},
+		{name: "a query", yaml: "joins:\n  - name: u\n    source: SELECT a FROM s.u\n    on: x\n", want: []string{"cat.s.u"}},
+		{name: "a query over lines", yaml: "joins:\n  - name: u\n    source: |\n      SELECT a -- # b\n      FROM s.u\n    on: x\n", want: []string{"cat.s.u"}},
+		{name: "a query in quotes", yaml: `source: "SELECT \"a\" FROM s.t"`, want: []string{"cat.s.t"}},
+		{name: "CRLF", yaml: "source: t\r\ndimensions:\r\n", want: []string{"cat.own.t"}},
+		{name: "the listing's name", yaml: "? source\n: s.t\n", properties: map[string]string{"metric_view.from.name": "s.t"}, want: []string{"cat.s.t"}},
+		{name: "the listing's query", properties: map[string]string{"metric_view.from.sql": "SELECT 1 FROM t"}, want: []string{"cat.own.t"}},
+		{name: "none", yaml: "dimensions:\n  - name: source\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			properties := map[string]string{"view.catalogAndNamespace.part.0": "cat", "view.catalogAndNamespace.part.1": "own"}
+			maps.Copy(properties, tc.properties)
+			require.Equal(t, tc.want, metricViewReads(&catalogapi.TableInfo{ViewDefinition: tc.yaml, Properties: properties}))
+		})
+	}
+}
+
+func TestIcebergProperty(t *testing.T) {
+	require.False(t, isIcebergProperty("custom.marker", ""))
+	require.True(t, isIcebergProperty("gc.enabled", "false"))
+	require.False(t, isIcebergProperty("gc.enabled", "true"))
 }
 
 func TestSyncDatabaseErrors(t *testing.T) {

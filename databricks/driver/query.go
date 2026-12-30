@@ -135,9 +135,14 @@ func splitCommands(script string) ([]driver.Command, error) {
 }
 
 // queryStatement runs one statement and returns its whole answer, for the
-// statements the driver itself asks.
+// statements the driver itself asks. An answer over the inline limit is read as
+// a user's query is: the keys of many wide tables can pass it.
 func (d *Driver) queryStatement(ctx context.Context, statement string) (*driver.Result, error) {
-	return d.queryRequest(ctx, d.request(statement, driver.QueryOptions{}))
+	answer, err := d.query(ctx, statement, driver.QueryOptions{})
+	if err != nil {
+		return nil, err
+	}
+	return answer.readAll(ctx, statement)
 }
 
 func (d *Driver) queryRequest(ctx context.Context, request statementRequest) (*driver.Result, error) {
@@ -145,16 +150,22 @@ func (d *Driver) queryRequest(ctx context.Context, request statementRequest) (*d
 	if err != nil {
 		return nil, err
 	}
-	result := &driver.Result{Statement: request.Statement, Columns: answer.columns, Truncated: answer.truncated}
+	return answer.readAll(ctx, request.Statement)
+}
+
+// readAll returns the whole answer of statement.
+func (a *statementAnswer) readAll(ctx context.Context, statement string) (*driver.Result, error) {
+	result := &driver.Result{Statement: statement, Columns: a.columns, Truncated: a.truncated}
 	for more := true; more; {
-		for _, cells := range answer.rows {
-			row := make([]driver.Value, len(answer.columns))
-			if err := answer.decode(cells, row); err != nil {
+		for _, cells := range a.rows {
+			row := make([]driver.Value, len(a.columns))
+			if err := a.decode(cells, row); err != nil {
 				return nil, err
 			}
 			result.Rows = append(result.Rows, row)
 		}
-		if more, err = answer.nextChunk(ctx); err != nil {
+		var err error
+		if more, err = a.nextChunk(ctx); err != nil {
 			return nil, err
 		}
 	}
