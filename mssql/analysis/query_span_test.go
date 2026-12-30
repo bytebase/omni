@@ -72,6 +72,16 @@ func columns(names ...string) []*metadata.ColumnMetadata {
 	return result
 }
 
+// encryptedView is a view WITH ENCRYPTION as a sync stores it, over tables, or
+// over what the sync cannot tell.
+func encryptedView(name string, tables ...string) *metadata.ViewMetadata {
+	view := &metadata.ViewMetadata{Name: name, Definition: "/* Definition of view dbo." + name + " is encrypted. */", Columns: columns("a")}
+	for _, table := range tables {
+		view.DependencyColumns = append(view.DependencyColumns, &metadata.DependencyColumn{Schema: "dbo", Table: table})
+	}
+	return view
+}
+
 func testCatalog() Catalog {
 	databases := []*metadata.DatabaseSchemaMetadata{
 		{
@@ -84,6 +94,8 @@ func testCatalog() Catalog {
 						{Name: "t1", Columns: columns("a", "b")},
 						{Name: "ident_t", Columns: []*metadata.ColumnMetadata{{Name: "id", IsIdentity: true}, {Name: "payload"}}},
 						{Name: "bare_edge"},
+						{Name: "t_sum", Columns: []*metadata.ColumnMetadata{{Name: "a"}, {Name: "s", Type: "AS ([a]+len([b])) PERSISTED"}}},
+						{Name: "t_calls", Columns: []*metadata.ColumnMetadata{{Name: "a"}, {Name: "s", Type: "AS ([dbo].[f]([a]))"}}},
 					},
 					Views: []*metadata.ViewMetadata{
 						{Name: "v", Definition: "CREATE VIEW v (x, y) AS SELECT a, b + c FROM t"},
@@ -93,6 +105,14 @@ func testCatalog() Catalog {
 						{Name: "v_via", Definition: "CREATE VIEW v_via AS SELECT a FROM v_other"},
 						{Name: "v_back", Definition: "CREATE VIEW v_back AS SELECT a FROM other.dbo.v_back"},
 						{Name: "v_sys", Definition: "CREATE VIEW v_sys AS SELECT name FROM master.dbo.spt_values"},
+						{Name: "v_calls", Definition: "CREATE VIEW v_calls AS SELECT a, dbo.f(a) AS s FROM t"},
+						{Name: "v_query", Definition: "CREATE VIEW v_query AS SELECT t.a, q.a AS s FROM t CROSS JOIN OPENQUERY(srv, 'SELECT a FROM t') AS q"},
+						encryptedView("v_enc", "t", "t1"),
+						encryptedView("v_enc_calls", "t_calls"),
+						encryptedView("v_enc_gone", "t", "gone"),
+						encryptedView("v_enc_hidden"),
+						{Name: "v_over_enc", Definition: "CREATE VIEW v_over_enc AS SELECT a FROM v_enc"},
+						{Name: "v_over_hidden", Definition: "CREATE VIEW v_over_hidden AS SELECT t1.a FROM t1, v_enc_hidden"},
 					},
 				},
 			},
