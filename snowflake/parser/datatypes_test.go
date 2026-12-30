@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -612,12 +613,15 @@ func TestMissingDataType(t *testing.T) {
 
 func TestTypedLiteral(t *testing.T) {
 	for input, kind := range map[string]ast.TypeKind{
-		"DATE '2020-01-01'":                ast.TypeDate,
-		"TIME '10:03:56'":                  ast.TypeTime,
-		"TIMESTAMP '2024-08-15 10:59:43'":  ast.TypeTimestamp,
-		"DECFLOAT '123e7000'":              ast.TypeDecfloat,
-		"IPADDRESS '2001:db8::1'":          ast.TypeIPAddress,
-		"UUID '00000000-0000-0000-0000-0'": ast.TypeUUID,
+		"DATE '2020-01-01'":                                                  ast.TypeDate,
+		"TIME '10:03:56'":                                                    ast.TypeTime,
+		"TIMESTAMP '2024-08-15 10:59:43'":                                    ast.TypeTimestamp,
+		"DECFLOAT '123e7000'":                                                ast.TypeDecfloat,
+		"IPADDRESS '2001:db8::1'":                                            ast.TypeIPAddress,
+		"UUID '00000000-0000-0000-0000-0'":                                   ast.TypeUUID,
+		"PERIOD(DATE) '[2024-01-01, 2024-12-31)'":                            ast.TypePeriod,
+		"PERIOD(TIME(0)) '[09:00:00, 17:00:00)'":                             ast.TypePeriod,
+		"PERIOD(TIMESTAMP_NTZ) '[2024-01-01 09:00:00, 2024-01-01 17:00:00)'": ast.TypePeriod,
 	} {
 		node, errs := ParseExpr(input)
 		if len(errs) > 0 {
@@ -650,5 +654,95 @@ func TestTypedLiteral(t *testing.T) {
 	}
 	if _, err := Parse("SELECT NOPE '2020-01-01'"); err == nil {
 		t.Error("a string after any word parsed as a typed literal")
+	}
+}
+
+// TestPeriodCall checks that PERIOD without a string after it stays a call.
+func TestPeriodCall(t *testing.T) {
+	for _, input := range []string{"PERIOD(DATE)", "PERIOD(A, B)", "PERIOD()", "PERIOD(DATE + 1)"} {
+		node, errs := ParseExpr(input)
+		if len(errs) > 0 {
+			t.Errorf("ParseExpr(%q): %v", input, errs)
+		} else if _, ok := node.(*ast.FuncCallExpr); !ok {
+			t.Errorf("ParseExpr(%q) = %T, want a call", input, node)
+		}
+	}
+	for _, input := range []string{"PERIOD(INT) '[1, 2)'", "PERIOD '[2024-01-01, 2024-12-31)'"} {
+		if node, errs := ParseExpr(input); len(errs) == 0 {
+			t.Errorf("ParseExpr(%q) = %T, want an error", input, node)
+		}
+	}
+}
+
+func TestIntervalLiteral(t *testing.T) {
+	cases := []struct {
+		input string
+		want  *ast.IntervalQualifier
+	}{
+		{"INTERVAL '1 day'", nil},
+		{"INTERVAL '1 year, 3 quarters'", nil},
+		{"INTERVAL '5' YEAR(2)", &ast.IntervalQualifier{From: "YEAR", Precision: 2, FractionalPrecision: -1}},
+		{"INTERVAL '1-08' YEAR(3) TO MONTH", &ast.IntervalQualifier{From: "YEAR", To: "MONTH", Precision: 3, FractionalPrecision: -1}},
+		{"INTERVAL '-5' MONTH(2)", &ast.IntervalQualifier{From: "MONTH", Precision: 2, FractionalPrecision: -1}},
+		{"INTERVAL '3' DAY", &ast.IntervalQualifier{From: "DAY", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL '3' DAYS", &ast.IntervalQualifier{From: "DAY", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL '02 23:08:23.275' DAY(2) TO SECOND(3)", &ast.IntervalQualifier{From: "DAY", To: "SECOND", Precision: 2, FractionalPrecision: 3}},
+		{"INTERVAL '4.3' SECOND(5, 6)", &ast.IntervalQualifier{From: "SECOND", Precision: 5, FractionalPrecision: 6}},
+	}
+	for _, c := range cases {
+		t.Run(c.input, func(t *testing.T) {
+			node, errs := ParseExpr(c.input)
+			if len(errs) > 0 {
+				t.Fatal(errs)
+			}
+			iv, ok := node.(*ast.IntervalExpr)
+			if !ok {
+				t.Fatalf("got %T", node)
+			}
+			if !reflect.DeepEqual(iv.Qualifier, c.want) {
+				t.Errorf("Qualifier = %+v, want %+v", iv.Qualifier, c.want)
+			}
+			if want := (ast.Loc{Start: 0, End: len(c.input)}); iv.Loc != want {
+				t.Errorf("Loc = %+v, want %+v", iv.Loc, want)
+			}
+		})
+	}
+	for _, input := range []string{
+		"INTERVAL '1' MONTH TO YEAR", "INTERVAL '1' DAY TO", "INTERVAL '1' DAY(1, 2)", "INTERVAL '1' DAY()", "INTERVAL '1 day' DAY(2)",
+	} {
+		if node, errs := ParseExpr(input); len(errs) == 0 {
+			t.Errorf("ParseExpr(%q) = %T, want an error", input, node)
+		}
+	}
+}
+
+func TestIntervalLiteralAlias(t *testing.T) {
+	for sql, alias := range map[string]string{
+		"SELECT INTERVAL '1' DAY":          "",
+		"SELECT INTERVAL '1' DAY D":        "D",
+		"SELECT INTERVAL '1' DAY AS DAY":   "DAY",
+		"SELECT INTERVAL '1 day' D":        "D",
+		"SELECT INTERVAL '1 day' DAY":      "DAY",
+		"SELECT INTERVAL '2 HOURS' HOURS":  "HOURS",
+		"SELECT INTERVAL '1 day' AS HOURS": "HOURS",
+	} {
+		file, err := Parse(sql)
+		if err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+			continue
+		}
+		if got := file.Stmts[0].(*ast.SelectStmt).Targets[0].Alias.Name; got != alias {
+			t.Errorf("%q: alias %q, want %q", sql, got, alias)
+		}
+	}
+	for _, sql := range []string{
+		"SELECT F(INTERVAL '1' DAY), D + INTERVAL '1-08' YEAR(3) TO MONTH FROM T",
+		"SELECT SUM(X) OVER (ORDER BY D RANGE BETWEEN INTERVAL '1' DAY PRECEDING AND CURRENT ROW) FROM T",
+		"SELECT INTERVAL FROM T",
+		"INSERT INTO T VALUES (1, PERIOD(DATE) '[2020-01-15, 2023-06-30)')",
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+		}
 	}
 }
