@@ -36,6 +36,10 @@ func (p *Parser) parseCreateTableStmt(stmt *ast.CreateTableStmt) (ast.Node, erro
 	case stmt.Iceberg:
 		allowed |= clausePartition
 	}
+	scoped := stmt.Transient || stmt.Temporary || stmt.Volatile
+	if stmt.OrAlter && scoped && p.atWords("IF", "NOT", "EXISTS") { // as a live account answers
+		return nil, p.syntaxErrorAtCur()
+	}
 	if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
 		return nil, err
 	}
