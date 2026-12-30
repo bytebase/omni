@@ -3,6 +3,7 @@ package parser
 import (
 	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/bytebase/omni/snowflake/ast"
 )
@@ -477,21 +478,32 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 	}
 }
 
-// parseIntervalExpr parses an INTERVAL '<value>' literal. On entry cur is the
+// parseIntervalExpr parses an interval constant or literal. On entry cur is the
 // INTERVAL keyword and the following token is a string literal (the caller has
-// confirmed both). The value is parsed as a primary expression (a string
-// literal) and stored verbatim, mirroring the legacy grammar's typed-string
-// form; the date-time components inside the string are not decomposed.
+// confirmed both).
+//
+//	INTERVAL '<integer> [ <date_time_part> ] [ , ... ]'
+//	INTERVAL '[ <sign> ] <string>' <qualifier>
+//
+// Only the constant's string names units, and it takes no qualifier: the DAY of
+// INTERVAL '1 day' DAY is an alias, that of INTERVAL '1' DAY the qualifier. The
+// string is kept as written.
+//
+// https://docs.snowflake.com/en/sql-reference/data-types-datetime
 func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 	kwTok := p.advance() // consume INTERVAL
-	value, err := p.parsePrimaryExpr()
+	tok, err := p.expect(tokString)
 	if err != nil {
 		return nil, err
 	}
-	return &ast.IntervalExpr{
-		Value: value,
-		Loc:   ast.Loc{Start: kwTok.Loc.Start, End: ast.NodeLoc(value).End},
-	}, nil
+	iv := &ast.IntervalExpr{Value: &ast.Literal{Kind: ast.LitString, Value: tok.Str, Loc: tok.Loc}}
+	if !strings.ContainsFunc(tok.Str, unicode.IsLetter) && p.startsIntervalQualifier() {
+		if iv.Qualifier, err = p.parseIntervalQualifier(true); err != nil {
+			return nil, err
+		}
+	}
+	iv.Loc = ast.Loc{Start: kwTok.Loc.Start, End: p.prev.Loc.End}
+	return iv, nil
 }
 
 // startsTypedLiteral reports whether cur is the type of a typed string
@@ -501,15 +513,43 @@ func (p *Parser) parseIntervalExpr() (ast.Node, error) {
 //	DECFLOAT '<string>'
 //	IPADDRESS '<string>'
 //	UUID '<string>'
+//	PERIOD(<element_type>) '<string>'
 //
 // https://docs.snowflake.com/en/sql-reference/data-types-datetime
 // https://docs.snowflake.com/en/sql-reference/data-types-numeric
 // https://docs.snowflake.com/en/sql-reference/data-types-ipaddress
 // https://docs.snowflake.com/en/sql-reference/data-types-uuid
+// https://docs.snowflake.com/en/sql-reference/data-types-period
 func (p *Parser) startsTypedLiteral() bool {
+	if p.startsPeriodLiteral() {
+		return true
+	}
 	return (p.curIs(kwDATE) || p.curIs(kwTIME) || p.curIs(kwTIMESTAMP) ||
 		p.curWord("DECFLOAT") || p.curWord("IPADDRESS") || p.curWord("UUID")) &&
 		p.nextIs(tokString)
+}
+
+// startsPeriodLiteral reports whether cur is a PERIOD type directly before a
+// string. PERIOD(X) alone calls a function, so it looks past the parenthesis.
+func (p *Parser) startsPeriodLiteral() bool {
+	if !p.curWord("PERIOD") || !p.nextIs('(') {
+		return false
+	}
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume PERIOD
+	p.advance() // consume (
+	switch {
+	case p.curIs(kwDATE), p.curIs(kwTIME), p.curIs(kwDATETIME), p.curIs(kwTIMESTAMP),
+		p.curIs(kwTIMESTAMP_LTZ), p.curIs(kwTIMESTAMP_NTZ), p.curIs(kwTIMESTAMP_TZ):
+	default:
+		return false
+	}
+	if _, err := p.parseDataType(); err != nil || !p.curIs(')') {
+		return false
+	}
+	p.advance() // consume )
+	return p.curIs(tokString)
 }
 
 // parseTypedLiteral reads the constant startsTypedLiteral found.
