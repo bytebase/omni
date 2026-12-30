@@ -2,11 +2,13 @@ package parser
 
 import (
 	"fmt"
+	"path/filepath"
 	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/bytebase/omni/enginetest/compat"
 	"github.com/bytebase/omni/trino/ast"
 )
 
@@ -98,5 +100,45 @@ func TestInspectReachesEveryLevel(t *testing.T) {
 	Inspect(expr, func(any) bool { count++; return true })
 	if count != depth+1 {
 		t.Errorf("visited %d nodes, want %d", count, depth+1)
+	}
+}
+
+// TestInspectChildren compares the generated edges with the fields the
+// height check sees. Comparing addresses also catches copies of slice items.
+func TestInspectChildren(t *testing.T) {
+	corpus, err := compat.ReadFile(filepath.Join("testdata", "compat.tsv"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got, want []any
+	for _, row := range corpus.Rows {
+		file, err := Parse(row.Statement)
+		if err != nil {
+			file = ParseBestEffort(row.Statement).File
+		}
+		Inspect(file, func(node any) bool {
+			v := reflect.ValueOf(node).Elem()
+			want = want[:0]
+			for _, i := range treeChildFields(v.Type()) {
+				eachTreeNode(v.Field(i), func(child reflect.Value) { want = append(want, child.Addr().Interface()) })
+			}
+			got = appendChildren(got[:0], node)
+			if !slices.Equal(got, want) {
+				t.Fatalf("%q: children of %T = %v, want %v", row.Statement, node, got, want)
+			}
+			return true
+		})
+	}
+}
+
+func TestInspectInterfaceChildren(t *testing.T) {
+	file := &ast.File{Stmts: []ast.Node{nil, (*QueryStmt)(nil), ast.Loc{}, ast.Identifier{Value: "x"}}}
+	var seen []string
+	Inspect(file, func(node any) bool {
+		seen = append(seen, fmt.Sprintf("%T", node))
+		return true
+	})
+	if !slices.Equal(seen, []string{"*ast.File", "*ast.Identifier"}) {
+		t.Fatalf("visited %v", seen)
 	}
 }

@@ -111,3 +111,38 @@ func TestGenerateRefuses(t *testing.T) {
 		}
 	}
 }
+
+// TestGenerateInspect covers the parser's stack walk across packages.
+// A slice element is visited in place even when it has no GetLoc method.
+func TestGenerateInspect(t *testing.T) {
+	got, err := generateSource(t, `package parser
+import "github.com/bytebase/omni/trino/ast"
+type Item struct { Name *ast.Identifier }
+type Root struct {
+ Items []Item
+ Body ast.Node
+ private ast.Node
+}
+`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{"case *ast.File:", "case *Item:", "case *Root:", "stack = append(stack, &n.Items[i])", "stack = pushNode(stack, n.Body)"} {
+		if !strings.Contains(got, part) {
+			t.Errorf("missing %q in:\n%s", part, got)
+		}
+	}
+	if strings.Contains(got, "n.private") || strings.Contains(got, "n.Loc") {
+		t.Errorf("unexpected child in:\n%s", got)
+	}
+}
+
+func TestGenerateInspectRefuses(t *testing.T) {
+	_, err := generateSource(t, `package parser
+import "github.com/bytebase/omni/trino/ast"
+type Root struct { Items map[string]ast.Node }
+`)
+	if err == nil || !strings.Contains(err.Error(), "Root.Items: cannot walk") {
+		t.Fatalf("expected unsupported map error, got %v", err)
+	}
+}
