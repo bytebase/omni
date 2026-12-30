@@ -5,15 +5,17 @@ import (
 	"testing"
 )
 
-func TestEdge_NestedBlockComments(t *testing.T) {
-	// 3-deep nesting should produce no tokens and no errors.
-	input := "/* a /* b /* c */ */ */"
-	tokens, errs := Tokenize(input)
-	if len(errs) != 0 {
-		t.Errorf("unexpected errors: %+v", errs)
+// Block comments do not nest: the first */ ends one, whatever /* it holds.
+func TestEdge_BlockCommentsDoNotNest(t *testing.T) {
+	tokens, errs := Tokenize("/* a /* b */")
+	if len(errs) != 0 || len(tokens) != 1 {
+		t.Errorf("one comment: tokens %+v, errors %+v", tokens, errs)
 	}
-	if len(tokens) != 1 || tokens[0].Type != tokEOF {
-		t.Errorf("expected only EOF, got %+v", tokens)
+	if _, err := Parse("SELECT /* a /* b */ 1"); err != nil {
+		t.Error(err)
+	}
+	if _, err := Parse("SELECT 1 /* a /* b */ */"); err == nil {
+		t.Error("the second */ is not part of the comment")
 	}
 }
 
@@ -27,17 +29,6 @@ func TestEdge_UnterminatedBlockComment(t *testing.T) {
 	}
 	if len(tokens) != 1 || tokens[0].Type != tokEOF {
 		t.Errorf("expected only EOF token (comment is hidden), got %+v", tokens)
-	}
-}
-
-func TestEdge_MismatchedBlockCommentDepth(t *testing.T) {
-	// /* /* */  has depth 2 → 1 → 1 (not back to 0). Unterminated.
-	tokens, errs := Tokenize("/* /* */")
-	if len(errs) != 1 {
-		t.Fatalf("expected 1 error, got %d: %+v", len(errs), errs)
-	}
-	if len(tokens) != 1 || tokens[0].Type != tokEOF {
-		t.Errorf("expected only EOF token, got %+v", tokens)
 	}
 }
 

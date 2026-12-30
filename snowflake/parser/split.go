@@ -64,7 +64,7 @@ type construct struct {
 //   - Double-quoted identifiers with "" escape
 //   - $$...$$ dollar strings
 //   - X'...' hex literals
-//   - Line comments (-- and //) and block comments (/* */ including nested)
+//   - Line comments (-- and //) and block comments (/* */)
 //   - Snowflake Scripting blocks, nested and with DECLARE, and the control flow
 //     in them. BEGIN, END, IF, REPEAT and the like are scripting only where a
 //     statement starts; elsewhere they are names or functions
@@ -103,6 +103,8 @@ func Split(input string) []Segment {
 	holdsBody := false // whether the statement can have a block for a body
 	parens := 0        // the parentheses open in the statement
 	prev := tokEOF
+	takesStatement := false      // whether prev is :=, DEFAULT or the ASYNC of a child job
+	parenHoldsStatement := false // whether prev is the ( of r := (...) or ASYNC (...)
 	startStatement := func() { starts, parens = true, 0 }
 
 	tok := l.NextToken()
@@ -112,6 +114,9 @@ func Split(input string) []Segment {
 		starts = false
 		if started {
 			holdsBody = tok.Type == kwCREATE || tok.Type == kwALTER || tok.Type == kwWITH
+		}
+		if tok.Type == kwPROCEDURE && top() == constructDeclare {
+			holdsBody = true // <name> PROCEDURE ... AS BEGIN
 		}
 		inBlock := top() != noConstruct && top() != constructDeclare
 
@@ -140,7 +145,8 @@ func Split(input string) []Segment {
 			holdsBody = holdsBody && parens > 0
 		case kwBEGIN, kwDECLARE:
 			// ALTER ALERT ... MODIFY ACTION BEGIN has no AS.
-			isBody := holdsBody && parens == 0 && (prev == kwAS || prev == kwACTION)
+			isBody := holdsBody && parens == 0 && (prev == kwAS || prev == kwACTION) ||
+				parenHoldsStatement && startsBlockStatement(next)
 			switch {
 			case !started && !isBody:
 				// A name.
@@ -149,7 +155,7 @@ func Split(input string) []Segment {
 				startStatement()
 			case isTCLBeginFollower(next):
 				// A transaction.
-			case top() == constructDeclare:
+			case started && top() == constructDeclare:
 				open[len(open)-1].kind = constructBody
 				startStatement()
 			default:
@@ -204,6 +210,9 @@ func Split(input string) []Segment {
 				open = open[:len(open)-1]
 			}
 		}
+		parenHoldsStatement = top() != noConstruct && tok.Type == int('(') && takesStatement
+		takesStatement = prev == int(':') && tok.Type == int('=') || tok.Type == kwDEFAULT ||
+			tokIsWord(tok, "ASYNC") && (started || takesStatement)
 		prev, tok = tok.Type, next
 	}
 
@@ -230,6 +239,16 @@ func isTCLBeginFollower(tok Token) bool {
 		return true
 	}
 	return false
+}
+
+// startsBlockStatement reports whether tok, after ( BEGIN, starts a statement of
+// a block. After a column named BEGIN, the expression goes on instead.
+func startsBlockStatement(tok Token) bool {
+	switch tok.Type {
+	case kwIS, kwAND, kwOR, kwNOT, kwIN, kwBETWEEN, kwLIKE, kwILIKE, kwRLIKE, kwCOLLATE:
+		return false
+	}
+	return (isNameToken(tok.Type) || tok.Type >= kwABORT) && !tokIsWord(tok, "REGEXP")
 }
 
 // valueFollows reports whether an expression needs a value after a token of

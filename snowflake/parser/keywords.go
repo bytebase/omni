@@ -143,6 +143,51 @@ var keywordReserved = map[int]bool{
 	kwWITH:              true,
 }
 
+// reservedNames holds the reserved keywords that Snowflake still takes as the
+// name of a column, an alias, an argument or a variable. The value says whether
+// an expression can refer to a column of that name without quotes: SELECT left
+// FROM t reads one, SELECT case FROM t does not.
+//
+// The page lists what each keyword cannot name; the server settles the rest.
+//
+// https://docs.snowflake.com/en/sql-reference/reserved-keywords
+var reservedNames = map[int]bool{
+	kwACCOUNT:           true,
+	kwCASE:              false,
+	kwCAST:              false,
+	kwCONNECTION:        true,
+	kwCONSTRAINT:        true,
+	kwCROSS:             true,
+	kwCURRENT_DATE:      false,
+	kwCURRENT_TIME:      false,
+	kwCURRENT_TIMESTAMP: false,
+	kwDATABASE:          true,
+	kwFALSE:             false,
+	kwFULL:              true,
+	kwINNER:             true,
+	kwJOIN:              true,
+	kwLATERAL:           true,
+	kwLEFT:              true,
+	kwNATURAL:           true,
+	kwORGANIZATION:      true,
+	kwRIGHT:             true,
+	kwSCHEMA:            true,
+	kwTRUE:              false,
+	kwTRY_CAST:          false,
+	kwUSING:             true,
+	kwVIEW:              true,
+	kwWHEN:              false,
+}
+
+// isNameToken reports whether a token of type t can be a name.
+func isNameToken(t int) bool {
+	if t == tokIdent || t == tokQuotedIdent {
+		return true
+	}
+	_, named := reservedNames[t]
+	return t >= 700 && (named || !keywordReserved[t])
+}
+
 // keywordMap maps lowercased keyword text to its kw* constant.
 // Generated from /Users/h3n4l/OpenSource/parser/snowflake/SnowflakeLexer.g4
 // via the extraction pipeline in docs/plans/2026-04-07-snowflake-lexer.md.

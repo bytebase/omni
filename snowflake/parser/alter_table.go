@@ -1624,14 +1624,9 @@ func (p *Parser) isColumnNameToken(tokType int) bool {
 	return p.isNonReservedKeyword(tokType)
 }
 
-// isNonReservedKeyword returns true if a keyword token is non-reserved
-// (usable as an identifier without quoting) in Snowflake. This is used to
-// disambiguate comma-separated lists where the next token could be a column
-// name that happens to be a keyword.
+// isNonReservedKeyword returns true if tokType is a keyword that can be a name
+// without quotes. This is used to disambiguate comma-separated lists where the
+// next token could be a column name that happens to be a keyword.
 func (p *Parser) isNonReservedKeyword(tokType int) bool {
-	// keyword tokens start at kwABORT (700); anything below is not a keyword
-	if tokType < kwABORT {
-		return false
-	}
-	return !keywordReserved[tokType]
+	return tokType >= kwABORT && isNameToken(tokType)
 }

@@ -21,7 +21,8 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 
 	// No built-in type is qualified, so a dot makes even TEXT.T a user-defined
 	// type's name.
-	if p.isIdentToken() && p.nextIs('.') {
+	names := p.isIdentToken() && !keywordReserved[tok.Type]
+	if names && p.nextIs('.') {
 		return p.parseUserType()
 	}
 
@@ -290,7 +291,7 @@ func (p *Parser) parseDataType() (*ast.TypeName, error) {
 
 	// A bare LANGUAGE or DEFAULT is the clause after a type that is missing, as
 	// in CREATE FUNCTION f() RETURNS LANGUAGE SQL.
-	case p.isIdentToken() && !p.curIs(kwLANGUAGE) && !p.curIs(kwDEFAULT):
+	case names && !p.curIs(kwLANGUAGE) && !p.curIs(kwDEFAULT):
 		return p.parseUserType()
 	}
 

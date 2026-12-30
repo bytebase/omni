@@ -61,7 +61,8 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		*ast.ScriptIfStmt, *ast.ScriptCaseStmt, *ast.ScriptForStmt,
 		*ast.ScriptWhileStmt, *ast.ScriptRepeatStmt, *ast.ScriptLoopStmt,
 		*ast.ScriptBreakStmt, *ast.ScriptContinueStmt, *ast.ScriptReturnStmt,
-		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt:
+		*ast.ScriptOpenStmt, *ast.ScriptFetchStmt, *ast.ScriptCloseStmt, *ast.ScriptRaiseStmt,
+		*ast.ScriptNullStmt, *ast.ScriptAsyncStmt, *ast.ScriptAwaitStmt, *ast.ScriptCancelStmt:
 		// A USE inside a block, perhaps run conditionally, switches the
 		// database of the statements after the block in a way the span
 		// cannot follow.

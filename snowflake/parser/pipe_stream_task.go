@@ -14,14 +14,10 @@ import (
 // embed other statements:
 //
 //   - PIPE   AS <copy_into_table>          — reuses parseCopyStmt (T5.2).
-//   - TASK   AS <sql>                       — reuses parseStmt (any statement);
-//                                             falls back to verbatim capture for a
-//                                             Snowflake Scripting BEGIN…END /
-//                                             DECLARE…BEGIN…END body or any
-//                                             statement parseStmt cannot yet parse.
+//   - TASK   AS <sql>                       — reuses parseTopStmt (any statement
+//                                             or Snowflake Scripting block).
 //   - ALERT  IF(EXISTS(<query>)) THEN <act> — condition reuses parseQueryExpr; the
-//                                             THEN action reuses parseStmt with the
-//                                             same verbatim fallback.
+//                                             THEN action reuses parseTopStmt.
 //
 // Each object's growable config vocabulary (PIPE's AUTO_INGEST / INTEGRATION /
 // AWS_SNS_TOPIC / ERROR_INTEGRATION; TASK's WAREHOUSE / SCHEDULE / CONFIG /
@@ -499,7 +495,7 @@ func (p *Parser) parseAlterStreamStmt() (ast.Node, error) {
 // The CREATE keyword and OR REPLACE have been consumed; cur is the TASK keyword.
 // The config options (WAREHOUSE / SCHEDULE / CONFIG / OVERLAP_POLICY /
 // session params / …) are captured open-ended, with AFTER / WHEN / AS as the
-// structural anchors. AS's body is captured by parseEmbeddedBody (reuses
+// structural anchors. AS's body is parsed by parseEmbeddedBody (reuses
 // parseStmt, with verbatim fallback for scripting / unsupported bodies).
 func (p *Parser) parseCreateTaskStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
 	p.advance() // consume TASK
@@ -1257,54 +1253,20 @@ func (p *Parser) parseAlterAlertStmt() (ast.Node, error) {
 // Shared helpers
 // ---------------------------------------------------------------------------
 
-// parseEmbeddedBody parses an embedded statement body (TASK's AS <sql>, ALERT's
-// THEN <action>), reusing the top-level parseStmt where it can and falling back
-// to a verbatim capture otherwise. It returns the parsed node (nil on fallback)
-// and the verbatim body source text (always non-empty for a well-formed body).
-//
-// A Snowflake Scripting block (BEGIN…END / DECLARE…BEGIN…END) and any statement
-// parseStmt does not yet support (e.g. CALL) cannot be parsed structurally; for
-// those the parser snapshot is restored and the remaining tokens of the segment
-// are consumed verbatim, so the enclosing statement is never rejected on account
-// of its body. (F3's Split keeps a `… AS BEGIN … END;` body as one segment, so
-// the remaining tokens are exactly the body.)
+// parseEmbeddedBody parses the statement that a TASK runs (AS <sql>) or an ALERT
+// does (THEN <action>), a Snowflake Scripting block included. It returns the
+// statement and its source text.
 func (p *Parser) parseEmbeddedBody() (ast.Node, string, error) {
-	if p.curIs(tokEOF) {
-		// AS / THEN with no body is a syntax error.
-		return nil, "", p.syntaxErrorAtCur()
+	start := p.cur.Loc.Start
+	body, err := p.parseTopStmt()
+	if err != nil {
+		return nil, "", err
 	}
-	bodyStartAbs := p.cur.Loc.Start
-
-	// A BEGIN / DECLARE opener is a scripting block parseStmt cannot parse; go
-	// straight to verbatim capture without attempting (and erroring) parseStmt.
-	if !p.curIs(kwBEGIN) && !p.curIs(kwDECLARE) {
-		snap := p.snapshot()
-		node, err := p.parseStmt()
-		if err == nil && node != nil {
-			return node, p.srcSlice(bodyStartAbs, p.prev.Loc.End), nil
-		}
-		// Unsupported / unparsable body: restore and fall through to verbatim.
-		p.restore(snap)
-	}
-
-	raw := p.captureRawToEOF(bodyStartAbs)
-	return nil, raw, nil
-}
-
-// captureRawToEOF consumes every remaining token of the current segment and
-// returns the verbatim source text from startAbs to the end of the last token.
-func (p *Parser) captureRawToEOF(startAbs int) string {
-	endAbs := startAbs
-	for !p.curIs(tokEOF) {
-		endAbs = p.cur.Loc.End
-		p.advance()
-	}
-	return p.srcSlice(startAbs, endAbs)
+	return body, p.srcSlice(start, p.prev.Loc.End), nil
 }
 
 // parserSnapshot captures enough Parser state to roll back a speculative parse
-// (used by parseEmbeddedBody before attempting parseStmt on a body that may turn
-// out to be unsupported). The Lexer is a value-copyable struct (string + int
+// (used where only the end of a form tells it from another). The Lexer is a value-copyable struct (string + int
 // cursors + an error slice), so a shallow copy plus the buffered-token and
 // error-length fields fully restores the position.
 type parserSnapshot struct {

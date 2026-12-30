@@ -51928,7 +51928,7 @@ reject	undocumented	docs	createTask(,_QNAME)*/,_QNAME_(,_QNAME)*!truncate	CREATE
 reject	undocumented	docs	createTask(,_QNAME)*/,_QNAME_(,_QNAME)*!insert	CREATE TASK a AFTER a, a zzz AS SELECT 1
 accept	accept	docs	createTask(EXECUTE_AS_USER_ID)?/%empty	CREATE TASK a AS SELECT 1
 accept	accept	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID	CREATE TASK a EXECUTE AS USER a AS SELECT 1
-accept	undocumented	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID!drop-1	CREATE TASK a AS USER a AS SELECT 1
+reject	undocumented	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID!drop-1	CREATE TASK a AS USER a AS SELECT 1
 reject	undocumented	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID!drop-2	CREATE TASK a EXECUTE USER a AS SELECT 1
 reject	undocumented	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID!drop-3	CREATE TASK a EXECUTE AS a AS SELECT 1
 reject	undocumented	docs	createTask(EXECUTE_AS_USER_ID)?/EXECUTE_AS_USER_ID!drop-4	CREATE TASK a EXECUTE AS USER AS SELECT 1

@@ -28,7 +28,7 @@ import (
 // in multilineString mode (split.go), so those segment correctly and parse via
 // the normal Split path; corpusWholeFile is consequently empty.
 //
-// Coverage snapshot: 650/657 files parse clean (all via Split), 7 files
+// Coverage snapshot: 655/657 files parse clean (all via Split), 2 files
 // skipped (categorized below). Since the strict trailing-token check landed
 // in parseSingle, "parses clean" additionally proves every statement consumes
 // its input to the end — a prefix-parse with silently-dropped trailing tokens
@@ -169,10 +169,8 @@ var corpusWholeFile = map[string]string{}
 //
 // Grouped by root cause. Counts in comments are at authoring time.
 var corpusSkips = map[string]string{
-	// --- RESIDUAL GAP: Snowflake Scripting ---
-	// example_04 assigns a RESULTSET from a statement in parentheses,
-	// `rs := (EXECUTE IMMEDIATE :bind USING (...))`.
-	"official/execute-immediate/example_04.sql": "RESIDUAL GAP: rs := (EXECUTE IMMEDIATE :bind USING (...)), a parenthesized statement as a value",
+	// --- MALFORMED: docs ellipsis ---
+	"official/create-task/example_10.sql": "MALFORMED: the task's block holds a literal `...` for statements left out",
 
 	// --- MALFORMED: docs typo, surfaced by the strict trailing-token check ---
 	// The example's SELECT list is missing the comma between

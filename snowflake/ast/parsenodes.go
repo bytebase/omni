@@ -4459,13 +4459,8 @@ var (
 // Embedded bodies are handled by REUSING the existing statement parsers rather
 // than reinventing them: PIPE's body is parsed by parseCopyStmt, ALERT's
 // condition by parseQueryExpr, and TASK's body / ALERT's action by the top-level
-// parseStmt. Because a TASK body may be a Snowflake Scripting block
-// (BEGIN…END / DECLARE…BEGIN…END) or any statement parseStmt does not yet
-// support (e.g. CALL), those bodies additionally retain the verbatim source text
-// (BodyRaw / ActionRaw) and tolerate a nil parsed node — the statement is never
-// rejected on account of an unsupported body. (F3's Split already keeps a
-// `... AS BEGIN … END;` body as one segment, so the body text runs to the
-// segment end.)
+// parser, a Snowflake Scripting block included. BodyRaw / ActionRaw keep the
+// body's source text beside the parsed node.
 
 // PipeOption / StreamOption / TaskOption / AlertOption are all CopyOption — the
 // shared open-ended `KEY = <value>` option type. The aliases below exist only to
@@ -4630,12 +4625,9 @@ type AlterStreamStmt struct {
 // Options holds every config parameter that precedes AFTER/WHEN/AS, open-ended,
 // preserving source order. After holds the AFTER predecessor list (object names;
 // the corpus uses bare identifiers while the docs spell them as strings — object
-// names cover both). When holds the optional WHEN predicate expression. Body /
-// BodyRaw hold the AS body: Body is the parsed statement (a SELECT / INSERT /
-// etc.) when parseStmt supports it, and nil for a Snowflake Scripting block
-// (BEGIN…END / DECLARE…BEGIN…END) or any other unsupported body; BodyRaw always
-// holds the verbatim body source text so consumers retain it regardless. Tags
-// holds the [WITH] TAG assignments.
+// names cover both). When holds the optional WHEN predicate expression. Body is
+// the parsed AS body, a statement or a Snowflake Scripting block, and BodyRaw its
+// source text. Tags holds the [WITH] TAG assignments.
 //
 // Contacts holds WITH CONTACT's <purpose> = <contact> entries.
 //
@@ -4651,8 +4643,8 @@ type CreateTaskStmt struct {
 	Options     []*CopyOption    // WAREHOUSE / SCHEDULE / CONFIG / session params / ...
 	After       []*ObjectName    // AFTER <predecessor> [, ...]; nil if absent
 	When        Node             // WHEN <boolean_expr>; nil if absent
-	Body        Node             // AS <sql> parsed statement; nil for an unsupported/scripting body
-	BodyRaw     string           // verbatim AS body source text (always set)
+	Body        Node             // AS <sql> parsed statement; nil only for the CLONE form
+	BodyRaw     string           // verbatim AS body source text; empty for the CLONE form
 	Clone       *ObjectName      // CLONE <source_task>; non-nil only for the CLONE form
 	Loc
 }
@@ -4699,7 +4691,7 @@ type AlterTaskStmt struct {
 	UnsetTags  []*ObjectName    // UNSET TAG names; for AlterTaskUnsetTag
 	UnsetProps []string         // UNSET <property> names; for AlterTaskUnset
 	When       Node             // MODIFY WHEN <expr>; for AlterTaskModifyWhen
-	Body       Node             // MODIFY AS <sql> parsed statement; nil for an unsupported/scripting body
+	Body       Node             // MODIFY AS <sql> parsed statement; set for AlterTaskModifyAs
 	BodyRaw    string           // verbatim MODIFY AS body source text; set for AlterTaskModifyAs
 	Loc
 }
@@ -4721,9 +4713,8 @@ type AlterTaskStmt struct {
 // (WAREHOUSE is optional for serverless alerts and SCHEDULE's value vocabulary
 // grows), matching the open-ended philosophy. Condition holds the query inside
 // IF(EXISTS(<condition>)) (a SELECT / SHOW / CALL; parsed via parseQueryExpr for
-// the SELECT case). Action / ActionRaw hold the THEN body: Action is the parsed
-// statement when parseStmt supports it, nil otherwise; ActionRaw always holds the
-// verbatim action source text.
+// the SELECT case). Action is the parsed THEN body, a statement or a Snowflake
+// Scripting block, and ActionRaw its source text.
 //
 // CREATE ALERT also has a CLONE form (CREATE [OR REPLACE] ALERT <name> CLONE
 // <source_alert>), recorded via Clone, and a template form (CREATE ... ALERT
@@ -4740,7 +4731,7 @@ type CreateAlertStmt struct {
 	Options      []*CopyOption    // WAREHOUSE / SCHEDULE / COMMENT / CONFIG / RUNBOOK / ...
 	Condition    Node             // IF(EXISTS(<condition>)) query; nil only if unparsed
 	ConditionRaw string           // verbatim condition source text (set unless Clone or Template)
-	Action       Node             // THEN <action> parsed statement; nil for an unsupported body
+	Action       Node             // THEN <action> parsed statement (set unless Clone or Template)
 	ActionRaw    string           // verbatim THEN action source text (set unless Clone or Template)
 	Loc
 }
@@ -4780,7 +4771,7 @@ type AlterAlertStmt struct {
 	UnsetProps   []string         // UNSET <property> names; for AlterAlertUnset
 	Condition    Node             // MODIFY CONDITION EXISTS (<query>); for AlterAlertModifyCondition
 	ConditionRaw string           // verbatim condition source text; set for AlterAlertModifyCondition
-	ActionBody   Node             // MODIFY ACTION <action> parsed statement; nil for an unsupported body
+	ActionBody   Node             // MODIFY ACTION <action> parsed statement; set for AlterAlertModifyAction
 	ActionRaw    string           // verbatim MODIFY ACTION source text; set for AlterAlertModifyAction
 	Loc
 }
@@ -6153,23 +6144,30 @@ const (
 	ScriptDeclResultset
 	// ScriptDeclException is `<name> EXCEPTION [ ( <number>, '<message>' ) ]`.
 	ScriptDeclException
+	// ScriptDeclProcedure is `<name> PROCEDURE ( ... ) RETURNS ... AS <body>`,
+	// in DECLARE only.
+	ScriptDeclProcedure
 )
 
 // ScriptDeclaration is one entry in a DECLARE section. The active fields depend
 // on Kind:
 //
 //	ScriptDeclVar       — Name, optional Type, optional Default (the := / DEFAULT value)
-//	ScriptDeclCursor    — Name, Query (the SELECT after CURSOR FOR)
-//	ScriptDeclResultset — Name, optional Query (the ( <query> ) after := / DEFAULT), Async
+//	ScriptDeclCursor    — Name, and Query (the query or CALL after CURSOR FOR) or Source
+//	ScriptDeclResultset — Name, optional Query (the ( <statement> ) after := / DEFAULT), Async
 //	ScriptDeclException — Name, optional ExcArgs (the ( number, 'message' ) expr list)
+//	ScriptDeclProcedure — Name, Procedure
 type ScriptDeclaration struct {
 	Kind    ScriptDeclKind
 	Name    Ident
-	Type    *TypeName // ScriptDeclVar only; nil when the type is inferred from the value
+	Type    *TypeName // ScriptDeclVar only; nil when left out
 	Default Node      // ScriptDeclVar value (DEFAULT / := expr); nil if none
-	Query   Node      // ScriptDeclCursor query; ScriptDeclResultset query; nil otherwise
+	Query   Node      // the statement a ScriptDeclCursor or ScriptDeclResultset reads; nil if none
+	Source  Ident     // ScriptDeclCursor: the RESULTSET of CURSOR FOR <resultset>
 	Async   bool      // ScriptDeclResultset: the ASYNC modifier was present
 	ExcArgs []Node    // ScriptDeclException ( number, 'message' ) args; nil if none
+
+	Procedure *CreateRoutineStmt // ScriptDeclProcedure only
 	Loc
 }
 
@@ -6191,41 +6189,44 @@ type ScriptBlockStmt struct {
 
 // ScriptExceptionHandler is one WHEN clause in an EXCEPTION section:
 //
-//	WHEN <exc_name> [ OR <exc_name> ... ] THEN <stmts>
-//	WHEN OTHER THEN <stmts>
-//
-// Other is true for the `WHEN OTHER` catch-all (in which case Names is nil).
+//	WHEN { <exc_name> | OTHER } [ OR ... ] [ { EXIT | CONTINUE } ] THEN <stmts>
 type ScriptExceptionHandler struct {
-	Names []Ident // exception names (OR-separated); nil when Other is true
-	Other bool    // WHEN OTHER catch-all
-	Body  []Node  // statements after THEN
+	Names    []Ident // exception names, without OTHER; nil if none
+	Other    bool    // OTHER is among the names
+	Continue bool    // CONTINUE: the block goes on after the statement that failed; EXIT is the default
+	Body     []Node  // statements after THEN
 	Loc
 }
 
-// ScriptAssignStmt represents a scripting assignment `<var> := <expr>`. The
-// target may be a qualified name (e.g. a RESULTSET) but is captured as a plain
-// Ident path component; only single-identifier targets occur in practice.
+// ScriptAssignStmt represents a scripting assignment:
+//
+//	<var> := <expr>
+//	<resultset> := [ ASYNC ] ( <statement> )
+//
+// Value is an expression, a query in parentheses included, or the statement
+// inside the parentheses when no expression reads as it does.
 type ScriptAssignStmt struct {
 	Target Ident
 	Value  Node
+	Async  bool // ASYNC before a statement
 	Loc
 }
 
 // ScriptLetStmt represents a LET declaration-statement inside a block:
 //
-//	LET <var> [ <type> ] { DEFAULT | := } <expr>
-//	LET <cursor> CURSOR FOR <query>
-//	LET <resultset> RESULTSET { DEFAULT | := } [ ASYNC ] ( <query> )
+//	LET <declaration>
 //
-// Kind reuses ScriptDeclKind (LET cannot declare an EXCEPTION; only Var /
-// Cursor / Resultset are valid). The active fields mirror ScriptDeclaration.
+// It declares what a DECLARE section does, except a procedure, and its fields
+// are those of ScriptDeclaration.
 type ScriptLetStmt struct {
 	Kind    ScriptDeclKind
 	Name    Ident
-	Type    *TypeName // Var only; nil when inferred
-	Default Node      // Var value; nil if none (a LET var always has a value, but kept Node-typed)
-	Query   Node      // Cursor / Resultset query
-	Async   bool      // Resultset ASYNC
+	Type    *TypeName
+	Default Node
+	Query   Node
+	Source  Ident
+	Async   bool
+	ExcArgs []Node
 	Loc
 }
 
@@ -6280,21 +6281,22 @@ type ScriptForKind int
 const (
 	// ScriptForCounter is `FOR <var> IN [ REVERSE ] <start> TO <end> { DO | LOOP } ... END { FOR | LOOP }`.
 	ScriptForCounter ScriptForKind = iota
-	// ScriptForCursor is `FOR <row> IN { <cursor> | <resultset> } DO ... END FOR`.
+	// ScriptForCursor is `FOR <row> IN <source> { DO | LOOP } ... END { FOR | LOOP }`.
 	ScriptForCursor
 )
 
 // ScriptForStmt represents a FOR loop in either form.
 //
 // Counter form fields: Var, Reverse, Start, End.
-// Cursor form fields:  Var, Source (the cursor / resultset name).
+// Cursor form fields:  Var, Source (a cursor, a RESULTSET or a query in
+// parentheses, read as an expression).
 type ScriptForStmt struct {
 	Kind    ScriptForKind
 	Var     Ident
-	Reverse bool  // counter form: the REVERSE modifier
-	Start   Node  // counter form: lower bound
-	End     Node  // counter form: upper bound
-	Source  Ident // cursor form: the cursor / resultset name
+	Reverse bool // counter form: the REVERSE modifier
+	Start   Node // counter form: lower bound
+	End     Node // counter form: upper bound
+	Source  Node // cursor form: what the loop reads
 	Body    []Node
 	Label   Ident // optional label after END; zero Ident when absent
 	Loc
@@ -6338,7 +6340,7 @@ type ScriptContinueStmt struct {
 }
 
 // ScriptReturnStmt represents `RETURN [ <expr> ]`. Value is nil for a bare
-// RETURN.
+// RETURN, and a call of TABLE for RETURN TABLE( <resultset> ).
 type ScriptReturnStmt struct {
 	Value Node
 	Loc
@@ -6371,6 +6373,31 @@ type ScriptRaiseStmt struct {
 	Loc
 }
 
+// ScriptNullStmt represents `NULL`, which does nothing.
+type ScriptNullStmt struct {
+	Loc
+}
+
+// ScriptAsyncStmt represents `ASYNC ( <statement> )`, which runs the statement
+// as a child job and does not wait for it.
+type ScriptAsyncStmt struct {
+	Stmt Node
+	Loc
+}
+
+// ScriptAwaitStmt represents `AWAIT { ALL | <resultset> }`.
+type ScriptAwaitStmt struct {
+	All  bool
+	Name Ident // the RESULTSET whose job to wait for; zero Ident for ALL
+	Loc
+}
+
+// ScriptCancelStmt represents `CANCEL <resultset>`.
+type ScriptCancelStmt struct {
+	Name Ident
+	Loc
+}
+
 // Compile-time assertions for Snowflake Scripting nodes (T7.1).
 var (
 	_ Node = (*ScriptDeclaration)(nil)
@@ -6393,6 +6420,10 @@ var (
 	_ Node = (*ScriptFetchStmt)(nil)
 	_ Node = (*ScriptCloseStmt)(nil)
 	_ Node = (*ScriptRaiseStmt)(nil)
+	_ Node = (*ScriptNullStmt)(nil)
+	_ Node = (*ScriptAsyncStmt)(nil)
+	_ Node = (*ScriptAwaitStmt)(nil)
+	_ Node = (*ScriptCancelStmt)(nil)
 )
 
 // ---------------------------------------------------------------------------

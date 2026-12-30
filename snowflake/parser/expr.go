@@ -632,13 +632,14 @@ func (p *Parser) parseTypedLiteral() (ast.Node, error) {
 }
 
 // isIdentToken reports whether the current token is usable as an identifier
-// in expression context: tokIdent, tokQuotedIdent, or a non-reserved keyword.
+// in expression context: tokIdent, tokQuotedIdent, or a keyword that can name a
+// column there (reservedNames).
 func (p *Parser) isIdentToken() bool {
 	switch {
 	case p.curIs(tokIdent), p.curIs(tokQuotedIdent):
 		return true
 	}
-	return p.cur.Type >= 700 && !keywordReserved[p.cur.Type]
+	return p.cur.Type >= 700 && (!keywordReserved[p.cur.Type] || reservedNames[p.cur.Type])
 }
 
 // ---------------------------------------------------------------------------
@@ -1509,7 +1510,7 @@ func (p *Parser) tryLambdaParams() (params []ast.Ident, types []*ast.TypeName, o
 	}
 	typed := false
 	for {
-		if !p.isIdentToken() {
+		if !isNameToken(p.cur.Type) {
 			return nil, nil, false
 		}
 		name, err := p.parseIdent()
@@ -2031,11 +2032,14 @@ func (p *Parser) isFollowing() bool {
 // Access operators
 // ---------------------------------------------------------------------------
 
-// parseColonAccess parses : field (JSON path access).
+// parseColonAccess parses : field (JSON path access). Any keyword can name a
+// field.
+//
+// https://docs.snowflake.com/en/user-guide/querying-semistructured
 func (p *Parser) parseColonAccess(left ast.Node) (ast.Node, error) {
 	p.advance() // consume ':'
 
-	ident, err := p.parseIdent()
+	ident, err := p.parseNamePart()
 	if err != nil {
 		return nil, err
 	}
@@ -2074,8 +2078,7 @@ func (p *Parser) parseBracketAccess(left ast.Node) (ast.Node, error) {
 func (p *Parser) parseDotAccess(left ast.Node) (ast.Node, error) {
 	p.advance() // consume '.'
 
-	// In dot access context, allow '$' prefix identifiers and general identifiers.
-	ident, err := p.parseIdent()
+	ident, err := p.parseNamePart()
 	if err != nil {
 		return nil, err
 	}
@@ -2158,7 +2161,7 @@ func (p *Parser) parseFuncArgList(ofTable bool) ([]ast.Node, error) {
 // expression. The value of a named argument may be any expression (so casts,
 // `$N` refs, colon paths, nested calls compose through).
 func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
-	if p.isIdentToken() && p.nextIs(tokAssoc) {
+	if isNameToken(p.cur.Type) && p.nextIs(tokAssoc) {
 		start := p.cur.Loc.Start
 		name, err := p.parseIdent()
 		if err != nil {
@@ -2183,7 +2186,7 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 	if ofTable && p.curIs(kwTABLE) {
 		return p.parseTableArg()
 	}
-	if next := p.peekNext().Type; p.curIs('(') || p.isIdentToken() && (next == tokArrow || next == tokIdent || next >= 700) {
+	if next := p.peekNext().Type; p.curIs('(') || isNameToken(p.cur.Type) && (next == tokArrow || next == tokIdent || next >= 700) {
 		start := p.cur.Loc.Start
 		if params, types, ok := p.tryLambdaParams(); ok {
 			body, err := p.parseExpr()

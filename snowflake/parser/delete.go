@@ -32,7 +32,7 @@ func (p *Parser) parseDeleteStmt() (*ast.DeleteStmt, error) {
 	}
 
 	// Optional table alias
-	alias, hasAlias := p.parseOptionalAlias()
+	alias, hasAlias := p.parseTargetAlias()
 	if hasAlias {
 		stmt.Alias = alias
 	}

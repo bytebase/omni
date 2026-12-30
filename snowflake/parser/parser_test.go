@@ -74,7 +74,7 @@ func TestParse_CommentOnly(t *testing.T) {
 		{name: "line comment", input: "-- comment\n", wantStmtCnt: 0, wantErrCnt: 0},
 		{name: "block comment", input: "/* comment */", wantStmtCnt: 0, wantErrCnt: 0},
 		{name: "slash line comment", input: "// comment\n", wantStmtCnt: 0, wantErrCnt: 0},
-		{name: "nested block", input: "/* outer /* inner */ still */", wantStmtCnt: 0, wantErrCnt: 0},
+		{name: "block comment holding /*", input: "/* outer /* inner */", wantStmtCnt: 0, wantErrCnt: 0},
 	}
 	for _, c := range cases {
 		runParseBestEffortCase(t, c)
