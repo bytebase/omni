@@ -243,6 +243,21 @@ func TestDatabaseDefinitionOrdersCalledOverloads(t *testing.T) {
 		}}))
 		requireOrder(t, text, "S.F(A INT", "S.F(A VARCHAR", "S.A()")
 	})
+	for _, types := range [][2]string{
+		{"S.T1", "S.T2"},
+		{"MAP(VARCHAR, INT)", "MAP(VARCHAR, DATE)"},
+		{"PERIOD(DATE)", "PERIOD(TIME)"},
+		{"INTERVAL YEAR", "INTERVAL DAY"},
+	} {
+		t.Run("types of one kind, "+types[1], func(t *testing.T) {
+			text := render(t, database(&metadatapb.SchemaMetadata{Name: "S", Functions: []*metadatapb.FunctionMetadata{
+				{Name: "A", Definition: "create function D.S.A() returns INT as 'select max(D.S.F(X::" + types[1] + ")) from D.S.T'"},
+				{Name: "F", Definition: "create function D.S.F(A " + types[0] + ") returns INT as '1'"},
+				{Name: "F", Definition: "create function D.S.F(A " + types[1] + ") returns INT as '1'"},
+			}}))
+			requireOrder(t, text, "S.F(A "+types[0], "S.F(A "+types[1], "S.A()")
+		})
+	}
 }
 
 func TestArgumentsOf(t *testing.T) {
