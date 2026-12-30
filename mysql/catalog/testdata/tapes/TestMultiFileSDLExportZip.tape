@@ -4822,6 +4822,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -4834,6 +4843,15 @@
 | sakila
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -6485,37 +6503,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_1
+| sakila/fts_0000000000002111_0000000000005584_index_1
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_2
+| sakila/fts_0000000000002111_0000000000005584_index_2
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_3
+| sakila/fts_0000000000002111_0000000000005584_index_3
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_4
+| sakila/fts_0000000000002111_0000000000005584_index_4
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_5
+| sakila/fts_0000000000002111_0000000000005584_index_5
 < row
 : bytes
-| sakila/fts_00000000000020de_000000000000553f_index_6
+| sakila/fts_0000000000002111_0000000000005584_index_6
 < row
 : bytes
-| sakila/fts_00000000000020de_being_deleted
+| sakila/fts_0000000000002111_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000020de_being_deleted_cache
+| sakila/fts_0000000000002111_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000020de_config
+| sakila/fts_0000000000002111_config
 < row
 : bytes
-| sakila/fts_00000000000020de_deleted
+| sakila/fts_0000000000002111_deleted
 < row
 : bytes
-| sakila/fts_00000000000020de_deleted_cache
+| sakila/fts_0000000000002111_deleted_cache
 < row
 : bytes
 | sakila/inventory

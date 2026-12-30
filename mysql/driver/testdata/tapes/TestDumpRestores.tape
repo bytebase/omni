@@ -117,6 +117,20 @@
 | END;
 < ok 0 0
 > exec
+| CREATE EVENT ev_once
+| ON SCHEDULE AT '2035-06-01 12:00:00'
+| ON COMPLETION PRESERVE
+| DISABLE ON SLAVE
+| COMMENT 'owner''s \\new once'
+| DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%');
+< ok 0 0
+> exec
+| CREATE EVENT ev_window
+| ON SCHEDULE EVERY '1 12:30:00' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
+| DISABLE
+| DO DELETE FROM orders WHERE total < 0;
+< ok 0 0
+> exec
 | SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
@@ -1356,6 +1370,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -1368,6 +1391,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -1375,6 +1407,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -1384,7 +1492,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -1404,6 +1514,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes
@@ -2347,9 +2503,57 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
+| CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -3630,6 +3834,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -3642,6 +3855,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -3649,6 +3871,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -3658,7 +3956,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -3678,6 +3978,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes
@@ -4524,6 +4870,20 @@
 | END;
 < ok 0 0
 > exec
+| CREATE EVENT ev_once
+| ON SCHEDULE AT '2035-06-01 12:00:00'
+| ON COMPLETION PRESERVE
+| DISABLE ON SLAVE
+| COMMENT 'owner''s \\new once'
+| DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%');
+< ok 0 0
+> exec
+| CREATE EVENT ev_window
+| ON SCHEDULE EVERY '1 12:30:00' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
+| DISABLE
+| DO DELETE FROM orders WHERE total < 0;
+< ok 0 0
+> exec
 | SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
@@ -5763,6 +6123,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -5775,6 +6144,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -5782,6 +6160,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -5791,7 +6245,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -5811,6 +6267,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes
@@ -6754,9 +7256,57 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
+| CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -8037,6 +8587,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -8049,6 +8608,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -8056,6 +8624,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| SLAVESIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -8065,7 +8709,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -8085,6 +8731,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes
@@ -8931,6 +9623,20 @@
 | END;
 < ok 0 0
 > exec
+| CREATE EVENT ev_once
+| ON SCHEDULE AT '2035-06-01 12:00:00'
+| ON COMPLETION PRESERVE
+| DISABLE ON SLAVE
+| COMMENT 'owner''s \\new once'
+| DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%');
+< ok 0 0
+> exec
+| CREATE EVENT ev_window
+| ON SCHEDULE EVERY '1 12:30:00' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00'
+| DISABLE
+| DO DELETE FROM orders WHERE total < 0;
+< ok 0 0
+> exec
 | SET @omni_saved_sql_mode = @@SESSION.sql_mode, SESSION sql_mode = ''
 < ok 0 0
 > query
@@ -10170,6 +10876,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -10182,6 +10897,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -10189,6 +10913,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| REPLICA_SIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -10198,7 +10998,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -10218,6 +11020,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON REPLICA COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes
@@ -11161,9 +12009,57 @@
 | SET time_zone = 'SYSTEM'
 < ok 0 0
 > exec
-| CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
+| CREATE EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON SLAVE COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+< ok 0 0
+> exec
+| SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
+< ok 0 0
+> exec
+| SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
+< ok 0 0
+> exec
+| SET character_set_client = utf8mb4
+< ok 0 0
+> exec
+| SET character_set_results = utf8mb4
+< ok 0 0
+> exec
+| SET collation_connection = utf8mb4_general_ci
+< ok 0 0
+> exec
+| SET sql_mode = 'ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION'
+< ok 0 0
+> exec
+| SET time_zone = 'SYSTEM'
+< ok 0 0
+> exec
+| CREATE EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 < ok 0 0
 > exec
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
@@ -12444,6 +13340,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -12456,6 +13361,15 @@
 | omni_dump_roundtrip
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "VARCHAR" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -12463,6 +13377,82 @@
 < row
 : bytes
 | ev_daily_check
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+|
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_once
+: bytes
+| root@%
+: bytes
+| 2035-06-01 12:00:00
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+| REPLICA_SIDE_DISABLED
+: bytes
+| PRESERVE
+: bytes
+| owner's \new once
+: bytes
+| SYSTEM
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+< row
+: bytes
+| ev_window
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| '1 12:30:0'
+: bytes
+| DAY_SECOND
+: bytes
+| 2030-01-01 00:00:00
+: bytes
+| 2031-01-01 00:00:00
+: bytes
+| DISABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -12472,7 +13462,9 @@
 : bytes
 | utf8mb4_general_ci
 > query
-| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_daily_check`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_once`;
+| SHOW CREATE EVENT `omni_dump_roundtrip`.`ev_window`
 < result
 < column "Event" "VARCHAR" "string"
 < column "sql_mode" "VARCHAR" "string"
@@ -12492,6 +13484,52 @@
 | CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN
 | 	DELETE FROM orders WHERE total < 0;
 | END
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_once
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_once` ON SCHEDULE AT '2035-06-01 12:00:00' ON COMPLETION PRESERVE DISABLE ON REPLICA COMMENT 'owner''s \\new once' DO DELETE FROM orders WHERE total = LENGTH('it''s \\\\ 50%')
+: bytes
+| utf8mb4
+: bytes
+| utf8mb4_general_ci
+: bytes
+| utf8mb4_0900_ai_ci
+< result
+< column "Event" "VARCHAR" "string"
+< column "sql_mode" "VARCHAR" "string"
+< column "time_zone" "VARCHAR" "string"
+< column "Create Event" "VARCHAR" "string"
+< column "character_set_client" "VARCHAR" "string"
+< column "collation_connection" "VARCHAR" "string"
+< column "Database Collation" "VARCHAR" "string"
+< row
+: bytes
+| ev_window
+: bytes
+| ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
+: bytes
+| SYSTEM
+: bytes
+| CREATE DEFINER=`root`@`%` EVENT `ev_window` ON SCHEDULE EVERY '1 12:30:0' DAY_SECOND STARTS '2030-01-01 00:00:00' ENDS '2031-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO DELETE FROM orders WHERE total < 0
 : bytes
 | utf8mb4
 : bytes

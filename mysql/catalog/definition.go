@@ -202,9 +202,9 @@ func ProcedureDefinition(procedure *metadata.ProcedureMetadata) (string, error) 
 }
 
 func writeEvent(out io.Writer, event *metadata.EventMetadata) error {
-	// An event synced without its CREATE EVENT, as on OceanBase, has nothing faithful to write.
-	if event.Definition == "" {
-		return nil
+	statement, err := eventStatement(event, noBackslashEscapes(event.SqlMode))
+	if err != nil || statement == "" {
+		return err
 	}
 	// Header.
 	if _, err := io.WriteString(out, emptyCommentLine); err != nil {
@@ -235,7 +235,7 @@ func writeEvent(out io.Writer, event *metadata.EventMetadata) error {
 	}
 
 	// Definition.
-	if _, err := io.WriteString(out, event.Definition); err != nil {
+	if _, err := io.WriteString(out, statement); err != nil {
 		return err
 	}
 
@@ -2020,18 +2020,16 @@ func sortTriggersSDL(triggers []*metadata.TriggerMetadata) map[*metadata.Trigger
 	return follows
 }
 
-// writeEventSDL emits a scheduled event. The synced Definition is the full
-// SHOW CREATE EVENT text, which (unlike functions/procedures) still carries the
-// DEFINER clause, so it is stripped here to match omni's DEFINER-agnostic event
-// identity. The schedule's auto-injected STARTS '<create-time>' is left intact: omni's
-// event differ normalizes STARTS out of the canonical schedule key, so it does not
-// perturb the no-op.
+// writeEventSDL emits a scheduled event, whose DEFINER a script leaves out and
+// the event differ ignores. The STARTS that the server adds to a schedule stays:
+// the differ leaves it out of the schedule it compares.
 func writeEventSDL(buf *strings.Builder, event *metadata.EventMetadata) error {
-	def := strings.TrimSpace(stripLeadingDefiner(event.Definition))
-	if def == "" {
-		return nil
+	// writeProgramSDL frames only a statement whose sql_mode reads as text.
+	statement, err := eventStatement(event, sqlModeReadsAsText(event.SqlMode) && noBackslashEscapes(event.SqlMode))
+	if err != nil || statement == "" {
+		return err
 	}
-	return writeProgramSDL(buf, def, event.SqlMode)
+	return writeProgramSDL(buf, statement, event.SqlMode)
 }
 
 // stripLeadingDefiner removes a leading `CREATE DEFINER=<account> ` clause from a

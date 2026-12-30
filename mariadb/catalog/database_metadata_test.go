@@ -273,7 +273,8 @@ func TestDatabaseMetadataFull(t *testing.T) {
 	require.Len(t, s.Events, 1)
 	require.Equal(t, "ev_daily", s.Events[0].Name)
 	require.Equal(t, "daily job", s.Events[0].Comment)
-	require.Contains(t, s.Events[0].Definition, "EVENT `ev_daily`")
+	require.Empty(t, s.Events[0].GetDefinition())
+	require.NotEmpty(t, s.Events[0].Body)
 
 	// Round-trip through LoadMetadataInto preserves objects cleanly with empty Diff.
 	reloaded := New()
@@ -368,7 +369,9 @@ func TestDatabaseMetadataSessionContext(t *testing.T) {
 			}},
 			Events: []*metadata.EventMetadata{{
 				Name:                "ev",
-				Definition:          "CREATE EVENT `ev` ON SCHEDULE AT '2026-01-01 00:00:00' DO SELECT 1",
+				ExecuteAt:           "2026-01-01 00:00:00",
+				Status:              metadata.EventMetadata_STATUS_ENABLED,
+				Body:                "SELECT 1",
 				SqlMode:             "NO_ENGINE_SUBSTITUTION",
 				CharacterSetClient:  "utf8mb4",
 				CollationConnection: "utf8mb4_bin",

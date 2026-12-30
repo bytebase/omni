@@ -892,23 +892,15 @@ func withoutTables(tables []*metadatapb.TableMetadata, names []string) []*metada
 	return kept
 }
 
-// eventRow is the part of information_schema.EVENTS that states an event.
-type eventRow struct {
-	name, eventType, executeAt, intervalValue, intervalField string
-	starts, ends, status, onCompletion, comment              string
-	timeZone, sqlMode, definition                            string
-}
-
-// getEventList reads events from information_schema.EVENTS, which states the schedule,
-// whether the event is enabled, and the body. OceanBase rejects SHOW CREATE EVENT, so the
-// statement the dump writes is built here from those columns.
+// getEventList reads events from information_schema.EVENTS, which states each part.
+// OceanBase rejects SHOW CREATE EVENT.
 func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*metadatapb.EventMetadata, error) {
 	// A caller may open its connection with parseTime, which returns a temporal column as
 	// a time.Time; the cast keeps the scan on a string.
 	const query = `
 		SELECT
 			EVENT_NAME,
-			EVENT_TYPE,
+			IFNULL(DEFINER, ''),
 			IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
 			IFNULL(INTERVAL_VALUE, ''),
 			IFNULL(INTERVAL_FIELD, ''),
@@ -935,35 +927,34 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	// apart. The event's name is the same, so the sync keeps the first.
 	seen := make(map[string]bool)
 	for rows.Next() {
-		r := &eventRow{}
+		event := &metadatapb.EventMetadata{}
+		var status, onCompletion, definition string
 		if err := rows.Scan(
-			&r.name,
-			&r.eventType,
-			&r.executeAt,
-			&r.intervalValue,
-			&r.intervalField,
-			&r.starts,
-			&r.ends,
-			&r.status,
-			&r.onCompletion,
-			&r.comment,
-			&r.timeZone,
-			&r.sqlMode,
-			&r.definition,
+			&event.Name,
+			&event.Definer,
+			&event.ExecuteAt,
+			&event.IntervalValue,
+			&event.IntervalField,
+			&event.Starts,
+			&event.Ends,
+			&status,
+			&onCompletion,
+			&event.Comment,
+			&event.TimeZone,
+			&event.SqlMode,
+			&definition,
 		); err != nil {
 			return nil, err
 		}
-		if seen[r.name] {
+		if seen[event.Name] {
 			continue
 		}
-		seen[r.name] = true
-		events = append(events, &metadatapb.EventMetadata{
-			Name:       r.name,
-			Definition: createEventStatement(r),
-			TimeZone:   r.timeZone,
-			SqlMode:    r.sqlMode,
-			Comment:    r.comment,
-		})
+		seen[event.Name] = true
+		event.IntervalValue = strings.Trim(event.IntervalValue, "'")
+		event.Status = eventStatus(status)
+		event.OnCompletionPreserve = strings.EqualFold(onCompletion, "PRESERVE")
+		event.Body = eventBody(definition)
+		events = append(events, event)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
@@ -971,39 +962,12 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 	return events, nil
 }
 
-// createEventStatement builds the CREATE EVENT statement one information_schema.EVENTS row
-// states, which is what the dump writes back. It answers "" for a row without a body: an
-// event the account may not read has nothing faithful to write.
-func createEventStatement(r *eventRow) string {
-	body := strings.TrimSuffix(strings.TrimSpace(r.definition), ";")
-	if body == "" {
-		return ""
-	}
-	var b strings.Builder
-	fmt.Fprintf(&b, "CREATE EVENT %s ON SCHEDULE ", quoteBacktick(r.name))
-	if strings.EqualFold(r.eventType, "ONE TIME") {
-		fmt.Fprintf(&b, "AT '%s'", r.executeAt)
-	} else {
-		fmt.Fprintf(&b, "EVERY %s %s", r.intervalValue, r.intervalField)
-		if r.starts != "" {
-			fmt.Fprintf(&b, " STARTS '%s'", r.starts)
-		}
-		if r.ends != "" {
-			fmt.Fprintf(&b, " ENDS '%s'", r.ends)
-		}
-	}
-	if r.onCompletion != "" {
-		fmt.Fprintf(&b, " ON COMPLETION %s", r.onCompletion)
-	}
-	if strings.EqualFold(r.status, "DISABLED") {
-		b.WriteString(" DISABLE")
-	}
-	if r.comment != "" {
-		fmt.Fprintf(&b, " COMMENT '%s'", escapeEventComment(r.comment, r.sqlMode))
-	}
-	// OceanBase stores a BEGIN ... END body as its statements alone, each ending in a
-	// semicolon, and takes the statements after the first as statements of their own
-	// unless BEGIN ... END encloses them again.
+// eventBody returns the statement an event runs, from its EVENT_DEFINITION. OceanBase
+// stores a BEGIN ... END body as its statements alone, each ending in a semicolon, and
+// takes the statements after the first as statements of their own unless BEGIN ... END
+// encloses them again.
+func eventBody(definition string) string {
+	body := strings.TrimSuffix(strings.TrimSpace(definition), ";")
 	statements := 0
 	for _, seg := range oceanbaseparser.Split(body) {
 		if !seg.Empty() {
@@ -1013,18 +977,19 @@ func createEventStatement(r *eventRow) string {
 	if statements > 1 {
 		body = "BEGIN " + body + "; END"
 	}
-	fmt.Fprintf(&b, " DO %s", body)
-	return b.String()
+	return body
 }
 
-// escapeEventComment writes the comment information_schema.EVENTS states as a string literal
-// the statement's own sql_mode reads back: a backslash escapes the byte after it unless the
-// mode says otherwise, and a quote is always doubled.
-func escapeEventComment(comment, sqlMode string) string {
-	if !strings.Contains(strings.ToUpper(sqlMode), "NO_BACKSLASH_ESCAPES") {
-		comment = strings.ReplaceAll(comment, `\`, `\\`)
+// eventStatus reads the STATUS of information_schema.EVENTS.
+func eventStatus(status string) metadatapb.EventMetadata_Status {
+	switch strings.ToUpper(status) {
+	case "DISABLED":
+		return metadatapb.EventMetadata_STATUS_DISABLED
+	case "SLAVESIDE_DISABLED":
+		return metadatapb.EventMetadata_STATUS_REPLICA_DISABLED
+	default:
+		return metadatapb.EventMetadata_STATUS_ENABLED
 	}
-	return strings.ReplaceAll(comment, "'", "''")
 }
 
 func (d *Driver) getTriggerList(ctx context.Context, databaseName string) (map[string][]*metadatapb.TriggerMetadata, error) {

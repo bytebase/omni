@@ -2515,6 +2515,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -2527,6 +2536,15 @@
 | sdl_stress_big_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -2534,6 +2552,24 @@
 < row
 : bytes
 | ev_daily_metric
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2026-01-01 00:00:00
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -2590,19 +2626,6 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -2642,6 +2665,32 @@
 | NONE
 < row
 : bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -2668,6 +2717,19 @@
 | NONE
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -2675,32 +2737,6 @@
 | doc
 : bytes
 | CASCADE
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -3014,7 +3050,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -3403,7 +3439,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 1
+| 0
 : bytes
 | 65536
 : bytes
@@ -3571,37 +3607,37 @@
 | sdl_stress_big_1/event_log#p#p_future
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_1
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_2
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_3
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_4
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_5
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_6
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_being_deleted
+| sdl_stress_big_1/fts_00000000000011b0_being_deleted
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+| sdl_stress_big_1/fts_00000000000011b0_being_deleted_cache
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_config
+| sdl_stress_big_1/fts_00000000000011b0_config
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_deleted
+| sdl_stress_big_1/fts_00000000000011b0_deleted
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+| sdl_stress_big_1/fts_00000000000011b0_deleted_cache
 < row
 : bytes
 | sdl_stress_big_1/metric#p#p0
@@ -5942,6 +5978,15 @@
 |
 | 	SELECT
 | 		EVENT_NAME,
+| 		DEFINER,
+| 		IFNULL(CAST(EXECUTE_AT AS CHAR), ''),
+| 		IFNULL(INTERVAL_VALUE, ''),
+| 		IFNULL(INTERVAL_FIELD, ''),
+| 		IFNULL(CAST(STARTS AS CHAR), ''),
+| 		IFNULL(CAST(ENDS AS CHAR), ''),
+| 		STATUS,
+| 		ON_COMPLETION,
+| 		EVENT_COMMENT,
 | 		TIME_ZONE,
 | 		SQL_MODE,
 | 		CHARACTER_SET_CLIENT,
@@ -5954,6 +5999,15 @@
 | sdl_stress_big_1
 < result
 < column "EVENT_NAME" "VARCHAR" "string"
+< column "DEFINER" "VARCHAR" "string"
+< column "IFNULL(CAST(EXECUTE_AT AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_VALUE, '')" "VARCHAR" "string"
+< column "IFNULL(INTERVAL_FIELD, '')" "VARCHAR" "string"
+< column "IFNULL(CAST(STARTS AS CHAR), '')" "VARCHAR" "string"
+< column "IFNULL(CAST(ENDS AS CHAR), '')" "VARCHAR" "string"
+< column "STATUS" "ENUM" "string"
+< column "ON_COMPLETION" "VARCHAR" "string"
+< column "EVENT_COMMENT" "VARCHAR" "string"
 < column "TIME_ZONE" "VARCHAR" "string"
 < column "SQL_MODE" "SET" "string"
 < column "CHARACTER_SET_CLIENT" "VARCHAR" "string"
@@ -5961,6 +6015,24 @@
 < row
 : bytes
 | ev_daily_metric
+: bytes
+| root@%
+: bytes
+|
+: bytes
+| 1
+: bytes
+| DAY
+: bytes
+| 2026-01-01 00:00:00
+: bytes
+|
+: bytes
+| ENABLED
+: bytes
+| NOT PRESERVE
+: bytes
+|
 : bytes
 | SYSTEM
 : bytes
@@ -6017,19 +6089,6 @@
 < column "MATCH_OPTION" "ENUM" "string"
 < row
 : bytes
-| project
-: bytes
-| fk_proj_dept
-: bytes
-| department
-: bytes
-| CASCADE
-: bytes
-| CASCADE
-: bytes
-| NONE
-< row
-: bytes
 | assignment
 : bytes
 | fk_assign_emp
@@ -6069,6 +6128,32 @@
 | NONE
 < row
 : bytes
+| department
+: bytes
+| fk_dept_manager
+: bytes
+| employee
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
+| department
+: bytes
+| fk_dept_parent
+: bytes
+| department
+: bytes
+| SET NULL
+: bytes
+| NO ACTION
+: bytes
+| NONE
+< row
+: bytes
 | doc
 : bytes
 | fk_doc_cat
@@ -6095,6 +6180,19 @@
 | NONE
 < row
 : bytes
+| project
+: bytes
+| fk_proj_dept
+: bytes
+| department
+: bytes
+| CASCADE
+: bytes
+| CASCADE
+: bytes
+| NONE
+< row
+: bytes
 | tag_map
 : bytes
 | fk_tagmap_doc
@@ -6102,32 +6200,6 @@
 | doc
 : bytes
 | CASCADE
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_parent
-: bytes
-| department
-: bytes
-| SET NULL
-: bytes
-| NO ACTION
-: bytes
-| NONE
-< row
-: bytes
-| department
-: bytes
-| fk_dept_manager
-: bytes
-| employee
-: bytes
-| SET NULL
 : bytes
 | NO ACTION
 : bytes
@@ -6441,7 +6513,7 @@
 |   `name` varchar(60) NOT NULL,
 |   `value` double NOT NULL DEFAULT '0',
 |   PRIMARY KEY (`id`,`bucket`)
-| ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 | /*!50100 PARTITION BY HASH (`bucket`)
 | PARTITIONS 4 */
 > query
@@ -6830,7 +6902,7 @@
 : bytes
 | utf8mb4_0900_ai_ci
 : bytes
-| 1
+| 0
 : bytes
 | 65536
 : bytes
@@ -6998,37 +7070,37 @@
 | sdl_stress_big_1/event_log#p#p_future
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_1
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_1
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_2
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_2
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_3
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_3
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_4
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_4
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_5
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_5
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_00000000000000ab_index_6
+| sdl_stress_big_1/fts_00000000000011b0_0000000000002919_index_6
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_being_deleted
+| sdl_stress_big_1/fts_00000000000011b0_being_deleted
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_being_deleted_cache
+| sdl_stress_big_1/fts_00000000000011b0_being_deleted_cache
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_config
+| sdl_stress_big_1/fts_00000000000011b0_config
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_deleted
+| sdl_stress_big_1/fts_00000000000011b0_deleted
 < row
 : bytes
-| sdl_stress_big_1/fts_000000000000042d_deleted_cache
+| sdl_stress_big_1/fts_00000000000011b0_deleted_cache
 < row
 : bytes
 | sdl_stress_big_1/metric#p#p0

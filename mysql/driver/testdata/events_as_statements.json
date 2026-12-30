@@ -1,0 +1,16 @@
+{
+  "schemas": [
+    {
+      "events": [
+        {
+          "name": "ev_daily_check",
+          "definition": "CREATE DEFINER=`root`@`%` EVENT `ev_daily_check` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION NOT PRESERVE DISABLE DO BEGIN\n\tDELETE FROM orders WHERE total < 0;\nEND",
+          "timeZone": "SYSTEM",
+          "sqlMode": "ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION",
+          "characterSetClient": "utf8mb4",
+          "collationConnection": "utf8mb4_general_ci"
+        }
+      ]
+    }
+  ]
+}

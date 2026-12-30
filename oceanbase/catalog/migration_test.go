@@ -536,8 +536,13 @@ func TestSortMigrationOps_StableAndPhased(t *testing.T) {
 
 func TestMigration_MetadataEvent(t *testing.T) {
 	event := &metadata.EventMetadata{
-		Name:       "e",
-		Definition: "CREATE EVENT `e` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE DO INSERT INTO `t` VALUES (1)",
+		Name:                 "e",
+		IntervalValue:        "1",
+		IntervalField:        "DAY",
+		Starts:               "2030-01-01 00:00:00",
+		OnCompletionPreserve: true,
+		Status:               metadata.EventMetadata_STATUS_DISABLED,
+		Body:                 "INSERT INTO `t` VALUES (1)",
 	}
 	load := func(events ...*metadata.EventMetadata) *Catalog {
 		t.Helper()

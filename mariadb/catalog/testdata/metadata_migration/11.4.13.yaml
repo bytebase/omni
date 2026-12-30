@@ -4376,11 +4376,16 @@
     - events:
       - characterSetClient: utf8mb4
         collationConnection: utf8mb4_uca1400_ai_ci
-        definition: |-
-          CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:30' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+        body: |-
+          BEGIN
               DELETE FROM system_stats
               WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
           END
+        definer: 'root@%'
+        intervalField: DAY
+        intervalValue: "1"
+        starts: "2026-11-15 03:44:30"
+        status: STATUS_ENABLED
         name: evt_cleanup_old_stats
         sqlMode: STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
         timeZone: SYSTEM
@@ -8149,11 +8154,16 @@
     - events:
       - characterSetClient: utf8mb4
         collationConnection: utf8mb4_uca1400_ai_ci
-        definition: |-
-          CREATE DEFINER=`root`@`%` EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-15 03:44:31' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+        body: |-
+          BEGIN
               DELETE FROM system_stats
               WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY);
           END
+        definer: 'root@%'
+        intervalField: DAY
+        intervalValue: "1"
+        starts: "2026-11-15 03:44:31"
+        status: STATUS_ENABLED
         name: evt_cleanup_old_stats
         sqlMode: STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
         timeZone: SYSTEM
@@ -10557,7 +10567,14 @@
     - events:
       - characterSetClient: utf8mb4
         collationConnection: utf8mb4_uca1400_ai_ci
-        definition: CREATE DEFINER=`root`@`%` EVENT `ev_purge` ON SCHEDULE EVERY 1 DAY STARTS '2030-01-01 00:00:00' ON COMPLETION PRESERVE DISABLE COMMENT 'purge' DO DELETE FROM tr_log
+        body: DELETE FROM tr_log
+        comment: purge
+        definer: 'root@%'
+        intervalField: DAY
+        intervalValue: "1"
+        onCompletionPreserve: true
+        starts: "2030-01-01 00:00:00"
+        status: STATUS_DISABLED
         name: ev_purge
         sqlMode: STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
         timeZone: SYSTEM

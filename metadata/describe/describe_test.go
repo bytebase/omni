@@ -92,7 +92,7 @@ func TestShowsEveryComment(t *testing.T) {
 				Functions:         []*metadata.FunctionMetadata{{Name: "f", Definition: "CREATE FUNCTION f() RETURNS int AS $$ SELECT 1 $$", Comment: "comment of the function"}},
 				Procedures:        []*metadata.ProcedureMetadata{{Name: "p", Definition: "CREATE PROCEDURE p() AS $$ SELECT 1 $$", Comment: "comment of the procedure"}},
 				Sequences:         []*metadata.SequenceMetadata{{Name: "s", DataType: "bigint", Start: "1", Increment: "1", MinValue: "1", MaxValue: "10", CacheSize: "1", Comment: "comment of the sequence"}},
-				Events:            []*metadata.EventMetadata{{Name: "e", Definition: "CREATE EVENT e", Comment: "comment of the scheduled event"}},
+				Events:            []*metadata.EventMetadata{{Name: "e", ExecuteAt: "2030-01-01 00:00:00", Body: "SELECT 1", Comment: "comment of the scheduled event"}},
 				Streams:           []*metadata.StreamMetadata{{Name: "st", Definition: "CREATE STREAM st", Comment: "comment of the stream"}},
 				Tasks:             []*metadata.TaskMetadata{{Name: "t", Definition: "CREATE TASK t", Comment: "comment of the task"}},
 				EnumTypes:         []*metadata.EnumTypeMetadata{{Name: "en", Values: []string{"a"}, Comment: "comment of the enum type"}},
@@ -659,13 +659,20 @@ func TestTheFactsOutsideTheDefinition(t *testing.T) {
 
 	text = definitions(engine.MySQL, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Events: []*metadata.EventMetadata{{
-			Name:       "purge",
-			Definition: "CREATE EVENT purge ON SCHEDULE EVERY 1 DAY STARTS '2026-10-15 00:00:00' DO DELETE FROM logs",
-			TimeZone:   "+08:00",
-			SqlMode:    "ANSI_QUOTES",
+			Name:                 "purge",
+			Definer:              "root@%",
+			IntervalValue:        "1:30",
+			IntervalField:        "HOUR_MINUTE",
+			Starts:               "2026-10-15 00:00:00",
+			Ends:                 "2027-10-15 00:00:00",
+			OnCompletionPreserve: true,
+			Status:               metadata.EventMetadata_STATUS_DISABLED,
+			Body:                 "DELETE FROM logs",
+			TimeZone:             "+08:00",
+			SqlMode:              "ANSI_QUOTES",
 		}},
 	}}})
-	require.Equal(t, "CREATE EVENT purge ON SCHEDULE EVERY 1 DAY STARTS '2026-10-15 00:00:00' DO DELETE FROM logs\n\n-- created with sql_mode=ANSI_QUOTES, time_zone=+08:00", text[".purge"])
+	require.Equal(t, "EVENT purge EVERY 1:30 HOUR_MINUTE STARTS 2026-10-15 00:00:00 ENDS 2027-10-15 00:00:00 ON COMPLETION PRESERVE DISABLED\nDELETE FROM logs\n\nDEFINER: root@%\n\n-- created with sql_mode=ANSI_QUOTES, time_zone=+08:00", text[".purge"])
 }
 
 func TestTheFactsARendererLeavesOut(t *testing.T) {

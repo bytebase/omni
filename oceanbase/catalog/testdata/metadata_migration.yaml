@@ -4905,9 +4905,13 @@
     name: mmdb_039
     schemas:
       - events:
-          - definition: |-
-              CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-25 09:27:33' ON COMPLETION NOT PRESERVE DO DELETE FROM system_stats
+          - body: |-
+              DELETE FROM system_stats
                   WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY)
+            intervalField: DAY
+            intervalValue: "1"
+            starts: "2026-11-25 09:27:33"
+            status: STATUS_ENABLED
             name: evt_cleanup_old_stats
             sqlMode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
             timeZone: SYSTEM
@@ -9211,9 +9215,13 @@
     name: mmdb_070
     schemas:
       - events:
-          - definition: |-
-              CREATE EVENT `evt_cleanup_old_stats` ON SCHEDULE EVERY 1 DAY STARTS '2026-11-25 09:28:09' ON COMPLETION NOT PRESERVE DO DELETE FROM system_stats
+          - body: |-
+              DELETE FROM system_stats
                   WHERE recorded_at < DATE_SUB(NOW(), INTERVAL 30 DAY)
+            intervalField: DAY
+            intervalValue: "1"
+            starts: "2026-11-25 09:28:09"
+            status: STATUS_ENABLED
             name: evt_cleanup_old_stats
             sqlMode: ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,NO_ZERO_IN_DATE,NO_ZERO_DATE,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION
             timeZone: SYSTEM
