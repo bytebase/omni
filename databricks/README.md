@@ -29,6 +29,10 @@ Databricks SQL support in `omni`:
   and `EXPLAIN FORMATTED` rewrite. `LIST` and every `SHOW` and `DESCRIBE` form
   are reads; maintenance, grants and file commands are not. The result limit
   is a field of the driver's request, so no statement is rewritten for it.
+- `databricks/completion`: SQL completion. Keywords come from the parser
+  (`parser.ExpectedAt`), names from the synced metadata and the statement, and
+  built-in functions from `functions.tsv`, recorded from the workspace. What each
+  clause sees is held to the workspace by `TestScopeMatchesTheServer`.
 - `databricks/driver`: Databricks SDK driver syncing Unity Catalog into
   `omni/metadata`, running statements on a SQL warehouse, and dumping the synced
   catalog.
@@ -40,3 +44,11 @@ holds the synced catalog, and `databricks/testdata/pins.tsv` pins the workspace
 for the parser's rows (`default`) and for the driver's tapes (`driver`).
 The live driver tests still skip without `DATABRICKS_DSN`.
 See [`driver/VERIFY.md`](driver/VERIFY.md) for the recording and parity record.
+
+`databricks/completion` records its two tapes with the same credentials
+(`driver/VERIFY.md`); the second creates and drops the schema `omni_completion`:
+
+```bash
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/completion/ -run '^TestFunctionsMatchTheServer$' -count=1
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/completion/ -run '^TestScopeMatchesTheServer$' -count=1
+```

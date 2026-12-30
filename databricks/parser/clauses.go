@@ -12,6 +12,7 @@ import (
 
 // atWords reports whether the coming tokens are these words, in upper case.
 func (p *Parser) atWords(words ...string) bool {
+	p.compare(words)
 	for i, w := range words {
 		if !isWord(p.peek(i), w) {
 			return false

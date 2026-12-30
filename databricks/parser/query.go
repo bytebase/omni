@@ -1639,6 +1639,10 @@ func (p *Parser) isSelectQueryAt(selectOffset int, inParens bool) bool {
 		if !inParens {
 			return true
 		}
+		if (next == kwLIKE || next == kwILIKE || next == kwRLIKE) && p.peek(selectOffset+2).Kind == tokLParen &&
+			(p.peek(selectOffset+3).Kind == tokRParen || p.hasKeywordAtDepthZero(selectOffset+3, tokComma)) {
+			return true // (SELECT like(a, 'x')) calls the function: a pattern is one value
+		}
 		switch p.peek(selectOffset + 2).Kind {
 		case tokEOF, tokSemicolon, tokRParen, tokComma, tokOperatorPipe,
 			kwAS, kwFROM, kwWHERE, kwGROUP, kwHAVING, kwWINDOW,
