@@ -19,7 +19,8 @@ const snowflakeTail = "\n;)"
 // drop or grant something, so the request is the statement with ";)" on a line
 // of its own. The account parses a whole request before it runs any of it, so
 // the request always fails. It names every syntax error it finds: the ")" alone
-// when the statement parsed, and the statement's own otherwise.
+// when the statement parsed, and the statement's own otherwise. A comment or a
+// string the statement leaves open is an error too, though it hides the ")".
 //
 // Only syntax is judged. The account checks the name and the value of most
 // properties after it has parsed a statement, so ALTER TABLE a SET zzz = 1 is
@@ -31,9 +32,6 @@ func SnowflakeVerdict(statement string, ask func(sql string) (number int, messag
 			// The account drops it before it counts the lines.
 			return "", errors.New("the statement starts with a comment, which moves the line of the probe's error")
 		}
-	}
-	if strings.LastIndex(statement, "/*") > strings.LastIndex(statement, "*/") {
-		return "", errors.New("the statement leaves a comment open, which would hide the probe's ;)")
 	}
 	number, message, err := ask(statement + snowflakeTail)
 	if err != nil {
