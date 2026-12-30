@@ -158,6 +158,14 @@ func TestNarrowDropsWhatNamesTheAccount(t *testing.T) {
 	if text := string(extended); !ok || strings.Contains(text, "secret") || !strings.Contains(text, `["t","\nTable Constraints: [(p,PRIMARY KEY (a))]\n"],["u",""],[null,null]`) {
 		t.Errorf("narrowed SHOW TABLE EXTENDED = %s", text)
 	}
+	routines, ok := narrowRoutines([]byte(`{"functions":[{"name":"f","owner":"secret","function_id":"secret","created_by":"secret","full_data_type":"INT","properties":"{\"sqlConfig.a\":\"secret\",\"collation\":\"UTF8_LCASE\"}"}]}`))
+	if want := `{"functions":[{"name":"f","full_data_type":"INT","properties":"{\"collation\":\"UTF8_LCASE\"}"}]}`; !ok || string(routines) != want {
+		t.Errorf("narrowed functions = %s, want %s", routines, want)
+	}
+	one, ok := narrowRoutine([]byte(`{"name":"f","owner":"secret","input_params":{"parameters":[{"name":"a","position":0,"type_json":"{}","type_name":"INT"}]}}`))
+	if want := `{"name":"f","input_params":{"parameters":[{"name":"a","type_json":"{}","position":0}]}}`; !ok || string(one) != want {
+		t.Errorf("narrowed function = %s, want %s", one, want)
+	}
 	session, ok := narrowSession([]byte(`{"session_id":"01f1e285-b8ba-1656-acc4-631d2033d907","user":"secret"}`))
 	if !ok || string(session) != `{"session_id":"01f1e285-b8ba-1656-acc4-631d2033d907"}` {
 		t.Errorf("narrowed session = %s", session)

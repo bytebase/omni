@@ -1462,13 +1462,14 @@ func (p *Parser) parseFunctionTable() (bool, error) {
 	}
 
 	// A table-valued function's name may be qualified (sql-ref-names-function-name).
-	_, _, _, isDyn, err := p.parseIdentifierReferenceParts()
+	_, parts, loc, isDyn, err := p.parseIdentifierReferenceParts()
 	if err != nil {
 		return false, err
 	}
 	if isDyn && p.cur().Kind != tokLParen {
 		return false, p.parseTableSuffix()
 	}
+	p.recordRoutineRef(NameFunction, parts, loc)
 	if _, err := p.expect(tokLParen); err != nil {
 		return false, err
 	}

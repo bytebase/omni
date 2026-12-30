@@ -21,6 +21,7 @@ type checkpoint struct {
 	limitAll       bool
 	offsetLoc      Loc
 	tableRefCount  int
+	nameCount      int
 	cteScopeCount  int
 }
 
@@ -79,6 +80,7 @@ type Parser struct {
 	limitAll              bool
 	offsetLoc             Loc
 	tableRefs             []TableRef
+	names                 []NameRef
 	cteScopes             []map[string]struct{}
 
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
@@ -121,7 +123,7 @@ func Parse(sql string) (*ParseResult, error) {
 			}
 		}
 	}
-	return &ParseResult{Statements: stmts}, nil
+	return &ParseResult{Statements: stmts, Names: p.names}, nil
 }
 
 func (p *Parser) save() checkpoint {
@@ -140,6 +142,7 @@ func (p *Parser) save() checkpoint {
 		limitAll:       p.limitAll,
 		offsetLoc:      p.offsetLoc,
 		tableRefCount:  len(p.tableRefs),
+		nameCount:      len(p.names),
 		cteScopeCount:  len(p.cteScopes),
 	}
 }
@@ -161,6 +164,7 @@ func (p *Parser) restore(cp checkpoint) {
 	if cp.tableRefCount < len(p.tableRefs) {
 		p.tableRefs = p.tableRefs[:cp.tableRefCount]
 	}
+	p.names = p.names[:cp.nameCount]
 	if cp.cteScopeCount < len(p.cteScopes) {
 		p.cteScopes = p.cteScopes[:cp.cteScopeCount]
 	}
@@ -207,7 +211,35 @@ func (p *Parser) recordTableRef(parts []string, loc Loc) {
 	if len(parts) == 1 && p.isCTEInScope(parts[0]) {
 		return
 	}
-	p.tableRefs = append(p.tableRefs, TableRef{Parts: parts, Loc: loc})
+	ref := TableRef{Parts: parts, Loc: loc}
+	p.tableRefs = append(p.tableRefs, ref)
+	p.names = append(p.names, NameRef{TableRef: ref})
+}
+
+// parseMergeSource parses and records the name of the table a MERGE reads, which
+// can be a CTE of its WITH.
+func (p *Parser) parseMergeSource() error {
+	_, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err == nil && len(parts) > 0 && (len(parts) > 1 || !p.isCTEInScope(parts[0])) {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
+	}
+	return err
+}
+
+// recordRoutineRef records the name of a routine called, where it is written out.
+func (p *Parser) recordRoutineRef(kind NameKind, parts []string, loc Loc) {
+	if len(parts) > 0 {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}, Kind: kind})
+	}
+}
+
+// parseNamedTable parses and records the name of a table a DML statement is on.
+func (p *Parser) parseNamedTable() (string, error) {
+	raw, parts, loc, _, err := p.parseIdentifierReferenceParts()
+	if err == nil && len(parts) > 0 {
+		p.names = append(p.names, NameRef{TableRef: TableRef{Parts: parts, Loc: loc}})
+	}
+	return raw, err
 }
 
 func (p *Parser) cur() Token {

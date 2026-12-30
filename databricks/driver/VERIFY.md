@@ -21,7 +21,7 @@ Execution APIs.
 | capability | state |
 | --- | --- |
 | `SyncInstance` (SQL version, catalog names) | verified on the pinned workspace |
-| `SyncDatabase` (schemas; managed and Iceberg tables, shallow clones, external tables; views and metric views; materialized views and streaming tables) | verified on the pinned workspace on 2026-12-30, but for external tables, which need a storage location; a foreign table is skipped |
+| `SyncDatabase` (schemas; managed and Iceberg tables, shallow clones, external tables; views and metric views; materialized views and streaming tables; functions in SQL and Python, and procedures) | verified on the pinned workspace on 2026-12-30, but for external tables, which need a storage location, and a Python function's `ENVIRONMENT`, whose packages the workspace cannot download; a foreign table is skipped |
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
 | a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement; in one session where a statement sets something for the next) | verified on the pinned workspace on 2026-12-30 |
@@ -244,6 +244,9 @@ sends:
 | those keys, with RELY and TIMESERIES | one `SHOW TABLE EXTENDED` for 200 such tables of a schema |
 | a materialized view or a streaming table | one `SHOW CREATE TABLE` each: no listing states its `CLUSTER BY` |
 | an external table that is not Delta | one `SHOW CREATE TABLE` each: the pinned workspace has no storage location to compare a rendering on |
+| functions and procedures | one for each page of a schema |
+| their parameters, and the names of the system's functions | two statements, in a catalog that has any function |
+| a function with a `STRUCT` parameter or column | one request each, which starts no warehouse: `information_schema` does not quote a field's name |
 
 97 objects in seven schemas, seven of them materialized views and streaming
 tables, took 20 requests and 3.4 seconds.
@@ -253,8 +256,8 @@ tables, took 20 requests and 3.4 seconds.
 What the recordings settled:
 
 - The dump is one catalog: `CREATE CATALOG`, `CREATE SCHEMA` for every schema but
-  `default`, then tables, foreign keys, and views and materialized views after
-  what they read. The `system` catalog and each `information_schema` have no
+  `default`, then tables, functions, procedures and views, each after
+  what it needs, and the foreign keys after the last table. The `system` catalog and each `information_schema` have no
   statements.
 - A foreign key is stated inside its table's `CREATE TABLE`, which can name a
   table not created yet, so the dump adds it with an `ALTER TABLE`.
@@ -263,6 +266,19 @@ What the recordings settled:
 - A view's query is stated as it was written. Its listing names the catalog and
   schema the query resolves in, so the sync completes the names in it, and reads
   from them what the view depends on.
+- The server has no statement that states a function's `CREATE`, so
+  `databricks/driver/routine.go` writes it, and `TestDumpRestores` holds a
+  restored function to its source.
+- The body of a function, and of a procedure that runs as its definer, resolves
+  in the session that created it, so the sync completes its names as it does a
+  view's. A procedure that runs as its invoker resolves them in the caller's
+  session, so its body stays as written.
+- A function's name alone reaches one of the system's functions first, so it is
+  completed only where `SHOW SYSTEM FUNCTIONS` does not have it. `CALL` runs none
+  of those, so it takes no such check.
+- A scalar function's body that is a query is stated inside parentheses of the
+  service's own. The sync takes them off, or each restore would add a pair.
+- A dollar quote's tag takes letters only: `$a1$` is a syntax error.
 - The service has no `SHOW CREATE TABLE` for a managed Iceberg table, and states
   a shallow clone's with the storage path of the service's own copy, which no
   other table can take. The sync writes both without.
@@ -278,8 +294,12 @@ What a restore still loses:
   written where several do.
 - A name alone in a metric view's `source` stays as written.
 - A shallow clone restores as a table of its own.
-- Functions are not synced, so a table with a column mask or a row filter, or a
-  view that calls a function of its own catalog, needs the function first.
+- A function's name alone in a metric view, or in a materialized view or
+  streaming table where several schemas have it, stays as written. So does one
+  written in a session on another catalog, whose functions the sync does not list.
+- A function in Java or Scala, or one with credentials or secrets, has no
+  statement: the pinned workspace can create none to read. Nor has one the
+  account may only browse. The dump names each in a comment.
 - Tags and grants are not in `SHOW CREATE TABLE`.
 
 ## Step 8 — the parity harness
