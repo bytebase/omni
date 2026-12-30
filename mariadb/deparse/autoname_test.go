@@ -12,6 +12,7 @@ func TestNameText(t *testing.T) {
 		{"b /*+ hint */ + 4", "b /*+ hint */ + 4"},
 		{"a -- note\n + 1", "a -- note\n + 1"},
 		{"a # note\n + 1", "a # note\n + 1"},
+		{"a --\x7f /*! note\n + 1", "a --\x7f /*! note\n + 1"},
 		// An item's text ends at its last token, before the comment's "*/".
 		{"a/*!50000 +2", "a +2"},
 		// MariaDB skips a comment versioned for MySQL 5.7 or 8.0 unread: it

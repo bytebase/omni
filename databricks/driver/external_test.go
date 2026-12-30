@@ -35,7 +35,7 @@ const (
 type largeWorkspace struct {
 	t       *testing.T
 	columns []dbsql.ColumnInfo
-	chunks  [][][]string
+	chunks  [][][]*string
 	// total is the row count the manifest states, and truncated its flag.
 	total     int
 	truncated bool
@@ -49,11 +49,11 @@ type largeWorkspace struct {
 	// events are the exchanges in order: the disposition of a statement, "link
 	// N" for a new link and "get N" for a download.
 	events     []string
-	requests   []dbsql.ExecuteStatementRequest
+	requests   []statementRequest
 	generation map[int]int
 }
 
-func newLargeWorkspace(t *testing.T, columns []dbsql.ColumnInfo, chunks ...[][]string) *largeWorkspace {
+func newLargeWorkspace(t *testing.T, columns []dbsql.ColumnInfo, chunks ...[][]*string) *largeWorkspace {
 	w := &largeWorkspace{t: t, columns: columns, chunks: chunks, expire: map[int]int{}, unlinked: -1, generation: map[int]int{}}
 	for _, rows := range chunks {
 		w.total += len(rows)
@@ -61,9 +61,9 @@ func newLargeWorkspace(t *testing.T, columns []dbsql.ColumnInfo, chunks ...[][]s
 	return w
 }
 
-func (w *largeWorkspace) link(chunk int) *dbsql.ResultData {
+func (w *largeWorkspace) link(chunk int) *resultData {
 	if chunk == w.unlinked || chunk >= len(w.chunks) {
-		return &dbsql.ResultData{}
+		return &resultData{}
 	}
 	w.generation[chunk]++
 	link := dbsql.ExternalLink{
@@ -74,7 +74,7 @@ func (w *largeWorkspace) link(chunk int) *dbsql.ResultData {
 	if chunk+1 < len(w.chunks) {
 		link.NextChunkIndex = chunk + 1
 	}
-	return &dbsql.ResultData{ExternalLinks: []dbsql.ExternalLink{link}}
+	return &resultData{ExternalLinks: []dbsql.ExternalLink{link}}
 }
 
 func (w *largeWorkspace) RoundTrip(r *http.Request) (*http.Response, error) {
@@ -88,21 +88,19 @@ func (w *largeWorkspace) RoundTrip(r *http.Request) (*http.Response, error) {
 		require.NoError(w.t, err)
 		return jsonResponse(r, http.StatusOK, w.link(chunk))
 	}
-	var request dbsql.ExecuteStatementRequest
+	var request statementRequest
 	require.NoError(w.t, json.NewDecoder(r.Body).Decode(&request))
-	// The SDK's decoder notes which fields the request named.
-	request.ForceSendFields = nil
 	w.requests = append(w.requests, request)
 	if request.Disposition != dbsql.DispositionExternalLinks {
 		w.events = append(w.events, "inline")
-		return jsonResponse(r, http.StatusOK, dbsql.StatementResponse{StatementId: "inline", Status: &dbsql.StatementStatus{
+		return jsonResponse(r, http.StatusOK, statementResponse{StatementID: "inline", Status: &dbsql.StatementStatus{
 			State: dbsql.StatementStateFailed,
 			Error: &dbsql.ServiceError{ErrorCode: dbsql.ServiceErrorCodeBadRequest, Message: "Inline byte limit exceeded. Statements executed with disposition=INLINE can have a result size of at most 26214400 bytes. Please execute the statement with disposition=EXTERNAL_LINKS"},
 		}})
 	}
 	w.events = append(w.events, "external")
-	return jsonResponse(r, http.StatusOK, dbsql.StatementResponse{
-		StatementId: "external",
+	return jsonResponse(r, http.StatusOK, statementResponse{
+		StatementID: "external",
 		Status:      &dbsql.StatementStatus{State: dbsql.StatementStateSucceeded},
 		Manifest: &dbsql.ResultManifest{
 			Schema:          &dbsql.ResultSchema{Columns: w.columns},
@@ -266,7 +264,7 @@ func liveHeap() uint64 {
 // live heap to what two chunks take.
 func TestExternalStreamHoldsOneChunk(t *testing.T) {
 	const chunks, rowsPerChunk = 10, 4096
-	w := newLargeWorkspace(t, []dbsql.ColumnInfo{{Name: "s", TypeName: dbsql.ColumnInfoTypeNameString}}, make([][][]string, chunks)...)
+	w := newLargeWorkspace(t, []dbsql.ColumnInfo{{Name: "s", TypeName: dbsql.ColumnInfoTypeNameString}}, make([][][]*string, chunks)...)
 	w.total = chunks * rowsPerChunk
 	row := `["` + strings.Repeat("x", 1024) + `"]`
 	w.storage = func(r *http.Request, _ int) (*http.Response, error) {
@@ -289,7 +287,7 @@ func TestExternalRequestRepeatsTheStatement(t *testing.T) {
 	w.truncated, w.total = true, 5
 	stream := &eventStream{}
 	require.NoError(t, streamLarge(t, w, "SELECT id FROM t", driver.QueryOptions{Limit: 2, Schema: "s"}, stream))
-	want := dbsql.ExecuteStatementRequest{Statement: "SELECT id FROM t", WarehouseId: "w", Catalog: "c", Schema: "s", RowLimit: 2}
+	want := statementRequest{Statement: "SELECT id FROM t", WarehouseID: "w", Catalog: "c", Schema: "s", RowLimit: 2}
 	require.Len(t, w.requests, 2)
 	require.Equal(t, want, w.requests[0])
 	want.Disposition, want.Format = dbsql.DispositionExternalLinks, dbsql.FormatJsonArray
@@ -308,16 +306,16 @@ func TestExternalValuesMatchInline(t *testing.T) {
 	} {
 		columns = append(columns, dbsql.ColumnInfo{Name: strings.ToLower(string(name)), TypeName: name})
 	}
-	const cells = `[["1","a\"é\n","1.50","true","AQI=","2.5"],[null,null,null,null,null,null],["","","","","",""]]`
-	var rows [][]string
-	require.NoError(t, json.Unmarshal([]byte(cells), &rows))
+	const answer = `[["1","a\"é\n","1.50","true","AQI=","2.5"],[null,null,null,null,null,null],[null,"",null,null,"",null]]`
+	var rows [][]*string
+	require.NoError(t, json.Unmarshal([]byte(answer), &rows))
 
 	inline, err := openFakeSession(t, newFakeWorkspace(columns, rows)).Query(context.Background(), "SELECT * FROM t", driver.QueryOptions{})
 	require.NoError(t, err)
 
 	w := newLargeWorkspace(t, columns, rows)
 	w.storage = func(r *http.Request, _ int) (*http.Response, error) {
-		return textResponse(r, http.StatusOK, cells), nil
+		return textResponse(r, http.StatusOK, answer), nil
 	}
 	session, err := openLargeDriver(t, w).Session(context.Background())
 	require.NoError(t, err)
@@ -461,6 +459,24 @@ func TestInlineLimitRunsAWriteOnce(t *testing.T) {
 	require.Equal(t, []string{"inline"}, w.events)
 }
 
+// TestStatementsOfTheDriverPassTheInlineLimit holds that what a sync asks is
+// read from cloud storage when it is over the limit.
+func TestStatementsOfTheDriverPassTheInlineLimit(t *testing.T) {
+	for _, statement := range []string{
+		"SHOW TABLE EXTENDED IN `c`.`s` LIKE 'a|b'",
+		"SHOW CREATE TABLE `c`.`s`.`a`",
+		"SELECT table_schema FROM `c`.`information_schema`.`table_constraints` ORDER BY ALL",
+	} {
+		t.Run(statement, func(t *testing.T) {
+			w := newLargeWorkspace(t, idColumn, idRows(1, 2), idRows(3, 1))
+			result, err := openLargeDriver(t, w).queryStatement(context.Background(), statement)
+			require.NoError(t, err)
+			require.Len(t, result.Rows, 3)
+			require.Equal(t, []string{"inline", "external", "get 0", "link 1", "get 1"}, w.events)
+		})
+	}
+}
+
 // TestStorageUsesTheCallersConnection downloads through Config.Dial and
 // Config.TLS over a real connection, asking TLS for the storage's own host once.
 func TestStorageUsesTheCallersConnection(t *testing.T) {
@@ -490,7 +506,7 @@ func TestStorageUsesTheCallersConnection(t *testing.T) {
 	for range 2 {
 		rows, err := s.fetch(context.Background(), dbsql.ExternalLink{ExternalLink: "https://" + fakeStorageHost + "/0?sig=" + fakeSignature})
 		require.NoError(t, err)
-		require.Equal(t, [][]string{{"1"}, {""}}, rows)
+		require.Equal(t, [][]*string{cells("1"), {nil}}, rows)
 	}
 	require.Equal(t, []string{fakeStorageHost + ":443"}, dialed)
 	require.Equal(t, []string{fakeStorageHost}, asked)

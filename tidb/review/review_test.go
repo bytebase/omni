@@ -670,6 +670,17 @@ func TestInFeatureGateStaysLinear(t *testing.T) {
 	}
 }
 
+// TestInFeatureGateAfterDashComment: a comment before the gate is read past
+// wherever TiDB reads a comment, a form feed after its dashes included.
+func TestInFeatureGateAfterDashComment(t *testing.T) {
+	for _, comment := range []string{"-- c\n", "--\n", "--\v c\n", "--\f c\n"} {
+		sql := comment + "/*T![clustered_index] WITH x AS (SELECT 1 AS id) */ SELECT 1"
+		if !inFeatureGate(sql, review.Range{Start: 0, End: len(sql)}, strings.Index(sql, "WITH")) {
+			t.Errorf("%q: the WITH does not read as gated", sql)
+		}
+	}
+}
+
 // TestInFeatureGateAgrees holds inFeatureGate, which stops at the first gate
 // that never closes, to the loop that reads on past it, from every offset of
 // random gate-heavy input.

@@ -34,10 +34,10 @@ func Judge(t testing.TB, pin enginetest.Pin) func(sql string) (string, error) {
 	if err != nil {
 		t.Fatalf("testcontainer: %v", err)
 	}
-	if version.Status.State != "SUCCEEDED" || version.Result == nil || len(version.Result.DataArray) != 1 || len(version.Result.DataArray[0]) != 1 {
+	if version.Status.State != "SUCCEEDED" || version.Result == nil || len(version.Result.DataArray) != 1 || len(version.Result.DataArray[0]) != 1 || version.Result.DataArray[0][0] == nil {
 		t.Fatalf("testcontainer: %s did not answer SELECT VERSION()", host)
 	}
-	release := version.Result.DataArray[0][0]
+	release := *version.Result.DataArray[0][0]
 	if sum := sha256.Sum256([]byte(release)); "sha256:"+hex.EncodeToString(sum[:]) != pin.Digest {
 		t.Fatalf("testcontainer: %s runs %q, which is not what %s pins", host, release, Pins)
 	}

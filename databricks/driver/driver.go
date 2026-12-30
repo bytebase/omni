@@ -11,7 +11,7 @@
 // tape and read as a pass.
 //
 // Statement splitting, EXPLAIN rewriting and inspection, row-returning
-// statement classification, and view DDL target qualification live in
+// statement classification, and the names a view's query reads live in
 // databricks/analysis, backed by databricks/parser.
 //
 // # What it implements
@@ -22,12 +22,14 @@
 // the instance, queries and Execute.
 //
 // It implements Driver and Executor. SyncDatabase reads a catalog's schemas and
-// tables through Unity Catalog, and stores the statement SHOW CREATE TABLE
-// states for each object: create_options holds a table's and definition a view's
-// or materialized view's. The server states a view as schema.view, with its
-// query as it was written, so the sync completes the names of both. A view's
-// dependency_columns are the tables and views of its catalog it reads, with no
-// column. What Databricks owns, the system catalog and each information_schema,
+// tables through Unity Catalog, and stores the statement that creates each
+// object: create_options holds a table's and definition a view's or materialized
+// view's. It writes that statement from the listing, a page of a schema for each
+// request, because SHOW CREATE TABLE takes a statement for each object; VERIFY.md
+// lists what it still asks for one at a time. A streaming table is a materialized
+// view, and a metric view a view. The server states a view's query as it was
+// written, so the sync completes the names in it. A view's dependency_columns are
+// the tables and views of its catalog it reads, with no column. What Databricks owns, the system catalog and each information_schema,
 // is synced without statements. SyncInstance reads the SQL version and the
 // catalog names.
 //
@@ -67,9 +69,9 @@
 //
 // # Queries and change scripts
 //
-// A Session is the driver: the SQL Statement Execution API has no session
-// state, so a statement's Catalog and Schema are sent with the statement and
-// what it sets does not hold for the next. QueryOptions.Schema names the schema
+// A Session is the driver: the SQL Statement Execution API runs each statement in
+// a session of its own, so a statement's Catalog and Schema are sent with the
+// statement and what it sets does not hold for the next. QueryOptions.Schema names the schema
 // sent with each statement of the call. QueryOptions.Limit is the request's
 // RowLimit, as Bytebase sent it, rather than a rewrite of the statement.
 // QueryOptions.MaxResultBytes stops reading once the rows kept pass the cap and
@@ -83,9 +85,7 @@
 // column's type: BOOLEAN a bool, BINARY bytes, SHORT and INT an int32, LONG an
 // int64, FLOAT a float32 widened to float64, DOUBLE a float64, and every other
 // type its text, which is how Bytebase read a DECIMAL, DATE, TIMESTAMP, ARRAY,
-// MAP and STRUCT. A JSON null arrives as the empty string, so an empty value in
-// any non-STRING column is NULL, exactly as Bytebase read it; an empty STRING is
-// the empty string. A result the service splits into chunks is read to the end,
+// MAP and STRUCT. A JSON null is NULL, and an empty STRING or BINARY is not. A result the service splits into chunks is read to the end,
 // or until MaxResultBytes stops it, one chunk in memory at a time.
 //
 // A result is asked for INLINE, and the service fails a statement whose result
@@ -104,7 +104,8 @@
 //
 // Execute splits the script and sends its statements in order; a failing
 // statement ends the script and leaves the statements before it committed.
-// Databricks' Statement Execution API exposes no transaction control, so
+// A script in which one statement sets something for the next, such as its schema,
+// a variable or a transaction, runs in one session of the service.
 // ExecuteOptions.Transaction, .Isolation, .CreateDatabase and .MaxRetries
 // change nothing, which is also what Bytebase's driver did. ExecuteOptions.Log
 // receives each command and its response, with the rows its num_affected_rows
@@ -112,9 +113,8 @@
 //
 // A failure the workspace's REST API reports is a *apierr.APIError, which this
 // package wraps without replacing, and driver.ErrNotFound is joined when the
-// API answers 404. A statement the engine refuses is the SDK helper's error
-// text, "FAILED: <ERROR_CODE> <message>"; the helper discards the typed
-// ServiceError, and this package keeps its text as Bytebase received it.
+// API answers 404. A statement the engine refuses is the text the SDK's helper
+// gives it, "FAILED: <ERROR_CODE> <message>", as Bytebase received it.
 package driver
 
 import (
@@ -124,9 +124,11 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
 
 	"github.com/databricks/databricks-sdk-go"
 	"github.com/databricks/databricks-sdk-go/apierr"
+	"github.com/databricks/databricks-sdk-go/client"
 	sdkconfig "github.com/databricks/databricks-sdk-go/config"
 	"github.com/databricks/databricks-sdk-go/service/workspace"
 
@@ -156,6 +158,11 @@ type Driver struct {
 	// parallel is how many objects a sync asks the server about at a
 	// time; zero is one, which a recording's order of requests needs.
 	parallel int
+
+	// apiClient sends the requests the SDK's own types cannot hold; see api.
+	apiOnce   sync.Once
+	apiClient *client.DatabricksClient
+	apiErr    error
 }
 
 // ExplainFormats returns the QueryOptions.ExplainFormat values Session.Query

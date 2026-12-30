@@ -140,6 +140,12 @@ func TestTransformDMLToSelect(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, strings.HasSuffix(got[0].Statement, "FROM (t1 JOIN t2 ON t1.a = t2.c) JOIN t ON t.a = t1.a;"), got[0].Statement)
 
+	// A parenthesis in a comment is not one to balance: TiDB starts a comment
+	// at "--" before any byte unicode.IsSpace holds for, a form feed included.
+	got, err = transform(t, "UPDATE (t1 JOIN t2 ON t1.a = t2.c) --\f :)\nJOIN t ON t.a = t1.a SET t1.b = 1")
+	require.NoError(t, err)
+	require.True(t, strings.HasSuffix(got[0].Statement, "FROM (t1 JOIN t2 ON t1.a = t2.c) --\f :)\nJOIN t ON t.a = t1.a;"), got[0].Statement)
+
 	got, err = transform(t, "INSERT INTO t VALUES (1); EXPLAIN UPDATE t SET a = 1")
 	require.NoError(t, err)
 	require.Nil(t, got)

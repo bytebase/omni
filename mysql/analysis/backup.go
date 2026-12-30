@@ -872,9 +872,7 @@ func parenDeficit(s string) (leading int, trailing int) {
 			i = skipQuoted(s, i)
 		case c == '/' && i+1 < len(s) && s[i+1] == '*':
 			i = skipBlockComment(s, i)
-		case c == '-' && i+1 < len(s) && s[i+1] == '-' && (i+2 >= len(s) || isASCIISpace(s[i+2])):
-			i = skipLineComment(s, i)
-		case c == '#':
+		case c == '#' || parser.IsDashComment(s, i):
 			i = skipLineComment(s, i)
 		case c == '(':
 			open++
@@ -943,18 +941,12 @@ func unclosedComment(s string) bool {
 				return true
 			}
 			i = end
-		case c == '-' && i+1 < len(s) && s[i+1] == '-' && (i+2 >= len(s) || isASCIISpace(s[i+2])):
-			i = skipLineComment(s, i)
-		case c == '#':
+		case c == '#' || parser.IsDashComment(s, i):
 			i = skipLineComment(s, i)
 		default:
 		}
 	}
 	return false
-}
-
-func isASCIISpace(c byte) bool {
-	return c == ' ' || c == '\t' || c == '\n' || c == '\r'
 }
 
 // resolveUnqualifiedColumns resolves unqualified column names to owning tables

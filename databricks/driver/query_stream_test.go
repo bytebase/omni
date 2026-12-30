@@ -97,8 +97,8 @@ func TestQueryStreamCallbackAbort(t *testing.T) {
 // fakeWorkspace answers the Statement Execution API over HTTP: response to
 // every statement, and chunks[i] to the request for chunk i.
 type fakeWorkspace struct {
-	response dbsql.StatementResponse
-	chunks   map[string]*dbsql.ResultData
+	response statementResponse
+	chunks   map[string]*resultData
 	// fetched are the chunks asked for, in order.
 	fetched []string
 }
@@ -132,15 +132,15 @@ func jsonResponse(r *http.Request, status int, answer any) (*http.Response, erro
 }
 
 // newFakeWorkspace answers columns, and a chunk for each element of chunks.
-func newFakeWorkspace(columns []dbsql.ColumnInfo, chunks ...[][]string) *fakeWorkspace {
-	w := &fakeWorkspace{chunks: map[string]*dbsql.ResultData{}}
-	w.response = dbsql.StatementResponse{
-		StatementId: "s1",
+func newFakeWorkspace(columns []dbsql.ColumnInfo, chunks ...[][]*string) *fakeWorkspace {
+	w := &fakeWorkspace{chunks: map[string]*resultData{}}
+	w.response = statementResponse{
+		StatementID: "s1",
 		Status:      &dbsql.StatementStatus{State: dbsql.StatementStateSucceeded},
 		Manifest:    &dbsql.ResultManifest{Schema: &dbsql.ResultSchema{Columns: columns}},
 	}
 	for i, rows := range chunks {
-		data := &dbsql.ResultData{ChunkIndex: i, DataArray: rows}
+		data := &resultData{DataArray: rows}
 		if i+1 < len(chunks) {
 			data.NextChunkIndex = i + 1
 		}
@@ -165,11 +165,20 @@ func openFakeSession(t *testing.T, w *fakeWorkspace) driver.Session {
 
 var idColumn = []dbsql.ColumnInfo{{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt}}
 
+// cells is a row of texts, none of them NULL.
+func cells(texts ...string) []*string {
+	row := make([]*string, len(texts))
+	for i := range texts {
+		row[i] = &texts[i]
+	}
+	return row
+}
+
 // idRows is count rows counting up from first.
-func idRows(first, count int) [][]string {
-	rows := make([][]string, count)
+func idRows(first, count int) [][]*string {
+	rows := make([][]*string, count)
 	for i := range rows {
-		rows[i] = []string{strconv.Itoa(first + i)}
+		rows[i] = cells(strconv.Itoa(first + i))
 	}
 	return rows
 }
@@ -245,12 +254,13 @@ func TestQueryReadsTheAnswer(t *testing.T) {
 		result := query(t, newFakeWorkspace([]dbsql.ColumnInfo{
 			{Name: "id", TypeName: dbsql.ColumnInfoTypeNameInt},
 			{Name: "name", TypeName: dbsql.ColumnInfoTypeNameString},
-		}, [][]string{{"1", "alpha"}, {"", ""}}), "SELECT id, name FROM t", driver.QueryOptions{})
+		}, [][]*string{cells("1", "alpha"), {nil, nil}, cells("2", "")}), "SELECT id, name FROM t", driver.QueryOptions{})
 		require.NoError(t, result.Err)
 		require.Equal(t, []driver.Column{{Name: "id", TypeName: "INT"}, {Name: "name", TypeName: "STRING"}}, result.Columns)
 		require.Equal(t, [][]driver.Value{
 			{{Kind: driver.Int32, Int64: 1}, {Kind: driver.String, String: "alpha"}},
-			{{Kind: driver.Null}, {Kind: driver.String}},
+			{{Kind: driver.Null}, {Kind: driver.Null}},
+			{{Kind: driver.Int32, Int64: 2}, {Kind: driver.String}},
 		}, result.Rows)
 	})
 
@@ -275,7 +285,7 @@ func TestQueryReadsTheAnswer(t *testing.T) {
 	})
 
 	t.Run("a row that does not match the columns is an error", func(t *testing.T) {
-		result := query(t, newFakeWorkspace(idColumn, [][]string{{"1", "extra"}}), "SELECT id FROM t", driver.QueryOptions{})
+		result := query(t, newFakeWorkspace(idColumn, [][]*string{cells("1", "extra")}), "SELECT id FROM t", driver.QueryOptions{})
 		require.EqualError(t, result.Err, "row has 2 cells but the statement states 1 columns")
 	})
 

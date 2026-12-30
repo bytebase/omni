@@ -21,6 +21,13 @@ func TestScanCreateHeader(t *testing.T) {
 			t.Errorf("%s: got %+v, %v, want %+v", text, got, ok, want)
 		}
 	}
+	// A header holds the comments it was written with.
+	for _, dash := range []string{"-- ", "--\r", "--\f", "--\x01", "--\x7f"} {
+		text := "CREATE " + dash + " it's\n PROCEDURE p() SELECT 1"
+		if got, ok := scanCreateHeader(text); !ok || got.name != "p" {
+			t.Errorf("%q: got %+v, %v, want procedure p", text, got, ok)
+		}
+	}
 	for _, text := range []string{"CREATE TABLE t (a INT)", "CREATE TRIGGER tr ON t", "CREATE TRIGGER tr BEFORE INSERT ON t SET @a = 1", "SELECT 1", "CREATE FUNCTIONS f"} {
 		if h, ok := scanCreateHeader(text); ok {
 			t.Errorf("%s: read as %+v", text, h)

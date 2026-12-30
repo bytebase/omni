@@ -21,7 +21,7 @@ import (
 
 const (
 	// inlineLimitExceeded is how the service's refusal of an INLINE result over
-	// 25 MiB starts. The SDK's ExecuteAndWait keeps only the text of a failure.
+	// 25 MiB starts.
 	inlineLimitExceeded = "Inline byte limit exceeded"
 
 	// storageAttempts is how often a chunk is asked of cloud storage, each time
@@ -61,7 +61,7 @@ func (d *Driver) query(ctx context.Context, statement string, opts driver.QueryO
 // readExternal takes the rows of chunk index from cloud storage, through the
 // link data holds. Links last 15 minutes at most and how an expired one fails
 // depends on the cloud, so any failure asks the workspace for a new link.
-func (a *statementAnswer) readExternal(ctx context.Context, index int, data *dbsql.ResultData) error {
+func (a *statementAnswer) readExternal(ctx context.Context, index int, data *resultData) error {
 	for attempt := 1; ; attempt++ {
 		link, err := linkOf(data, index)
 		if err != nil {
@@ -93,7 +93,7 @@ func (a *statementAnswer) readExternal(ctx context.Context, index int, data *dbs
 
 // linkOf returns the link to chunk index. An answer may hold links to later
 // chunks too; those are asked for again when their turn comes, unexpired.
-func linkOf(data *dbsql.ResultData, index int) (dbsql.ExternalLink, error) {
+func linkOf(data *resultData, index int) (dbsql.ExternalLink, error) {
 	for _, link := range data.ExternalLinks {
 		if link.ChunkIndex == index {
 			return link, nil
@@ -154,7 +154,7 @@ func (s *storage) close() {
 
 // fetch downloads the chunk link points at. The URL is itself a credential, so
 // no error holds more of it than its host.
-func (s *storage) fetch(ctx context.Context, link dbsql.ExternalLink) ([][]string, error) {
+func (s *storage) fetch(ctx context.Context, link dbsql.ExternalLink) ([][]*string, error) {
 	target, err := url.Parse(link.ExternalLink)
 	if err != nil || target.Scheme != "https" || target.Hostname() == "" {
 		return nil, errors.New("the result link is not an https URL")
@@ -209,16 +209,16 @@ func storageErrorCode(body io.Reader) string {
 
 // decodeRows reads a chunk's JSON array a row at a time, so its text is not
 // held beside its rows.
-func decodeRows(body io.Reader) ([][]string, error) {
+func decodeRows(body io.Reader) ([][]*string, error) {
 	decoder := json.NewDecoder(body)
 	if token, err := decoder.Token(); err != nil {
 		return nil, fmt.Errorf("unreadable result chunk: %w", err)
 	} else if token != json.Delim('[') {
 		return nil, errors.New("the result chunk is not a JSON array")
 	}
-	var rows [][]string
+	var rows [][]*string
 	for decoder.More() {
-		var cells []string
+		var cells []*string
 		if err := decoder.Decode(&cells); err != nil {
 			return nil, fmt.Errorf("unreadable result chunk: %w", err)
 		}

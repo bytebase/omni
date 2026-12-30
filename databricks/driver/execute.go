@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 
 	dbxanalysis "github.com/bytebase/omni/databricks/analysis"
@@ -12,9 +13,10 @@ import (
 // Execute runs every statement of script in order and returns the rows they
 // affected in total, reporting each step to opts.Log as it goes.
 //
-// Databricks' Statement Execution API exposes no transaction control: a
-// statement commits itself. ExecuteOptions.Transaction, .Isolation,
-// .CreateDatabase and .MaxRetries therefore change nothing, which is what
+// A script whose statements depend on one another's session, because one of them
+// sets the schema, a variable or a transaction, runs in a session of its own.
+// Any other statement runs, and commits, by itself. ExecuteOptions.Transaction,
+// .Isolation, .CreateDatabase and .MaxRetries change nothing, which is what
 // Bytebase's driver did. A failing statement ends the script and leaves the
 // statements before it committed. A write states its count in a
 // num_affected_rows result column, which Execute sums; a statement that states
@@ -28,13 +30,26 @@ func (d *Driver) Execute(ctx context.Context, script string, opts driver.Execute
 		return 0, nil
 	}
 
+	session := ""
+	if len(commands) > 1 && slices.ContainsFunc(commands, func(command driver.Command) bool { return dbxanalysis.ChangesSession(command.Text) }) {
+		if session, err = d.openSession(ctx); err != nil {
+			return 0, err
+		}
+		defer d.closeSession(ctx, session)
+	}
+
 	var total int64
 	for _, command := range commands {
 		if opts.Log != nil {
 			opts.Log.CommandExecute(command)
 		}
 		statement := dbxanalysis.TrimStatement(command.Text)
-		result, err := d.queryStatement(ctx, statement)
+		request := d.request(statement, driver.QueryOptions{})
+		if session != "" {
+			// The session holds the catalog and schema.
+			request.SessionID, request.Catalog = session, ""
+		}
+		result, err := d.queryRequest(ctx, request)
 		if err != nil {
 			if opts.Log != nil {
 				opts.Log.CommandResponse(0, nil, err)

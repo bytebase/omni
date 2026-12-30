@@ -12,19 +12,25 @@ func TestToValue(t *testing.T) {
 		name     string
 		typeName string
 		value    string
+		null     bool
 		want     driver.Value
 		wantErr  bool
 	}{
 		{name: "bool true", typeName: "BOOLEAN", value: "true", want: driver.Value{Kind: driver.Bool, Bool: true}},
-		{name: "bool null", typeName: "BOOLEAN", value: "", want: driver.Value{Kind: driver.Null}},
-		{name: "binary", typeName: "BINARY", value: "abc", want: driver.Value{Kind: driver.Bytes, Bytes: []byte("abc")}},
+		{name: "bool null", typeName: "BOOLEAN", null: true, want: driver.Value{Kind: driver.Null}},
+		{name: "binary is base64", typeName: "BINARY", value: "AP9B", want: driver.Value{Kind: driver.Bytes, Bytes: []byte{0, 0xff, 'A'}}},
+		{name: "an empty binary is no bytes", typeName: "BINARY", value: "", want: driver.Value{Kind: driver.Bytes}},
+		{name: "a null binary", typeName: "BINARY", null: true, want: driver.Value{Kind: driver.Null}},
+		{name: "a binary that is not base64", typeName: "BINARY", value: "?", wantErr: true},
+		{name: "byte", typeName: "BYTE", value: "-7", want: driver.Value{Kind: driver.Int32, Int64: -7}},
+		{name: "a null string", typeName: "STRING", null: true, want: driver.Value{Kind: driver.Null}},
 		{name: "short", typeName: "SHORT", value: "12", want: driver.Value{Kind: driver.Int32, Int64: 12}},
 		{name: "int", typeName: "INT", value: "-3", want: driver.Value{Kind: driver.Int32, Int64: -3}},
 		{name: "long", typeName: "LONG", value: "9223372036854775807", want: driver.Value{Kind: driver.Int64, Int64: math.MaxInt64}},
 		{name: "float", typeName: "FLOAT", value: "1.5", want: driver.Value{Kind: driver.Float32, Float64: float64(float32(1.5))}},
 		{name: "double", typeName: "DOUBLE", value: "1.25", want: driver.Value{Kind: driver.Float64, Float64: 1.25}},
 		{name: "an empty string is the empty string", typeName: "STRING", value: "", want: driver.Value{Kind: driver.String, String: ""}},
-		{name: "an empty non-string is null", typeName: "DATE", value: "", want: driver.Value{Kind: driver.Null}},
+		{name: "a null date", typeName: "DATE", null: true, want: driver.Value{Kind: driver.Null}},
 		{name: "a decimal stays text", typeName: "DECIMAL", value: "1.20", want: driver.Value{Kind: driver.String, String: "1.20"}},
 		{name: "a date stays text", typeName: "DATE", value: "2026-11-17", want: driver.Value{Kind: driver.String, String: "2026-11-17"}},
 		{name: "a timestamp stays text", typeName: "TIMESTAMP", value: "2026-11-17 10:00:00", want: driver.Value{Kind: driver.String, String: "2026-11-17 10:00:00"}},
@@ -33,7 +39,11 @@ func TestToValue(t *testing.T) {
 		{name: "a bool that is not a bool", typeName: "BOOLEAN", value: "maybe", wantErr: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := toValue(tc.typeName, tc.value)
+			cell := &tc.value
+			if tc.null {
+				cell = nil
+			}
+			got, err := toValue(tc.typeName, cell)
 			if tc.wantErr {
 				if err == nil {
 					t.Fatalf("toValue(%q, %q) accepted the value", tc.typeName, tc.value)

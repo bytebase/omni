@@ -59,13 +59,13 @@
             {
               "name":  "to_principals",
               "position":  7,
-              "type":  "ARRAY",
+              "type":  "ARRAY<STRING>",
               "comment":  "List of principals (users, groups, service principals) the policy applies to."
             },
             {
               "name":  "except_principals",
               "position":  8,
-              "type":  "ARRAY",
+              "type":  "ARRAY<STRING>",
               "comment":  "List of principals excluded from the policy."
             },
             {
@@ -78,7 +78,7 @@
               "name":  "privileges",
               "position":  10,
               "nullable":  true,
-              "type":  "ARRAY",
+              "type":  "ARRAY<STRING>",
               "comment":  "Privileges granted or denied by the policy. NULL for ROW_FILTER and COLUMN_MASK policies."
             },
             {
@@ -92,13 +92,13 @@
               "name":  "match_columns",
               "position":  12,
               "nullable":  true,
-              "type":  "ARRAY",
+              "type":  "ARRAY<STRING>",
               "comment":  "Columns referenced by the policy. NULL for GRANT and DENY policies."
             },
             {
               "name":  "governed_tags",
               "position":  13,
-              "type":  "ARRAY",
+              "type":  "ARRAY<STRUCT<tag_key: STRING, tag_value: STRING>>",
               "comment":  "Governed tag keys and optional values referenced by the policy."
             },
             {
@@ -229,7 +229,7 @@
               "name":  "custom_max_retention_hours",
               "position":  8,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "The user specified period in hours in which a dropped catalog and its children are restorable"
             }
           ]
@@ -412,14 +412,14 @@
               "name":  "character_maximum_length",
               "position":  9,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
               "name":  "character_octet_length",
               "position":  10,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -468,7 +468,7 @@
               "name":  "maximum_cardinality",
               "position":  17,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -826,14 +826,14 @@
               "name":  "character_maximum_length",
               "position":  10,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
               "name":  "character_octet_length",
               "position":  11,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -882,7 +882,7 @@
               "name":  "maximum_cardinality",
               "position":  18,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -1032,14 +1032,14 @@
               "name":  "character_maximum_length",
               "position":  7,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
               "name":  "character_octet_length",
               "position":  8,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -1088,7 +1088,7 @@
               "name":  "maximum_cardinality",
               "position":  15,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -1260,14 +1260,14 @@
               "name":  "character_maximum_length",
               "position":  10,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
               "name":  "character_octet_length",
               "position":  11,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -1316,7 +1316,7 @@
               "name":  "maximum_cardinality",
               "position":  18,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "Always NULL, reserved for future use."
             },
             {
@@ -1603,7 +1603,7 @@
               "name":  "custom_max_retention_hours",
               "position":  9,
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "The user specified period in hours in which a dropped schema and its children are restorable"
             }
           ]
@@ -2061,65 +2061,7 @@
       "name":  "omni_dump",
       "tables":  [
         {
-          "name":  "clus-tered",
-          "columns":  [
-            {
-              "name":  "a",
-              "nullable":  true,
-              "type":  "INT"
-            },
-            {
-              "name":  "b",
-              "position":  1,
-              "nullable":  true,
-              "type":  "STRING"
-            }
-          ],
-          "createOptions":  "CREATE TABLE workspace.omni_dump.`clus-tered` (\n  a INT,\n  b STRING COLLATE UTF8_BINARY)\nUSING delta\nCLUSTER BY (a)\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
-        },
-        {
-          "name":  "facts",
-          "columns":  [
-            {
-              "name":  "id",
-              "nullable":  true,
-              "type":  "LONG"
-            },
-            {
-              "name":  "lookup_id",
-              "position":  1,
-              "nullable":  true,
-              "type":  "INT"
-            },
-            {
-              "name":  "parent_id",
-              "position":  2,
-              "nullable":  true,
-              "type":  "LONG"
-            },
-            {
-              "name":  "region",
-              "position":  3,
-              "nullable":  true,
-              "type":  "STRING"
-            },
-            {
-              "name":  "seen",
-              "position":  4,
-              "nullable":  true,
-              "type":  "TIMESTAMP"
-            },
-            {
-              "name":  "day",
-              "position":  5,
-              "nullable":  true,
-              "type":  "DATE"
-            }
-          ],
-          "createOptions":  "CREATE TABLE workspace.omni_dump.facts (\n  id BIGINT GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1),\n  lookup_id INT,\n  parent_id BIGINT,\n  region STRING COLLATE UTF8_BINARY DEFAULT 'eu',\n  seen TIMESTAMP,\n  day DATE GENERATED ALWAYS AS ( CAST(seen AS DATE) ),\n  CONSTRAINT `facts_parent` FOREIGN KEY (`parent_id`, `region`) REFERENCES `workspace`.`omni_dump_z`.`parent` (`id`, `region`),\n  CONSTRAINT `facts_lookup` FOREIGN KEY (`lookup_id`) REFERENCES `workspace`.`omni_dump`.`lookup` (`id`))\nUSING delta\nPARTITIONED BY (day)\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.constraints.positive' = 'lookup_id > 0',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.allowColumnDefaults' = 'supported',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.checkConstraints' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.generatedColumns' = 'supported',\n  'delta.feature.identityColumns' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0',\n  'omni.note' = 'a;b')"
-        },
-        {
-          "name":  "lookup",
+          "name":  "clone",
           "columns":  [
             {
               "name":  "id",
@@ -2135,7 +2077,7 @@
               "name":  "amount",
               "position":  2,
               "nullable":  true,
-              "type":  "DECIMAL"
+              "type":  "DECIMAL(12,2)"
             },
             {
               "name":  "flag",
@@ -2159,17 +2101,146 @@
               "name":  "parts",
               "position":  6,
               "nullable":  true,
-              "type":  "STRUCT"
+              "type":  "STRUCT<a: INT, b: ARRAY<STRING>>"
             }
           ],
-          "createOptions":  "CREATE TABLE workspace.omni_dump.lookup (\n  id INT NOT NULL,\n  label STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  amount DECIMAL(12,2),\n  flag BOOLEAN,\n  seen TIMESTAMP,\n  payload BINARY,\n  parts STRUCT<a: INT, b: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))\nUSING delta\nCOMMENT 'a synced comment'\nCLUSTER BY AUTO\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')",
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`clone` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `clone_pk` PRIMARY KEY (`id`))\nUSING DELTA\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+        },
+        {
+          "name":  "clus-tered",
+          "columns":  [
+            {
+              "name":  "a",
+              "nullable":  true,
+              "type":  "INT"
+            },
+            {
+              "name":  "b",
+              "position":  1,
+              "nullable":  true,
+              "type":  "STRING"
+            }
+          ],
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`clus-tered` (\n  `a` INT,\n  `b` STRING COLLATE UTF8_BINARY)\nUSING DELTA\nCLUSTER BY (`a`)\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+        },
+        {
+          "name":  "facts",
+          "columns":  [
+            {
+              "name":  "id",
+              "nullable":  true,
+              "type":  "BIGINT"
+            },
+            {
+              "name":  "lookup_id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "INT"
+            },
+            {
+              "name":  "parent_id",
+              "position":  2,
+              "nullable":  true,
+              "type":  "BIGINT"
+            },
+            {
+              "name":  "region",
+              "position":  3,
+              "default":  "'eu'",
+              "nullable":  true,
+              "type":  "STRING"
+            },
+            {
+              "name":  "seen",
+              "position":  4,
+              "nullable":  true,
+              "type":  "TIMESTAMP"
+            },
+            {
+              "name":  "day",
+              "position":  5,
+              "nullable":  true,
+              "type":  "DATE"
+            }
+          ],
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`facts` (\n  `id` BIGINT GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT BY 1),\n  `lookup_id` INT,\n  `parent_id` BIGINT,\n  `region` STRING COLLATE UTF8_BINARY DEFAULT 'eu',\n  `seen` TIMESTAMP,\n  `day` DATE GENERATED ALWAYS AS ( CAST(seen AS DATE) ),\n  CONSTRAINT `facts_parent` FOREIGN KEY (`parent_id`, `region`) REFERENCES `workspace`.`omni_dump_z`.`parent` (`id`, `region`),\n  CONSTRAINT `facts_lookup` FOREIGN KEY (`lookup_id`) REFERENCES `workspace`.`omni_dump`.`lookup` (`id`))\nUSING DELTA\nPARTITIONED BY (`day`)\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.constraints.positive' = 'lookup_id > 0',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.allowColumnDefaults' = 'supported',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.checkConstraints' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.generatedColumns' = 'supported',\n  'delta.feature.identityColumns' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0',\n  'omni.note' = 'a;b')"
+        },
+        {
+          "name":  "iceberg",
+          "columns":  [
+            {
+              "name":  "a",
+              "type":  "INT",
+              "comment":  "c"
+            },
+            {
+              "name":  "b",
+              "position":  1,
+              "nullable":  true,
+              "type":  "STRING"
+            },
+            {
+              "name":  "c",
+              "position":  2,
+              "nullable":  true,
+              "type":  "DATE"
+            }
+          ],
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`iceberg` (\n  `a` INT NOT NULL COMMENT 'c',\n  `b` STRING COLLATE UTF8_BINARY,\n  `c` DATE)\nUSING ICEBERG\nCOMMENT 'ice'\nCLUSTER BY (`a`)\nTBLPROPERTIES (\n  'delta.enableDeletionVectors' = 'false',\n  'delta.enableRowTracking' = 'false',\n  'omni.note' = 'i')",
+          "comment":  "ice"
+        },
+        {
+          "name":  "lookup",
+          "columns":  [
+            {
+              "name":  "id",
+              "type":  "INT"
+            },
+            {
+              "name":  "label",
+              "position":  1,
+              "type":  "STRING",
+              "comment":  "it's a \"label\""
+            },
+            {
+              "name":  "amount",
+              "position":  2,
+              "nullable":  true,
+              "type":  "DECIMAL(12,2)"
+            },
+            {
+              "name":  "flag",
+              "position":  3,
+              "nullable":  true,
+              "type":  "BOOLEAN"
+            },
+            {
+              "name":  "seen",
+              "position":  4,
+              "nullable":  true,
+              "type":  "TIMESTAMP"
+            },
+            {
+              "name":  "payload",
+              "position":  5,
+              "nullable":  true,
+              "type":  "BINARY"
+            },
+            {
+              "name":  "parts",
+              "position":  6,
+              "nullable":  true,
+              "type":  "STRUCT<a: INT, b: ARRAY<STRING>>"
+            }
+          ],
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump`.`lookup` (\n  `id` INT NOT NULL,\n  `label` STRING COLLATE UTF8_BINARY NOT NULL COMMENT 'it\\'s a \"label\"',\n  `amount` DECIMAL(12,2),\n  `flag` BOOLEAN,\n  `seen` TIMESTAMP,\n  `payload` BINARY,\n  `parts` STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>,\n  CONSTRAINT `lookup_pk` PRIMARY KEY (`id`))\nUSING DELTA\nCOMMENT 'a synced comment'\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')",
           "comment":  "a synced comment"
         }
       ],
       "views":  [
         {
           "name":  "a_cte",
-          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_cte` (\n  id,\n  label COMMENT 'it\\'s a \"label\"')\nWITH SCHEMA COMPENSATION\nAS WITH parent AS (SELECT * FROM `workspace`.`omni_dump_z`.`parent`)\n  SELECT parent.id, omni_dump.lookup.label FROM parent JOIN `workspace`.`omni_dump`.`lookup` ON omni_dump.lookup.id = parent.id",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_cte` (\n  `id`,\n  `label` COMMENT 'it\\'s a \"label\"')\nWITH SCHEMA COMPENSATION\nAS WITH parent AS (SELECT * FROM `workspace`.`omni_dump_z`.`parent`)\n  SELECT parent.id, omni_dump.lookup.label FROM parent JOIN `workspace`.`omni_dump`.`lookup` ON omni_dump.lookup.id = parent.id",
           "dependencyColumns":  [
             {
               "schema":  "omni_dump",
@@ -2183,7 +2254,7 @@
           "columns":  [
             {
               "name":  "id",
-              "type":  "LONG"
+              "type":  "BIGINT"
             },
             {
               "name":  "label",
@@ -2194,8 +2265,30 @@
           ]
         },
         {
+          "name":  "a_metric",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_metric` (\n  `lookup_id`,\n  `facts`)\nWITH METRICS\nLANGUAGE YAML\nAS $$\nversion: 0.1\nsource: omni_dump_z.recent\ndimensions:\n  - name: lookup_id\n    expr: lookup_id\nmeasures:\n  - name: facts\n    expr: count(1)\n$$",
+          "dependencyColumns":  [
+            {
+              "schema":  "omni_dump_z",
+              "table":  "recent"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "lookup_id",
+              "nullable":  true,
+              "type":  "INT"
+            },
+            {
+              "name":  "facts",
+              "position":  1,
+              "type":  "BIGINT"
+            }
+          ]
+        },
+        {
           "name":  "a_recent",
-          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_recent` (\n  id COMMENT 'the fact',\n  label COMMENT 'it\\'s a \"label\"')\nWITH SCHEMA COMPENSATION\nAS SELECT r.id, l.label FROM `workspace`.`omni_dump_z`.`recent` r JOIN `workspace`.`omni_dump`.`lookup` l ON l.id = r.lookup_id",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_recent` (\n  `id` COMMENT 'the fact',\n  `label` COMMENT 'it\\'s a \"label\"')\nWITH SCHEMA COMPENSATION\nAS SELECT r.id, l.label FROM `workspace`.`omni_dump_z`.`recent` r JOIN `workspace`.`omni_dump`.`lookup` l ON l.id = r.lookup_id",
           "dependencyColumns":  [
             {
               "schema":  "omni_dump",
@@ -2210,7 +2303,7 @@
             {
               "name":  "id",
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "the fact"
             },
             {
@@ -2223,7 +2316,7 @@
         },
         {
           "name":  "a_session",
-          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_session` (\n  id COMMENT 'the fact')\nWITH SCHEMA COMPENSATION\nAS SELECT recent.id FROM `workspace`.`omni_dump_z`.`recent` JOIN `workspace`.`omni_dump_z`.`parent` USING (id)",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_session` (\n  `id` COMMENT 'the fact')\nWITH SCHEMA COMPENSATION\nAS SELECT recent.id FROM `workspace`.`omni_dump_z`.`recent` JOIN `workspace`.`omni_dump_z`.`parent` USING (id)",
           "dependencyColumns":  [
             {
               "schema":  "omni_dump_z",
@@ -2238,14 +2331,14 @@
             {
               "name":  "id",
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "the fact"
             }
           ]
         },
         {
           "name":  "a_totals",
-          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_totals` (\n  total)\nWITH SCHEMA COMPENSATION\nAS SELECT total FROM `workspace`.`omni_dump`.`b_totals`",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump`.`a_totals` (\n  `total`)\nWITH SCHEMA COMPENSATION\nAS SELECT total FROM `workspace`.`omni_dump`.`b_totals`",
           "dependencyColumns":  [
             {
               "schema":  "omni_dump",
@@ -2256,20 +2349,56 @@
             {
               "name":  "total",
               "nullable":  true,
-              "type":  "LONG"
+              "type":  "BIGINT"
             }
           ]
         }
       ],
       "materializedViews":  [
         {
+          "name":  "a_stream",
+          "definition":  "CREATE STREAMING TABLE `workspace`.`omni_dump`.`a_stream` (\n  id BIGINT,\n  region STRING COLLATE UTF8_BINARY,\n  CONSTRAINT positive EXPECT (id > 0) ON VIOLATION DROP ROW)\nAS SELECT id, region FROM STREAM `workspace`.`omni_dump_z`.`parent`",
+          "dependencyColumns":  [
+            {
+              "schema":  "omni_dump_z",
+              "table":  "parent"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "id",
+              "nullable":  true,
+              "type":  "BIGINT"
+            },
+            {
+              "name":  "region",
+              "position":  1,
+              "nullable":  true,
+              "type":  "STRING"
+            }
+          ]
+        },
+        {
           "name":  "b_totals",
-          "definition":  "CREATE MATERIALIZED VIEW `workspace`.`omni_dump`.`b_totals` (\n  lookup_id INT,\n  total BIGINT)\nCOMMENT 'totals'\nAS SELECT lookup_id, COUNT(*) AS total FROM omni_dump_z.recent GROUP BY lookup_id",
+          "definition":  "CREATE MATERIALIZED VIEW `workspace`.`omni_dump`.`b_totals` (\n  lookup_id INT,\n  total BIGINT)\nCOMMENT 'totals'\nAS SELECT lookup_id, COUNT(*) AS total FROM `workspace`.`omni_dump_z`.`recent` GROUP BY lookup_id",
           "comment":  "totals",
           "dependencyColumns":  [
             {
               "schema":  "omni_dump_z",
               "table":  "recent"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "lookup_id",
+              "nullable":  true,
+              "type":  "INT"
+            },
+            {
+              "name":  "total",
+              "position":  1,
+              "nullable":  true,
+              "type":  "BIGINT"
             }
           ]
         }
@@ -2283,7 +2412,7 @@
           "columns":  [
             {
               "name":  "id",
-              "type":  "LONG"
+              "type":  "BIGINT"
             },
             {
               "name":  "region",
@@ -2291,13 +2420,13 @@
               "type":  "STRING"
             }
           ],
-          "createOptions":  "CREATE TABLE workspace.omni_dump_z.parent (\n  id BIGINT NOT NULL,\n  region STRING COLLATE UTF8_BINARY NOT NULL,\n  CONSTRAINT `parent_pk` PRIMARY KEY (`id`, `region`))\nUSING delta\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          "createOptions":  "CREATE TABLE `workspace`.`omni_dump_z`.`parent` (\n  `id` BIGINT NOT NULL,\n  `region` STRING COLLATE UTF8_BINARY NOT NULL,\n  CONSTRAINT `parent_pk` PRIMARY KEY (`id`, `region`))\nUSING DELTA\nTBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
         }
       ],
       "views":  [
         {
           "name":  "recent",
-          "definition":  "CREATE VIEW `workspace`.`omni_dump_z`.`recent` (\n  id COMMENT 'the fact',\n  lookup_id)\nCOMMENT 'recent facts'\nTBLPROPERTIES (\n  'omni.note' = 'v')\nWITH SCHEMA COMPENSATION\nAS SELECT id, lookup_id FROM `workspace`.`omni_dump`.`facts` WHERE id > 0",
+          "definition":  "CREATE VIEW `workspace`.`omni_dump_z`.`recent` (\n  `id` COMMENT 'the fact',\n  `lookup_id`)\nCOMMENT 'recent facts'\nTBLPROPERTIES (\n  'omni.note' = 'v')\nWITH SCHEMA COMPENSATION\nAS SELECT id, lookup_id FROM `workspace`.`omni_dump`.`facts` WHERE id > 0",
           "comment":  "recent facts",
           "dependencyColumns":  [
             {
@@ -2309,7 +2438,7 @@
             {
               "name":  "id",
               "nullable":  true,
-              "type":  "LONG",
+              "type":  "BIGINT",
               "comment":  "the fact"
             },
             {

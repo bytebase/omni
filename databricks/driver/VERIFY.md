@@ -14,25 +14,24 @@ Bytebase's rendered `DESC FORMATTED` shape is not a statement the workspace
 accepts. Nothing in this record runs in CI. Databricks is an account service:
 omni cannot start a workspace, SQL warehouse or Unity Catalog in a container,
 and no PostgreSQL or Hive stand-in answers the Unity Catalog or Statement
-Execution APIs. `databricks/parser` does not exist either, so there is no
-grammar corpus to judge.
+Execution APIs.
 
 ## What is here, and what is missing
 
 | capability | state |
 | --- | --- |
 | `SyncInstance` (SQL version, catalog names) | verified on the pinned workspace |
-| `SyncDatabase` (schemas, tables, views, materialized views, external tables) | verified on the pinned workspace |
+| `SyncDatabase` (schemas; managed and Iceberg tables, shallow clones, external tables; views and metric views; materialized views and streaming tables) | verified on the pinned workspace on 2026-12-30, but for external tables, which need a storage location; a foreign table is skipped |
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
 | a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
-| `Execute` (statement by statement, no transaction control) | verified on the pinned workspace |
-| `Dump` (`databricks/deparse`, from the synced metadata) | verified on the pinned workspace on 2026-12-29: `TestDumpRestores` drops what it dumped and restores it |
-| tapes (`testdata/tapes`) | eight, recorded from the pinned workspace (`TestDumpRestores` on 2026-12-29, `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort` and `TestQueryStreamOverInlineLimit` on 2026-12-17); replay without credentials |
+| `Execute` (statement by statement; in one session where a statement sets something for the next) | verified on the pinned workspace on 2026-12-30 |
+| `Dump` (`databricks/deparse`, from the synced metadata) | verified on the pinned workspace on 2026-12-30: `TestDumpRestores` drops what it dumped and restores it |
+| tapes (`testdata/tapes`) | ten, recorded from the pinned workspace (`TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestExecuteInOneSession`, `TestQuery` and `TestQueryStreamOverInlineLimit` on 2026-12-30); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
-| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestDumpRestores`, `TestPing` |
-| `databricks/catalog` | **does not exist**: the sync stores the server's own statement of each object, and `databricks/deparse` orders them |
+| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestExecuteInOneSession`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestPing` |
+| `databricks/catalog` | **does not exist**: the sync stores a statement of each object, and `databricks/deparse` orders them |
 
 The unit tests that do run cover the SDK configuration, the splitter, statement
 classification, the value conversions, the sync conversions and order, and the
@@ -87,12 +86,12 @@ workspace answered `4.2.0 0000000000000000000000000000000000000000`.
 Nothing is loaded beforehand and nothing is left behind. `TestDumpRestores`
 creates the schemas of `testdata/dump/corpus.sql`, `omni_dump` and
 `omni_dump_z`, and drops them; `TestExecute` does the same with
-`omni_driver_probe`. The workspace must support materialized views.
+`omni_driver_probe`, `TestExecuteInOneSession` with `omni_session` and
+`TestDefinitionsMatchTheServer` with `omni_definitions`. The workspace must support materialized views.
 
-The sync keeps a managed table, a view, a materialized view and an external
-table, and skips a streaming table. The corpus reaches the first three; an
-external table needs a `LOCATION` under cloud storage, so `sync_test.go` covers
-it, and the skipped streaming table, on a fake workspace.
+The corpora reach every kind the sync keeps but an external table, which needs
+a `LOCATION` under cloud storage: `sync_test.go` covers it, and the skipped
+foreign table, on a fake workspace.
 
 A warehouse is charged while it runs. Stop it when the recording is done, and
 check that no `omni_*` schema is left:
@@ -141,14 +140,19 @@ The request/answer tape must narrow what the service makes up:
 
 - `statement_id` is random and names a later poll; replace it with a numbered
   stand-in and keep the poll's path consistent with the stand-in.
+- How often a running statement is asked about varies; the recording side waits,
+  and the tape holds the statement's end only.
 - `created_at`, timings and `warehouse` state move between runs; keep only what
   the driver reads, or replace them with stable values.
 - `result.data_array` chunk indexes, `next_chunk_index`,
   `next_chunk_internal_link` and `total_*_count` move with the chunking; keep
   every chunk and its next index, because the driver follows the continuation
   until the result ends or `MaxResultBytes` stops it.
-- A view's record holds every setting of the session that wrote it; keep only
-  `view.catalogAndNamespace`, which the driver reads.
+- A table's properties hold what the service writes for itself (IDs, when it last
+  changed, every setting of the session that wrote a view); `madeUpProperties`
+  drops them. `SHOW TABLE EXTENDED` states a table's owner and storage; keep its
+  constraints only. A recording fails on an answer that holds a storage path.
+- `session_id` is random, like `statement_id`.
 - A plan's expression IDs (`n#20318`) move between runs; the harness replaces
   them with `#0`.
 - A presigned URL is a credential. The harness replaces each `external_link`
@@ -167,11 +171,12 @@ The reads first, then the writes, then the sync and its dump.
 | 1 | `TestSyncInstance` | `SELECT VERSION()` and the catalog names |
 | 2 | `TestQuery` | statement classification, every value kind, NULL versus empty STRING, the row limit, the EXPLAIN text, `MaxResultBytes`, a zero-row query, a result across two chunks, a failing statement |
 | 3 | `TestExecute` | `CREATE SCHEMA`, `CREATE TABLE`, `INSERT`, each committing itself, and the drop in cleanup |
-| 4 | `TestDumpRestores` | the listings, `SHOW CREATE TABLE` and each view's record, the metadata they build, the dump, and the same after a restore |
-| 5 | `TestPing` | `Workspace.ListAll` as the connectivity check |
+| 4 | `TestExecuteInOneSession` | a script whose statements use the schema, the variable and the temporary view set before them |
+| 5 | `TestDefinitionsMatchTheServer` | `testdata/definitions/corpus.sql`, its listing, and `SHOW CREATE TABLE` of each object |
+| 6 | `TestDumpRestores` | the listings, the constraints, the metadata they build, the dump, and the same after a restore. It lists the whole catalog, so record it while no other test runs |
+| 7 | `TestPing` | `Workspace.ListAll` as the connectivity check |
 
-The recorded tests are `TestSyncInstance`, `TestQuery`, `TestExecute`,
-`TestDumpRestores` and `TestPing`; the live tests `TestLive*` remain for
+The live tests `TestLive*` remain for
 a direct run against `DATABRICKS_DSN`. The recordings were made one test at a
 time so a failure was attributable, then the compiled test binary ran twice
 from the package directory and the tapes hashed identically.
@@ -181,11 +186,14 @@ export DATABRICKS_DSN='databricks://...'
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestSyncInstance$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestQuery$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestExecute$' -count=1 -v
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestExecuteInOneSession$' -count=1 -v
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDefinitionsMatchTheServer$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDumpRestores$' -count=1 -v -update
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestPing$' -count=1 -v
 ```
 
-Then record everything twice and require byte-identical tapes. Two runs of one
+Then record everything twice and require byte-identical tapes, but for the two
+named below. Two runs of one
 compiled test binary are deterministic; two `go test` runs are byte-identical in
 the tapes but not in a protojson golden, so compare the sync goldens as protos:
 
@@ -197,7 +205,13 @@ sha256sum databricks/driver/testdata/tapes/*.tape > /tmp/databricks-tapes.a
 sha256sum databricks/driver/testdata/tapes/*.tape | diff /tmp/databricks-tapes.a -
 ```
 
-A tape that is not reproducible is a nondeterminism in what the test sends or
+Two tapes can differ through the service: it turns table features on for some of
+the tables it creates (`databricks.internal.autoUpgrades`), so
+`TestDefinitionsMatchTheServer` and `TestDumpRestores` may state other
+`delta.*` properties or `CLUSTER BY AUTO` the second time. Compare their
+requests, and record `TestDumpRestores` with `-update`.
+
+Any other tape that is not reproducible is a nondeterminism in what the test sends or
 reads. The usual causes: a listing without a sort (the service's order becomes
 the tape's order), a map iterated into a statement, a made-up statement ID or
 timestamp, and a result chunk boundary. Fix the driver, never the tape.
@@ -212,9 +226,31 @@ database list is catalog names only, so it needs no golden.
 
 ## Step 7 — the dump
 
-`SyncDatabase` stores the statement `SHOW CREATE TABLE` states for each object,
-and `databricks/deparse` writes them in an order that restores. What the
-recording settled:
+`SyncDatabase` stores the statement that creates each object, and
+`databricks/deparse` writes them in an order that restores. The dump itself asks
+the server nothing.
+
+`SHOW CREATE TABLE` takes one statement for one object, so a sync that ran it for
+each would take some 12 minutes for 10,000 tables, eight at a time. A listing
+states nearly all of it for a whole page of a schema, so
+`databricks/driver/definition.go` writes the statement from that. What a sync
+sends:
+
+| what | requests |
+| --- | --- |
+| catalogs, schemas | one for each page |
+| tables, views and their columns | one for each page of a schema |
+| which tables have a primary or foreign key | one statement (`information_schema.table_constraints`) |
+| those keys, with RELY and TIMESERIES | one `SHOW TABLE EXTENDED` for 200 such tables of a schema |
+| a materialized view or a streaming table | one `SHOW CREATE TABLE` each: no listing states its `CLUSTER BY` |
+| an external table that is not Delta | one `SHOW CREATE TABLE` each: the pinned workspace has no storage location to compare a rendering on |
+
+97 objects in seven schemas, seven of them materialized views and streaming
+tables, took 20 requests and 3.4 seconds.
+`TestSyncDatabaseAsksNothingForEachTable` holds the count, and
+`TestDefinitionsMatchTheServer` the statements.
+
+What the recordings settled:
 
 - The dump is one catalog: `CREATE CATALOG`, `CREATE SCHEMA` for every schema but
   `default`, then tables, foreign keys, and views and materialized views after
@@ -224,18 +260,24 @@ recording settled:
   table not created yet, so the dump adds it with an `ALTER TABLE`.
 - A CHECK constraint is stated as a `delta.constraints` table property, and a
   `CREATE TABLE` with it restores the constraint.
-- A view is stated as `schema.view`, with its query as it was written. The
-  view's own record names the catalog and schema the query resolves in and what
-  it reads, so the sync completes the names of both.
+- A view's query is stated as it was written. Its listing names the catalog and
+  schema the query resolves in, so the sync completes the names in it, and reads
+  from them what the view depends on.
+- The service has no `SHOW CREATE TABLE` for a managed Iceberg table, and states
+  a shallow clone's with the storage path of the service's own copy, which no
+  other table can take. The sync writes both without.
 - The service chooses table features and `CLUSTER BY AUTO` itself, differently
   for two tables of one statement, so `TestDumpRestores` leaves them out when it
   compares the restored tables.
 
 What a restore still loses:
 
-- A materialized view's unqualified names stay as written. Its record states the
-  schema `default` whichever schema it was created from, and names its own
-  storage as what it reads.
+- A materialized view's or a streaming table's record states the schema `default`
+  whichever schema it was created from. A name alone in its query is completed
+  where one schema of the catalog has an object of that name, and stays as
+  written where several do.
+- A name alone in a metric view's `source` stays as written.
+- A shallow clone restores as a table of its own.
 - Functions are not synced, so a table with a column mask or a row filter, or a
   view that calls a function of its own catalog, needs the function first.
 - Tags and grants are not in `SHOW CREATE TABLE`.
@@ -278,7 +320,7 @@ Then mutation-check the harness, which is the only proof it can fail. Apply each
 mutation in the omni worktree, run the parity test, and require a failure; then
 `git checkout -- databricks/`:
 
-1. stop treating an empty non-STRING cell as NULL in `toValue`;
+1. read a null cell as an empty string in `toValue`;
 2. read a `LONG` as `Int32` in `toValue`;
 3. classify `INSERT` as returning rows in `classifyStatement`;
 4. prepend `EXPLAIN FORMATTED` to a statement that already starts with
@@ -321,15 +363,32 @@ settles.
 | `SyncInstance` returns catalog names only | the contract says databases without schemas; Bytebase walked every schema and table of every catalog to produce a list the caller only uses for names |
 | listings are sorted | Bytebase iterated maps, so its metadata and dump order changed between runs; a tape and a golden need one order |
 | `QueryOptions.Schema` is sent with each statement | the SQL Statement Execution API takes a schema per request; Bytebase sent only the catalog |
+| a NULL STRING is NULL, an empty BINARY is not, and a BINARY is its bytes | the SDK reads a null cell as an empty string and Bytebase kept the base64 the API states |
+| a column's type is its SQL text, `DECIMAL(12,2)` or `BIGINT` | Bytebase kept the API's name, `DECIMAL` or `LONG` |
+| Iceberg tables, shallow clones, metric views and streaming tables are synced | an Iceberg table failed Bytebase's sync, and the others were left out |
+| a script that sets a schema, a setting, a variable or a transaction runs in one session | the API runs each statement in a session of its own, so `USE` changed nothing for the next one |
+| a statement is waited for as long as the caller does, and canceled when the caller leaves | the SDK stops waiting after 20 minutes and leaves the statement running |
 | a zero-row query keeps its columns | Bytebase dropped the result when `DataArray` was empty, losing the column list; the contract keeps the result set |
 | `QueryOptions.MaxResultBytes` stops reading | Bytebase had no cap; the contract asks for one, counted while the rows are read |
 | `QueryOptions.Explain` is `EXPLAIN FORMATTED` and leaves an existing plan alone | Databricks' plan is Spark's FORMATTED tree; Bytebase's standard rewrite also avoided planning a plan |
 | a result over 25 MiB runs the statement again with `EXTERNAL_LINKS`, if it only reads | Bytebase asked `INLINE` only, so the statement failed |
 | `Execute` returns the server's affected rows and logs each command | the API states a write's count in a `num_affected_rows` result column; Bytebase read no count and returned 0 |
 | `Dump` sorts and quotes identifiers | Bytebase's map iteration and raw interpolation were not stable; the workspace accepted the quoted form |
-| a materialized view is the server's `SHOW CREATE TABLE` | the workspace states the query and columns; Bytebase's `DESC FORMATTED` rendering had no `AS SELECT` and was not restorable |
+| a materialized view is the server's `SHOW CREATE TABLE`, its names completed | the workspace states the query and columns; Bytebase's `DESC FORMATTED` rendering had no `AS SELECT` and was not restorable |
 | a 404 joins `driver.ErrNotFound` | Bytebase returned a plain error; the contract gives callers a not-found marker |
 | `Config.Dial` and `Config.TLS` reach the SDK's HTTP transport | Bytebase had no caller dialer or per-host TLS; the contract does |
+
+## What the service itself limits
+
+- `JSON_ARRAY`, the format of every answer, states a `TIMESTAMP` to the
+  millisecond.
+- The session endpoint, `/api/2.0/sql/sessions`, is not in the API's reference.
+  Databricks' own connectors use it, and `Execute` only where a script needs it:
+  it fails, having run nothing, where no session opens.
+- On 2026-12-30 the pinned workspace accepted `BEGIN TRANSACTION` in a session and
+  refused every statement after it, `SELECT 1` too, with
+  `TRANSACTION_ROLLBACK_REQUIRED_AFTER_ABORT`. A script with one fails there and
+  writes nothing. `BEGIN ATOMIC ... END` works.
 
 ## Result
 
