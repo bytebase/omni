@@ -11,6 +11,19 @@ import (
 // Helpers
 // ---------------------------------------------------------------------------
 
+// TestScript_Transaction holds what Snowflake answers for a BEGIN in a block.
+func TestScript_Transaction(t *testing.T) {
+	block := mustScriptBlock(t, "BEGIN BEGIN TRANSACTION NAME x; COMMIT; END")
+	if _, ok := block.Body[0].(*ast.BeginStmt); !ok || len(block.Body) != 2 {
+		t.Errorf("body = %T of %d statements, want *ast.BeginStmt and COMMIT", block.Body[0], len(block.Body))
+	}
+	for _, script := range []string{"BEGIN BEGIN WORK; COMMIT; END", "BEGIN BEGIN NAME x; COMMIT; END", "BEGIN BEGIN; COMMIT; END"} {
+		if _, err := Parse(script); err == nil {
+			t.Errorf("Parse(%q) succeeded, want an error", script)
+		}
+	}
+}
+
 // mustScriptBlock parses input (a single segment) into a *ast.ScriptBlockStmt
 // via the public best-effort entry point, asserting no errors and exactly one
 // statement.
