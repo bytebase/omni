@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -289,6 +290,123 @@ func TestAccessesHasConditions(t *testing.T) {
 				require.Equal(t, tc.want, accesses[0].HasConditions)
 			})
 		}
+	}
+}
+
+// TestAccessesReadsKnown holds ReadsKnown to a query that returns nothing but
+// what the tables it names, and those behind its views, hold, on the engines
+// that tell. The others leave it unset for every statement.
+func TestAccessesReadsKnown(t *testing.T) {
+	telling := []string{"mssql", "snowflake", "redshift"}
+	snowflake, redshift := telling[1:2], telling[2:]
+	withView := func(e accessEngine) analysis.Catalog {
+		catalog := accessCatalog(e)
+		database, err := catalog.GetDatabase(context.Background(), e.name("db"))
+		require.NoError(t, err)
+		schema := database.Metadata.GetSchemas()[0]
+		for name, query := range map[string]string{
+			"plainv":     "SELECT UPPER(name) AS name FROM t WHERE id = 1",
+			"callsv":     "SELECT s.f(id) AS id FROM t",
+			"over_calls": "SELECT * FROM callsv",
+			"over_v":     "SELECT * FROM v",
+			"nestedv":    "SELECT id FROM t WHERE id IN (SELECT s.f(id) FROM u)",
+		} {
+			schema.Views = append(schema.Views, &metadata.ViewMetadata{Name: e.name(name), Definition: fmt.Sprintf("CREATE VIEW %s.%s AS %s", e.schema, name, query)})
+		}
+		schema.Functions = []*metadata.FunctionMetadata{{Name: e.name("initcap")}}
+		schema.Tables = append(schema.Tables,
+			&metadata.TableMetadata{Name: e.name("doubled"), Columns: []*metadata.ColumnMetadata{{Name: e.name("id"), Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "ID * 2"}}}},
+			&metadata.TableMetadata{Name: e.name("computed"), Columns: []*metadata.ColumnMetadata{{Name: e.name("id"), Generation: &metadata.GenerationMetadata{Type: metadata.GenerationMetadata_TYPE_VIRTUAL, Expression: "S.F(ID)"}}}})
+		return catalog
+	}
+	for _, tc := range []struct {
+		engines   []string
+		statement string
+		want      bool
+	}{
+		{telling, "SELECT id, UPPER(name), COUNT(*) OVER (PARTITION BY name) FROM t WHERE id = 1", true},
+		{telling, "WITH c AS (SELECT id FROM t) SELECT * FROM c UNION ALL SELECT MAX(id) FROM u", true},
+		{telling, "SELECT * FROM v", true},
+		{telling, "SELECT * FROM plainv", true},
+		{telling, "SELECT * FROM over_v WHERE id = 1", true},
+		{telling, "SELECT nosuchcolumn FROM t", true},
+		// Another function, in the statement and behind its views.
+		{telling, "SELECT s.f(id) FROM t", false},
+		{telling, "SELECT id FROM t WHERE id = s.f(1)", false},
+		{telling, "SELECT (SELECT MAX(s.f(id)) FROM u) FROM t", false},
+		{telling, "SELECT id FROM t ORDER BY s.f(id)", false},
+		{telling, "SELECT * FROM callsv", false},
+		{telling, "SELECT * FROM over_calls", false},
+		{telling, "SELECT * FROM nestedv", false},
+		{telling, "SELECT t.id FROM t, callsv", false},
+		// A name whose own reads are unknown.
+		{telling, "SELECT * FROM created", false},
+		{telling, "SELECT * FROM cut", false},
+		{telling, "SELECT * FROM hidden", false},
+		{telling, "SELECT * FROM outerv", false},
+		// The system's tables.
+		{telling, "SELECT * FROM INFORMATION_SCHEMA.TABLES", false},
+		{telling, "SELECT * FROM mixedv", false},
+		{telling, "SELECT * FROM oversysv", false},
+		// No query.
+		{telling, "INSERT INTO u (id) SELECT id FROM t", false},
+		{telling, "DELETE FROM t", false},
+		{telling, "CREATE VIEW w AS SELECT id FROM t", false},
+
+		{snowflake, "SELECT DATEADD(day, 1, id), id::text, name:a.b FROM t", true},
+		{snowflake, "SELECT * FROM t PIVOT (MAX(id) FOR name IN ('a', 'b')) AS p", true},
+		{snowflake, "SELECT f.value FROM t, LATERAL FLATTEN(INPUT => t.name) AS f", true},
+		{snowflake, "SELECT $1 FROM t", true},
+		{snowflake, "SELECT * FROM doubled", true},
+		{snowflake, "SELECT * FROM computed", false},
+		{snowflake, "SELECT id, $x FROM t", false},
+		{snowflake, "SELECT id, :x FROM t", false},
+		{snowflake, "SELECT id, GETVARIABLE('X') FROM t", false},
+		{snowflake, "SELECT GET_DDL('TABLE', 'U') FROM t", false},
+		{snowflake, "SELECT id, f(id) FROM t", false},
+		{snowflake, `SELECT "upper"(name) FROM t`, false},
+		{snowflake, "SELECT rank!PREDICT(id) FROM t", false},
+		{snowflake, "SELECT t.id FROM t, TABLE(f(t.id))", false},
+		{snowflake, "SELECT * FROM TABLE(INFORMATION_SCHEMA.QUERY_HISTORY())", false},
+		{snowflake, "SELECT id FROM t ->> SELECT * FROM $1", false},
+		{snowflake, "SELECT t.id FROM t, $1 AS r", false},
+		{snowflake, "SHOW TABLES", false},
+		{snowflake, "EXPLAIN SELECT id FROM t", false},
+
+		{redshift, "SELECT DATEADD(day, 1, id), NVL(name, 'a'), LEN(name), GETDATE(), SYSDATE FROM t", true},
+		{redshift, "SELECT LISTAGG(name, ',') WITHIN GROUP (ORDER BY id) FROM t", true},
+		{redshift, "SELECT EXTRACT(year FROM id), TRIM(name), SUBSTRING(name FROM 1 FOR 2), POSITION('a' IN name), id AT TIME ZONE 'UTC' FROM t WHERE name LIKE 'a!%' ESCAPE '!'", true},
+		{redshift, "SELECT pg_catalog.upper(name) FROM t", true},
+		// The database defines an INITCAP, which its arguments may choose.
+		{redshift, "SELECT INITCAP(name) FROM t", false},
+		{redshift, "SELECT id, f(id) FROM t", false},
+		{redshift, "SELECT id, current_setting('app.x') FROM t", false},
+		{redshift, "SELECT id INTO w FROM t", false},
+		{redshift, "WITH d AS (DELETE FROM t RETURNING id) SELECT * FROM d", false},
+		{redshift, "SELECT t.id FROM t, pg_get_late_binding_view_cols() AS c", false},
+		{redshift, "SELECT * FROM pg_tables", false},
+		{redshift, "SET search_path TO s", false},
+		{redshift, "FETCH ALL FROM c", false},
+		{redshift, "EXPLAIN SELECT id FROM t", false},
+	} {
+		for _, name := range tc.engines {
+			t.Run(name+"/"+tc.statement, func(t *testing.T) {
+				e := accessResolvers[name]
+				request := accessRequest(e)
+				request.Catalog = withView(e)
+				accesses, err := e.resolver.Accesses(context.Background(), request, accessStatements(tc.statement))
+				require.NoError(t, err)
+				require.Equal(t, tc.want, accesses[0].ReadsKnown)
+			})
+		}
+	}
+	for name, e := range accessResolvers {
+		if slices.Contains(telling, name) {
+			continue
+		}
+		accesses, err := e.resolver.Accesses(context.Background(), accessRequest(e), accessStatements("SELECT id FROM t"))
+		require.NoError(t, err)
+		require.False(t, accesses[0].ReadsKnown, name)
 	}
 }
 
