@@ -308,7 +308,7 @@ func (s *scope) piped(in []*source, stages []span, e *env) []*source {
 		body := span{st.lo + 1, st.hi}
 		switch {
 		case s.is(st.lo, "SELECT"):
-			in = []*source{{columns: fixed(s.selected(body, in, false))}}
+			in = []*source{{columns: fixed(s.selected(s.clauses(st)[0].span, in, false))}}
 		case s.is(st.lo, "EXTEND"):
 			in = append(slices.Clone(in), &source{columns: fixed(s.selected(body, in, false))})
 		case s.is(st.lo, "AGGREGATE"):
@@ -609,9 +609,16 @@ func (s *scope) inStage(st span, x int, in []*source, e *env) place {
 			p.kind = kindColumn
 			return p
 		}
-		for _, item := range s.split(span{st.lo + 1, st.hi}) {
+		list := span{st.lo + 1, st.hi}
+		if s.is(st.lo, "SELECT") {
+			if list = s.clauses(st)[0].span; x >= list.hi { // in its GROUP BY
+				p.aliases = s.selected(list, in, true)
+				return p
+			}
+		}
+		for _, item := range s.split(list) {
 			if x >= item.lo && x < item.hi && !s.is(st.lo, "AGGREGATE") {
-				p.aliases = s.selected(span{st.lo + 1, item.lo}, in, true)
+				p.aliases = s.selected(span{list.lo, item.lo}, in, true)
 			}
 		}
 		return p
@@ -972,31 +979,35 @@ func (s *scope) pivoted(i int, in *source) *source {
 		return in
 	}
 	group := span{open + 1, s.match[open]}
-	used := map[string]bool{}
-	var added []column
-	for k := group.lo; k < group.hi; k++ {
-		if s.isName(k) && s.text(k+1) != "(" {
-			used[strings.ToLower(s.toks[k].name)] = true
-		}
-	}
+	forAt := s.find(group, func(i int) bool { return s.is(i, "FOR") })
 	list := s.find(group, func(i int) bool { return s.is(i, "IN") })
+	var values []span
+	if s.text(list+1) == "(" {
+		values = s.split(span{list + 2, s.match[list+1]})
+	}
+	var read [][]string // the columns it names
+	var added []column
 	if unpivot {
-		for _, k := range []int{group.lo, s.find(group, func(i int) bool { return s.is(i, "FOR") }) + 1} {
-			if s.isName(k) {
-				added = append(added, column{name: s.toks[k].name})
+		for _, item := range values {
+			read = append(read, s.names(s.unaliased(item))...)
+		}
+		for _, name := range append(s.names(span{group.lo, forAt}), s.names(span{forAt + 1, list})...) {
+			added = append(added, column{name: name[0]})
+		}
+	} else {
+		read = s.names(span{forAt + 1, list})
+		aggregates := s.split(span{group.lo, forAt})
+		var suffixes []string
+		for _, item := range aggregates {
+			bare := s.unaliased(item)
+			read = append(read, s.names(bare)...)
+			if len(aggregates) == 1 {
+				suffixes = append(suffixes, "")
+			} else if bare.hi < item.hi {
+				suffixes = append(suffixes, "_"+s.toks[item.hi-1].name)
 			}
 		}
-	} else if s.text(list+1) == "(" {
-		suffixes := []string{""}
-		if aggregates := s.split(span{group.lo, s.find(group, func(i int) bool { return s.is(i, "FOR") })}); len(aggregates) > 1 {
-			suffixes = nil
-			for _, a := range aggregates {
-				if s.isName(a.hi - 1) {
-					suffixes = append(suffixes, "_"+s.toks[a.hi-1].name)
-				}
-			}
-		}
-		for _, item := range s.split(span{list + 2, s.match[list+1]}) {
+		for _, item := range values {
 			last := s.toks[item.hi-1]
 			name := last.name
 			if name == "" {
@@ -1009,7 +1020,43 @@ func (s *scope) pivoted(i int, in *source) *source {
 			}
 		}
 	}
-	return &source{columns: func() []column { return append(without(in.columns(), used), added...) }}
+	return &source{columns: func() []column {
+		columns := in.columns()
+		used := map[string]bool{}
+		for _, parts := range read {
+			name := parts[len(parts)-1]
+			if !slices.ContainsFunc(columns, func(c column) bool { return strings.EqualFold(c.name, name) }) {
+				name = parts[0] // a field of a struct
+			}
+			used[strings.ToLower(name)] = true
+		}
+		return append(without(columns, used), added...)
+	}}
+}
+
+// names returns the dotted names in sp, but for those of the functions it calls.
+func (s *scope) names(sp span) [][]string {
+	var out [][]string
+	for i := sp.lo; i < sp.hi; {
+		parts, end := s.chain(i)
+		if len(parts) > 0 && s.text(end) != "(" {
+			out = append(out, parts)
+		}
+		i = max(end, i+1)
+	}
+	return out
+}
+
+// unaliased returns item without the alias it ends with.
+func (s *scope) unaliased(item span) span {
+	switch last := item.hi - 1; {
+	case last <= item.lo || !s.isName(last) || s.text(last-1) == ".":
+	case s.is(last-1, "AS"):
+		item.hi -= 2
+	case s.endsOperand(last - 1):
+		item.hi--
+	}
+	return item
 }
 
 // tableFunctionColumns are what the built-in table functions name their columns.
@@ -1040,7 +1087,7 @@ func (s *scope) functionColumns(parts []string) []column {
 		def := newOutline(toks, nil)
 		for i := range def.toks {
 			if def.is(i, "RETURNS", "TABLE") && def.text(i+2) == "(" {
-				for _, c := range def.split(span{i + 3, def.match[i+2]}) {
+				for _, c := range def.declarations(span{i + 3, def.match[i+2]}) {
 					out = append(out, column{name: def.toks[c.lo].name, definition: f.GetName()})
 				}
 				return out

@@ -23,6 +23,7 @@ var fixtureDDL = []string{
 	"CREATE VIEW v AS SELECT a AS va, c AS vc FROM u",
 	"CREATE FUNCTION f(x INT) RETURNS INT RETURN x + 1",
 	"CREATE FUNCTION tf(n INT) RETURNS TABLE (tx INT, ty STRING) RETURN SELECT n, 'y'",
+	"CREATE FUNCTION nested(n INT) RETURNS TABLE (payload STRUCT<x: INT, y: MAP<STRING, INT>>, id INT) RETURN SELECT named_struct('x', n, 'y', map('k', n)), n",
 }
 
 func columnsNamed(typed ...string) []*metadata.ColumnMetadata {
@@ -48,6 +49,7 @@ func fixture() analysis.Catalog {
 				Functions: []*metadata.FunctionMetadata{
 					{Name: "f", Signature: "f(x INT)", Definition: "CREATE FUNCTION f(x INT) RETURNS INT RETURN x + 1"},
 					{Name: "tf", Signature: "tf(n INT)", Definition: "CREATE FUNCTION tf(n INT) RETURNS TABLE (tx INT, ty STRING) RETURN SELECT n, 'y'"},
+					{Name: "nested", Signature: "nested(n INT)", Definition: "CREATE FUNCTION nested(n INT) RETURNS TABLE (payload STRUCT<x: INT, y: MAP<STRING, INT>>, id INT) RETURN SELECT named_struct('x', n, 'y', map('k', n)), n"},
 				},
 				Procedures: []*metadata.ProcedureMetadata{{Name: "refresh_all", Signature: "refresh_all()"}},
 			},

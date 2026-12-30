@@ -145,6 +145,29 @@ func (o *outline) split(s span) []span {
 	return out
 }
 
+// declarations cuts s at the commas between columns: outside brackets, and
+// outside the angle brackets of a STRUCT or a MAP.
+func (o *outline) declarations(s span) []span {
+	var out []span
+	depth := 0
+	for _, item := range o.split(s) {
+		if depth > 0 {
+			out[len(out)-1].hi = item.hi
+		} else {
+			out = append(out, item)
+		}
+		for i := item.lo; i < item.hi; i = o.next(i) {
+			switch t := o.text(i); {
+			case t == "<" && (o.is(i-1, "STRUCT") || o.is(i-1, "MAP") || o.is(i-1, "ARRAY")):
+				depth++
+			case strings.Trim(t, ">") == "" && t != "":
+				depth = max(depth-len(t), 0)
+			}
+		}
+	}
+	return out
+}
+
 // chain reads a dotted name at i and returns its parts and the token after it.
 func (o *outline) chain(i int) ([]string, int) {
 	if !o.isName(i) {

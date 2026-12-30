@@ -387,7 +387,7 @@ func (s *scope) listed(sp span) []*source {
 		return nil
 	}
 	var out []column
-	for _, item := range s.split(span{open + 1, min(s.match[open], sp.hi)}) {
+	for _, item := range s.declarations(span{open + 1, min(s.match[open], sp.hi)}) {
 		if s.isName(item.lo) && !s.is(item.lo, "CONSTRAINT") && !s.is(item.lo, "PRIMARY", "KEY") && !s.is(item.lo, "FOREIGN", "KEY") && !s.is(item.lo, "CHECK") {
 			out = append(out, column{name: s.toks[item.lo].name})
 		}

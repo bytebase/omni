@@ -185,6 +185,15 @@ var columnCases = []string{
 	"SELECT z.‸ AS x FROM u AS z PIVOT (sum(`order`) FOR a IN (1 AS one))",
 	"SELECT 1 AS x FROM u AS z PIVOT (sum(‸) FOR a IN (1 AS one))",
 	"SELECT ‸ AS x FROM (SELECT a, `order` FROM u) AS z UNPIVOT (val FOR name IN (a, `order`))",
+	"SELECT ‸ AS x FROM u UNPIVOT ((val, val2) FOR name IN ((a, `order`)))",
+	"SELECT ‸ AS x FROM (SELECT a, `order`, 1 AS k FROM u) UNPIVOT (val FOR name IN (a AS k, `order` k2))",
+	"SELECT ‸ AS x FROM (SELECT a, `order`, 1 AS k, 2 AS l FROM u) PIVOT (sum(`order`) AS k FOR a IN (1 AS one, 2 two))",
+	"SELECT ‸ AS x FROM (SELECT a, `order`, 1 AS z FROM u) AS z PIVOT (sum(z.`order`) FOR a IN (1 AS one))",
+	"FROM t |> SELECT a AS k GROUP BY a |> SELECT ‸ AS x",
+	"FROM t |> SELECT max(a) AS k GROUP BY ‸",
+	"FROM t |> SELECT 1 AS k, b GROUP BY ‸, b",
+	"SELECT ‸ AS x FROM (FROM t |> SELECT b, count(*) AS n GROUP BY b)",
+	"SELECT ‸ AS x FROM nested(1)",
 	"(SELECT 1 AS k) ORDER BY ‸",
 	"(SELECT a AS k FROM t UNION ALL SELECT a FROM u) ORDER BY ‸",
 	"(SELECT a AS k FROM t) UNION ALL SELECT ‸ FROM u",
@@ -368,6 +377,9 @@ func namesOf(sql string) []string {
 	names := map[string]bool{}
 	for _, name := range []string{"a", "`Mixed Case`", "`order`", "va", "t", "u", "col1", "col", "pos", "nothing"} {
 		names[name] = true
+	}
+	if strings.Contains(sql, "nested(") {
+		names["payload"], names["id"], names["y"] = true, true, true
 	}
 	toks, _ := parser.Tokenize(strings.Replace(sql, "‸", " ", 1))
 	for i, tok := range toks {
