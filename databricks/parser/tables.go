@@ -543,7 +543,7 @@ func (p *Parser) parseCreateTempTable(start int, kind StmtKind) (Statement, erro
 			return nil, err
 		}
 	}
-	return p.stmtFrom(start, kind, "", target), nil
+	return p.stmtFrom(start, kind, "TEMPORARY TABLE", target), nil
 }
 
 // refreshedObject is one of the objects a pipeline refreshes.
@@ -1033,17 +1033,20 @@ func (p *Parser) parseAlterRefreshed() (Statement, error) {
 		kind, object = StmtAlterView, "MATERIALIZED VIEW"
 	}
 	p.resetQueryMeta()
-	if err := p.parseAlterRefreshedAction(); err != nil {
+	var renamed string
+	if err := p.parseAlterRefreshedAction(&renamed); err != nil {
 		return nil, err
 	}
 	stmt := p.stmtFrom(start, kind, object, target)
 	stmt.TargetLoc = targetLoc
 	stmt.Materialized = materialized
+	stmt.RenamedTo = renamed
 	stmt.TableRefs = p.takeTableRefs()
 	return stmt, nil
 }
 
-func (p *Parser) parseAlterRefreshedAction() error {
+// parseAlterRefreshedAction stores the name RENAME TO gives in renamed.
+func (p *Parser) parseAlterRefreshedAction(renamed *string) (err error) {
 	if ok, err := p.parseAlterGovernance(); ok {
 		return err
 	}
@@ -1051,7 +1054,7 @@ func (p *Parser) parseAlterRefreshedAction() error {
 	case p.matchWords("SET", "TBLPROPERTIES"):
 		return p.parseTablePropertyList()
 	case p.matchWords("RENAME", "TO"):
-		_, err := p.parseMultipartIdentifier()
+		*renamed, err = p.parseMultipartIdentifier()
 		return err
 	case p.match(kwAS):
 		_, err := p.parseQuery()

@@ -111,6 +111,12 @@
 // receives each command and its response, with the rows its num_affected_rows
 // states, or 0 when it states none.
 //
+// CountAffectedRows asks EXPLAIN COST about a query of the rows a statement
+// writes, changes or removes, and runs nothing. The estimate comes from the
+// statistics Databricks keeps of a table, which follow a write by some seconds;
+// a table without a number of rows, such as one shared with the workspace, is an
+// error.
+//
 // A failure the workspace's REST API reports is a *apierr.APIError, which this
 // package wraps without replacing, and driver.ErrNotFound is joined when the
 // API answers 404. A statement the engine refuses is the text the SDK's helper
@@ -137,8 +143,9 @@ import (
 )
 
 var (
-	_ driver.Driver   = (*Driver)(nil)
-	_ driver.Executor = (*Driver)(nil)
+	_ driver.Driver       = (*Driver)(nil)
+	_ driver.Executor     = (*Driver)(nil)
+	_ driver.RowEstimator = (*Driver)(nil)
 )
 
 // Options are Databricks's own settings, passed as driver.Config.Options.

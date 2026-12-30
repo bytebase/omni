@@ -49,6 +49,7 @@ type scriptScope struct {
 	isLoop     bool                // true for WHILE/REPEAT/LOOP/FOR; false for BEGIN..END
 	forVar     string              // normalized FOR cursor variable name, if any
 	conditions map[string]struct{} // declared condition names in this compound block
+	hasLocals  bool                // true once a variable is declared, and in FOR, whose row has names
 }
 
 type Parser struct {
@@ -74,6 +75,7 @@ type Parser struct {
 	inHandler             bool // inside the BEGIN ... END block of a handler
 	windowSpecSeen        bool
 	scriptScopes          []scriptScope
+	conditionalDepth      int // branches, loops and handlers of a script around the token
 	queryDepth            int
 	hasTransform          bool
 	hasEmptyPipe          bool
@@ -92,7 +94,9 @@ type Parser struct {
 	body []*ParsedStmt
 	// schemaEvolution says that the DML statement being read may add columns.
 	schemaEvolution bool
-	cteScopes       []map[string]struct{}
+	// insert is what the INSERT read last writes.
+	insert    insertRows
+	cteScopes []map[string]struct{}
 
 	// inMultiInsertFrom is set while the FROM clause of a multi-insert query
 	// (SqlBaseParser.g4:624, fromClause multiInsertQueryBody+) is parsed.
@@ -672,7 +676,10 @@ func (p *Parser) parseBodyStatement() error {
 	if err != nil {
 		return err
 	}
-	p.body = append(p.body[:outer], stmt.(*ParsedStmt))
+	node := stmt.(*ParsedStmt)
+	node.Conditional = p.conditionalDepth > 0
+	node.SeesLocals = slices.ContainsFunc(p.scriptScopes, func(scope scriptScope) bool { return scope.hasLocals })
+	p.body = append(p.body[:outer], node)
 	return nil
 }
 
@@ -816,6 +823,10 @@ func (p *Parser) tryParseBeginLabel() bool {
 // first, in the order of the phase constants. When it is false (body of
 // IF/CASE/WHILE/REPEAT/LOOP/FOR), DECLARE statements are rejected.
 func (p *Parser) parseCompoundBody(allowDecls bool) error {
+	if !allowDecls {
+		p.conditionalDepth++
+		defer func() { p.conditionalDepth-- }()
+	}
 	count := 0
 	phase := phaseVariables
 	for {
@@ -948,6 +959,7 @@ func (p *Parser) parseCompoundStatement(allowDecls bool, phase int) (int, error)
 		if phase > phaseVariables {
 			return phaseVariables, p.errorf("DECLARE variable must appear at the beginning of a compound block")
 		}
+		p.scriptScopes[len(p.scriptScopes)-1].hasLocals = true
 		_, err := p.parseCreateVariable()
 		return phaseVariables, err
 	case kwSET:
@@ -1135,6 +1147,8 @@ func (p *Parser) parseDeclareHandlerStatement() error {
 			break
 		}
 	}
+	p.conditionalDepth++
+	defer func() { p.conditionalDepth-- }()
 	// Handler action: beginEndCompoundBlock | statement | setStatementInsideSqlScript
 	cp := p.save()
 	if p.cur().Kind == kwBEGIN || p.hasBeginLabelAhead() {
@@ -1335,7 +1349,7 @@ func (p *Parser) parseForStatement() error {
 	if _, err := p.expect(kwDO); err != nil {
 		return err
 	}
-	p.scriptScopes = append(p.scriptScopes, scriptScope{label: beginLabel, isLoop: true, forVar: forVar})
+	p.scriptScopes = append(p.scriptScopes, scriptScope{label: beginLabel, isLoop: true, forVar: forVar, hasLocals: true})
 	defer func() { p.scriptScopes = p.scriptScopes[:len(p.scriptScopes)-1] }()
 	if err := p.parseCompoundBody(false); err != nil {
 		return err

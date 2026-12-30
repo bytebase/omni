@@ -26,7 +26,7 @@ Execution APIs.
 | a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement; in one session where a statement sets something for the next) | verified on the pinned workspace on 2026-12-30 |
 | `Dump` (`databricks/deparse`, from the synced metadata) | verified on the pinned workspace on 2026-12-30: `TestDumpRestores` drops what it dumped and restores it |
-| tapes (`testdata/tapes`) | ten, recorded from the pinned workspace (`TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestExecuteInOneSession`, `TestQuery` and `TestQueryStreamOverInlineLimit` on 2026-12-30); replay without credentials |
+| tapes (`testdata/tapes`) | twelve, recorded from the pinned workspace (`TestCountAffectedRows`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestExecuteInOneSession`, `TestQuery` and `TestQueryStreamOverInlineLimit` on 2026-12-30); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
@@ -87,7 +87,8 @@ Nothing is loaded beforehand and nothing is left behind. `TestDumpRestores`
 creates the schemas of `testdata/dump/corpus.sql`, `omni_dump` and
 `omni_dump_z`, and drops them; `TestExecute` does the same with
 `omni_driver_probe`, `TestExecuteInOneSession` with `omni_session` and
-`TestDefinitionsMatchTheServer` with `omni_definitions`. The workspace must support materialized views.
+`TestDefinitionsMatchTheServer` with `omni_definitions`, and
+`TestCountAffectedRows` with `omni_changes`. The workspace must support materialized views.
 
 The corpora reach every kind the sync keeps but an external table, which needs
 a `LOCATION` under cloud storage: `sync_test.go` covers it, and the skipped
@@ -175,6 +176,7 @@ The reads first, then the writes, then the sync and its dump.
 | 5 | `TestDefinitionsMatchTheServer` | `testdata/definitions/corpus.sql`, its listing, and `SHOW CREATE TABLE` of each object |
 | 6 | `TestDumpRestores` | the listings, the constraints, the metadata they build, the dump, and the same after a restore. It lists the whole catalog, so record it while no other test runs |
 | 7 | `TestPing` | `Workspace.ListAll` as the connectivity check |
+| 8 | `TestCountAffectedRows` | the estimate of each kind of DML, then the rows each changes; a plan keeps its logical steps |
 
 The live tests `TestLive*` remain for
 a direct run against `DATABRICKS_DSN`. The recordings were made one test at a
@@ -190,6 +192,7 @@ OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_T
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDefinitionsMatchTheServer$' -count=1 -v
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestDumpRestores$' -count=1 -v -update
 OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestPing$' -count=1 -v
+OMNI_RECORD=1 DATABRICKS_HOST="$DATABRICKS_HOST" DATABRICKS_TOKEN="$DATABRICKS_TOKEN" go test ./databricks/driver/ -run '^TestCountAffectedRows$' -count=1 -v
 ```
 
 Then record everything twice and require byte-identical tapes, but for the two

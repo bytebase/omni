@@ -575,8 +575,12 @@ var (
 // narrowPlan keeps, of a plan with its logical steps (EXPLAIN EXTENDED), those of
 // the analyzed one, with its numbers counted from 1: the rest states the tables'
 // locations and their owner. A plan without them, a physical one or an error,
-// loses its numbers alone.
+// loses its numbers alone. Of a plan with its costs (EXPLAIN COST) the physical
+// one goes, which states the locations.
 func narrowPlan(plan string) string {
+	if strings.HasPrefix(plan, "== Optimized Logical Plan ==\n") {
+		plan, _, _ = strings.Cut(plan, "\n\n== Physical Plan ==")
+	}
 	_, analyzed, ok := strings.Cut(plan, "== Analyzed Logical Plan ==\n")
 	if !ok {
 		return expressionID.ReplaceAllString(plan, "#0")

@@ -1012,10 +1012,10 @@ func (p *Parser) parseRepairTable() (Statement, error) {
 	}
 	if msck && !p.atWords("CATALOG", "PRIVILEGES") {
 		cp := p.save()
-		_, target, err := p.parseSecurable(repairPrivilegeTargets, func() bool { return p.atWords("PRIVILEGES") })
+		object, target, err := p.parseSecurable(repairPrivilegeTargets, func() bool { return p.atWords("PRIVILEGES") })
 		if err == nil {
 			p.advance()
-			return p.stmtFrom(start, StmtRepair, "", target), nil
+			return p.stmtFrom(start, StmtRepair, object, target), nil
 		}
 		p.restore(cp)
 	}

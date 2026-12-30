@@ -407,8 +407,7 @@ func (p *Parser) parseNameOf(parts nameParts) (string, error) {
 		return p.parseErrorCapturingIdentifier()
 	case stringOrName:
 		if p.atStringLit() {
-			lit := p.cur().Text
-			return unquoteStringLit(lit), p.parseStringLit()
+			return p.parseStringName()
 		}
 		return p.parseErrorCapturingIdentifier()
 	case columnName:
