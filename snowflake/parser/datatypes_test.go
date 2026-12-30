@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -368,7 +369,7 @@ func TestParseDataType_Errors(t *testing.T) {
 		input string
 	}{
 		{"empty", ""},
-		{"unknown keyword", "FOOBAR"},
+		{"reserved word", "SELECT"},
 		{"missing close paren", "NUMBER(38"},
 		{"vector missing dim", "VECTOR(INT)"},
 	}
@@ -423,5 +424,231 @@ func TestParseDataType_LocWithParams(t *testing.T) {
 	}
 	if dt.Loc.Start != 0 || dt.Loc.End != 12 {
 		t.Errorf("Loc = %+v, want {0, 12}", dt.Loc)
+	}
+}
+
+// parseWholeType parses input as one data type and checks that its Loc spans
+// the input.
+func parseWholeType(t *testing.T, input string) *ast.TypeName {
+	t.Helper()
+	dt, errs := ParseDataType(input)
+	if len(errs) > 0 {
+		t.Fatalf("ParseDataType(%q): %v", input, errs)
+	}
+	if want := (ast.Loc{Start: 0, End: len(input)}); dt.Loc != want {
+		t.Errorf("%q: Loc = %+v, want %+v", input, dt.Loc, want)
+	}
+	return dt
+}
+
+func TestParseDataType_NewerBuiltins(t *testing.T) {
+	cases := []struct {
+		input  string
+		kind   ast.TypeKind
+		name   string
+		params []int
+	}{
+		{"DECFLOAT", ast.TypeDecfloat, "DECFLOAT", nil},
+		{"DECFLOAT(38)", ast.TypeDecfloat, "DECFLOAT", []int{38}},
+		{"UUID", ast.TypeUUID, "UUID", nil},
+		{"IPADDRESS", ast.TypeIPAddress, "IPADDRESS", nil},
+		{"FILE", ast.TypeFile, "FILE", nil},
+		{"TIMESTAMP WITH TIME ZONE", ast.TypeTimestampTZ, "TIMESTAMP WITH TIME ZONE", nil},
+		{"TIMESTAMP WITH LOCAL TIME ZONE", ast.TypeTimestampLTZ, "TIMESTAMP WITH LOCAL TIME ZONE", nil},
+		{"TIMESTAMP WITHOUT TIME ZONE", ast.TypeTimestampNTZ, "TIMESTAMP WITHOUT TIME ZONE", nil},
+	}
+	for _, c := range cases {
+		t.Run(c.input, func(t *testing.T) {
+			dt := parseWholeType(t, c.input)
+			if dt.Kind != c.kind || dt.Name != c.name || !slices.Equal(dt.Params, c.params) {
+				t.Errorf("got %v %q %v, want %v %q %v", dt.Kind, dt.Name, dt.Params, c.kind, c.name, c.params)
+			}
+		})
+	}
+}
+
+func TestParseDataType_Interval(t *testing.T) {
+	cases := []struct {
+		input string
+		want  ast.IntervalQualifier
+	}{
+		{"INTERVAL YEAR", ast.IntervalQualifier{From: "YEAR", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL YEAR(2) TO MONTH", ast.IntervalQualifier{From: "YEAR", To: "MONTH", Precision: 2, FractionalPrecision: -1}},
+		{"INTERVAL MONTH(2)", ast.IntervalQualifier{From: "MONTH", Precision: 2, FractionalPrecision: -1}},
+		{"interval day", ast.IntervalQualifier{From: "DAY", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL DAY TO HOUR", ast.IntervalQualifier{From: "DAY", To: "HOUR", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL DAY TO MINUTE", ast.IntervalQualifier{From: "DAY", To: "MINUTE", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL DAY(3) TO SECOND(6)", ast.IntervalQualifier{From: "DAY", To: "SECOND", Precision: 3, FractionalPrecision: 6}},
+		{"INTERVAL HOUR TO MINUTE", ast.IntervalQualifier{From: "HOUR", To: "MINUTE", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL HOUR(2) TO SECOND(0)", ast.IntervalQualifier{From: "HOUR", To: "SECOND", Precision: 2, FractionalPrecision: 0}},
+		{"INTERVAL MINUTE TO SECOND", ast.IntervalQualifier{From: "MINUTE", To: "SECOND", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL SECOND", ast.IntervalQualifier{From: "SECOND", Precision: -1, FractionalPrecision: -1}},
+		{"INTERVAL SECOND(5, 6)", ast.IntervalQualifier{From: "SECOND", Precision: 5, FractionalPrecision: 6}},
+	}
+	for _, c := range cases {
+		t.Run(c.input, func(t *testing.T) {
+			dt := parseWholeType(t, c.input)
+			if dt.Kind != ast.TypeInterval || dt.Interval == nil {
+				t.Fatalf("got %v, Interval %v", dt.Kind, dt.Interval)
+			}
+			if *dt.Interval != c.want {
+				t.Errorf("Interval = %+v, want %+v", *dt.Interval, c.want)
+			}
+		})
+	}
+}
+
+func TestParseDataType_UserDefined(t *testing.T) {
+	cases := []struct{ input, database, schema, name string }{
+		{"AGE", "", "", "AGE"},
+		{`"a b"`, "", "", "a b"},
+		{`"DATE"`, "", "", "DATE"},
+		{"PUBLIC.T", "", "PUBLIC", "T"},
+		{"TEXT.T", "", "TEXT", "T"},
+		{`S."a b"`, "", "S", "a b"},
+		{`D.S."a b"`, "D", "S", "a b"},
+	}
+	for _, c := range cases {
+		t.Run(c.input, func(t *testing.T) {
+			dt := parseWholeType(t, c.input)
+			if dt.Kind != ast.TypeUserDefined || dt.Name != c.input || dt.UserType == nil {
+				t.Fatalf("got %v %q, UserType %v", dt.Kind, dt.Name, dt.UserType)
+			}
+			if u := dt.UserType; u.Database.Name != c.database || u.Schema.Name != c.schema || u.Name.Name != c.name {
+				t.Errorf("UserType = %+v", *u)
+			}
+		})
+	}
+}
+
+func TestParseDataType_Structured(t *testing.T) {
+	if dt := parseWholeType(t, "OBJECT"); dt.Kind != ast.TypeObject || dt.Fields != nil {
+		t.Errorf("OBJECT: %v, Fields %v", dt.Kind, dt.Fields)
+	}
+	if dt := parseWholeType(t, "OBJECT()"); dt.Kind != ast.TypeObject || dt.Fields == nil || len(dt.Fields) != 0 {
+		t.Errorf("OBJECT(): %v, Fields %v", dt.Kind, dt.Fields)
+	}
+
+	input := `OBJECT(city VARCHAR NOT NULL, "a b" S.T)`
+	dt := parseWholeType(t, input)
+	if len(dt.Fields) != 2 {
+		t.Fatalf("Fields = %v", dt.Fields)
+	}
+	city, ab := dt.Fields[0], dt.Fields[1]
+	if city.Name.Name != "city" || city.Type.Kind != ast.TypeVarchar || !city.NotNull {
+		t.Errorf("first field = %+v", *city)
+	}
+	if got := input[city.Loc.Start:city.Loc.End]; got != "city VARCHAR NOT NULL" {
+		t.Errorf("first field's text = %q", got)
+	}
+	if ab.Name.Name != "a b" || ab.Type.Kind != ast.TypeUserDefined || ab.NotNull {
+		t.Errorf("second field = %+v", *ab)
+	}
+
+	if dt := parseWholeType(t, "ARRAY(INT NOT NULL)"); dt.ElementType.Kind != ast.TypeInt || !dt.ElementNotNull {
+		t.Errorf("ARRAY(INT NOT NULL) = %+v", *dt)
+	}
+	dt = parseWholeType(t, "MAP(NUMBER(38, 0), ARRAY(INT) NOT NULL)")
+	if dt.Kind != ast.TypeMap || dt.KeyType.Kind != ast.TypeNumber || dt.ElementType.Kind != ast.TypeArray || !dt.ElementNotNull {
+		t.Errorf("MAP = %+v", *dt)
+	}
+	if dt := parseWholeType(t, "PERIOD(TIMESTAMP_NTZ(9))"); dt.Kind != ast.TypePeriod || dt.ElementType.Kind != ast.TypeTimestampNTZ {
+		t.Errorf("PERIOD = %+v", *dt)
+	}
+}
+
+func TestParseDataType_Refused(t *testing.T) {
+	for _, input := range []string{
+		"SELECT", "TABLE", "1", "'INT'", "S.", "D.S.T.X", "AGE(3)", "UUID(1)",
+		"DECFLOAT()", "DECFLOAT(38, 0)",
+		"INTERVAL", "INTERVAL DAYS", "INTERVAL WEEK", "INTERVAL '1' DAY", "INTERVAL DAY(1, 2)",
+		"INTERVAL MONTH TO YEAR", "INTERVAL YEAR TO DAY", "INTERVAL DAY TO", "INTERVAL DAY TO HOUR(2)",
+		"MAP", "MAP()", "MAP(INT)", "MAP(FLOAT, INT)", "MAP(NUMBER(10, 2), INT)", "MAP(VARCHAR NOT NULL, INT)",
+		"OBJECT(INT)", "OBJECT(a INT,)", "OBJECT(, a INT)", "OBJECT(a INT NOT)", "ARRAY()", "ARRAY(INT NULL)",
+		"PERIOD", "PERIOD(INT)", "TIMESTAMP WITH ZONE", "TIMESTAMP WITHOUT LOCAL TIME ZONE",
+	} {
+		if dt, errs := ParseDataType(input); len(errs) == 0 {
+			t.Errorf("ParseDataType(%q) = %+v, want an error", input, *dt)
+		}
+	}
+}
+
+// TestDataTypesInStatements parses the types where statements write them.
+func TestDataTypesInStatements(t *testing.T) {
+	for _, sql := range []string{
+		"SELECT 1::DECFLOAT",
+		"SELECT X::PUBLIC.T AS Y FROM Z",
+		"SELECT 10::AGE::VARCHAR",
+		"SELECT CAST('1' AS INTERVAL DAY), TRY_CAST('1' AS DECFLOAT(38))",
+		`CREATE FUNCTION D.S.F(X S."a b") RETURNS INT AS '1'`,
+		"CREATE FUNCTION D.S.F(X OBJECT()) RETURNS OBJECT(A INT) AS '1'",
+		"DROP FUNCTION F(OBJECT(), S.T, INTERVAL DAY TO SECOND)",
+		"GRANT USAGE ON FUNCTION F(UUID, S.T) TO ROLE R",
+		"CREATE TABLE T (A DECFLOAT NOT NULL, B UUID, C INTERVAL DAY DEFAULT NULL, D PUBLIC.T NOT NULL, E MAP(VARCHAR, INT))",
+		"CREATE TABLE T (A TIMESTAMP WITH TAG (X = 'a'), B TIMESTAMP WITH TIME ZONE)",
+		"CREATE TYPE PATH AS OBJECT(RELATIVE BOOLEAN, SEGMENTS ARRAY(STRING))",
+		"ALTER TABLE T ALTER COLUMN C SET DATA TYPE S.T",
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+		}
+	}
+}
+
+// TestMissingDataType checks that the clause after a missing type is not read
+// as a user-defined type.
+func TestMissingDataType(t *testing.T) {
+	for _, sql := range []string{
+		"CREATE FUNCTION F() RETURNS LANGUAGE JAVASCRIPT AS 's'",
+		"CREATE PROCEDURE P() RETURNS LANGUAGE SQL AS 's'",
+		"ALTER TABLE T ALTER C DEFAULT",
+		"CREATE TABLE T (A NOT NULL, B S.) ",
+	} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("Parse(%q) succeeded, want an error", sql)
+		}
+	}
+}
+
+func TestTypedLiteral(t *testing.T) {
+	for input, kind := range map[string]ast.TypeKind{
+		"DATE '2020-01-01'":                ast.TypeDate,
+		"TIME '10:03:56'":                  ast.TypeTime,
+		"TIMESTAMP '2024-08-15 10:59:43'":  ast.TypeTimestamp,
+		"DECFLOAT '123e7000'":              ast.TypeDecfloat,
+		"IPADDRESS '2001:db8::1'":          ast.TypeIPAddress,
+		"UUID '00000000-0000-0000-0000-0'": ast.TypeUUID,
+	} {
+		node, errs := ParseExpr(input)
+		if len(errs) > 0 {
+			t.Errorf("ParseExpr(%q): %v", input, errs)
+			continue
+		}
+		lit, ok := node.(*ast.TypedLiteral)
+		if !ok {
+			t.Errorf("ParseExpr(%q) = %T", input, node)
+			continue
+		}
+		if lit.Type.Kind != kind || lit.Loc != (ast.Loc{Start: 0, End: len(input)}) ||
+			input[lit.Value.Loc.Start:lit.Value.Loc.End] != "'"+lit.Value.Value+"'" {
+			t.Errorf("%q: %v %+v %+v", input, lit.Type.Kind, lit.Loc, *lit.Value)
+		}
+	}
+
+	if node, errs := ParseExpr("F(DATE '2020-01-01')"); len(errs) > 0 {
+		t.Errorf("as an argument: %v", errs)
+	} else if _, ok := node.(*ast.FuncCallExpr); !ok {
+		t.Errorf("as an argument: %T", node)
+	}
+	for _, sql := range []string{
+		"SELECT DATEADD(DAY, 1, DATE '2020-01-01')",
+		"SELECT DATE, TIME AS T, DATE('2020-01-01') FROM X WHERE DATE = DATE '2020-01-01'",
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%q): %v", sql, err)
+		}
+	}
+	if _, err := Parse("SELECT NOPE '2020-01-01'"); err == nil {
+		t.Error("a string after any word parsed as a typed literal")
 	}
 }
