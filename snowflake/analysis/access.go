@@ -276,13 +276,16 @@ func hasConditions(node ast.Node) bool {
 		case *ast.SelectStmt:
 			found = found || !constant(n.Top, n.Where, n.Having, n.Qualify, n.StartWith, n.Limit, n.Offset) || len(n.ConnectBy) > 0 ||
 				n.Fetch != nil && !constant(n.Fetch.Count)
+		case *ast.QueryExpr:
+			found = found || !constant(n.Limit, n.Offset) || n.Fetch != nil && !constant(n.Fetch.Count)
 		case *ast.SetOperationStmt:
 			found = found || n.Op == ast.SetOpIntersect || n.Op == ast.SetOpExcept
 		case *ast.JoinExpr:
 			found = found || n.Natural || len(n.Using) > 0 || !constant(n.On, n.MatchCondition)
 		case *ast.TableRef:
 			// The arguments of a table function decide the rows it returns.
-			found = found || n.FuncCall != nil && (n.FuncCall.Over != nil || !constant(n.FuncCall.Args...))
+			found = found || n.FuncCall != nil && (n.FuncCall.Over != nil || !constant(n.FuncCall.Args...)) ||
+				n.SemanticView != nil && !constant(n.SemanticView.Where)
 		case *ast.MatchRecognizeClause:
 			found = true
 		case *ast.PivotInClause:

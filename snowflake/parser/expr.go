@@ -829,10 +829,12 @@ func (p *Parser) parseCallRest(fc *ast.FuncCallExpr) (*ast.FuncCallExpr, error) 
 		return fc, nil
 	}
 
-	// DISTINCT handling for aggregates like COUNT(DISTINCT x)
+	// DISTINCT handling for aggregates like COUNT(DISTINCT x). ALL is the default.
 	if fc.Method.IsEmpty() && p.curIs(kwDISTINCT) {
 		p.advance()
 		fc.Distinct = true
+	} else if fc.Method.IsEmpty() && !ofTable && p.curIs(kwALL) {
+		p.advance()
 	}
 
 	// TRIM special handling: TRIM( expr ) or TRIM( LEADING|TRAILING|BOTH expr FROM expr )

@@ -48,6 +48,9 @@ func TestQueryTypeOf(t *testing.T) {
 		want omnianalysis.QueryType
 	}{
 		{"SELECT 1;", omnianalysis.Select},
+		{"(SELECT 1) ORDER BY 1;", omnianalysis.Select},
+		{"SELECT * FROM T1 FOR UPDATE;", omnianalysis.Select},
+		{"WITH P AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN 1; END' CALL P();", omnianalysis.DML},
 		{"USE ROLE R1;", omnianalysis.Select},
 		{"SET X = 1;", omnianalysis.Select},
 		{"UNSET X;", omnianalysis.Select},

@@ -120,6 +120,18 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 	case *ast.SetOperationStmt:
 		w.query(n, "")
 		return nil
+	case *ast.QueryExpr:
+		if n.Query != nil {
+			w.query(n, "")
+			return nil
+		}
+	case *ast.CallStmt:
+		if len(n.With) > 0 {
+			call := *n
+			call.With = nil
+			ast.Walk(w.with(n.With), &call)
+			return nil
+		}
 	case *ast.ResultScanStmt:
 		w.pipe(n)
 		return nil
@@ -157,6 +169,14 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 // The parser hangs a WITH clause on the leftmost SELECT of a set operation,
 // and it reaches every operand unless a parenthesis closes before one.
 func (w sourceWalker) query(node ast.Node, self string) {
+	if query, ok := node.(*ast.QueryExpr); ok {
+		inner := w.with(query.With)
+		inner.query(query.Query, self)
+		tail := *query
+		tail.With, tail.Query = nil, nil
+		ast.Walk(inner, &tail)
+		return
+	}
 	var operations []*ast.SetOperationStmt
 	for op, ok := node.(*ast.SetOperationStmt); ok; op, ok = node.(*ast.SetOperationStmt) {
 		operations = append(operations, op)
@@ -284,6 +304,11 @@ func (w sourceWalker) tableRef(ref *ast.TableRef) {
 		if n, err := strconv.Atoi(ref.DollarN.Name); err != nil || n < 1 || n > w.results {
 			w.sources.addUnnamed(fmt.Errorf("$%s in FROM names no statement of a result pipe", ref.DollarN.Name))
 		}
+	case ref.Stage != nil:
+		// Its files hold what no table's name tells.
+		w.sources.addUnnamed(fmt.Errorf("%s in FROM is files, not a table", ref.Stage.Raw))
+	case ref.SemanticView != nil:
+		w.sources.addTable(ref.SemanticView.Name)
 	default:
 	}
 }
@@ -316,11 +341,12 @@ var tablelessFunctions = map[string]bool{
 
 func (w sourceWalker) tableFunction(call *ast.FuncCallExpr) {
 	name := normalizeIdentifier(call.Name.Name)
+	builtin := unqualified(&call.Name) && call.Method.IsEmpty()
 	switch {
-	case unqualified(&call.Name) && tablelessFunctions[name]:
-	case unqualified(&call.Name) && selectorFunctions[name]:
+	case builtin && tablelessFunctions[name]:
+	case builtin && selectorFunctions[name]:
 		w.sources.addSelector(name)
-	case unqualified(&call.Name) && name == "VALIDATE":
+	case builtin && name == "VALIDATE":
 		// It returns the rows a past COPY INTO the table rejected.
 		//
 		// https://docs.snowflake.com/en/sql-reference/functions/validate
@@ -346,8 +372,8 @@ func objectNameOf(ref *ast.ColumnRef) *ast.ObjectName {
 	return name
 }
 
-// isIdentifierCall reports whether the parser read part from IDENTIFIER(...),
-// whose text it keeps as an unquoted name.
+// isIdentifierCall reports whether the parser read part from IDENTIFIER(...)
+// or TABLE('...'), whose text it keeps as an unquoted name.
 func isIdentifierCall(part ast.Ident) bool {
 	return !part.Quoted && strings.Contains(part.Name, "(")
 }
@@ -359,9 +385,10 @@ func isUnnamedDatabase(database string) bool {
 }
 
 // writtenName returns the name that name stands for: itself, or the name in
-// the string of IDENTIFIER('...').
+// the string of IDENTIFIER('...') or TABLE('...').
 //
 // https://docs.snowflake.com/en/sql-reference/identifier-literal
+// https://docs.snowflake.com/en/sql-reference/literals-table
 func writtenName(name *ast.ObjectName) (*ast.ObjectName, error) {
 	if !slices.ContainsFunc(name.Parts(), isIdentifierCall) {
 		return name, nil
@@ -376,21 +403,19 @@ func writtenName(name *ast.ObjectName) (*ast.ObjectName, error) {
 	return nil, fmt.Errorf("the text of the statement does not say what %s names", name)
 }
 
-// identifierLiteral returns the string in the text of an IDENTIFIER('...').
+// identifierLiteral returns the string in the text of an IDENTIFIER('...') or a
+// TABLE('...').
 func identifierLiteral(call string) (string, bool) {
-	file, err := parser.Parse("SELECT " + call)
-	if err != nil || len(file.Stmts) != 1 {
+	_, argument, _ := strings.Cut(strings.TrimSuffix(call, ")"), "(")
+	expr, errs := parser.ParseExpr(argument)
+	if len(errs) > 0 {
 		return "", false
 	}
-	sel, ok := file.Stmts[0].(*ast.SelectStmt)
-	if !ok || len(sel.Targets) != 1 {
+	literal, ok := expr.(*ast.Literal)
+	if !ok || literal.Kind != ast.LitString {
 		return "", false
 	}
-	identifier, ok := sel.Targets[0].Expr.(*ast.FuncCallExpr)
-	if !ok {
-		return "", false
-	}
-	return stringArgument(identifier)
+	return literal.Value, true
 }
 
 // stringArgument returns the string call has for its one argument.

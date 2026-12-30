@@ -27,6 +27,7 @@ func TestUnqualify(t *testing.T) {
 		{"a literal that holds a name", "D", "create task D.S.T when SYSTEM$STREAM_HAS_DATA('D.S.STR') as select 'D.S.STR', * from identifier('D.S.T')", "create task S.T when SYSTEM$STREAM_HAS_DATA('S.STR') as select 'D.S.STR', * from identifier('S.T')"},
 		{"a stage and a file format", "D", "create pipe D.S.P as copy into D.S.T from @D.S.STG/D.S.T file_format = (format_name = D.S.CSV)", "create pipe S.P as copy into S.T from @S.STG/D.S.T file_format = (format_name = S.CSV)"},
 		{"a table's stage", "D", "create pipe D.S.P as copy into D.S.T from (select $1 from @D.S.%T/D.S.T)", "create pipe S.P as copy into S.T from (select $1 from @S.%T/D.S.T)"},
+		{"a view of a stage", "D", "create view D.S.V as select $1 from @D.S.STG/dt=1/D.S.T (file_format => 'D.S.CSV') q", "create view S.V as select $1 from @S.STG/dt=1/D.S.T (file_format => 'S.CSV') q"},
 		{"a stage in a literal", "D", "create streamlit D.S.A from '@D.S.STG/D.S.T' main_file = '@D.S.STG'", "create streamlit S.A from '@S.STG/D.S.T' main_file = '@D.S.STG'"},
 		{"a routine's files", "D", "create function D.S.F() returns int language python imports = ('@D.S.STG/a.py', '@D.S.STG/b.py') handler = 'a.f' as '@D.S.STG'", "create function S.F() returns int language python imports = ('@S.STG/a.py', '@S.STG/b.py') handler = 'a.f' as '@D.S.STG'"},
 		{"options that take a name", "D", "create pipe D.S.P as copy into D.S.T from @D.S.STG file_format = (format_name = 'D.S.CSV')", "create pipe S.P as copy into S.T from @S.STG file_format = (format_name = 'S.CSV')"},
@@ -155,6 +156,9 @@ func TestDatabaseDefinitionOrdersByWhatIsRead(t *testing.T) {
 		}}, "view S.A", "view S.Z"},
 		{"a CTE that recurses", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
 			view("A", "with Z as (select 1 as N union all select N + 1 from Z where N < 3) select * from Z"), view("Z", "select * from D.S.A"),
+		}}, "view S.A", "view S.Z"},
+		{"a CTE before a parenthesis", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
+			view("A", "with Z as (select 1 as N) (select * from Z) union (select N from Z) order by 1"), view("Z", "select * from D.S.A"),
 		}}, "view S.A", "view S.Z"},
 		{"the view before a CTE of its name", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{
 			view("A", "with B as (select * from Z), Z as (select 1 as N) select * from B"), view("Z", "select 1 as N"),
