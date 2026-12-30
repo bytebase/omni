@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/databricks/ast"
 	"github.com/bytebase/omni/databricks/parser"
 )
 
@@ -31,11 +32,19 @@ const (
 // A statement is refused when it computes the name of a table by more than
 // string literals, IDENTIFIER(:name), since it may read any.
 func (engine) Accesses(ctx context.Context, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement) ([]*analysis.StatementAccess, error) {
-	r := &relations{ctx: ctx, catalog: request.Catalog, loaded: map[string]*analysis.Lookup{}}
+	r := newRelations(ctx, request.Catalog)
+	return eachStatement(r, request, statements, func(text string, in namespace) (*analysis.StatementAccess, error) {
+		access, _, err := r.access(text, in)
+		return access, err
+	})
+}
+
+// eachStatement resolves the statements in the namespace the request names.
+func eachStatement[T any](r *relations, request analysis.QuerySpanRequest, statements []analysis.QuerySpanStatement, resolve func(text string, in namespace) (T, error)) ([]T, error) {
 	current := namespace{catalog: r.catalogName(request.DefaultDatabase), schema: strings.ToLower(cmp.Or(request.DefaultSchema, defaultSchema))}
-	accesses := make([]*analysis.StatementAccess, 0, len(statements))
+	out := make([]T, 0, len(statements))
 	for _, statement := range statements {
-		access, err := r.access(statement.Text, current)
+		resolved, err := resolve(statement.Text, current)
 		if syntaxErr, ok := syntaxError(statement.Text, err).(*analysis.SyntaxError); ok {
 			syntaxErr.Position = syntaxErr.Position.Shift(statement.Start)
 			return nil, syntaxErr
@@ -43,23 +52,30 @@ func (engine) Accesses(ctx context.Context, request analysis.QuerySpanRequest, s
 		if err != nil {
 			return nil, err
 		}
-		accesses = append(accesses, access)
+		out = append(out, resolved)
 	}
-	return accesses, nil
+	return out, nil
 }
 
-// access returns what the one statement in text accesses in the namespace in.
-func (r *relations) access(text string, in namespace) (*analysis.StatementAccess, error) {
+// query is the tree of a query, nil for another statement, and its text.
+type query struct {
+	tree *ast.Query
+	text string
+}
+
+// access returns what the one statement in text accesses in the namespace in,
+// and its tree when it is a query, or runs one to return its plan too.
+func (r *relations) access(text string, in namespace) (*analysis.StatementAccess, query, error) {
 	access := &analysis.StatementAccess{Type: analysis.Select, Tables: analysis.ColumnSet{}, TablesBehindViews: analysis.ColumnSet{}, Unexpanded: analysis.ColumnSet{}}
 	if err := firstLexError(text); err != nil {
-		return nil, err
+		return nil, query{}, err
 	}
 	seg, ok := singleNonEmptySegment(text)
 	if !ok {
 		if !slices.ContainsFunc(parser.Split(text), func(seg parser.Segment) bool { return !seg.Empty() }) {
-			return access, nil
+			return access, query{}, nil
 		}
-		return nil, fmt.Errorf("expected one statement")
+		return nil, query{}, fmt.Errorf("expected one statement")
 	}
 	text = seg.Text
 	base := seg.ByteStart
@@ -69,25 +85,25 @@ func (r *relations) access(text string, in namespace) (*analysis.StatementAccess
 	}
 	result, err := parser.Parse(text)
 	if err != nil {
-		return nil, offsetParseError(err, base)
+		return nil, query{}, offsetParseError(err, base)
 	}
 	statement, ok := result.Statements[0].(*parser.ParsedStmt)
 	if !ok || len(result.Statements) != 1 {
-		return nil, fmt.Errorf("expected one statement")
+		return nil, query{}, fmt.Errorf("expected one statement")
 	}
 	access.Type = queryTypeOf(statement, text)
-	query := statement
+	read := statement
 	if inner, ok := statement.Inner.(*parser.ParsedStmt); ok {
-		query = inner
+		read = inner
 	}
-	access.HasConditions = query.Kind == parser.StmtQuery && query.HasConditions
+	access.HasConditions = read.Kind == parser.StmtQuery && read.HasConditions
 
 	reads, err := readsOf(text, result.Names)
 	if err != nil {
-		return nil, err
+		return nil, query{}, err
 	}
 	r.resolve(reads, in, access)
-	return access, nil
+	return access, query{tree: statement.Query, text: text}, nil
 }
 
 // queryTypeOf classifies a statement. A session's own state, which USE, SET and
@@ -314,6 +330,17 @@ type relations struct {
 	// loaded holds the catalogs looked up by their name, nil for one that is not
 	// synced.
 	loaded map[string]*analysis.Lookup
+	// traced and functions hold the lineage of the relations and functions read
+	// so far.
+	traced    map[analysis.ColumnResource]*tracedRelation
+	functions map[analysis.ColumnResource]*tracedFunction
+}
+
+func newRelations(ctx context.Context, catalog analysis.Catalog) *relations {
+	return &relations{
+		ctx: ctx, catalog: catalog, loaded: map[string]*analysis.Lookup{},
+		traced: map[analysis.ColumnResource]*tracedRelation{}, functions: map[analysis.ColumnResource]*tracedFunction{},
+	}
 }
 
 // catalogName returns name as the instance spells it. Unity Catalog compares

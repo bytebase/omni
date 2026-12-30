@@ -35,6 +35,9 @@ Databricks SQL support in `omni`:
   every `SHOW` and `DESCRIBE` form are reads; maintenance, grants and file
   commands are not. The result limit is a field of the driver's request, so no
   statement is rewritten for it.
+  `Accesses` names the tables a statement reads, and `QuerySpans` the columns
+  each result column is made of, through views, SQL functions and CTEs. Both are
+  held to the workspace's plans ([`analysis/testdata`](analysis/testdata/README.md)).
 - `databricks/completion`: SQL completion. Keywords come from the parser
   (`parser.ExpectedAt`), names from the synced metadata and the statement, and
   built-in functions from `functions.tsv`, recorded from the workspace. What each

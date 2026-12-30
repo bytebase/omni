@@ -13,6 +13,7 @@ import (
 	bigquery "github.com/bytebase/omni/bigquery/analysis"
 	cassandra "github.com/bytebase/omni/cassandra/analysis"
 	cockroachdb "github.com/bytebase/omni/cockroachdb/analysis"
+	databricks "github.com/bytebase/omni/databricks/analysis"
 	doris "github.com/bytebase/omni/doris/analysis"
 	mariadb "github.com/bytebase/omni/mariadb/analysis"
 	"github.com/bytebase/omni/metadata"
@@ -75,6 +76,7 @@ func TestSpanNamesAViewAndNotItsTables(t *testing.T) {
 		"mssql":       {resolver: mssql.Engine, db: "db", db2: "db2", schema: "dbo", crossFrom: "db.dbo.t", createView: true, behind: []string{"db.dbo.t"}},
 		"oracle":      {resolver: oracle.Engine, db: "DB", db2: "DB2", upper: true, crossFrom: "DB.T", behind: []string{"DB.T"}},
 		"snowflake":   {resolver: snowflake.Engine, db: "DB", db2: "DB2", schema: "PUBLIC", upper: true, crossFrom: "DB.PUBLIC.T", createView: true, behind: []string{"DB.PUBLIC.T"}},
+		"databricks":  {resolver: databricks.Engine, db: "db", db2: "db2", schema: "default", crossFrom: "db.default.t", behind: []string{"db.default.t"}},
 		"cassandra":   {resolver: cassandra.Engine, db: "db", materialized: true, behind: []string{"db.t"}},
 	}
 	for name, e := range engines {

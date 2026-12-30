@@ -403,7 +403,7 @@ func runStatement(t *testing.T, client *databricks.WorkspaceClient, schema, stat
 	return response.Result.DataArray[0][0]
 }
 
-var planLine = regexp.MustCompile(`^([ :+-]*)~?(SubqueryAlias |Relation |View \(|SQLFunctionNode )(.+)$`)
+var planLine = regexp.MustCompile(`^([ :+-]*)~?(SubqueryAlias |Relation |View \(|SQLFunctionNode )([^\[, \n]+)`)
 
 // planReads returns the relations a plan reads itself and those the views it
 // reads do, with the table functions among both. What a function reads is under
