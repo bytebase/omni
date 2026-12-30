@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/bytebase/omni/snowflake/ast"
@@ -268,4 +269,28 @@ func TestCalls_AsServer(t *testing.T) {
 		"SELECT * FROM a@b",
 		"CALL f(1, SELECT 1)",
 	)
+}
+
+// TestIdentifierArgument holds IDENTIFIER to the one constant or variable an
+// account reads in it, except as a call of TABLE( ... ).
+func TestIdentifierArgument(t *testing.T) {
+	for _, arg := range []string{"'a'", "$$a$$", "1", "$x", "?", ":x", ":1"} {
+		for _, sql := range []string{"SELECT IDENTIFIER(%s).*, IDENTIFIER(%[1]s), IDENTIFIER(%[1]s)(1) FROM t", "SELECT * FROM IDENTIFIER(%s)", "DROP TABLE IDENTIFIER(%s)"} {
+			mustParseOne(t, fmt.Sprintf(sql, arg))
+		}
+	}
+	for _, sql := range []string{"DROP TABLE IDENTIFIER(a.b.c)", "SELECT * FROM TABLE(IDENTIFIER('a' || 'b'))", `SELECT "IDENTIFIER"('a' || 'b')`} {
+		mustParseOne(t, sql)
+	}
+	for _, arg := range []string{"'a' || 'b'", "('a')", "f('a')", "IDENTIFIER('a')", "-1", "1.5", "$1", ":x[0]", "'a'::string", "x'ab'", "'a', 'b'", "*"} {
+		requireParseErrors(t,
+			"SELECT IDENTIFIER("+arg+").* FROM t",
+			"SELECT IDENTIFIER("+arg+") FROM t")
+	}
+	requireParseErrors(t,
+		"SELECT IDENTIFIER('a').b.* FROM t",
+		"SELECT * FROM IDENTIFIER('a').b",
+		"SELECT * FROM IDENTIFIER('a' || 'b')",
+		"COPY INTO t FROM IDENTIFIER(a)",
+		"DROP TABLE IDENTIFIER(a.b.c.d)")
 }
