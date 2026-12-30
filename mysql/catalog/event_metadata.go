@@ -14,34 +14,43 @@ import (
 // CREATE EVENT, and eventParts reads them from one.
 
 // UpgradeMetadata states by its parts each event that an older sync stored as
-// its CREATE EVENT. An event whose statement does not read is left as it is,
-// and a dump of it fails. SHOW CREATE EVENT doubles the backslashes of a
-// comment under every sql_mode.
+// its CREATE EVENT. An event whose statement does not read is left as it is.
 func UpgradeMetadata(meta *metadata.DatabaseSchemaMetadata) {
 	for _, schema := range meta.GetSchemas() {
 		for i, event := range schema.GetEvents() {
-			if event.GetDefinition() == "" {
-				continue
-			}
-			parts, err := eventParts(event.GetDefinition(), mysqlparser.LexOptions{ANSIQuotes: true})
-			if err != nil {
-				continue
-			}
-			parts.Name = event.GetName()
-			parts.TimeZone = event.GetTimeZone()
-			parts.SqlMode = event.GetSqlMode()
-			parts.CharacterSetClient = event.GetCharacterSetClient()
-			parts.CollationConnection = event.GetCollationConnection()
-			schema.Events[i] = parts
+			schema.Events[i] = upgradedEvent(event)
 		}
 	}
 }
 
-// EventBody returns the body of a CREATE EVENT statement of the server, or ""
-// for another statement.
+// upgradedEvent returns an event by its parts: event itself, or the parts of
+// the CREATE EVENT that an older sync stored. It returns event where that
+// statement does not read. SHOW CREATE EVENT doubles the backslashes of a
+// comment under every sql_mode.
+func upgradedEvent(event *metadata.EventMetadata) *metadata.EventMetadata {
+	if event.GetDefinition() == "" {
+		return event
+	}
+	parts, err := eventParts(event.GetDefinition(), mysqlparser.LexOptions{ANSIQuotes: true})
+	if err != nil {
+		return event
+	}
+	parts.Name = event.GetName()
+	parts.TimeZone = event.GetTimeZone()
+	parts.SqlMode = event.GetSqlMode()
+	parts.CharacterSetClient = event.GetCharacterSetClient()
+	parts.CollationConnection = event.GetCollationConnection()
+	return parts
+}
+
+// EventBody returns the body of the server's CREATE EVENT statement, or "" for
+// one that does not read, such as one with a clause no field holds.
 func EventBody(statement string) string {
-	_, body, _ := cutEventBody(statement, mysqlparser.LexOptions{ANSIQuotes: true})
-	return body
+	parts, err := eventParts(statement, mysqlparser.LexOptions{ANSIQuotes: true})
+	if err != nil {
+		return ""
+	}
+	return parts.GetBody()
 }
 
 // eventParts returns the parts a CREATE EVENT states, whose header lex reads. A
@@ -290,23 +299,29 @@ func eventStatusText(status metadata.EventMetadata_Status) string {
 	case metadata.EventMetadata_STATUS_DISABLED:
 		return "DISABLE"
 	case metadata.EventMetadata_STATUS_REPLICA_DISABLED:
-		// MySQL 8.4 and later still take this spelling.
+		// SHOW CREATE EVENT writes ON REPLICA from MySQL 8.4, which only those
+		// releases take. Every release to 9.7.4 takes this one.
 		return "DISABLE ON SLAVE"
 	default:
 		return "ENABLE"
 	}
 }
 
+// eventCommentEscapes writes a comment as SHOW CREATE EVENT (mysql:5.7.16, 8.0.46 and 8.4.13).
+var eventCommentEscapes = strings.NewReplacer("\\", "\\\\", "'", "''", "\n", "\\n", "\r", "\\r", "\x00", "\\0")
+
 // eventStatement returns the CREATE EVENT that makes event, in the form of
 // SHOW CREATE EVENT without its DEFINER. noBackslash says that the statement
 // runs under NO_BACKSLASH_ESCAPES. An event with no body, which the account may
-// not read, has no statement.
-func eventStatement(event *metadata.EventMetadata, noBackslash bool) (string, error) {
+// not read, has no statement, and one stored as a statement that does not read
+// as parts has that statement.
+func eventStatement(event *metadata.EventMetadata, noBackslash bool) string {
+	event = upgradedEvent(event)
 	if event.GetDefinition() != "" {
-		return "", fmt.Errorf("event %s is stored as a statement and not by its parts; UpgradeMetadata reads one", event.GetName())
+		return textDefinition(event.GetDefinition())
 	}
 	if event.GetBody() == "" {
-		return "", nil
+		return ""
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "CREATE EVENT %s ON SCHEDULE %s", quoteIdent(event.GetName()), eventSchedule(event))
@@ -315,21 +330,20 @@ func eventStatement(event *metadata.EventMetadata, noBackslash bool) (string, er
 		if noBackslash {
 			comment = strings.ReplaceAll(comment, "'", "''")
 		} else {
-			comment = escapeComment(comment)
+			comment = eventCommentEscapes.Replace(comment)
 		}
 		fmt.Fprintf(&b, " COMMENT '%s'", comment)
 	}
 	b.WriteString(" DO " + event.GetBody())
-	return b.String(), nil
+	return b.String()
 }
 
 // loadEvent installs a synced event.
 func (c *Catalog) loadEvent(event *metadata.EventMetadata) error {
 	asText := sqlModeReadsAsText(event.GetSqlMode())
-	statement, err := eventStatement(event, asText && noBackslashEscapes(event.GetSqlMode()))
-	if err != nil {
-		return err
-	}
+	event = upgradedEvent(event)
+	statement := eventStatement(event, asText && noBackslashEscapes(event.GetSqlMode()))
+	var err error
 	db := c.GetDatabase(c.CurrentDatabase())
 	if asText && statement != "" {
 		err = c.defineEventText(db, event.GetName(), createHeader{}, statement, nil)

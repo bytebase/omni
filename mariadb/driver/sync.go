@@ -703,7 +703,7 @@ func (d *Driver) getEventList(ctx context.Context, databaseName string) ([]*meta
 		event := listed[i]
 		event.Body = catalog.EventBody(statement)
 		if event.Body == "" {
-			// A dump fails on an event that holds a statement, and does not
+			// A dump writes the statement of an event that holds one, and does not
 			// lose it.
 			event.Definition = statement
 		}

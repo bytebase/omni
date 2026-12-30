@@ -267,9 +267,9 @@ func ProcedureDefinition(procedure *metadata.ProcedureMetadata) (string, error) 
 }
 
 func writeEvent(out io.Writer, event *metadata.EventMetadata) error {
-	statement, err := eventStatement(event, noBackslashEscapes(event.SqlMode))
-	if err != nil || statement == "" {
-		return err
+	statement := eventStatement(event, noBackslashEscapes(event.SqlMode))
+	if statement == "" {
+		return nil
 	}
 	// Header.
 	if _, err := io.WriteString(out, emptyCommentLine); err != nil {
@@ -1924,9 +1924,9 @@ func sortTriggersSDL(triggers []*metadata.TriggerMetadata) map[*metadata.Trigger
 // the differ leaves it out of the schedule it compares.
 func writeEventSDL(buf *strings.Builder, event *metadata.EventMetadata) error {
 	// writeRoutineSDL frames only a statement whose sql_mode reads as text.
-	statement, err := eventStatement(event, sqlModeReadsAsText(event.SqlMode) && noBackslashEscapes(event.SqlMode))
-	if err != nil || statement == "" {
-		return err
+	statement := eventStatement(event, sqlModeReadsAsText(event.SqlMode) && noBackslashEscapes(event.SqlMode))
+	if statement == "" {
+		return nil
 	}
 	return writeRoutineSDL(buf, statement, event.SqlMode)
 }
