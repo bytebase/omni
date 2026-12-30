@@ -3,6 +3,7 @@ package driver
 import (
 	"context"
 	"flag"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/databricks/deparse"
@@ -53,7 +55,7 @@ var update = flag.Bool("update", false, "write what the tapes answer into the go
 
 // TestDumpRestores writes the corpus, syncs it, dumps it, drops it, applies the
 // dump, and syncs again. A dump the service refuses, or one that loses something
-// the sync read, fails here. testdata holds the first sync and its dump. It
+// the sync read, or what the service states of an object, fails here. testdata holds the first sync and its dump. It
 // leaves nothing in the workspace.
 func TestDumpRestores(t *testing.T) {
 	d := openTape(t)
@@ -92,6 +94,7 @@ func TestDumpRestores(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, string(script), dumped)
 
+	statements := serverStatements(t, d, source)
 	dropCorpus(t, d)
 	// The catalog is there already: the pinned workspace has one.
 	restore, ok := strings.CutPrefix(dumped, "CREATE CATALOG `"+d.catalog+"`;\n")
@@ -99,33 +102,94 @@ func TestDumpRestores(t *testing.T) {
 	execute(t, d, restore)
 	restored := syncCorpus(t, d)
 	require.Equal(t, withoutChosen(dumped), withoutChosen(dump(t, d, restored)))
+	require.Equal(t, statements, serverStatements(t, d, restored))
 	for _, database := range []*metadatapb.DatabaseSchemaMetadata{source, restored} {
 		for _, schema := range database.Schemas {
+			var layouts []*metadatapb.DatabricksTableMetadata
 			for _, table := range schema.Tables {
-				table.CreateOptions = withoutChosen(table.CreateOptions)
+				table.Databricks.ClusterByAuto = false
+				layouts = append(layouts, table.Databricks)
+			}
+			for _, view := range schema.MaterializedViews {
+				layouts = append(layouts, view.Databricks)
+			}
+			for _, layout := range layouts {
+				maps.DeleteFunc(layout.Properties, func(name, _ string) bool { return isChosen(name) })
 			}
 		}
 	}
 	require.Empty(t, cmp.Diff(source, restored, protocmp.Transform()))
 }
 
-// chosen matches what the service adds to a table it creates, which two tables
-// of one statement can differ in.
-var chosen = regexp.MustCompile(`(?m)^(CLUSTER BY AUTO|  'delta\.[^']*' = '[^']*'[,)]?;?)\n?`)
-
-// withoutChosen drops from statements what the service chose, and keeps the
-// CHECK constraints, which it states as properties too.
-func withoutChosen(statements string) string {
-	return chosen.ReplaceAllStringFunc(statements, func(line string) string {
-		if strings.Contains(line, "'delta.constraints.") {
-			return line
-		}
-		return ""
-	})
+// isChosen reports whether a property is one the service adds to a table it
+// creates, which two tables of one statement can differ in. A CHECK constraint is
+// not, which the service states as a property too.
+func isChosen(name string) bool {
+	return strings.HasPrefix(name, "delta.") && !strings.HasPrefix(name, "delta.constraints.")
 }
 
-// TestDefinitionsMatchTheServer holds each statement the sync writes from a
-// listing to the one the workspace's SHOW CREATE TABLE states of the same object.
+// property matches the line of a statement that holds one.
+var property = regexp.MustCompile(`^  '([^']*)' = '.*'`)
+
+// withoutChosen drops from statements what the service chose.
+func withoutChosen(statements string) string {
+	var kept strings.Builder
+	for line := range strings.Lines(statements) {
+		match := property.FindStringSubmatch(line)
+		switch {
+		case match != nil && isChosen(match[1]), strings.HasPrefix(line, "TBLPROPERTIES ("), strings.HasPrefix(line, "CLUSTER BY AUTO"):
+		case match != nil:
+			// What follows it depends on which comes last.
+			kept.WriteString(strings.TrimRight(line, ",);\n") + "\n")
+		default:
+			kept.WriteString(line)
+		}
+	}
+	return kept.String()
+}
+
+// serverStatements returns what the workspace's SHOW CREATE TABLE states of each
+// table and view of a synced catalog, by name. The query a view reads is left
+// out: a dump writes the names in it whole.
+func serverStatements(t *testing.T, d *Driver, database *metadatapb.DatabaseSchemaMetadata) map[string]string {
+	t.Helper()
+	statements := map[string]string{}
+	for _, schema := range database.Schemas {
+		if !slices.Contains(corpusSchemas, schema.Name) {
+			continue
+		}
+		var names []string
+		for _, table := range schema.Tables {
+			// The service has no such statement of a managed Iceberg table, and names
+			// the account's storage in a shallow clone's.
+			if table.Databricks.GetFormat() != "ICEBERG" && table.Name != "clone" {
+				names = append(names, table.Name)
+			}
+		}
+		for _, view := range schema.Views {
+			names = append(names, view.Name)
+		}
+		for _, view := range schema.MaterializedViews {
+			names = append(names, view.Name)
+		}
+		for _, name := range names {
+			stmt, err := d.showCreateTable(context.Background(), &catalogapi.TableInfo{CatalogName: d.catalog, SchemaName: schema.Name, Name: name})
+			require.NoError(t, err)
+			if end := viewQuery.FindStringIndex(stmt); end != nil {
+				stmt = stmt[:end[0]]
+			}
+			statements[schema.Name+"."+name] = strings.TrimSpace(withoutChosen(stmt + "\n"))
+		}
+	}
+	return statements
+}
+
+var viewQuery = regexp.MustCompile(`\nAS\s`)
+
+// TestDefinitionsMatchTheServer holds the statement a dump writes of each object,
+// whose parts the sync read from a listing, to the one the workspace's SHOW
+// CREATE TABLE states of it. It holds what readLayout reads there of a table to
+// what the listing states too.
 func TestDefinitionsMatchTheServer(t *testing.T) {
 	d := openTape(t)
 	corpus, err := os.ReadFile(filepath.Join("testdata", "definitions", "corpus.sql"))
@@ -152,17 +216,51 @@ func TestDefinitionsMatchTheServer(t *testing.T) {
 	for i := range tables {
 		info := &tables[i]
 		t.Run(info.Name, func(t *testing.T) {
-			constraints, err := listed.constraintsOf(info)
+			object, err := d.readObject(ctx, info, listed)
 			require.NoError(t, err)
-			got, err := definition(info, constraints, info.ViewDefinition)
-			require.NoError(t, err)
+			got := definitionOf(t, d.catalog, schema, info, object)
 			want, err := d.showCreateTable(ctx, info)
 			require.NoError(t, err)
+			if table, ok := object.(*metadatapb.TableMetadata); ok {
+				stated, err := readLayout(want)
+				require.NoError(t, err)
+				require.NoError(t, stated.complete(info, convertToColumnMetadata(info.Columns)))
+				require.Empty(t, cmp.Diff(table.Databricks, stated.table, protocmp.Transform()))
+				for i, column := range stated.columns {
+					column.Position, column.Type = table.Columns[i].Position, table.Columns[i].Type
+					for _, databricks := range []*metadatapb.DatabricksColumnMetadata{column.Databricks, table.Columns[i].Databricks} {
+						databricks.Type = plainName.ReplaceAllString(databricks.Type, "$1")
+					}
+				}
+				require.Empty(t, cmp.Diff(table.Columns, stated.columns, protocmp.Transform()))
+			}
 			// The server leaves a view's catalog out.
 			want = strings.Replace(want, "CREATE VIEW "+schema+".", "CREATE VIEW "+d.catalog+"."+schema+".", 1)
 			require.Equal(t, spelling(want), spelling(got))
 		})
 	}
+}
+
+// definitionOf returns the statement a dump writes of one object, with its
+// foreign keys where the server states them and its query as the listing does.
+func definitionOf(t *testing.T, catalog, schemaName string, info *catalogapi.TableInfo, object proto.Message) string {
+	t.Helper()
+	schema := &metadatapb.SchemaMetadata{Name: schemaName}
+	if view, ok := object.(*metadatapb.ViewMetadata); ok {
+		view.Definition = info.ViewDefinition
+	}
+	appendObjects(schema, []proto.Message{object})
+	script, err := deparse.DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: catalog, Schemas: []*metadatapb.SchemaMetadata{schema}})
+	require.NoError(t, err)
+	_, script, ok := strings.Cut(script, "structure for "+deparse.QualifiedName(catalog, schemaName, info.Name)+"\n--\n")
+	require.True(t, ok)
+	stmt, foreignKeys, _ := strings.Cut(script, ";\n--\n-- FOREIGN KEYS of ")
+	for line := range strings.Lines(foreignKeys) {
+		if _, foreignKey, ok := strings.Cut(line, " ADD "); ok {
+			stmt = strings.Replace(stmt, ")\nUSING ", ",\n  "+strings.TrimSuffix(foreignKey, ";\n")+")\nUSING ", 1)
+		}
+	}
+	return strings.TrimSuffix(stmt, ";\n")
 }
 
 // plainName matches a quoted name the server writes without its quotes.

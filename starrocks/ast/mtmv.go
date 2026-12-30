@@ -45,7 +45,7 @@ type CreateMTMVStmt struct {
 	RefreshMethod  string              // "COMPLETE", "AUTO", "NEVER", "INCREMENTAL", or ""
 	RefreshTrigger *MTMVRefreshTrigger // ON SCHEDULE / ON COMMIT / ON MANUAL
 	Columns        []*ViewColumn       // optional column list
-	Indexes        []string            // the column list's INDEX entries, as written
+	Indexes        []*IndexDef         // the column list's INDEX entries
 	Comment        string
 	PartitionBy    *PartitionDesc // PARTITION BY exprs: FuncExprs holds each, as written
 	DistributedBy  *DistributionDesc

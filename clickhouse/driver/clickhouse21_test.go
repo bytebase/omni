@@ -13,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
-	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/analysis"
 	chanalysis "github.com/bytebase/omni/clickhouse/analysis"
@@ -34,7 +33,7 @@ import (
 // The driver cannot sync 21.3 (ch21Gaps holds why), so a definition is
 // written from what the same schema syncs to on the default pin, 26.8. 21.3
 // states the objects of these schemas in the text 26.8 does but for those
-// ch21Restated names, and a definition repeats that text, so the definitions
+// ch21Restated names, and a definition states what that text does, so the definitions
 // are the ones a sync of 21.3 would give. For the same reason a restored
 // database is read back with what 21.3 does have: each object's statement in
 // system.tables, each column's name and type in system.columns, and the
@@ -331,51 +330,11 @@ func TestClickHouse21Sync(t *testing.T) {
 	})
 }
 
-// structuredTables are the tables of the schema corpus whose engine takes no
-// argument a definition cannot write, which the structured form writes from
-// their columns, keys and indexes instead of their statement. Its views are
-// written from their queries, which viewQueries holds as the corpus states
-// them, $database standing for the test's database.
-var (
-	structuredTables = []string{"events", "measures", "odd-name space", "scratch", "logs", "totals", "agg"}
-	viewQueries      = map[string]string{
-		"a_reads_mv":  "SELECT k FROM a_totals_mv",
-		"event_names": "SELECT id, name FROM events WHERE level = 'info'",
-		"joined":      "SELECT e.id, t.c FROM $database.events AS e INNER JOIN $database.totals AS t ON e.retries = t.k",
-	}
-)
-
-// structured returns m without the statements a sync records, for the tables
-// structuredTables names and every view, which a definition then writes from
-// their parts: the form metadata that did not come from a sync takes.
-func structured(t *testing.T, m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
-	t.Helper()
-	m = proto.CloneOf(m)
-	for _, schema := range m.Schemas {
-		for _, table := range schema.Tables {
-			if slices.Contains(structuredTables, table.Name) {
-				table.CreateOptions = ""
-			}
-		}
-		for _, view := range schema.Views {
-			query, ok := viewQueries[view.Name]
-			if !ok {
-				t.Fatalf("no query for view %s", view.Name)
-			}
-			view.Definition = strings.ReplaceAll(query, "$database", testcontainer.Database(t))
-		}
-	}
-	return m
-}
-
 // TestClickHouse21Definitions runs each definition of a database on 21.3: the
-// database's, every object's in the order the database's writes them, and,
-// for the schema corpus, the database's written from the parts of its tables
-// and views rather than their statements. A dump is the database's. Each is run in the database emptied,
-// and 21.3 must then hold what the corpus created there directly does: the
-// same statements, or, for the structured form, which states no codec, TTL,
-// partition, setting or computed column, the same columns, and but for the
-// objects' own definitions, the same row policies.
+// database's, and every object's in the order the database's writes them. A
+// dump is the database's. Each is run in the database emptied, and 21.3 must
+// then hold what the corpus created there directly does: the same statements,
+// and but for the objects' own definitions, the same row policies.
 func TestClickHouse21Definitions(t *testing.T) {
 	checkCh21Visited(t)
 	ctx := context.Background()
@@ -394,7 +353,7 @@ func TestClickHouse21Definitions(t *testing.T) {
 			recreateDatabase(t, old, database)
 			execCorpus(t, old.db, ch21Corpus(t, corpus))
 			native := readCh21Schema(t, old)
-			if restated := restatedObjects(t, synced, native); !slices.Equal(restated, ch21Restated[corpus]) {
+			if restated := restatedObjects(t, serverStatements(t, source), native); !slices.Equal(restated, ch21Restated[corpus]) {
 				t.Errorf("21.3 states %v otherwise than 26.8, not %v", restated, ch21Restated[corpus])
 			}
 
@@ -405,11 +364,6 @@ func TestClickHouse21Definitions(t *testing.T) {
 				{name: "objects", render: func() (string, error) {
 					return eachObjectDefinition(definitions, synced)
 				}},
-			}
-			if corpus == "schema" {
-				forms = append(forms, definitionForm{name: "structured", columns: true, render: func() (string, error) {
-					return definitions.Database(structured(t, synced), analysis.DefinitionOptions{})
-				}})
 			}
 			for _, form := range forms {
 				t.Run(form.name, func(t *testing.T) {
@@ -422,10 +376,6 @@ func TestClickHouse21Definitions(t *testing.T) {
 					o := ch21Outcome{refused: ch21Apply(t, old, text)}
 					restored := readCh21Schema(t, old)
 					want, got := native, restored
-					if form.columns {
-						want = ch21Schema{Columns: native.Columns, Policies: native.Policies, Objects: withoutTables(native.Objects, structuredTables)}
-						got = ch21Schema{Columns: restored.Columns, Policies: restored.Policies, Objects: withoutTables(restored.Objects, structuredTables)}
-					}
 					if form.name == "objects" {
 						// An object's definition holds no row policy.
 						want.Policies, got.Policies = nil, nil
@@ -443,11 +393,8 @@ func TestClickHouse21Definitions(t *testing.T) {
 
 // A definitionForm is one of the forms a definition of a database comes in.
 type definitionForm struct {
-	name string
-	// columns marks a form that states its tables' columns, not their
-	// statements.
-	columns bool
-	render  func() (string, error)
+	name   string
+	render func() (string, error)
 }
 
 // ch21Restated names, by corpus, the objects whose statement 21.3 writes
@@ -456,29 +403,20 @@ type definitionForm struct {
 // given ((c)) and 21.3 writes bare. 21.3 creates the same table from either.
 var ch21Restated = map[string][]string{"schema": {"totals"}}
 
-// restatedObjects names, in order, the objects of synced whose statement is
-// not the one native holds.
-func restatedObjects(t *testing.T, synced *metadatapb.DatabaseSchemaMetadata, native ch21Schema) []string {
+// restatedObjects names, in order, the objects whose statement in stated, by
+// name, is not the one native holds.
+func restatedObjects(t *testing.T, stated map[string]string, native ch21Schema) []string {
+	t.Helper()
 	var names []string
-	for _, schema := range synced.Schemas {
-		for _, table := range schema.Tables {
-			if !table.SkipDump && !sameTokens(t, table.CreateOptions, native.Objects[table.Name]) {
-				names = append(names, table.Name)
-			}
-		}
-		for _, view := range schema.Views {
-			if !sameTokens(t, view.Definition, native.Objects[view.Name]) {
-				names = append(names, view.Name)
-			}
+	for _, name := range slices.Sorted(maps.Keys(stated)) {
+		if !sameTokens(t, stated[name], native.Objects[name]) {
+			names = append(names, name)
 		}
 	}
-	slices.Sort(names)
 	return names
 }
 
-// sameTokens reports whether two statements differ in their layout alone: a
-// sync holds a statement as the server formats it, and system.tables on one
-// line.
+// sameTokens reports whether two statements differ in their layout alone.
 func sameTokens(t *testing.T, a, b string) bool {
 	t.Helper()
 	raw := func(statement string) []string {
@@ -495,15 +433,6 @@ func sameTokens(t *testing.T, a, b string) bool {
 	return slices.Equal(raw(a), raw(b))
 }
 
-// withoutTables returns objects without tables.
-func withoutTables(objects map[string]string, tables []string) map[string]string {
-	out := maps.Clone(objects)
-	for _, name := range tables {
-		delete(out, name)
-	}
-	return out
-}
-
 // eachObjectDefinition writes the definition of every object of m a database
 // definition writes, each on its own, in the order the database's writes them,
 // which is an order 21.3 can create them in.
@@ -518,18 +447,18 @@ func eachObjectDefinition(definitions analysis.Definitions, m *metadatapb.Databa
 	}
 	var objects []object
 	add := func(name, text string) error {
-		// An object's definition is its section of the database's: a banner
-		// and its statement, which the database's holds once.
-		_, statement, ok := strings.Cut(strings.TrimPrefix(text, "\n"), "--\n")
+		// An object's definition starts with the banner its section of the
+		// database's does, which the database's holds once.
+		_, banner, ok := strings.Cut(strings.TrimPrefix(text, "\n"), "--\n")
 		if ok {
-			_, statement, ok = strings.Cut(statement, "--\n")
+			banner, _, ok = strings.Cut(banner, "--\n")
 		}
 		if !ok {
 			return fmt.Errorf("the definition of %s has no banner:\n%s", name, text)
 		}
-		at := strings.Index(whole, statement)
+		at := strings.Index(whole, banner)
 		if at < 0 {
-			return fmt.Errorf("the database definition does not hold %s's statement:\n%s", name, statement)
+			return fmt.Errorf("the database definition does not hold %s:\n%s", name, banner)
 		}
 		objects = append(objects, object{at: at, text: text})
 		return nil
@@ -767,20 +696,6 @@ var ch21Gaps = map[string]ch21Gap{
 		cause: "SyncDatabase reads columns from information_schema.columns, which ClickHouse has from 21.11, and reports 21.3's " +
 			"UNKNOWN_DATABASE (81) for it as driver.ErrNotFound, as if the synced database were missing. " +
 			"Past it, 21.3 has no system.tables.comment and no system.data_skipping_indices, which the sync reads too (21.8 has both)",
-	},
-
-	// A definition written from a table's parts rather than its statement, as
-	// for metadata no sync recorded.
-	"TestClickHouse21Definitions/schema/structured": {
-		kind: "definition",
-		refused: []ch21Refusal{
-			{"CREATE TABLE `measures` (\n  `id` UInt64,\n  `day` Date,\n  `version` UInt32,\n  `label` LowCardinality(String),\n  `pair` Tuple(a Int32, b String),\n  `nest.k` Array(String),\n  `nest.v` Array(UInt32),\n  `note` String,\n  INDEX `id_minmax` id TYPE minmax GRANULARITY 1,\n  INDEX `label_set` label TYPE set GRANULARITY 2\n)\nENGINE = ReplacingMergeTree\nORDER BY (id, day)\nPRIMARY KEY id",
-				"code: 80, message: Set index must have exactly one argument"},
-		},
-		differs: "measures: missing",
-		cause: "the sync records a data-skipping index's type without its arguments (system.data_skipping_indices.type: set, not " +
-			"type_full's set(100)), so the definition states TYPE set, which every release refuses, 26.8 too; not a 21.3 gap, " +
-			"found here because 26.8's round trip keeps each table's statement",
 	},
 
 	// The JSON plan: 21.3's EXPLAIN PLAN takes the settings optimize, actions,

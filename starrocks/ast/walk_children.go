@@ -660,6 +660,9 @@ func walkChildren(v Visitor, node Node) {
 		for _, col := range n.Columns {
 			Walk(v, col)
 		}
+		for _, idx := range n.Indexes {
+			Walk(v, idx)
+		}
 		if n.RefreshTrigger != nil {
 			Walk(v, n.RefreshTrigger)
 		}

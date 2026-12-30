@@ -160,7 +160,7 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 	}
 	for _, r := range rows {
 		table := s.tables[r.key()]
-		if table == nil || table.Snowflake.Kind == "HYBRID" || table.CreateOptions != "" {
+		if table == nil || table.Snowflake.Kind == "HYBRID" {
 			continue
 		}
 		option := func(set bool, option string) {
@@ -174,14 +174,18 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 			option(r["cluster_by"] != "", "CLUSTER BY "+strings.TrimPrefix(r["cluster_by"], "LINEAR"))
 		}
 		option(r["retention_time"] != "" && r["retention_time"] != s.retention[r["schema_name"]], "DATA_RETENTION_TIME_IN_DAYS="+r["retention_time"])
-		option(r["change_tracking"] == "ON", "CHANGE_TRACKING=TRUE")
+		// No statement chooses this for a stated table: it is always on for a dynamic
+		// and an Iceberg one (001435 refuses FALSE), and an interactive one refuses the
+		// option (001420).
+		option(r["change_tracking"] == "ON" && s.stated[r.key()] == nil, "CHANGE_TRACKING=TRUE")
 		option(r["enable_schema_evolution"] == "Y", "ENABLE_SCHEMA_EVOLUTION=TRUE")
 		option(r["row_timestamp"] == "ON", "ROW_TIMESTAMP=TRUE")
 		option(r["error_logging"] == "ON", "ERROR_LOGGING=TRUE")
 	}
 	for _, schema := range s.db.Schemas {
 		for _, table := range schema.Tables {
-			if !s.unspelled[tableKey{schema: schema.Name, table: table.Name}] || table.CreateOptions != "" {
+			key := tableKey{schema: schema.Name, table: table.Name}
+			if !s.unspelled[key] {
 				continue
 			}
 			columns, err := s.rows(ctx, "SHOW COLUMNS IN TABLE "+s.qualified(schema.Name, table.Name))
@@ -197,6 +201,9 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 					return fmt.Errorf("type of column %s.%s.%s: %w", schema.Name, table.Name, column.Name, err)
 				}
 				column.Type = shown.String()
+				if stated := s.stated[key]; stated != nil {
+					stated.shown[column.Name] = &shown
+				}
 			}
 		}
 	}
@@ -293,11 +300,12 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 		if schema == nil {
 			continue
 		}
-		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Definition: r["text"], Comment: r["comment"], Columns: s.columns[r.key()], Snowflake: &metadatapb.SnowflakeMetadata{}}
+		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()], Snowflake: &metadatapb.SnowflakeMetadata{}}
 		view.DependencyColumns = dependencyColumns(r.key(), view.Columns)
 		if r["is_secure"] == "true" {
 			view.Snowflake.Kind = "SECURE"
 		}
+		view.Definition = readQuery(r["text"], view.Snowflake)
 		if r["cluster_by"] != "" {
 			view.Snowflake.Options = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
 		}
@@ -322,15 +330,20 @@ func (s *databaseSync) readKeys(ctx context.Context) error {
 		}
 		for _, columns := range constraintsOf(rows, "", "constraint_name") {
 			r := columns[0]
-			table := s.tables[tableKey{schema: r["schema_name"], table: r["table_name"]}]
-			if table == nil {
+			name := tableKey{schema: r["schema_name"], table: r["table_name"]}
+			table, external := s.tables[name], s.externalTables[name]
+			if table == nil && external == nil {
 				continue
 			}
 			key := &metadatapb.IndexMetadata{Name: r["constraint_name"], Primary: kind == "PRIMARY", Unique: true, Visible: true, IsConstraint: true, Rely: r["rely"] == "true", Comment: r["comment"]}
 			for _, column := range columns {
 				key.Expressions = append(key.Expressions, column["column_name"])
 			}
-			table.Indexes = append(table.Indexes, key)
+			if external != nil {
+				external.Indexes = append(external.Indexes, key)
+			} else {
+				table.Indexes = append(table.Indexes, key)
+			}
 		}
 	}
 	return nil
@@ -341,8 +354,9 @@ func (s *databaseSync) readForeignKeys(ctx context.Context) error {
 	rows, err := s.show(ctx, "IMPORTED KEYS")
 	for _, columns := range constraintsOf(rows, "fk_", "fk_name") {
 		r := columns[0]
-		table := s.tables[tableKey{schema: r["fk_schema_name"], table: r["fk_table_name"]}]
-		if table == nil || r["fk_database_name"] != s.databaseName {
+		name := tableKey{schema: r["fk_schema_name"], table: r["fk_table_name"]}
+		table, external := s.tables[name], s.externalTables[name]
+		if table == nil && external == nil || r["fk_database_name"] != s.databaseName {
 			continue
 		}
 		key := &metadatapb.ForeignKeyMetadata{Name: r["fk_name"], ReferencedSchema: r["pk_schema_name"], ReferencedTable: r["pk_table_name"], Rely: r["rely"] == "true", Comment: r["comment"]}
@@ -353,7 +367,11 @@ func (s *databaseSync) readForeignKeys(ctx context.Context) error {
 			key.Columns = append(key.Columns, column["fk_column_name"])
 			key.ReferencedColumns = append(key.ReferencedColumns, column["pk_column_name"])
 		}
-		table.ForeignKeys = append(table.ForeignKeys, key)
+		if external != nil {
+			external.ForeignKeys = append(external.ForeignKeys, key)
+		} else {
+			table.ForeignKeys = append(table.ForeignKeys, key)
+		}
 	}
 	return err
 }
@@ -415,8 +433,9 @@ func (s *databaseSync) readCheckConstraints(ctx context.Context) error {
 	var tables []definedObject
 	var checked []*metadatapb.TableMetadata
 	for _, r := range rows {
-		table := s.tables[tableKey{schema: r["constraint_schema"], table: r["constraint_table"]}]
-		if table == nil || table.CreateOptions != "" {
+		key := tableKey{schema: r["constraint_schema"], table: r["constraint_table"]}
+		table := s.tables[key]
+		if table == nil || s.stated[key] != nil {
 			continue
 		}
 		if len(table.CheckConstraints) == 0 {
@@ -447,6 +466,11 @@ func checkConstraints(stmt string) ([]*metadatapb.CheckConstraintMetadata, bool)
 	if !ok {
 		return nil, false
 	}
+	return checksOf(stmt, table), true
+}
+
+// checksOf returns the check constraints of a statement, by name.
+func checksOf(stmt string, table *ast.CreateTableStmt) []*metadatapb.CheckConstraintMetadata {
 	var checks []*metadatapb.CheckConstraintMetadata
 	for _, constraint := range table.Constraints {
 		if constraint.Check != nil {
@@ -457,7 +481,7 @@ func checkConstraints(stmt string) ([]*metadatapb.CheckConstraintMetadata, bool)
 	slices.SortStableFunc(checks, func(a, b *metadatapb.CheckConstraintMetadata) int {
 		return cmp.Or(strings.Compare(a.Name, b.Name), strings.Compare(a.Expression, b.Expression))
 	})
-	return checks, true
+	return checks
 }
 
 // readIndexes reads the indexes of the database's hybrid tables, without those
@@ -605,9 +629,17 @@ func (s *databaseSync) define(kind, ddl, schema, name, arguments string, definit
 	s.defined = append(s.defined, definedObject{kind: ddl, name: s.qualified(schema, name) + arguments, definition: definition})
 }
 
-// readDefinitions reads the statements GET_DDL states.
+// readDefinitions reads the statements GET_DDL states, and the clauses of the
+// stated tables out of theirs.
 func (s *databaseSync) readDefinitions(ctx context.Context) error {
-	return s.getDDL(ctx, s.defined)
+	if err := s.getDDL(ctx, s.defined); err != nil {
+		return err
+	}
+	if err := s.readAuthored(ctx); err != nil {
+		return err
+	}
+	s.readStated(ctx)
+	return nil
 }
 
 // getDDL reads the statement GET_DDL states for each object the role may read.

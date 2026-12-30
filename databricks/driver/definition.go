@@ -4,146 +4,119 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
 
 	"github.com/bytebase/omni/databricks/deparse"
+	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// errNotRendered is why a definition is asked of the server instead.
-var errNotRendered = errors.New("the listing does not state the whole definition")
+// errNotListed is why an object's definition is asked of the server instead.
+var errNotListed = errors.New("the listing does not state the whole definition")
 
-// definition writes the statement that creates a table or view, from what a
-// listing states of it. It holds what SHOW CREATE TABLE states, which costs a
-// statement for each object: TestDefinitionsMatchTheServer compares the two.
+// listedLayout returns what a listing states of a table or view that only
+// Databricks does. With the columns, it holds what SHOW CREATE TABLE states,
+// which costs a statement for each object: TestDefinitionsMatchTheServer
+// compares the two.
 //
-// A materialized view and a streaming table are not written here because no
-// listing states what they cluster by, nor is an external table that is not
-// Delta, whose reader options the pinned workspace cannot show. constraints are
-// the table's own, which a listing leaves out, and query is a view's.
-func definition(info *catalogapi.TableInfo, constraints []string, query string) (string, error) {
-	name := deparse.QualifiedName(info.CatalogName, info.SchemaName, info.Name)
+// A materialized view and a streaming table are not read here because no listing
+// states what they cluster by, nor is an external table that is not Delta, whose
+// reader options the pinned workspace cannot show. constraints are the table's
+// own, which a listing leaves out.
+func listedLayout(info *catalogapi.TableInfo, constraints []*metadatapb.DatabricksConstraintMetadata) (*metadatapb.DatabricksTableMetadata, error) {
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
-		return viewDefinition(name, info, query)
+		return &metadatapb.DatabricksTableMetadata{
+			Collation: info.Properties["collation"],
+			Properties: keepPairs(info.Properties, func(name string) (string, bool) {
+				return name, name != "collation" && !hasAnyPrefix(name, "view.", "metric_view.", "io.unitycatalog.", "spark.internal.")
+			}),
+			SchemaMode: info.Properties["view.schemaMode"],
+			MetricView: info.TableType == catalogapi.TableTypeMetricView,
+		}, nil
 	case catalogapi.TableTypeManaged, catalogapi.TableTypeManagedShallowClone, catalogapi.TableTypeExternal, catalogapi.TableTypeExternalShallowClone:
 		if info.DataSourceFormat != catalogapi.DataSourceFormatDelta && !isIceberg(info) {
-			return "", errNotRendered
+			return nil, errNotListed
 		}
-		return tableDefinition(name, info, constraints)
+		return tableLayout(info, constraints)
 	default:
-		return "", errNotRendered
+		return nil, errNotListed
 	}
 }
 
-func viewDefinition(name string, info *catalogapi.TableInfo, query string) (string, error) {
-	var b strings.Builder
-	fmt.Fprintf(&b, "CREATE VIEW %s", name)
-	if len(info.Columns) > 0 {
-		columns := make([]string, 0, len(info.Columns))
-		for _, column := range sortedColumns(info.Columns) {
-			text := deparse.QuoteIdentifier(column.Name)
-			if column.Comment != "" {
-				text += " COMMENT " + quoteString(column.Comment)
-			}
-			columns = append(columns, text)
-		}
-		fmt.Fprintf(&b, " (\n  %s)", strings.Join(columns, ",\n  "))
-	}
-	writeComment(&b, info)
-	if collation := info.Properties["collation"]; collation != "" {
-		fmt.Fprintf(&b, "\nDEFAULT COLLATION %s", collation)
-	}
-	writeProperties(&b, info, func(name string) bool {
-		return name == "collation" || hasAnyPrefix(name, "view.", "metric_view.", "io.unitycatalog.", "spark.internal.")
-	})
-	if info.TableType == catalogapi.TableTypeMetricView {
-		if strings.Contains(query, "$$") {
-			return "", errNotRendered
-		}
-		// Whole, where SHOW CREATE TABLE adds a line at each end.
-		fmt.Fprintf(&b, "\nWITH METRICS\nLANGUAGE YAML\nAS $$%s$$", query)
-		return b.String(), nil
-	}
-	if mode := info.Properties["view.schemaMode"]; mode != "" {
-		fmt.Fprintf(&b, "\nWITH SCHEMA %s", mode)
-	}
-	fmt.Fprintf(&b, "\nAS %s", query)
-	return b.String(), nil
-}
-
-func tableDefinition(name string, info *catalogapi.TableInfo, constraints []string) (string, error) {
-	var elements, partitions []string
-	columns := sortedColumns(info.Columns)
-	for _, column := range columns {
-		text, err := columnDefinition(&column, columns)
-		if err != nil {
-			return "", err
-		}
-		elements = append(elements, text)
-	}
-	for _, column := range slices.SortedStableFunc(slices.Values(columns), func(a, b catalogapi.ColumnInfo) int { return a.PartitionIndex - b.PartitionIndex }) {
-		// The first partition's index is the 0 the SDK keeps only here.
-		if column.PartitionIndex > 0 || slices.Contains(column.ForceSendFields, "PartitionIndex") {
-			partitions = append(partitions, deparse.QuoteIdentifier(column.Name))
-		}
-	}
-	elements = append(elements, constraints...)
-
-	var b strings.Builder
-	fmt.Fprintf(&b, "CREATE TABLE %s", name)
-	if len(elements) > 0 {
-		fmt.Fprintf(&b, " (\n  %s)", strings.Join(elements, ",\n  "))
+func tableLayout(info *catalogapi.TableInfo, constraints []*metadatapb.DatabricksConstraintMetadata) (*metadatapb.DatabricksTableMetadata, error) {
+	layout := &metadatapb.DatabricksTableMetadata{
+		Format:      "DELTA",
+		Options:     keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
+		Collation:   info.Properties["collation"],
+		RowFilter:   rowFilter(info),
+		Constraints: constraints,
 	}
 	iceberg := isIceberg(info)
 	if iceberg {
-		b.WriteString("\nUSING ICEBERG")
-	} else {
-		b.WriteString("\nUSING DELTA")
+		layout.Format = "ICEBERG"
 	}
-	writePairs(&b, "OPTIONS", info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") })
-
 	clusters, err := clusterColumns(info.Properties["clusteringColumns"])
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 	if info.Properties["delta.liquid.hierarchicalClusteringColumns"] != "" {
 		// How an Iceberg table keeps its partitions.
-		partitions, clusters = clusters, nil
-	}
-	if len(partitions) > 0 {
-		fmt.Fprintf(&b, "\nPARTITIONED BY (%s)", strings.Join(partitions, ", "))
-	}
-	writeComment(&b, info)
-	// A managed table's files are the service's to place, a shallow clone's too.
-	if info.TableType == catalogapi.TableTypeExternal || info.TableType == catalogapi.TableTypeExternalShallowClone {
-		if info.StorageLocation == "" {
-			return "", errNotRendered
+		for _, path := range clusters {
+			if len(path) != 1 {
+				return nil, fmt.Errorf("%w: partition column %q", errNotListed, path)
+			}
+			layout.PartitionColumns = append(layout.PartitionColumns, path[0])
 		}
-		fmt.Fprintf(&b, "\nLOCATION %s", quoteString(info.StorageLocation))
+	} else {
+		layout.PartitionColumns = partitionColumns(info.Columns)
+		for _, path := range clusters {
+			layout.ClusterColumns = append(layout.ClusterColumns, deparse.QualifiedName(path...))
+		}
 	}
-	if collation := info.Properties["collation"]; collation != "" {
-		fmt.Fprintf(&b, "\nDEFAULT COLLATION %s", collation)
-	}
-	if filter := info.RowFilter; filter != nil {
-		fmt.Fprintf(&b, "\nWITH ROW FILTER %s ON (%s)", quoteFullName(filter.FunctionName), strings.Join(arguments(filter.InputColumnNames, columns), ", "))
+	// A managed table's files are the service's to place, a shallow clone's too.
+	if isExternal(info) {
+		if info.StorageLocation == "" {
+			return nil, errNotListed
+		}
+		layout.Location = info.StorageLocation
 	}
 	auto := info.Properties["clusterByAuto"] == "true"
-	switch {
-	case len(clusters) > 0:
-		fmt.Fprintf(&b, "\nCLUSTER BY (%s)", strings.Join(clusters, ", "))
-	case auto:
-		b.WriteString("\nCLUSTER BY AUTO")
-	default:
-	}
-	clustered := auto || len(clusters) > 0
-	writeProperties(&b, info, func(name string) bool {
-		return isServiceProperty(name) || clustered && isProtocolProperty(name) || iceberg && isIcebergProperty(name, info.Properties[name])
+	layout.ClusterByAuto = auto && len(layout.ClusterColumns) == 0
+	clustered := auto || len(layout.ClusterColumns) > 0
+	layout.Properties = keepPairs(info.Properties, func(name string) (string, bool) {
+		return name, !isServiceProperty(name) && !(clustered && isProtocolProperty(name)) && !(iceberg && isIcebergProperty(name, info.Properties[name]))
 	})
-	return b.String(), nil
+	return layout, nil
+}
+
+func isExternal(info *catalogapi.TableInfo) bool {
+	return info.TableType == catalogapi.TableTypeExternal || info.TableType == catalogapi.TableTypeExternalShallowClone
+}
+
+// partitionColumns returns the names of the columns that partition a table, in
+// the partition's order.
+func partitionColumns(columns []catalogapi.ColumnInfo) []string {
+	var names []string
+	for _, column := range slices.SortedStableFunc(slices.Values(columns), func(a, b catalogapi.ColumnInfo) int { return a.PartitionIndex - b.PartitionIndex }) {
+		// The first partition's index is the 0 the SDK keeps only here.
+		if column.PartitionIndex > 0 || slices.Contains(column.ForceSendFields, "PartitionIndex") {
+			names = append(names, column.Name)
+		}
+	}
+	return names
+}
+
+func rowFilter(info *catalogapi.TableInfo) *metadatapb.DatabricksPolicyMetadata {
+	if info.RowFilter == nil {
+		return nil
+	}
+	return &metadatapb.DatabricksPolicyMetadata{
+		Function:  info.RowFilter.FunctionName,
+		Arguments: arguments(info.RowFilter.InputColumnNames, info.Columns),
+	}
 }
 
 // isServiceProperty reports whether a table's property is the service's own
@@ -207,43 +180,45 @@ func isIceberg(info *catalogapi.TableInfo) bool {
 	return false
 }
 
-// columnDefinition writes one column of a table.
-func columnDefinition(column *catalogapi.ColumnInfo, columns []catalogapi.ColumnInfo) (string, error) {
-	field, err := parseField(column.Name, column.TypeJson)
+// stateColumn adds to a column what the statement that creates its table needs.
+func stateColumn(column *metadatapb.ColumnMetadata, info *catalogapi.ColumnInfo, columns []catalogapi.ColumnInfo) error {
+	field, err := parseField(info.Name, info.TypeJson)
 	if err != nil {
-		return "", err
+		return err
 	}
 	columnType, err := field.typeText(true)
 	if err != nil {
-		return "", err
+		return err
 	}
-	text := deparse.QuoteIdentifier(column.Name) + " " + columnType
-	if !field.Nullable {
-		text += " NOT NULL"
+	column.Databricks = &metadatapb.DatabricksColumnMetadata{Type: columnType}
+	if mask := info.Mask; mask != nil {
+		column.Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: mask.FunctionName, Arguments: arguments(mask.UsingColumnNames, columns)}
 	}
+	column.Nullable = field.Nullable
 	switch {
 	case field.Metadata.IdentityStart != nil && field.Metadata.IdentityStep != nil:
-		kind := "ALWAYS"
-		if field.Metadata.IdentityInsert {
-			kind = "BY DEFAULT"
+		start, err := field.Metadata.IdentityStart.Int64()
+		if err != nil {
+			return fmt.Errorf("%w: identity of %q: %w", errNotListed, info.Name, err)
 		}
-		text += fmt.Sprintf(" GENERATED %s AS IDENTITY (START WITH %s INCREMENT BY %s)", kind, *field.Metadata.IdentityStart, *field.Metadata.IdentityStep)
+		step, err := field.Metadata.IdentityStep.Int64()
+		if err != nil {
+			return fmt.Errorf("%w: identity of %q: %w", errNotListed, info.Name, err)
+		}
+		stateIdentity(column, field.Metadata.IdentityInsert, start, step)
 	case field.Metadata.Generated != "":
-		text += " GENERATED ALWAYS AS ( " + field.Metadata.Generated + " )"
-	case field.Metadata.Default != "":
-		text += " DEFAULT " + field.Metadata.Default
+		column.Generation = &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_STORED, Expression: field.Metadata.Generated}
 	default:
 	}
-	if column.Comment != "" {
-		text += " COMMENT " + quoteString(column.Comment)
+	return nil
+}
+
+func stateIdentity(column *metadatapb.ColumnMetadata, byDefault bool, start, step int64) {
+	column.IsIdentity, column.IdentitySeed, column.IdentityIncrement = true, start, step
+	column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+	if byDefault {
+		column.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
 	}
-	if mask := column.Mask; mask != nil {
-		text += " MASK " + quoteFullName(mask.FunctionName)
-		if len(mask.UsingColumnNames) > 0 {
-			text += " USING COLUMNS (" + strings.Join(arguments(mask.UsingColumnNames, columns), ", ") + ")"
-		}
-	}
-	return text, nil
 }
 
 // dataField is a column or a field of a struct in the JSON Spark keeps a schema
@@ -269,7 +244,7 @@ type dataField struct {
 func parseField(name, typeJSON string) (*dataField, error) {
 	field := &dataField{}
 	if err := json.Unmarshal([]byte(typeJSON), field); err != nil {
-		return nil, fmt.Errorf("%w: column %q: %w", errNotRendered, name, err)
+		return nil, fmt.Errorf("%w: column %q: %w", errNotListed, name, err)
 	}
 	return field, nil
 }
@@ -295,7 +270,7 @@ func (f *dataField) writeType(raw json.RawMessage, path string, whole bool) (str
 		Fields  []dataField     `json:"fields"`
 	}
 	if err := json.Unmarshal(raw, &nested); err != nil {
-		return "", fmt.Errorf("%w: type of %q: %w", errNotRendered, path, err)
+		return "", fmt.Errorf("%w: type of %q: %w", errNotListed, path, err)
 	}
 	switch nested.Type {
 	case "array":
@@ -324,13 +299,13 @@ func (f *dataField) writeType(raw json.RawMessage, path string, whole bool) (str
 				text += " NOT NULL"
 			}
 			if field.Metadata.Comment != "" {
-				text += " COMMENT " + quoteString(field.Metadata.Comment)
+				text += " COMMENT " + deparse.QuoteString(field.Metadata.Comment)
 			}
 			fields = append(fields, text)
 		}
 		return "STRUCT<" + strings.Join(fields, ", ") + ">", nil
 	default:
-		return "", fmt.Errorf("%w: type %q of %q", errNotRendered, nested.Type, path)
+		return "", fmt.Errorf("%w: type %q of %q", errNotListed, nested.Type, path)
 	}
 }
 
@@ -368,7 +343,7 @@ func (f *dataField) scalarType(name, path string, whole bool) (string, error) {
 		"interval hour to minute", "interval hour to second", "interval minute to second":
 		return strings.ToUpper(name), nil
 	default:
-		return "", fmt.Errorf("%w: type %q", errNotRendered, name)
+		return "", fmt.Errorf("%w: type %q", errNotListed, name)
 	}
 }
 
@@ -381,7 +356,7 @@ func geospatialType(base, name string) (string, error) {
 	if system != "OGC:CRS84" {
 		_, after, ok := strings.Cut(system, ":")
 		if !ok || after == "" || strings.Trim(after, "0123456789") != "" {
-			return "", fmt.Errorf("%w: type %q", errNotRendered, name)
+			return "", fmt.Errorf("%w: type %q", errNotListed, name)
 		}
 		number = after
 	}
@@ -389,19 +364,15 @@ func geospatialType(base, name string) (string, error) {
 }
 
 // clusterColumns reads the paths a table clusters by, as [["a"],["s","x"]].
-func clusterColumns(text string) ([]string, error) {
+func clusterColumns(text string) ([][]string, error) {
 	if text == "" {
 		return nil, nil
 	}
 	var paths [][]string
 	if err := json.Unmarshal([]byte(text), &paths); err != nil {
-		return nil, fmt.Errorf("%w: clustering columns: %w", errNotRendered, err)
+		return nil, fmt.Errorf("%w: clustering columns: %w", errNotListed, err)
 	}
-	columns := make([]string, len(paths))
-	for i, path := range paths {
-		columns[i] = deparse.QualifiedName(path...)
-	}
-	return columns, nil
+	return paths, nil
 }
 
 // arguments writes what a mask or a row filter reads: a column by its quoted name, and a
@@ -417,40 +388,16 @@ func arguments(names []string, columns []catalogapi.ColumnInfo) []string {
 	return written
 }
 
-func sortedColumns(columns []catalogapi.ColumnInfo) []catalogapi.ColumnInfo {
-	return slices.SortedStableFunc(slices.Values(columns), func(a, b catalogapi.ColumnInfo) int { return a.Position - b.Position })
-}
-
-func writeComment(b *strings.Builder, info *catalogapi.TableInfo) {
-	if info.Comment != "" {
-		fmt.Fprintf(b, "\nCOMMENT %s", quoteString(info.Comment))
-	}
-}
-
-func writeProperties(b *strings.Builder, info *catalogapi.TableInfo, skip func(name string) bool) {
-	writePairs(b, "TBLPROPERTIES", info.Properties, func(name string) (string, bool) { return name, !skip(name) })
-}
-
-// writePairs writes a clause of the pairs that keep holds, in name order.
-func writePairs(b *strings.Builder, clause string, pairs map[string]string, keep func(name string) (string, bool)) {
-	var written []string
-	for _, name := range slices.Sorted(maps.Keys(pairs)) {
-		if kept, ok := keep(name); ok {
-			written = append(written, quoteString(kept)+" = "+quoteString(pairs[name]))
+// keepPairs returns the pairs that keep holds, by the name it gives them.
+func keepPairs(pairs map[string]string, keep func(name string) (string, bool)) map[string]string {
+	kept := map[string]string{}
+	for name, value := range pairs {
+		if keptName, ok := keep(name); ok {
+			kept[keptName] = value
 		}
 	}
-	if len(written) > 0 {
-		fmt.Fprintf(b, "\n%s (\n  %s)", clause, strings.Join(written, ",\n  "))
-	}
+	return kept
 }
-
-// quoteFullName quotes the parts of a full name. Unity Catalog allows no dot in
-// one.
-func quoteFullName(name string) string { return deparse.QualifiedName(strings.Split(name, ".")...) }
-
-var stringEscapes = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
-
-func quoteString(text string) string { return "'" + stringEscapes.Replace(text) + "'" }
 
 func hasAnyPrefix(text string, prefixes ...string) bool {
 	return slices.ContainsFunc(prefixes, func(prefix string) bool { return strings.HasPrefix(text, prefix) })

@@ -1,15 +1,16 @@
 package driver
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/bytebase/omni/driver"
-	"github.com/bytebase/omni/hive/deparse"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -158,7 +159,9 @@ type TableInfo struct {
 	comment         string
 	// storage is what DESCRIBE FORMATTED states about how the table reads its
 	// files, which each partition's is compared against.
-	storage deparse.Storage
+	storage     storage
+	location    string
+	constraints []*metadatapb.HiveConstraintMetadata
 	// params is the Table Parameters section DESCRIBE FORMATTED states,
 	// unescaped from the formatter's rendering.
 	params map[string]string
@@ -169,6 +172,7 @@ const (
 	tableInfoSection
 	storageSection
 	viewSection
+	constraintSection
 	otherSection
 )
 
@@ -188,6 +192,10 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 	section := columnSection
 	inTableParams := false
 	var storage storageReader
+	var constraints constraintReader
+	// transforms is whether the rows state how an Iceberg table partitions, a
+	// column each, beside the columns themselves.
+	transforms := false
 	// reading is the field the view section states over several rows.
 	var reading *string
 	for rows.Next() {
@@ -219,6 +227,14 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 			// is where the definition of the view comes from.
 			section = viewSection
 			reading = nil
+		case strings.HasPrefix(colNameValue, "# Constraints"):
+			section = constraintSection
+			reading = nil
+		case strings.HasPrefix(colNameValue, "#") && section == constraintSection && constraints.heading(trimField(colNameValue)):
+			reading = nil
+			continue
+		case strings.HasPrefix(colNameValue, "# Partition Transform Information"):
+			transforms = true
 		case strings.HasPrefix(colNameValue, "#") && section != columnSection:
 			// Headings after Storage or View (such as # Constraints or
 			// # Materialized View Source table information) end the section so
@@ -230,7 +246,7 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 		}
 		switch section {
 		case columnSection:
-			if colNameValue != "" && dataTypeValue != "" {
+			if colNameValue != "" && dataTypeValue != "" && !transforms {
 				// Column metadata.
 				position := len(tableInfo.colMetadatas) + 1
 				tableInfo.colMetadatas = append(tableInfo.colMetadatas, &metadatapb.ColumnMetadata{
@@ -254,6 +270,8 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 				// The database as the server stores its name, which a statement
 				// a definition qualifies with.
 				tableInfo.database = trimField(dataTypeValue)
+			case label == "Location:":
+				tableInfo.location = trimField(dataTypeValue)
 			case label == "Table Type:":
 				tableInfo.tableType = trimField(dataTypeValue)
 			case inTableParams && label == "" && trimField(dataTypeValue) != "":
@@ -286,6 +304,14 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 			}
 		case storageSection:
 			storage.read(trimField(colNameValue), trimField(dataTypeValue), trimField(commentValue))
+		case constraintSection:
+			if reading != nil {
+				if line, ok := queryRow(colNameValue, dataType, comment); ok {
+					*reading += "\n" + line
+					continue
+				}
+			}
+			reading = constraints.read(trimField(colNameValue), trimField(dataTypeValue), trimField(commentValue))
 		case viewSection:
 			switch {
 			case strings.HasPrefix(colNameValue, "View Original Text:"):
@@ -316,8 +342,87 @@ func (d *Driver) getTableInfo(ctx context.Context, tableName string, databaseNam
 		return nil, fmt.Errorf("error iterating rows: %w", err)
 	}
 	tableInfo.storage = storage.storage
+	tableInfo.constraints = constraints.sorted()
 
 	return tableInfo, nil
+}
+
+// constraintKinds are the kinds of constraint by the headings DESCRIBE FORMATTED
+// lists them under, in the order the metadata does.
+var constraintKinds = []struct{ heading, kind string }{
+	{"# Primary Key", "PRIMARY KEY"},
+	{"# Unique Constraints", "UNIQUE"},
+	{"# Not Null Constraints", "NOT NULL"},
+	{"# Default Constraints", "DEFAULT"},
+	{"# Check Constraints", "CHECK"},
+	{"# Foreign Keys", "FOREIGN KEY"},
+}
+
+// constraintReader reads the rows of a DESCRIBE FORMATTED constraints section.
+type constraintReader struct {
+	kind        string
+	constraints []*metadatapb.HiveConstraintMetadata
+}
+
+// heading reads a heading, and reports whether it is of a kind of constraint.
+func (r *constraintReader) heading(label string) bool {
+	for _, k := range constraintKinds {
+		if label == k.heading {
+			r.kind = k.kind
+			return true
+		}
+	}
+	return false
+}
+
+// read reads one row's cells, and returns the expression the rows after it may
+// continue, if the row states one.
+func (r *constraintReader) read(label, value, extra string) *string {
+	if label == "Constraint Name:" {
+		r.constraints = append(r.constraints, &metadatapb.HiveConstraintMetadata{Kind: r.kind, Name: value})
+		return nil
+	}
+	if len(r.constraints) == 0 {
+		return nil
+	}
+	c := r.constraints[len(r.constraints)-1]
+	if parent, ok := strings.CutPrefix(label, "Parent Column Name:"); ok {
+		if parts := strings.SplitN(parent, ".", 3); len(parts) == 3 {
+			c.ReferencedDatabase, c.ReferencedTable = parts[0], parts[1]
+			c.ReferencedColumns = append(c.ReferencedColumns, parts[2])
+		}
+		c.Columns = append(c.Columns, strings.TrimPrefix(value, "Column Name:"))
+		return nil
+	}
+	column, ok := strings.CutPrefix(label, "Column Name:")
+	if !ok {
+		return nil
+	}
+	if column == "" {
+		column = value
+	}
+	// A CHECK of the table names no column.
+	if c.Kind != "CHECK" || column != "null" {
+		c.Columns = append(c.Columns, column)
+	}
+	for _, prefix := range []string{"Default Value:", "Check Value:"} {
+		if expression, ok := strings.CutPrefix(value, prefix); ok {
+			c.Expression = expression
+			return &c.Expression
+		}
+	}
+	return nil
+}
+
+// sorted returns the constraints by kind and name: Hive lists them in no order.
+func (r *constraintReader) sorted() []*metadatapb.HiveConstraintMetadata {
+	order := func(c *metadatapb.HiveConstraintMetadata) int {
+		return slices.IndexFunc(constraintKinds, func(k struct{ heading, kind string }) bool { return k.kind == c.Kind })
+	}
+	slices.SortFunc(r.constraints, func(a, b *metadatapb.HiveConstraintMetadata) int {
+		return cmp.Or(order(a)-order(b), strings.Compare(a.Name, b.Name))
+	})
+	return r.constraints
 }
 
 // queryRow reads one row of a DESCRIBE FORMATTED view section as a line of

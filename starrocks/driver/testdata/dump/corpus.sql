@@ -128,3 +128,105 @@ DISTRIBUTED BY HASH(k) BUCKETS 1
 REFRESH ASYNC START('2030-01-01 00:00:00') EVERY(INTERVAL 1 DAY)
 PROPERTIES("replication_num" = "1")
 AS SELECT k, max(v) AS m FROM materialized_view_base GROUP BY k;
+
+CREATE TABLE column_shapes (
+	k INT NOT NULL,
+	quoted_null VARCHAR(50) DEFAULT 'NULL',
+	quoted_now VARCHAR(50) DEFAULT 'CURRENT_TIMESTAMP',
+	quoted_call VARCHAR(50) DEFAULT 'uuid()',
+	call VARCHAR(50) DEFAULT (uuid()),
+	now DATETIME DEFAULT CURRENT_TIMESTAMP,
+	empty VARCHAR(50) DEFAULT '',
+	escaped VARCHAR(20) DEFAULT 'a\'b\\c"d',
+	nested STRUCT<a INT, b ARRAY<STRING>>,
+	pairs MAP<INT, STRING>,
+	amount DECIMAL(38, 9) DEFAULT '1.5',
+	large LARGEINT,
+	raw VARBINARY,
+	flag BOOLEAN DEFAULT 'true',
+	`order` INT COMMENT 'a\\b"c
+d'
+) DUPLICATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE primary_keys (
+	a INT NOT NULL,
+	b INT NOT NULL,
+	c INT,
+	doubled BIGINT AS (a * 2) COMMENT 'g',
+	label STRING AS (concat('x"y', cast(a as string))),
+	INDEX primary_keys_b (b) USING BITMAP COMMENT 'ic"x'
+) PRIMARY KEY(a, b)
+DISTRIBUTED BY HASH(a) BUCKETS 2
+ORDER BY(c, b)
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE aggregate_types (
+	k INT NOT NULL,
+	h HLL HLL_UNION,
+	b BITMAP BITMAP_UNION,
+	p PERCENTILE PERCENTILE_UNION,
+	r INT REPLACE_IF_NOT_NULL
+) AGGREGATE KEY(k)
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE random_buckets (k INT)
+DUPLICATE KEY(k)
+DISTRIBUTED BY RANDOM
+PROPERTIES("replication_num" = "1", "storage_medium" = "HDD");
+
+CREATE TABLE expression_partitions (d DATE NOT NULL, k INT)
+DUPLICATE KEY(d)
+PARTITION BY date_trunc('month', d)
+DISTRIBUTED BY HASH(d) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE automatic_lists (r VARCHAR(10) NOT NULL, d DATE NOT NULL)
+DUPLICATE KEY(r)
+PARTITION BY (r, d)
+DISTRIBUTED BY HASH(r) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE column_lists (a INT NOT NULL, r VARCHAR(10) NOT NULL)
+DUPLICATE KEY(a)
+PARTITION BY LIST(a, r) (PARTITION p1 VALUES IN (('1', 'x'), ('2', 'y"z')))
+DISTRIBUTED BY HASH(a) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE open_range (d DATE NOT NULL)
+DUPLICATE KEY(d)
+PARTITION BY RANGE(d) (
+	PARTITION p0 VALUES LESS THAN ('2025-01-01'),
+	PARTITION p1 VALUES LESS THAN MAXVALUE
+)
+DISTRIBUTED BY HASH(d) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE TABLE no_ranges (d DATE NOT NULL)
+DUPLICATE KEY(d)
+PARTITION BY RANGE(d) ()
+DISTRIBUTED BY HASH(d) BUCKETS 2
+PROPERTIES("replication_num" = "1");
+
+CREATE EXTERNAL TABLE external_mysql (a INT, b VARCHAR(20)) ENGINE=mysql
+COMMENT "elsewhere"
+PROPERTIES("host" = "h", "port" = "3306", "user" = "u", "password" = "", "database" = "d", "table" = "t");
+
+CREATE MATERIALIZED VIEW partitioned_mv
+COMMENT "
+REFRESH NOTHING"
+PARTITION BY date_trunc('month', d)
+DISTRIBUTED BY RANDOM
+ORDER BY (d)
+REFRESH DEFERRED MANUAL
+PROPERTIES("replication_num" = "1")
+AS SELECT d FROM open_range;
+
+CREATE MATERIALIZED VIEW indexed_mv (d, w COMMENT 'a word',
+  INDEX by_day (d) USING BITMAP COMMENT 'days', INDEX by_word (w) USING NGRAMBF ("gram_num" = "4"))
+DISTRIBUTED BY RANDOM
+REFRESH DEFERRED MANUAL
+PROPERTIES("replication_num" = "1")
+AS SELECT d, CAST(d AS VARCHAR(20)) AS w FROM open_range;
