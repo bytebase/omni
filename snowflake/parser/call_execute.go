@@ -96,7 +96,7 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 		if p.curIs(':') {
 			p.advance() // consume ':'
 		}
-		v, err := p.parseIdent()
+		v, err := p.parseScriptName()
 		if err != nil {
 			return nil, err
 		}
@@ -113,7 +113,7 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 	start := p.cur.Loc.Start
 
 	// Named argument: <name> => <expr>.
-	if p.isIdentToken() && p.nextIs(tokAssoc) {
+	if isNameToken(p.cur.Type) && p.nextIs(tokAssoc) {
 		name, err := p.parseIdent()
 		if err != nil {
 			return nil, err

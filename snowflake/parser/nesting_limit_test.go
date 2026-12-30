@@ -153,14 +153,13 @@ func TestNestingLimitLeavesScriptDepth(t *testing.T) {
 	}
 }
 
-// TestNestingLimitInEmbeddedBody: a task body that fails to parse is kept
-// verbatim, and one nested past the limit is no different. Nesting tasks in
-// tasks must not make that fallback retry exponentially.
+// TestNestingLimitInEmbeddedBody: the statement a task runs counts toward the
+// limit.
 func TestNestingLimitInEmbeddedBody(t *testing.T) {
 	for _, n := range []int{maxNestingDepth + 1, 100000} {
 		sql := strings.Repeat("CREATE TASK t AS ", n) + "SELECT 1"
-		if err := parseWithin(t, "nested tasks", n, sql); err != nil {
-			t.Errorf("nested tasks: %d levels: %v", n, err)
+		if err := parseWithin(t, "nested tasks", n, sql); err == nil || err.Error() != nestingErr {
+			t.Errorf("nested tasks: %d levels: err = %v, want the nesting error", n, err)
 		}
 	}
 }

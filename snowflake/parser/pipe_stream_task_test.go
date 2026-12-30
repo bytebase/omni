@@ -622,11 +622,11 @@ func TestParseCreateTask(t *testing.T) {
 		}
 	})
 
-	t.Run("scripting BEGIN END body (raw fallback)", func(t *testing.T) {
+	t.Run("scripting BEGIN END body", func(t *testing.T) {
 		input := "CREATE OR REPLACE TASK t USER_TASK_MANAGED_INITIAL_WAREHOUSE_SIZE = 'XSMALL' SCHEDULE = '1 m' AS BEGIN SELECT 1; SELECT 2; END"
 		stmt := mustCreateTask(t, input)
-		if stmt.Body != nil {
-			t.Errorf("Body = %T, want nil (scripting block)", stmt.Body)
+		if block, ok := stmt.Body.(*ast.ScriptBlockStmt); !ok || len(block.Body) != 2 {
+			t.Errorf("Body = %T, want a block of two statements", stmt.Body)
 		}
 		if !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(stmt.BodyRaw)), "BEGIN") {
 			t.Errorf("BodyRaw = %q, want it to start with BEGIN", stmt.BodyRaw)
@@ -636,11 +636,11 @@ func TestParseCreateTask(t *testing.T) {
 		}
 	})
 
-	t.Run("scripting DECLARE body (raw fallback)", func(t *testing.T) {
+	t.Run("scripting DECLARE body", func(t *testing.T) {
 		input := "CREATE TASK t SCHEDULE = '15 SECONDS' AS DECLARE x float; BEGIN x := 3; RETURN x; END"
 		stmt := mustCreateTask(t, input)
-		if stmt.Body != nil {
-			t.Errorf("Body = %T, want nil (DECLARE block)", stmt.Body)
+		if block, ok := stmt.Body.(*ast.ScriptBlockStmt); !ok || len(block.Decls) != 1 {
+			t.Errorf("Body = %T, want a block with a declaration", stmt.Body)
 		}
 		if !strings.HasPrefix(strings.ToUpper(strings.TrimSpace(stmt.BodyRaw)), "DECLARE") {
 			t.Errorf("BodyRaw = %q, want it to start with DECLARE", stmt.BodyRaw)
@@ -684,6 +684,12 @@ func TestParseCreateTask(t *testing.T) {
 	})
 	t.Run("reject: missing name", func(t *testing.T) {
 		mustNotParse(t, "CREATE TASK AS SELECT 1")
+	})
+	t.Run("reject: body that does not parse", func(t *testing.T) {
+		mustNotParse(t, "CREATE TASK t AS NOT A STATEMENT")
+		mustNotParse(t, "CREATE TASK t AS RETURN 1")
+		mustNotParse(t, "ALTER TASK t MODIFY AS NOT A STATEMENT")
+		mustNotParse(t, "CREATE ALERT a IF (EXISTS (SELECT 1)) THEN x := 1")
 	})
 }
 
@@ -782,13 +788,13 @@ func TestParseAlterTask(t *testing.T) {
 		}
 	})
 
-	t.Run("modify as scripting (raw fallback)", func(t *testing.T) {
+	t.Run("modify as scripting", func(t *testing.T) {
 		stmt := mustAlterTask(t, "ALTER TASK t MODIFY AS BEGIN SELECT 1; END")
 		if stmt.Action != ast.AlterTaskModifyAs {
 			t.Errorf("Action = %v, want AlterTaskModifyAs", stmt.Action)
 		}
-		if stmt.Body != nil {
-			t.Errorf("Body = %T, want nil", stmt.Body)
+		if _, ok := stmt.Body.(*ast.ScriptBlockStmt); !ok {
+			t.Errorf("Body = %T, want a block", stmt.Body)
 		}
 		if !strings.Contains(strings.ToUpper(stmt.BodyRaw), "BEGIN") {
 			t.Errorf("BodyRaw = %q", stmt.BodyRaw)
@@ -1083,6 +1089,9 @@ func TestPipeStreamTask_OfficialCorpus(t *testing.T) {
 				continue
 			}
 			path := filepath.Join(d.dir, entry.Name())
+			if _, skip := corpusSkips[strings.TrimPrefix(path, "testdata/")]; skip {
+				continue
+			}
 			t.Run(path, func(t *testing.T) {
 				data, err := os.ReadFile(path)
 				if err != nil {

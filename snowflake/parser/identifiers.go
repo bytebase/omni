@@ -11,7 +11,7 @@ import (
 // parseIdent parses one identifier from the token stream. Accepts:
 //   - tokIdent (bare identifier)
 //   - tokQuotedIdent (double-quoted identifier)
-//   - Any non-reserved keyword token (type >= 700 and not in keywordReserved)
+//   - Any keyword that can be a name (isNameToken)
 //
 // Returns a ParseError if the current token is none of the above.
 func (p *Parser) parseIdent() (ast.Ident, error) {
@@ -22,8 +22,8 @@ func (p *Parser) parseIdent() (ast.Ident, error) {
 	case p.curIs(tokQuotedIdent):
 		tok := p.advance()
 		return ast.Ident{Name: tok.Str, Quoted: true, Loc: tok.Loc}, nil
-	case p.cur.Type >= 700 && !keywordReserved[p.cur.Type]:
-		// Non-reserved keyword used as an identifier.
+	case isNameToken(p.cur.Type):
+		// A keyword used as an identifier.
 		tok := p.advance()
 		return ast.Ident{Name: tok.Str, Quoted: false, Loc: tok.Loc}, nil
 	}

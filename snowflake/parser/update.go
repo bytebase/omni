@@ -30,7 +30,7 @@ func (p *Parser) parseUpdateStmt() (*ast.UpdateStmt, error) {
 	}
 
 	// Optional table alias (not AS — Snowflake allows bare alias)
-	alias, hasAlias := p.parseOptionalAlias()
+	alias, hasAlias := p.parseTargetAlias()
 	if hasAlias {
 		stmt.Alias = alias
 	}

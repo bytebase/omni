@@ -177,7 +177,7 @@ func isIdentCont(ch byte) bool {
 }
 
 // skipWhitespaceAndComments advances l.pos past any whitespace, line
-// comments (-- or //), and block comments (/* ... */ with nesting).
+// comments (-- or //), and block comments (/* ... */).
 // Comments are dropped silently; whitespace produces no token.
 func (l *Lexer) skipWhitespaceAndComments() {
 	if l.pos < l.stageEnd {
@@ -274,31 +274,23 @@ func (l *Lexer) afterColon() bool {
 	return l.pos > 0 && l.input[l.pos-1] == ':'
 }
 
-// scanBlockComment advances past a /* ... */ block comment. Block comments
-// nest in Snowflake (the legacy grammar uses recursive
-// '/*' (SQL_COMMENT | .)*? '*/'). On unterminated comment, appends a
-// LexError but does NOT emit a token (comments are channel-HIDDEN).
+// scanBlockComment advances past a /* ... */ block comment, which ends at the
+// first */: comments do not nest. On unterminated comment, appends a LexError
+// but does NOT emit a token (comments are channel-HIDDEN).
+//
+// https://docs.snowflake.com/en/sql-reference/sql/comment
 func (l *Lexer) scanBlockComment() {
 	start := l.pos
 	l.pos += 2 // consume /*
-	depth := 1
-	for l.pos < len(l.input) && depth > 0 {
-		if l.input[l.pos] == '/' && l.peek(1) == '*' {
-			depth++
-			l.pos += 2
-		} else if l.input[l.pos] == '*' && l.peek(1) == '/' {
-			depth--
-			l.pos += 2
-		} else {
-			l.pos++
-		}
+	if end := strings.Index(l.input[l.pos:], "*/"); end >= 0 {
+		l.pos += end + 2
+		return
 	}
-	if depth > 0 {
-		l.errors = append(l.errors, LexError{
-			Loc: ast.Loc{Start: start, End: l.pos},
-			Msg: errUnterminatedComment,
-		})
-	}
+	l.pos = len(l.input)
+	l.errors = append(l.errors, LexError{
+		Loc: ast.Loc{Start: start, End: l.pos},
+		Msg: errUnterminatedComment,
+	})
 }
 
 // scanString reads a single-quoted string literal. Snowflake supports two

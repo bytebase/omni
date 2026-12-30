@@ -1752,6 +1752,8 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Seed)
 	case *ScriptAssignStmt:
 		Walk(v, n.Value)
+	case *ScriptAsyncStmt:
+		Walk(v, n.Stmt)
 	case *ScriptBlockStmt:
 		for _, item := range n.Decls {
 			Walk(v, item)
@@ -1784,6 +1786,9 @@ func walkChildren(v Visitor, node Node) {
 		for _, item := range n.ExcArgs {
 			Walk(v, item)
 		}
+		if n.Procedure != nil {
+			Walk(v, n.Procedure)
+		}
 	case *ScriptExceptionHandler:
 		for _, item := range n.Body {
 			Walk(v, item)
@@ -1791,6 +1796,7 @@ func walkChildren(v Visitor, node Node) {
 	case *ScriptForStmt:
 		Walk(v, n.Start)
 		Walk(v, n.End)
+		Walk(v, n.Source)
 		for _, item := range n.Body {
 			Walk(v, item)
 		}
@@ -1812,6 +1818,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		Walk(v, n.Default)
 		Walk(v, n.Query)
+		for _, item := range n.ExcArgs {
+			Walk(v, item)
+		}
 	case *ScriptLoopStmt:
 		for _, item := range n.Body {
 			Walk(v, item)

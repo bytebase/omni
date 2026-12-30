@@ -115,7 +115,7 @@ func (p *Parser) parseSemanticViewItem() (*ast.SelectTarget, error) {
 	item.Expr = expr
 	_, item.Star = expr.(*ast.StarExpr)
 	if !item.Star && !p.startsSemanticViewClause() {
-		item.Alias, _ = p.parseOptionalAlias()
+		item.Alias, _ = p.parseColumnAlias()
 	}
 	item.Loc.End = p.prev.Loc.End
 	return item, nil
@@ -172,7 +172,7 @@ func (p *Parser) parseResample(ref *ast.TableRef) error {
 			if column.Expr, err = p.parsePrimaryExpr(); err != nil {
 				return err
 			}
-			column.Alias, _ = p.parseOptionalAlias()
+			column.Alias, _ = p.parseColumnAlias()
 			column.Loc.End = p.prev.Loc.End
 			resample.Metadata = append(resample.Metadata, column)
 			if !p.curIs(',') {

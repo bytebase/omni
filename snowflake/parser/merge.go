@@ -35,7 +35,7 @@ func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 	}
 
 	// Optional target alias
-	targetAlias, hasTargetAlias := p.parseOptionalAlias()
+	targetAlias, hasTargetAlias := p.parseTargetAlias()
 	if hasTargetAlias {
 		stmt.TargetAlias = targetAlias
 	}

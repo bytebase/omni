@@ -408,7 +408,7 @@ func (p *Parser) parseIntoVariables() ([]ast.Ident, error) {
 		if p.curIs(':') {
 			p.advance() // consume ':'
 		}
-		v, err := p.parseIdent()
+		v, err := p.parseScriptName()
 		if err != nil {
 			return nil, err
 		}
@@ -765,7 +765,7 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 
 	// Check for optional alias (only for non-star targets, or after EXCLUDE)
 	if !target.Star {
-		alias, hasAlias := p.parseOptionalAlias()
+		alias, hasAlias := p.parseColumnAlias()
 		if hasAlias {
 			target.Alias = alias
 		}
@@ -968,7 +968,7 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 		// (https://docs.snowflake.com/en/sql-reference/constructs/join-lateral).
 		var source ast.Node
 		var err error
-		if p.isIdentToken() {
+		if p.isIdentToken() && !p.curIs(kwLATERAL) {
 			source, err = p.parseLateralFunction()
 		} else {
 			source, err = p.parsePrimarySource()
@@ -1401,12 +1401,14 @@ func (p *Parser) parseJoinKeywords() (ast.JoinType, bool, bool, bool) {
 			return ast.JoinInner, false, false, true
 		}
 		if p.nextIs(kwDIRECTED) {
+			saved := p.snapshot()
 			p.advance() // consume INNER
 			p.advance() // consume DIRECTED
 			if p.curIs(kwJOIN) {
 				p.advance() // consume JOIN
 				return ast.JoinInner, false, true, true
 			}
+			p.restore(saved) // the caller refuses the word
 			return 0, false, false, false
 		}
 		return 0, false, false, false
@@ -1462,9 +1464,10 @@ func (p *Parser) parseJoinKeywords() (ast.JoinType, bool, bool, bool) {
 // and returns the corresponding JoinType plus whether the DIRECTED keyword
 // was present. The caller must have already checked that p.cur.Type is
 // kwLEFT, kwRIGHT, or kwFULL.
-// If the sequence doesn't end with JOIN, this returns JoinInner as a sentinel
-// (the caller checks the return value).
+// If the sequence does not end with JOIN, it consumes nothing and returns JoinInner
+// as a sentinel (the caller checks the return value).
 func (p *Parser) consumeDirectionAndJoin() (ast.JoinType, bool) {
+	saved := p.snapshot()
 	dir := p.cur.Type
 	p.advance() // consume LEFT/RIGHT/FULL
 
@@ -1482,8 +1485,7 @@ func (p *Parser) consumeDirectionAndJoin() (ast.JoinType, bool) {
 
 	// Expect JOIN
 	if !p.curIs(kwJOIN) {
-		// Not a join sequence — but we already consumed tokens.
-		// This is an issue; for safety, return a sentinel and let caller handle.
+		p.restore(saved) // the caller refuses the word
 		return ast.JoinInner, false
 	}
 	p.advance() // consume JOIN
@@ -1937,39 +1939,42 @@ func (p *Parser) parseLimitOffsetFetch(limit, offset *ast.Node, fetch **ast.Fetc
 // Alias helper
 // ---------------------------------------------------------------------------
 
-// parseOptionalAlias returns (alias, true) if the current position has an
-// alias (explicit with AS, or implicit identifier). Returns (zero, false)
-// if no alias is present.
-//
-// This is the trickiest helper: it must distinguish `SELECT a b FROM t`
-// (b is alias) from `SELECT a FROM t` (FROM is NOT an alias). It does
-// this by checking whether the current token is a clause-starting keyword.
+// parseOptionalAlias parses the alias of a table, if there is one: AS <alias>,
+// or a name that does not start the next clause.
 func (p *Parser) parseOptionalAlias() (ast.Ident, bool) {
-	// Explicit: AS alias
-	if p.curIs(kwAS) {
-		p.advance() // consume AS
-		id, err := p.parseIdent()
-		if err != nil {
-			return ast.Ident{}, false
-		}
-		return id, true
-	}
+	return p.parseAlias(func(t int) bool { return !isClauseKeyword(t) })
+}
 
-	// Implicit alias: current token is an identifier or non-reserved keyword
-	// that does NOT start a clause.
-	if p.inDatasetQuery && p.startsDatasetVersionClause() {
+// parseColumnAlias is parseOptionalAlias for a column. No join follows a
+// column, so the words of one are names there: SELECT 1 left.
+func (p *Parser) parseColumnAlias() (ast.Ident, bool) {
+	return p.parseAlias(isColumnAlias)
+}
+
+func isColumnAlias(t int) bool {
+	_, named := reservedNames[t]
+	return named || !isClauseKeyword(t)
+}
+
+// parseTargetAlias is parseOptionalAlias for the table that UPDATE, DELETE or
+// MERGE changes. No join follows it either, but USING does.
+func (p *Parser) parseTargetAlias() (ast.Ident, bool) {
+	return p.parseAlias(func(t int) bool { return t != kwUSING && isColumnAlias(t) })
+}
+
+// parseAlias parses an optional alias. Without AS, only a name for which
+// implicit is true is one.
+func (p *Parser) parseAlias(implicit func(tokType int) bool) (ast.Ident, bool) {
+	if p.curIs(kwAS) {
+		if !isNameToken(p.peekNext().Type) {
+			return ast.Ident{}, false // the caller refuses the AS
+		}
+		p.advance() // consume AS
+	} else if p.inDatasetQuery && p.startsDatasetVersionClause() || !implicit(p.cur.Type) {
 		return ast.Ident{}, false
 	}
-	if p.curIs(tokIdent) || p.curIs(tokQuotedIdent) ||
-		(p.cur.Type >= 700 && !keywordReserved[p.cur.Type] && !isClauseKeyword(p.cur.Type)) {
-		id, err := p.parseIdent()
-		if err != nil {
-			return ast.Ident{}, false
-		}
-		return id, true
-	}
-
-	return ast.Ident{}, false
+	id, err := p.parseIdent()
+	return id, err == nil
 }
 
 // isClauseKeyword returns true for keywords that start SQL clauses and
@@ -1979,8 +1984,8 @@ func isClauseKeyword(t int) bool {
 	case kwFROM, kwWHERE, kwGROUP, kwHAVING, kwQUALIFY, kwORDER,
 		kwLIMIT, kwOFFSET, kwFETCH, kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT,
 		kwINTO, kwON, kwJOIN, kwINNER, kwLEFT, kwRIGHT, kwFULL,
-		kwCROSS, kwNATURAL, kwWITH, kwSELECT, kwSET, kwWHEN,
-		kwTHEN, kwELSE, kwEND, kwCASE, kwROWS, kwGROUPS, kwOVER,
+		kwCROSS, kwNATURAL, kwWITH, kwSELECT, kwSET,
+		kwTHEN, kwELSE, kwROWS, kwGROUPS, kwOVER,
 		kwUSING, kwOUTER, kwASOF, kwDIRECTED, kwLATERAL, kwMATCH_CONDITION:
 		return true
 	}
