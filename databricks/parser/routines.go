@@ -26,7 +26,7 @@ func (p *Parser) parseExternalFunctionTail() error {
 				if !p.match(tokLParen) {
 					return nil
 				}
-				if err := p.parseColTypeList(); err != nil {
+				if _, err := p.parseColTypeList(); err != nil {
 					return err
 				}
 				_, err := p.expect(tokRParen)

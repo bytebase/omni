@@ -1,62 +1,116 @@
 package parser
 
 import (
+	"slices"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
-func (p *Parser) parseExpression() error {
+func (p *Parser) parseExpression() (ast.Expr, error) {
 	return p.parseBooleanExpression()
 }
 
-func (p *Parser) parseExpressionSeq() error {
-	if err := p.parseExpression(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseExpression(); err != nil {
-			return err
+// parseSeq parses item (COMMA item)*.
+func parseSeq[T any](p *Parser, item func() (T, error)) ([]T, error) {
+	var items []T
+	for {
+		it, err := item()
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, it)
+		if !p.match(tokComma) {
+			return items, nil
 		}
 	}
-	return nil
+}
+
+// from is the range of what the parser has read from the offset start on.
+func (p *Parser) from(start int) ast.Loc {
+	return ast.Loc{Start: start, End: p.prevEnd()}
+}
+
+func (p *Parser) operation(start int, op string, args ...ast.Expr) *ast.Operation {
+	return &ast.Operation{Loc: p.from(start), Op: op, Args: args}
+}
+
+func (p *Parser) parseExpressionSeq() ([]ast.Expr, error) {
+	return parseSeq(p, p.parseExpression)
 }
 
 // parseNamedExpression parses:
 //
 //	namedExpression : expression (AS? (errorCapturingIdentifier | identifierList))? ;
-func (p *Parser) parseNamedExpression() error {
-	_, err := p.parseNamedExpressionWithAliasFlag()
-	return err
-}
-
-func (p *Parser) parseNamedExpressionWithAliasFlag() (bool, error) {
-	if err := p.parseExpression(); err != nil {
-		return false, err
+func (p *Parser) parseNamedExpression() (*ast.NamedExpr, error) {
+	start := p.cur().Start
+	e, err := p.parseExpression()
+	if err != nil {
+		return nil, err
 	}
-	return p.parseOptionalNamedExprAliasFlag()
+	return p.parseOptionalNamedExprAlias(start, e)
 }
 
-func (p *Parser) parseNamedExpressionWithAliasName() (string, error) {
-	if err := p.parseExpression(); err != nil {
-		return "", err
+// parseOptionalNamedExprAlias parses the names of e, which starts at start, if
+// it has any.
+func (p *Parser) parseOptionalNamedExprAlias(start int, e ast.Expr) (*ast.NamedExpr, error) {
+	named := &ast.NamedExpr{Expr: e}
+	var err error
+	switch {
+	case p.cur().Kind == kwAS && p.isAsImplicitExprAlias():
+		// In Spark default mode, `AS` is non-reserved, so `SELECT 1 AS`,
+		// `SELECT a AS FROM t`, and `SELECT 1 AS LIMIT 1` use `AS` itself as
+		// an implicit alias when a delimiter or actual clause immediately
+		// follows, while `SELECT 1 AS limit` and `SELECT 1 AS where FROM t`
+		// use the keyword as an explicit alias.
+		named.Alias = p.advanceName().Text
+	case p.match(kwAS):
+		if p.cur().Kind == tokLParen {
+			named.Aliases, err = p.parseIdentifierList()
+		} else {
+			named.Alias, err = p.nameOf(p.parseErrorCapturingIdentifier)
+		}
+	case p.cur().Kind == tokLParen:
+		cp := p.save()
+		names, listErr := p.parseIdentifierList()
+		if listErr != nil {
+			p.restore(cp)
+		}
+		named.Aliases = names
+	case p.canBeImplicitExprAlias():
+		named.Alias, err = p.nameOf(p.parseErrorCapturingIdentifier)
 	}
-	return p.parseOptionalNamedExprAliasName()
+	if err != nil {
+		return nil, err
+	}
+	named.Loc = p.from(start)
+	return named, nil
 }
 
-func (p *Parser) parseOptionalNamedExprAlias() error {
-	_, err := p.parseOptionalNamedExprAliasFlag()
-	return err
+// parseItemAlias is parseOptionalNamedExprAlias for a field of a row or a
+// struct, which is e itself without a name. It reports whether there is one.
+func (p *Parser) parseItemAlias(start int, e ast.Expr) (ast.Expr, bool, error) {
+	before := p.pos
+	named, err := p.parseOptionalNamedExprAlias(start, e)
+	if err != nil {
+		return nil, false, err
+	}
+	if p.pos == before {
+		return e, false, nil
+	}
+	return named, true, nil
 }
 
-func (p *Parser) parseOptionalNamedExprAliasFlag() (bool, error) {
-	name, hasAlias, err := p.parseOptionalNamedExprAliasDetail()
-	_ = name
-	return hasAlias, err
-}
-
-func (p *Parser) parseOptionalNamedExprAliasName() (string, error) {
-	name, _, err := p.parseOptionalNamedExprAliasDetail()
-	return name, err
+// parseRowItem parses a field of a row.
+func (p *Parser) parseRowItem() (ast.Expr, error) {
+	start := p.cur().Start
+	e, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+	e, _, err = p.parseItemAlias(start, e)
+	return e, err
 }
 
 func (p *Parser) isAsImplicitExprAlias() bool {
@@ -83,39 +137,6 @@ func (p *Parser) isAsImplicitExprAlias() bool {
 		return false
 	}
 	return false
-}
-
-func (p *Parser) parseOptionalNamedExprAliasDetail() (string, bool, error) {
-	if p.cur().Kind == kwAS {
-		// In Spark default mode, `AS` is non-reserved, so `SELECT 1 AS`,
-		// `SELECT a AS FROM t`, and `SELECT 1 AS LIMIT 1` use `AS` itself as
-		// an implicit alias when a delimiter or actual clause immediately
-		// follows, while `SELECT 1 AS limit` and `SELECT 1 AS where FROM t`
-		// use the keyword as an explicit alias.
-		if p.isAsImplicitExprAlias() {
-			tok := p.advanceName()
-			return tok.Text, true, nil
-		}
-		p.advance()
-		if p.cur().Kind == tokLParen {
-			return "", true, p.parseIdentifierList()
-		}
-		name, err := p.parseErrorCapturingIdentifier()
-		return name, true, err
-	}
-	if p.cur().Kind == tokLParen {
-		cp := p.save()
-		if err := p.parseIdentifierList(); err == nil {
-			return "", true, nil
-		}
-		p.restore(cp)
-		return "", false, nil
-	}
-	if p.canBeImplicitExprAlias() {
-		name, err := p.parseErrorCapturingIdentifier()
-		return name, true, err
-	}
-	return "", false, nil
 }
 
 // canBeImplicitExprAlias checks whether the current token can serve as an
@@ -243,21 +264,13 @@ func isExprContinuationOp(k TokenKind) bool {
 	return false
 }
 
-func (p *Parser) parseNamedExpressionSeq() error {
-	if err := p.parseNamedExpression(); err != nil {
-		return err
-	}
-	for p.match(tokComma) {
-		if err := p.parseNamedExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseNamedExpressionSeq() ([]*ast.NamedExpr, error) {
+	return parseSeq(p, p.parseNamedExpression)
 }
 
-func (p *Parser) parseFunctionArgument() error {
-	_, err := p.parseFunctionArgumentWithKind()
-	return err
+func (p *Parser) parseFunctionArgument() (ast.Expr, error) {
+	e, _, err := p.parseFunctionArgumentWithKind()
+	return e, err
 }
 
 // parseFunctionArgumentWithKind parses a functionArgument and reports whether
@@ -265,69 +278,85 @@ func (p *Parser) parseFunctionArgument() error {
 // EXISTS, or predicated expression). SQL-specific forms like POSITION(a IN b),
 // SUBSTRING(s FROM pos [FOR len]), TRIM(c FROM s), and OVERLAY(s PLACING r ...)
 // require valueExpression operands in SqlBaseParser.g4.
-func (p *Parser) parseFunctionArgumentWithKind() (bool, error) {
+func (p *Parser) parseFunctionArgumentWithKind() (ast.Expr, bool, error) {
 	if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow {
-		p.advanceName()
+		name := p.advanceName()
 		p.advance()
-		return false, p.parseExpression()
+		e, err := p.parseNamedArg(name)
+		return e, false, err
 	}
 	return p.parseBooleanExpressionWithKind()
 }
 
-// booleanExpression precedence: OR < AND < NOT/! < EXISTS / predicated.
-func (p *Parser) parseBooleanExpression() error {
-	_, err := p.parseBooleanExpressionWithKind()
-	return err
+// parseNamedArg parses the value of the argument name =>.
+func (p *Parser) parseNamedArg(name Token) (ast.Expr, error) {
+	value, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.NamedArg{Loc: p.from(name.Start), Name: unquoteIdentPart(name.Text), Value: value}, nil
 }
 
-func (p *Parser) parseBooleanExpressionWithKind() (bool, error) {
+// booleanExpression precedence: OR < AND < NOT/! < EXISTS / predicated.
+func (p *Parser) parseBooleanExpression() (ast.Expr, error) {
+	e, _, err := p.parseBooleanExpressionWithKind()
+	return e, err
+}
+
+func (p *Parser) parseBooleanExpressionWithKind() (ast.Expr, bool, error) {
 	return p.parseOrExpressionWithKind()
 }
 
-func (p *Parser) parseOrExpressionWithKind() (bool, error) {
-	isVal, err := p.parseAndExpressionWithKind()
+func (p *Parser) parseOrExpressionWithKind() (ast.Expr, bool, error) {
+	start := p.cur().Start
+	e, isVal, err := p.parseAndExpressionWithKind()
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	return p.parseOrTailWithKind(isVal)
+	e, isVal = p.parseOrTailWithKind(start, e, isVal)
+	return e, isVal, nil
 }
 
-func (p *Parser) parseOrTailWithKind(isVal bool) (bool, error) {
+func (p *Parser) parseOrTailWithKind(start int, left ast.Expr, isVal bool) (ast.Expr, bool) {
 	for p.cur().Kind == kwOR {
 		cp := p.save()
 		p.advance()
-		if _, err := p.parseAndExpressionWithKind(); err != nil {
+		right, _, err := p.parseAndExpressionWithKind()
+		if err != nil {
 			p.restore(cp)
 			break
 		}
-		isVal = false
+		left, isVal = p.operation(start, "OR", left, right), false
 	}
-	return isVal, nil
+	return left, isVal
 }
 
-func (p *Parser) parseAndExpressionWithKind() (bool, error) {
-	isVal, err := p.parseNotExpressionWithKind()
+func (p *Parser) parseAndExpressionWithKind() (ast.Expr, bool, error) {
+	start := p.cur().Start
+	e, isVal, err := p.parseNotExpressionWithKind()
 	if err != nil {
-		return false, err
+		return nil, false, err
 	}
-	return p.parseAndTailWithKind(isVal)
+	e, isVal = p.parseAndTailWithKind(start, e, isVal)
+	return e, isVal, nil
 }
 
-func (p *Parser) parseAndTailWithKind(isVal bool) (bool, error) {
+func (p *Parser) parseAndTailWithKind(start int, left ast.Expr, isVal bool) (ast.Expr, bool) {
 	for p.cur().Kind == kwAND {
 		cp := p.save()
 		p.advance()
-		if _, err := p.parseNotExpressionWithKind(); err != nil {
+		right, _, err := p.parseNotExpressionWithKind()
+		if err != nil {
 			p.restore(cp)
 			break
 		}
-		isVal = false
+		left, isVal = p.operation(start, "AND", left, right), false
 	}
-	return isVal, nil
+	return left, isVal
 }
 
-func (p *Parser) parseNotExpressionWithKind() (bool, error) {
-	ops := 0
+func (p *Parser) parseNotExpressionWithKind() (ast.Expr, bool, error) {
+	var nots []int // where each NOT starts
 	for p.cur().Kind == kwNOT || p.cur().Kind == tokBang {
 		if p.cur().Kind == kwNOT && p.isNotIdentifierContinuation() {
 			// NOT is in Spark's nonReserved list, so `not` followed by a clause
@@ -336,33 +365,57 @@ func (p *Parser) parseNotExpressionWithKind() (bool, error) {
 			// rather than unary NOT.
 			break
 		}
-		ops++
-		if p.depth+ops > maxNestingDepth {
-			return false, p.errorf("maximum nesting depth exceeded")
+		if p.depth+len(nots)+1 > maxNestingDepth {
+			return nil, false, p.errorf("maximum nesting depth exceeded")
 		}
-		p.advance()
+		nots = append(nots, p.advance().Start)
 	}
+	e, isVal, err := p.parsePredicated()
+	if err != nil {
+		return nil, false, err
+	}
+	for _, start := range slices.Backward(nots) {
+		e = p.operation(start, "NOT", e)
+	}
+	return e, isVal && len(nots) == 0, nil
+}
+
+// parsePredicated parses EXISTS (query), or a value and its predicate. It
+// reports whether there is no more than the value.
+func (p *Parser) parsePredicated() (ast.Expr, bool, error) {
+	start := p.cur().Start
 	if p.cur().Kind == kwEXISTS && p.peek(1).Kind == tokLParen {
 		cp := p.save()
 		p.advance()
-		p.advance()
+		paren := p.advance().Start
 		if p.startsWithCompleteParenQuery() {
-			if err := p.parseQuery(); err != nil {
-				return false, err
+			sub, err := p.parseSubqueryAfter(paren)
+			if err != nil {
+				return nil, false, err
 			}
-			_, err := p.expect(tokRParen)
-			return false, err
+			return p.operation(start, "EXISTS", sub), false, nil
 		}
 		p.restore(cp)
 	}
-	if err := p.parseValueExpression(); err != nil {
-		return false, err
+	e, err := p.parseValueExpression()
+	if err != nil {
+		return nil, false, err
 	}
 	beforePred := p.pos
-	if err := p.parseOptionalPredicate(); err != nil {
-		return false, err
+	e, err = p.parseOptionalPredicate(start, e)
+	return e, p.pos == beforePred, err
+}
+
+// parseSubqueryAfter parses the rest of (query), whose parenthesis is at start.
+func (p *Parser) parseSubqueryAfter(start int) (*ast.Subquery, error) {
+	q, err := p.parseQuery()
+	if err != nil {
+		return nil, err
 	}
-	return ops == 0 && p.pos == beforePred, nil
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	return &ast.Subquery{Loc: p.from(start), Query: q}, nil
 }
 
 func (p *Parser) isNotIdentifierContinuation() bool {
@@ -460,259 +513,223 @@ func isNotOperandFollow(k TokenKind) bool {
 	return false
 }
 
-func (p *Parser) parseOptionalPredicate() error {
+// parseOptionalPredicate parses the predicate on left, which starts at start.
+// It returns left where there is none.
+func (p *Parser) parseOptionalPredicate(start int, left ast.Expr) (ast.Expr, error) {
 	// IS [NOT] (NULL | TRUE | FALSE | UNKNOWN | DISTINCT FROM valueExpression)
 	// Spark v4.0.5 discontinues `!` in place of NOT here (SYNTAX_DISCONTINUED.BANG_EQUALS_NOT).
 	if p.cur().Kind == kwIS {
 		cp := p.save()
 		p.advance()
-		p.match(kwNOT)
+		op := "IS "
+		if p.match(kwNOT) {
+			op += "NOT "
+		}
+		word := strings.ToUpper(p.cur().Text)
 		if p.match(kwNULL, kwTRUE, kwFALSE, kwUNKNOWN) {
-			return nil
+			return p.operation(start, op+word, left), nil
 		}
 		if p.match(kwDISTINCT) {
 			if _, err := p.expect(kwFROM); err != nil {
-				return err
+				return nil, err
 			}
-			return p.parseValueExpression()
+			right, err := p.parseValueExpression()
+			if err != nil {
+				return nil, err
+			}
+			return p.operation(start, op+"DISTINCT FROM", left, right), nil
 		}
 		p.stoppedBy(newParseError(p.cur(), "expected NULL, TRUE, FALSE, UNKNOWN or DISTINCT FROM after IS, got %q", p.cur().Text))
 		p.restore(cp)
-		return nil
+		return left, nil
 	}
 
 	// [NOT] (BETWEEN | IN | RLIKE | LIKE | ILIKE)
 	// Spark v4.0.5 discontinues `!` in place of NOT here (SYNTAX_DISCONTINUED.BANG_EQUALS_NOT).
 	cp := p.save()
 	hasNot := p.match(kwNOT)
+	op := strings.ToUpper(p.cur().Text)
+	if hasNot {
+		op = "NOT " + op
+	}
 	switch p.cur().Kind {
 	case kwBETWEEN:
 		p.advance()
-		if err := p.parseValueExpression(); err != nil {
-			return err
+		low, err := p.parseValueExpression()
+		if err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(kwAND); err != nil {
-			return err
+			return nil, err
 		}
-		return p.parseValueExpression()
+		high, err := p.parseValueExpression()
+		if err != nil {
+			return nil, err
+		}
+		return p.operation(start, op, left, low, high), nil
 
 	case kwIN:
 		if p.peek(1).Kind != tokLParen {
 			p.stoppedBy(newParseError(p.peek(1), "expected '(' after IN, got %q", p.peek(1).Text))
 			if hasNot {
 				p.restore(cp)
-				return nil
 			}
-			return nil
+			return left, nil
 		}
 		p.advance()
-		p.advance()
+		paren := p.advance().Start
 		// Could be IN (query) or IN (expression (, expression)*)
 		if p.startsWithCompleteParenQuery() {
-			if err := p.parseQuery(); err != nil {
-				return err
+			sub, err := p.parseSubqueryAfter(paren)
+			if err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.operation(start, op, left, sub), nil
 		}
-		if err := p.parseExpression(); err != nil {
-			return err
+		list, err := p.parseExpressionSeq()
+		if err != nil {
+			return nil, err
 		}
-		for p.match(tokComma) {
-			if err := p.parseExpression(); err != nil {
-				return err
-			}
+		if _, err := p.expect(tokRParen); err != nil {
+			return nil, err
 		}
-		_, err := p.expect(tokRParen)
-		return err
+		return p.operation(start, op, append([]ast.Expr{left}, list...)...), nil
 
-	case kwRLIKE:
-		p.advance()
-		if err := p.parseValueExpression(); err != nil {
+	case kwRLIKE, kwLIKE, kwILIKE:
+		isRegexp := p.advance().Kind == kwRLIKE
+		if !isRegexp && (p.cur().Kind == kwANY || p.cur().Kind == kwSOME || p.cur().Kind == kwALL) && p.peek(1).Kind == tokLParen {
+			op += " " + strings.ToUpper(p.advance().Text)
+			p.advance()
+			if p.cur().Kind == tokRParen {
+				return nil, p.errorf("expected at least one pattern inside LIKE ANY/SOME/ALL (...)")
+			}
+			patterns, err := p.parseExpressionSeq()
+			if err != nil {
+				return nil, err
+			}
+			if _, err := p.expect(tokRParen); err != nil {
+				return nil, err
+			}
+			return p.operation(start, op, append([]ast.Expr{left}, patterns...)...), nil
+		}
+		pattern, err := p.parseValueExpression()
+		if err != nil {
 			if !hasNot {
 				p.restore(cp)
-				return nil
+				return left, nil
 			}
-			return err
+			return nil, err
 		}
-		return nil
-
-	case kwLIKE, kwILIKE:
-		p.advance()
-		if p.cur().Kind == kwANY || p.cur().Kind == kwSOME || p.cur().Kind == kwALL {
-			if p.peek(1).Kind == tokLParen {
-				p.advance()
-				p.advance()
-				if p.cur().Kind == tokRParen {
-					return p.errorf("expected at least one pattern inside LIKE ANY/SOME/ALL (...)")
-				}
-				if err := p.parseExpression(); err != nil {
-					return err
-				}
-				for p.match(tokComma) {
-					if err := p.parseExpression(); err != nil {
-						return err
-					}
-				}
-				_, err := p.expect(tokRParen)
-				return err
-			}
-		}
-		if err := p.parseValueExpression(); err != nil {
-			if !hasNot {
-				p.restore(cp)
-				return nil
-			}
-			return err
-		}
-		if p.cur().Kind == kwESCAPE && p.isStringLitAt(1) {
+		if !isRegexp && p.cur().Kind == kwESCAPE && p.isStringLitAt(1) {
 			p.advance()
 			tok := p.advance()
 			decoded := unquoteStringLit(tok.Text)
 			r, size := utf8.DecodeRuneInString(decoded)
 			if size == 0 || size != len(decoded) || r > 0xFFFF {
-				return p.errorf("LIKE/ILIKE ESCAPE string %s must be a single UTF-16 character", tok.Text)
+				return nil, p.errorf("LIKE/ILIKE ESCAPE string %s must be a single UTF-16 character", tok.Text)
 			}
-			return nil
+			return p.operation(start, op, left, pattern, &ast.Literal{Loc: p.from(tok.Start)}), nil
 		}
-		return nil
+		return p.operation(start, op, left, pattern), nil
 	}
 
 	if hasNot {
 		p.restore(cp)
 	}
-	return nil
+	return left, nil
 }
 
 // valueExpression precedence (lowest to highest, matching SqlBaseParser.g4):
 // comparison < | < ^ < & < shift (<< >> >>>) < + - || < * / % DIV < unary (+ - ~) < primary
-func (p *Parser) parseValueExpression() error {
+func (p *Parser) parseValueExpression() (ast.Expr, error) {
 	return p.parseComparisonExpression()
 }
 
-func (p *Parser) parseComparisonExpression() error {
-	if err := p.parseBitOrExpression(); err != nil {
-		return err
+// parseBinary parses operands with any of the operators between them, which
+// group from the left.
+func (p *Parser) parseBinary(operand func() (ast.Expr, error), operators ...TokenKind) (ast.Expr, error) {
+	start := p.cur().Start
+	left, err := operand()
+	if err != nil {
+		return nil, err
 	}
-	for p.isComparisonOp() {
-		p.advance()
-		if err := p.parseBitOrExpression(); err != nil {
-			return err
+	for slices.Contains(operators, p.cur().Kind) {
+		op := strings.ToUpper(p.advance().Text)
+		right, err := operand()
+		if err != nil {
+			return nil, err
 		}
+		left = p.operation(start, op, left, right)
 	}
-	return nil
+	return left, nil
 }
 
-func (p *Parser) isComparisonOp() bool {
-	switch p.cur().Kind {
-	case tokEq, tokNeq, tokNeqBang, tokLT, tokLTE, tokGT, tokGTE, tokNullSafeEq:
-		return true
-	}
-	return false
+var comparisonOps = []TokenKind{tokEq, tokNeq, tokNeqBang, tokLT, tokLTE, tokGT, tokGTE, tokNullSafeEq}
+
+func (p *Parser) parseComparisonExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseBitOrExpression, comparisonOps...)
 }
 
-func (p *Parser) parseBitOrExpression() error {
-	if err := p.parseBitXorExpression(); err != nil {
-		return err
-	}
-	for p.cur().Kind == tokPipe {
-		p.advance()
-		if err := p.parseBitXorExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseBitOrExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseBitXorExpression, tokPipe)
 }
 
-func (p *Parser) parseBitXorExpression() error {
-	if err := p.parseBitAndExpression(); err != nil {
-		return err
-	}
-	for p.match(tokHat) {
-		if err := p.parseBitAndExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseBitXorExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseBitAndExpression, tokHat)
 }
 
-func (p *Parser) parseBitAndExpression() error {
-	if err := p.parseShiftExpression(); err != nil {
-		return err
-	}
-	for p.match(tokAmpersand) {
-		if err := p.parseShiftExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseBitAndExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseShiftExpression, tokAmpersand)
 }
 
-func (p *Parser) parseShiftExpression() error {
-	if err := p.parseAddExpression(); err != nil {
-		return err
-	}
-	for p.match(tokShiftLeft, tokShiftRight, tokShiftRightU) {
-		if err := p.parseAddExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseShiftExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseAddExpression, tokShiftLeft, tokShiftRight, tokShiftRightU)
 }
 
-func (p *Parser) parseAddExpression() error {
-	if err := p.parseMulExpression(); err != nil {
-		return err
-	}
-	for p.match(tokPlus, tokMinus, tokConcatPipe) {
-		if err := p.parseMulExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseAddExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseMulExpression, tokPlus, tokMinus, tokConcatPipe)
 }
 
-func (p *Parser) parseMulExpression() error {
-	if err := p.parseUnaryExpression(); err != nil {
-		return err
-	}
-	for p.match(tokAsterisk, tokSlash, tokPercent, kwDIV) {
-		if err := p.parseUnaryExpression(); err != nil {
-			return err
-		}
-	}
-	return nil
+func (p *Parser) parseMulExpression() (ast.Expr, error) {
+	return p.parseBinary(p.parseUnaryExpression, tokAsterisk, tokSlash, tokPercent, kwDIV)
 }
 
-func (p *Parser) parseUnaryExpression() error {
-	ops := 0
-	negated := false
+func (p *Parser) parseUnaryExpression() (ast.Expr, error) {
+	var signs []Token
 	for p.cur().Kind == tokMinus || p.cur().Kind == tokPlus || p.cur().Kind == tokTilde {
-		k := p.advance().Kind
-		ops++
-		if p.depth+ops > maxNestingDepth {
-			return p.errorf("maximum nesting depth exceeded")
+		if p.depth+len(signs)+1 > maxNestingDepth {
+			p.advance()
+			return nil, p.errorf("maximum nesting depth exceeded")
 		}
-		negated = k == tokMinus
+		signs = append(signs, p.advance())
 	}
-	return p.parsePrimaryExpressionNeg(negated)
+	e, err := p.parsePrimaryExpressionNeg(len(signs) > 0 && signs[len(signs)-1].Kind == tokMinus)
+	if err != nil {
+		return nil, err
+	}
+	for _, sign := range slices.Backward(signs) {
+		e = p.operation(sign.Start, sign.Text, e)
+	}
+	return e, nil
 }
 
 // parsePrimaryExpression parses Spark's primaryExpression + postfix operators
 // (COLLATE, :: dataType, [index], .field).
-func (p *Parser) parsePrimaryExpression() error {
+func (p *Parser) parsePrimaryExpression() (ast.Expr, error) {
 	return p.parsePrimaryExpressionNeg(false)
 }
 
-func (p *Parser) parsePrimaryExpressionNeg(negated bool) error {
+func (p *Parser) parsePrimaryExpressionNeg(negated bool) (ast.Expr, error) {
 	if err := p.enterNesting(); err != nil {
-		return err
+		return nil, err
 	}
 	defer p.leaveNesting()
 
-	isQualifiedIdent, err := p.parsePrimaryAtom(negated)
+	start := p.cur().Start
+	// name is e while e is a name that .name continues.
+	e, name, err := p.parsePrimaryAtom(negated)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	// Postfix loop: COLLATE, :: dataType, [index], .field (or .* [EXCEPT (...)] on qualified identifiers).
@@ -720,67 +737,94 @@ func (p *Parser) parsePrimaryExpressionNeg(negated bool) error {
 		switch p.cur().Kind {
 		case kwCOLLATE:
 			if !p.peek(1).Kind.isIdentifier() {
-				return nil
+				return e, nil
 			}
 			if err := p.parseCollateClause(false); err != nil {
-				return err
+				return nil, err
 			}
-			isQualifiedIdent = false
+			e, name = p.operation(start, "COLLATE", e), nil
 		case tokDoubleColon, tokTryCast:
-			p.advance()
-			if err := p.parseDataType(); err != nil {
-				return err
+			try := p.advance().Kind == tokTryCast
+			typ, err := p.parseTypeText()
+			if err != nil {
+				return nil, err
 			}
-			isQualifiedIdent = false
+			e, name = &ast.Cast{Loc: p.from(start), Expr: e, Type: typ, Try: try}, nil
 		case tokColon:
-			if err := p.parseColonPath(); err != nil {
-				return err
+			last, err := p.parseColonPath()
+			if err != nil {
+				return nil, err
 			}
-			isQualifiedIdent = false
+			e, name = &ast.Path{Loc: p.from(start), Expr: e, Name: last}, nil
 			// A subscript that is no part of the path may not be a name:
 			// v:a[b] is refused where v:a[b + 1] is not.
 			if p.cur().Kind == tokLBracket && p.peek(2).Kind == tokRBracket && (p.peek(1).Kind.isIdentifier() || p.peek(1).Kind == kwNULL || p.peek(1).Kind == kwTRUE || p.peek(1).Kind == kwFALSE) {
-				return p.errorf("the subscript of a path must be a literal, got %q", p.peek(1).Text)
+				return nil, p.errorf("the subscript of a path must be a literal, got %q", p.peek(1).Text)
 			}
 		case tokLBracket:
 			p.advance()
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			index, err := p.parseValueExpression()
+			if err != nil {
+				return nil, err
 			}
 			if _, err := p.expect(tokRBracket); err != nil {
-				return err
+				return nil, err
 			}
-			isQualifiedIdent = false
+			e, name = &ast.Field{Loc: p.from(start), Expr: e, Index: index}, nil
 		case tokDot:
 			p.advance()
 			if p.cur().Kind == tokAsterisk {
-				if !isQualifiedIdent {
-					return p.errorf("qualified star '.*' is only allowed on a qualified identifier")
+				if name == nil {
+					return nil, p.errorf("qualified star '.*' is only allowed on a qualified identifier")
 				}
-				p.advance()
-				if p.cur().Kind == kwEXCEPT && p.peek(1).Kind == tokLParen {
-					if err := p.parseExceptClause(); err != nil {
-						return err
-					}
+				star, err := p.parseStar(start, name.Parts)
+				if err != nil {
+					return nil, err
 				}
-				isQualifiedIdent = false
-			} else if _, err := p.parseIdentifier(); err != nil {
-				return err
+				e, name = star, nil
+				continue
+			}
+			field, err := p.nameOf(p.parseIdentifier)
+			if err != nil {
+				return nil, err
+			}
+			if name == nil {
+				e = &ast.Field{Loc: p.from(start), Expr: e, Name: field}
+				continue
+			}
+			name.Loc = p.from(start)
+			if name.Parts != nil {
+				name.Parts = append(name.Parts, field)
+			}
+			if field == "" {
+				name.Parts = nil
 			}
 		default:
-			return nil
+			return e, nil
 		}
 	}
 }
 
+// parseTypeText parses a data type and returns it as written.
+func (p *Parser) parseTypeText() (string, error) {
+	start := p.cur().Start
+	if err := p.parseDataType(); err != nil {
+		return "", err
+	}
+	return p.src[start:p.prevEnd()], nil
+}
+
 // parseColonPath parses the JSON path after `:` in expr:path
 // (sql-ref-json-path-expression): fields, and brackets that hold an integer,
-// a string or `*`, never another expression.
-func (p *Parser) parseColonPath() error {
+// a string or `*`, never another expression. It returns the last field, empty
+// where a bracket follows it.
+func (p *Parser) parseColonPath() (string, error) {
 	if _, err := p.expect(tokColon); err != nil {
-		return err
+		return "", err
 	}
+	last := ""
 	for first := true; ; first = false {
+		var err error
 		switch {
 		case p.cur().Kind == tokLBracket:
 			cp := p.save()
@@ -789,59 +833,71 @@ func (p *Parser) parseColonPath() error {
 			if !literal && p.isStringLit() {
 				p.advance()
 				if p.isStringLit() {
-					return p.errorf("a key of a JSON path is one string")
+					return "", p.errorf("a key of a JSON path is one string")
 				}
 				literal = true
 			}
 			if !literal || !p.match(tokRBracket) {
 				if first {
-					return p.errorf("expected an index or a key, got %q", p.cur().Text)
+					return "", p.errorf("expected an index or a key, got %q", p.cur().Text)
 				}
 				// An ordinary subscript of the value the path reads.
 				p.restore(cp)
-				return nil
+				return last, nil
 			}
+			last = ""
 		case first:
-			if _, err := p.parseIdentifier(); err != nil {
-				return err
-			}
+			last, err = p.nameOf(p.parseIdentifier)
 		case p.cur().Kind == tokColon && p.peek(1).Kind == tokLBracket:
 			p.advance()
 		case p.match(tokDot, tokColon):
-			if _, err := p.parseIdentifier(); err != nil {
-				return err
-			}
+			last, err = p.nameOf(p.parseIdentifier)
 		default:
-			return nil
+			return last, nil
+		}
+		if err != nil {
+			return "", err
 		}
 	}
 }
 
-func (p *Parser) parseExceptClause() error {
-	if _, err := p.expect(kwEXCEPT); err != nil {
-		return err
+// parseStar parses * [EXCEPT (...)] after the qualifier at start.
+func (p *Parser) parseStar(start int, qualifier []string) (*ast.Star, error) {
+	if _, err := p.expect(tokAsterisk); err != nil {
+		return nil, err
 	}
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
+	star := &ast.Star{Qualifier: qualifier}
+	if p.cur().Kind == kwEXCEPT && p.peek(1).Kind == tokLParen {
+		var err error
+		if star.Except, err = p.parseExceptClause(); err != nil {
+			return nil, err
+		}
 	}
-	if err := p.parseMultipartIdentifierList(); err != nil {
-		return err
-	}
-	_, err := p.expect(tokRParen)
-	return err
+	star.Loc = p.from(start)
+	return star, nil
 }
 
-func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
-	k := p.cur().Kind
+func (p *Parser) parseExceptClause() ([]*ast.ColumnRef, error) {
+	if _, err := p.expect(kwEXCEPT); err != nil {
+		return nil, err
+	}
+	return p.parseMultipartIdentifierParenList()
+}
+
+// parsePrimaryAtom parses a primaryExpression without its postfix operators. A
+// name that a dot continues is returned as the second value, too.
+func (p *Parser) parsePrimaryAtom(negated bool) (ast.Expr, *ast.ColumnRef, error) {
+	k, start := p.cur().Kind, p.cur().Start
 
 	// Lambda: identifier -> expression
 	if k.isIdentifier() && p.peek(1).Kind == tokArrow {
 		if p.inWindowFrameBound {
-			return false, p.errorf("lambda expressions are not allowed in window frame bounds")
+			return nil, nil, p.errorf("lambda expressions are not allowed in window frame bounds")
 		}
-		p.advanceName()
+		param := unquoteIdentPart(p.advanceName().Text)
 		p.advance()
-		return false, p.parseExpression()
+		e, err := p.parseLambdaBody(start, param)
+		return e, nil, err
 	}
 
 	// Parenthesized forms:
@@ -850,67 +906,73 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 	// - (namedExpr, namedExpr+)         (row constructor)
 	// - (expression)                    (parenthesized expression)
 	if k == tokLParen {
-		return false, p.parseParenthesizedPrimary()
+		e, err := p.parseParenthesizedPrimary()
+		return e, nil, err
 	}
 
 	// Star: * [EXCEPT (...)]
 	if k == tokAsterisk {
 		if p.inWindowFrameBound {
-			return false, p.errorf("star expression is not allowed in window frame bounds")
+			return nil, nil, p.errorf("star expression is not allowed in window frame bounds")
 		}
-		p.advance()
-		if p.cur().Kind == kwEXCEPT && p.peek(1).Kind == tokLParen {
-			return false, p.parseExceptClause()
+		star, err := p.parseStar(start, nil)
+		if err != nil {
+			return nil, nil, err
 		}
-		return false, nil
+		return star, nil, nil
 	}
 
 	// CASE ... END (searched or simple) vs ordinary function call CASE(...) or column `case`.
 	if k == kwCASE {
+		isCase, isCall := false, false
 		if p.peek(1).Kind == kwWHEN && (p.openCasesAtCurrentParenDepth() == 0 || p.hasCaseWhenAndEndAhead()) {
-			return false, p.parseCaseExpression()
-		}
-		if p.peek(1).Kind == tokLParen {
+			isCase = true
+		} else if p.peek(1).Kind == tokLParen {
+			isCall = true
 			// O(1) fast check: if the matching ')' is absent or immediately
 			// followed by a delimiter/EOF, `CASE(...)` cannot be `CASE (x) WHEN ... END`.
-			closeOff := p.matchingCloseOffset(1)
-			if closeOff > 0 {
-				afterClose := p.peek(closeOff + 1).Kind
-				if afterClose != tokEOF && afterClose != tokSemicolon &&
-					afterClose != tokRParen && afterClose != tokRBracket &&
-					afterClose != tokComma && afterClose != tokOperatorPipe {
-					if p.hasCaseWhenAndEndAhead() {
-						return false, p.parseCaseExpression()
-					}
+			if closeOff := p.matchingCloseOffset(1); closeOff > 0 {
+				switch p.peek(closeOff + 1).Kind {
+				case tokEOF, tokSemicolon, tokRParen, tokRBracket, tokComma, tokOperatorPipe:
+				default:
+					isCase = p.hasCaseWhenAndEndAhead()
 				}
 			}
-			return false, p.parseCaseOrCaseFuncCall()
+		} else {
+			isCase = !p.isCaseColumnReference() && p.hasCaseWhenAndEndAhead()
 		}
-		if !p.isCaseColumnReference() && p.hasCaseWhenAndEndAhead() {
-			return false, p.parseCaseExpression()
+		if isCase {
+			e, err := p.parseCaseExpression()
+			return e, nil, err
+		}
+		if isCall {
+			e, err := p.parseCaseOrCaseFuncCall()
+			return e, nil, err
 		}
 	}
 
 	// Special keyword expressions that take parentheses.
 	if p.peek(1).Kind == tokLParen && isSpecialKeywordCall(k) {
 		if p.inWindowFrameBound && k != kwCAST && k != kwTRY_CAST {
-			return false, p.errorf("function %q is not allowed in window frame bounds", p.cur().Text)
+			return nil, nil, p.errorf("function %q is not allowed in window frame bounds", p.cur().Text)
 		}
-		return false, p.parseSpecialKeywordCall(k)
+		e, err := p.parseSpecialKeywordCall(k)
+		return e, nil, err
 	}
 
 	// Function call: functionName (...) [WITHIN GROUP (...)] [FILTER (WHERE ...)] [(IGNORE|RESPECT) NULLS] [OVER windowSpec]
 	if p.canStartFunctionCall() {
 		if p.inWindowFrameBound {
-			return false, p.errorf("function calls are not allowed in window frame bounds")
+			return nil, nil, p.errorf("function calls are not allowed in window frame bounds")
 		}
 		cp := p.save()
-		if err := p.parseFunctionCall(); err == nil {
-			return false, nil
+		if e, err := p.parseFunctionCall(); err == nil {
+			return e, nil, nil
 		}
 		p.restore(cp)
 		if p.matchLiteralIdentifierClause() {
-			return true, nil // IDENTIFIER('a').b
+			ref := &ast.ColumnRef{Loc: p.from(start), Parts: p.literalName(cp.pos, p.pos)}
+			return ref, ref, nil // IDENTIFIER('a').b
 		}
 	}
 
@@ -922,50 +984,56 @@ func (p *Parser) parsePrimaryAtom(negated bool) (bool, error) {
 	// falls back to a column reference, while malformed interval literals
 	// (e.g. `INTERVAL 'abc' DAY`) fail immediately.
 	if p.canStartConstant() && !((k == kwTRUE || k == kwFALSE || k == kwNULL) && p.peek(1).Kind == tokDot) {
-		if k == kwINTERVAL {
-			cp := p.save()
-			next := p.peek(1).Kind
-			if err := p.parseConstantWithNeg(negated); err != nil {
-				isLitTok := func(tk TokenKind) bool {
-					return tk == tokString || tk == tokDoubleQuoted || tk == tokInt || tk == tokDecimal ||
-						tk == tokFloat || tk == tokDouble || tk == tokBigInt || tk == tokSmallInt ||
-						tk == tokTinyInt || tk == tokBigDecimal || tk == tokExponent
-				}
-				isLiteralStart := isLitTok(next) || ((next == tokPlus || next == tokMinus) && isLitTok(p.peek(2).Kind))
-				if isLiteralStart {
-					return false, err
-				}
-				p.restore(cp)
-			} else {
-				return false, nil
-			}
-		} else {
-			if err := p.parseConstantWithNeg(negated); err != nil {
-				return false, err
-			}
-			return false, nil
+		cp := p.save()
+		next, afterNext := p.peek(1).Kind, p.peek(2).Kind
+		err := p.parseConstantWithNeg(negated)
+		if err == nil {
+			return &ast.Literal{Loc: p.from(start)}, nil, nil
 		}
+		isLitTok := func(tk TokenKind) bool {
+			return tk == tokString || tk == tokDoubleQuoted || tk == tokInt || tk == tokDecimal ||
+				tk == tokFloat || tk == tokDouble || tk == tokBigInt || tk == tokSmallInt ||
+				tk == tokTinyInt || tk == tokBigDecimal || tk == tokExponent
+		}
+		if k != kwINTERVAL || isLitTok(next) || ((next == tokPlus || next == tokMinus) && isLitTok(afterNext)) {
+			return nil, nil, err
+		}
+		p.restore(cp)
 	}
 
 	// currentLike keywords: CURRENT_DATE | CURRENT_TIMESTAMP | CURRENT_USER | USER | SESSION_USER
 	if k == kwCURRENT_DATE || k == kwCURRENT_TIMESTAMP || k == kwCURRENT_USER || k == kwUSER || k == kwSESSION_USER {
 		if p.disallowColumnRefs {
-			return false, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
+			return nil, nil, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
 		}
-		p.advance()
-		return k.isIdentifier() && p.cur().Kind == tokDot, nil
+		word := p.advance().Text
+		ref := &ast.ColumnRef{Loc: p.from(start), Parts: []string{word}}
+		if k.isIdentifier() && p.cur().Kind == tokDot {
+			return ref, ref, nil
+		}
+		return ref, nil, nil
 	}
 
 	// Column reference (identifier).
 	if k.isIdentifier() {
 		if p.disallowColumnRefs {
-			return false, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
+			return nil, nil, p.errorf("column reference %q is not allowed in time travel expression", p.cur().Text)
 		}
-		p.advanceName()
-		return true, nil
+		word := p.advanceName().Text
+		ref := &ast.ColumnRef{Loc: p.from(start), Parts: []string{unquoteIdentPart(word)}}
+		return ref, ref, nil
 	}
 
-	return false, p.errorf("unexpected token %q in expression", p.cur().Text)
+	return nil, nil, p.errorf("unexpected token %q in expression", p.cur().Text)
+}
+
+// parseLambdaBody parses what follows the -> of a lambda that starts at start.
+func (p *Parser) parseLambdaBody(start int, params ...string) (ast.Expr, error) {
+	body, err := p.parseExpression()
+	if err != nil {
+		return nil, err
+	}
+	return &ast.Lambda{Loc: p.from(start), Params: params, Body: body}, nil
 }
 
 func isSpecialKeywordCall(k TokenKind) bool {
@@ -1007,140 +1075,109 @@ func (p *Parser) isPositionInValueExpr() bool {
 	return false
 }
 
-func (p *Parser) parseSpecialKeywordCall(k TokenKind) error {
+// parseSpecialKeywordCall parses a call whose name has a form of arguments of
+// its own beside the ordinary one, in a single pass, so that nested calls never
+// read their arguments twice.
+func (p *Parser) parseSpecialKeywordCall(k TokenKind) (ast.Expr, error) {
+	start := p.cur().Start
+	call := &ast.Call{Name: []string{p.advance().Text}}
+	p.advance() // '('
+	if p.match(tokRParen) {
+		return p.finishCall(start, call)
+	}
+	// argument, value and keyword parse one more argument of the call.
+	argument := func() error {
+		arg, err := p.parseFunctionArgument()
+		call.Args = append(call.Args, arg)
+		return err
+	}
+	value := func() error {
+		arg, err := p.parseValueExpression()
+		call.Args = append(call.Args, arg)
+		return err
+	}
+	takeQuantifier := func() bool {
+		call.Distinct = p.advance().Kind == kwDISTINCT
+		return true
+	}
 	switch k {
 	case kwCAST, kwTRY_CAST:
-		// Single-pass parsing for CAST/TRY_CAST(expr AS dataType) and ordinary function calls.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// CAST/TRY_CAST(expr AS dataType)
 		hasQuantifier := p.isFunctionSetQuantifier() &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwAS))
-		if hasQuantifier {
-			p.advance()
-		}
+			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwAS)) && takeQuantifier()
 		isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
+		if err := argument(); err != nil {
+			return nil, err
 		}
 		if !hasQuantifier && !isNamed && p.match(kwAS) {
-			if err := p.parseDataType(); err != nil {
-				return err
+			typ, err := p.parseTypeText()
+			if err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
-		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
+			if _, err := p.expect(tokRParen); err != nil {
+				return nil, err
 			}
+			return &ast.Cast{Loc: p.from(start), Expr: call.Args[0], Type: typ, Try: k == kwTRY_CAST}, nil
 		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwSTRUCT:
-		// Single-pass parsing for STRUCT(namedExpr | key => expr, ...) so nested
-		// STRUCT(..., k => 1) calls never backtrack exponentially.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// STRUCT(namedExpr | key => expr, ...)
 		hasQuantifier := p.isFunctionSetQuantifier() &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwAS))
-		if hasQuantifier {
-			p.advance()
-		}
+			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwAS)) && takeQuantifier()
 		hasAlias := false
 		hasNamedArg := false
 		for {
+			itemStart := p.cur().Start
+			var item ast.Expr
+			var err error
 			if p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow {
 				if hasAlias {
-					return p.errorf("cannot mix field aliases and named arguments in STRUCT")
+					return nil, p.errorf("cannot mix field aliases and named arguments in STRUCT")
 				}
 				hasNamedArg = true
+				name := p.advance()
 				p.advance()
-				p.advance()
-				if err := p.parseExpression(); err != nil {
-					return err
-				}
+				item, err = p.parseNamedArg(name)
 			} else {
-				if err := p.parseExpression(); err != nil {
-					return err
-				}
-				if !hasQuantifier && !hasNamedArg && p.cur().Kind != tokComma && p.cur().Kind != tokRParen {
-					before := p.pos
-					if err := p.parseOptionalNamedExprAlias(); err != nil {
-						return err
-					}
-					if p.pos > before {
-						hasAlias = true
-					}
+				item, err = p.parseExpression()
+				if err == nil && !hasQuantifier && !hasNamedArg && p.cur().Kind != tokComma && p.cur().Kind != tokRParen {
+					var named bool
+					item, named, err = p.parseItemAlias(itemStart, item)
+					hasAlias = hasAlias || named
 				}
 			}
+			if err != nil {
+				return nil, err
+			}
+			call.Args = append(call.Args, item)
 			if !p.match(tokComma) {
 				break
 			}
 		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
 		if hasAlias {
-			return nil
+			return p.closeCall(start, call)
 		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwFIRST, kwANY_VALUE, kwLAST:
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
 		// Handle optional DISTINCT/ALL followed by arguments, or Spark's
-		// `FIRST(expr IGNORE NULLS)` / `LAST(expr IGNORE NULLS)` / `ANY_VALUE(expr IGNORE NULLS)`,
-		// without reparsing the argument expression.
+		// `FIRST(expr IGNORE NULLS)` / `LAST(expr IGNORE NULLS)` / `ANY_VALUE(expr IGNORE NULLS)`.
 		hasQuantifier := p.isFunctionSetQuantifier() &&
 			!(p.peek(1).Kind == kwIGNORE && p.peek(2).Kind == kwNULLS && p.peek(3).Kind == tokRParen) &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.endsParenWithIgnoreNulls())
-		if hasQuantifier {
-			p.advance()
-		}
+			!(p.isQuantifierAmbiguousWithOperand() && p.endsParenWithIgnoreNulls()) && takeQuantifier()
 		isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
+		if err := argument(); err != nil {
+			return nil, err
 		}
 		if !hasQuantifier && !isNamed && p.cur().Kind == kwIGNORE && p.peek(1).Kind == kwNULLS && p.peek(2).Kind == tokRParen {
 			p.advance()
 			p.advance()
-			p.advance()
-			return nil
+			return p.closeCall(start, call)
 		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwPOSITION:
-		// Single-pass parsing for SQL POSITION(substr IN str) and ordinary POSITION(a, b) calls.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// POSITION(substr IN str)
 		hasQuantifier := p.isFunctionSetQuantifier() &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwIN))
-		if hasQuantifier {
-			p.advance()
-		}
+			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwIN)) && takeQuantifier()
 		isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
 		startsBoolOnly := p.cur().Kind == tokBang ||
 			(p.cur().Kind == kwNOT && !p.isNotIdentifierContinuation())
@@ -1152,292 +1189,233 @@ func (p *Parser) parseSpecialKeywordCall(k TokenKind) error {
 			p.restore(cpExists)
 		}
 		if hasQuantifier || isNamed || startsBoolOnly {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
+			if err := argument(); err != nil {
+				return nil, err
 			}
-		} else {
-			if err := p.parseValueExpression(); err != nil {
-				return err
-			}
-			if p.isPositionInValueExpr() {
-				p.advance() // IN
-				if err := p.parseValueExpression(); err != nil {
-					return err
-				}
-				_, err := p.expect(tokRParen)
-				return err
-			}
-			if err := p.parseOptionalPredicate(); err != nil {
-				return err
-			}
-			if _, err := p.parseAndTailWithKind(false); err != nil {
-				return err
-			}
-			if _, err := p.parseOrTailWithKind(false); err != nil {
-				return err
-			}
+			break
 		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
+		argStart := p.cur().Start
+		arg, err := p.parseValueExpression()
+		if err != nil {
+			return nil, err
+		}
+		if p.isPositionInValueExpr() {
+			call.Args = append(call.Args, arg)
+			p.advance() // IN
+			if err := value(); err != nil {
+				return nil, err
 			}
+			return p.closeCall(start, call)
 		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
+		if arg, err = p.parseOptionalPredicate(argStart, arg); err != nil {
+			return nil, err
 		}
-		return p.parseFunctionCallSuffixes()
+		arg, _ = p.parseAndTailWithKind(argStart, arg, false)
+		arg, _ = p.parseOrTailWithKind(argStart, arg, false)
+		call.Args = append(call.Args, arg)
 
 	case kwEXTRACT:
-		// Single-pass parsing for SQL EXTRACT(field FROM src) and ordinary EXTRACT(a, b) calls.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// EXTRACT(field FROM src)
 		if p.cur().Kind.isIdentifier() && p.peek(1).Kind == kwFROM {
-			p.advanceName()
+			field := p.advanceName()
+			call.Args = append(call.Args, &ast.Keyword{Loc: p.from(field.Start), Word: field.Text})
 			p.advance()
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
 		if p.isFunctionSetQuantifier() {
-			p.advance()
+			takeQuantifier()
 		}
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
+		if err := argument(); err != nil {
+			return nil, err
 		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwSUBSTR, kwSUBSTRING:
-		// Single-pass parsing for both SQL SUBSTRING(s FROM pos [FOR len])
-		// and normal function calls SUBSTR(s, pos [, len]) without reparsing.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// SUBSTRING(s FROM pos [FOR len]) and SUBSTRING(s, pos FOR len)
 		hasQuantifier := p.isFunctionSetQuantifier() &&
-			!(p.isQuantifierAmbiguousWithOperand() && (p.hasKeywordAtDepthZero(1, kwFROM) || p.hasKeywordAtDepthZero(1, kwFOR)))
-		if hasQuantifier {
-			p.advance()
-		}
-		isVal1, err := p.parseFunctionArgumentWithKind()
+			!(p.isQuantifierAmbiguousWithOperand() && (p.hasKeywordAtDepthZero(1, kwFROM) || p.hasKeywordAtDepthZero(1, kwFOR))) && takeQuantifier()
+		arg, isVal1, err := p.parseFunctionArgumentWithKind()
 		if err != nil {
-			return err
+			return nil, err
 		}
+		call.Args = append(call.Args, arg)
 		if !hasQuantifier && isVal1 && p.match(kwFROM) {
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
 			if p.match(kwFOR, tokComma) {
-				if err := p.parseValueExpression(); err != nil {
-					return err
+				if err := value(); err != nil {
+					return nil, err
 				}
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
 		if p.match(tokComma) {
-			isVal2, err := p.parseFunctionArgumentWithKind()
+			arg, isVal2, err := p.parseFunctionArgumentWithKind()
 			if err != nil {
-				return err
+				return nil, err
 			}
+			call.Args = append(call.Args, arg)
 			if !hasQuantifier && isVal1 && isVal2 && p.match(kwFOR) {
-				if err := p.parseValueExpression(); err != nil {
-					return err
+				if err := value(); err != nil {
+					return nil, err
 				}
-				_, err := p.expect(tokRParen)
-				return err
-			}
-			for p.match(tokComma) {
-				if err := p.parseFunctionArgument(); err != nil {
-					return err
-				}
+				return p.closeCall(start, call)
 			}
 		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwTRIM:
-		// Single-pass parsing for both SQL TRIM([BOTH|LEADING|TRAILING] [chars] FROM str)
-		// and ordinary function calls TRIM(str [, chars]) to avoid exponential reparsing
-		// on deeply nested TRIM(TRIM(...)) expressions and preserve columns named
-		// `leading`, `trailing`, or `both`.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// TRIM([BOTH|LEADING|TRAILING] [chars] FROM str), where `leading`,
+		// `trailing`, and `both` can be columns, too.
 		if (p.cur().Kind == kwBOTH || p.cur().Kind == kwLEADING || p.cur().Kind == kwTRAILING) &&
 			p.startsTrimOptionForm() {
-			p.advance()
+			side := p.advance()
+			call.Args = append(call.Args, &ast.Keyword{Loc: p.from(side.Start), Word: side.Text})
 			if !p.startsTrimFromSeparator(true) {
-				if err := p.parseValueExpression(); err != nil {
-					return err
+				if err := value(); err != nil {
+					return nil, err
 				}
 			}
 			if _, err := p.expect(kwFROM); err != nil {
-				return err
+				return nil, err
 			}
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
 		if p.startsTrimFromSeparator(false) {
 			p.advance()
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
 		hasQuantifier := p.isFunctionSetQuantifier() &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwFROM))
-		if hasQuantifier {
-			p.advance()
-		}
-		isVal, err := p.parseFunctionArgumentWithKind()
+			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwFROM)) && takeQuantifier()
+		arg, isVal, err := p.parseFunctionArgumentWithKind()
 		if err != nil {
-			return err
+			return nil, err
 		}
+		call.Args = append(call.Args, arg)
 		if !hasQuantifier && isVal && p.cur().Kind == kwFROM && p.peek(1).Kind != tokRParen {
 			p.advance()
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwOVERLAY:
-		// Single-pass parsing for SQL OVERLAY(input PLACING replace FROM pos [FOR len])
-		// and ordinary comma-separated OVERLAY(input, replace, pos [, len]) calls
-		// without reparsing the first argument.
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
+		// OVERLAY(input PLACING replace FROM pos [FOR len])
 		hasQuantifier := p.isFunctionSetQuantifier() &&
 			p.peek(1).Kind != kwPLACING &&
-			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwPLACING))
-		if hasQuantifier {
-			p.advance()
-		}
-		isVal, err := p.parseFunctionArgumentWithKind()
+			!(p.isQuantifierAmbiguousWithOperand() && p.hasKeywordAtDepthZero(1, kwPLACING)) && takeQuantifier()
+		arg, isVal, err := p.parseFunctionArgumentWithKind()
 		if err != nil {
-			return err
+			return nil, err
 		}
+		call.Args = append(call.Args, arg)
 		if !hasQuantifier && isVal && p.match(kwPLACING) {
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
 			if _, err := p.expect(kwFROM); err != nil {
-				return err
+				return nil, err
 			}
-			if err := p.parseValueExpression(); err != nil {
-				return err
+			if err := value(); err != nil {
+				return nil, err
 			}
 			if p.match(kwFOR) {
-				if err := p.parseValueExpression(); err != nil {
-					return err
+				if err := value(); err != nil {
+					return nil, err
 				}
 			}
-			_, err := p.expect(tokRParen)
-			return err
+			return p.closeCall(start, call)
 		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
 
 	case kwTIMESTAMPADD, kwDATEADD, kwDATE_ADD, kwTIMESTAMPDIFF, kwDATEDIFF, kwDATE_DIFF, kwTIMEDIFF:
-		// Single-pass parsing for both 3-arg SQL TIMESTAMPADD/DATEDIFF(unit, a, b)
-		// and 2-arg function calls DATE_ADD(d, n) / DATEDIFF(d1, d2) without reparsing.
+		// TIMESTAMPADD/DATEDIFF(unit, a, b)
 		// Spark v4.0.5 rejects quoted string literals as the datetime unit in 3-arg forms
 		// (INVALID_PARAMETER_VALUE.DATETIME_UNIT).
-		p.advance()
-		p.advance()
-		if p.match(tokRParen) {
-			return p.parseFunctionCallSuffixes()
-		}
-		hasQuant := p.isFunctionSetQuantifier()
-		if hasQuant {
-			p.advance()
-		}
+		hasQuant := p.isFunctionSetQuantifier() && takeQuantifier()
 		firstIsStringLit := !hasQuant && p.isStringLit() && p.peek(1).Kind == tokComma
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
+		if err := argument(); err != nil {
+			return nil, err
 		}
-		argCount := 1
 		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
+			if err := argument(); err != nil {
+				return nil, err
 			}
-			argCount++
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
-		if argCount == 3 && firstIsStringLit {
-			return p.errorf("datetime unit parameter must be an unquoted unit keyword, not a string literal")
+		if len(call.Args) == 3 {
+			if firstIsStringLit {
+				return nil, p.errorf("datetime unit parameter must be an unquoted unit keyword, not a string literal")
+			}
+			if unit, ok := call.Args[0].(*ast.ColumnRef); ok && len(unit.Parts) == 1 {
+				call.Args[0] = &ast.Keyword{Loc: unit.Loc, Word: unit.Parts[0]}
+			}
 		}
-		return p.parseFunctionCallSuffixes()
+		return p.finishCall(start, call)
+
+	default:
+		return nil, p.errorf("unexpected special keyword %q", p.cur().Text)
 	}
-	return p.errorf("unexpected special keyword %q", p.cur().Text)
+	return p.parseCallRest(start, call)
 }
 
-func (p *Parser) parseParenthesizedPrimary() error {
+// parseCallRest parses the arguments of call after its first and what follows
+// them. The call starts at start.
+func (p *Parser) parseCallRest(start int, call *ast.Call) (ast.Expr, error) {
+	for p.match(tokComma) {
+		arg, err := p.parseFunctionArgument()
+		if err != nil {
+			return nil, err
+		}
+		call.Args = append(call.Args, arg)
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	return p.finishCall(start, call)
+}
+
+// closeCall parses the end of a form that nothing may follow.
+func (p *Parser) closeCall(start int, call *ast.Call) (ast.Expr, error) {
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	call.Loc = p.from(start)
+	return call, nil
+}
+
+// finishCall parses what follows the arguments of a call.
+func (p *Parser) finishCall(start int, call *ast.Call) (ast.Expr, error) {
+	if err := p.parseFunctionCallSuffixes(call); err != nil {
+		return nil, err
+	}
+	call.Loc = p.from(start)
+	return call, nil
+}
+
+func (p *Parser) parseParenthesizedPrimary() (ast.Expr, error) {
 	cp := p.save()
 
 	// 1. Multi-parameter lambda: (ident, ident+) -> expression
-	p.advance() // '('
+	start := p.advance().Start // '('
 	if p.cur().Kind.isIdentifier() {
-		p.advanceName()
-		if p.match(tokComma) {
-			ok := true
-			for {
-				if !p.cur().Kind.isIdentifier() {
-					ok = false
-					break
-				}
-				p.advanceName()
-				if !p.match(tokComma) {
-					break
-				}
-			}
-			if ok && p.match(tokRParen) && p.match(tokArrow) {
-				return p.parseExpression()
-			}
+		params := []string{unquoteIdentPart(p.advanceName().Text)}
+		for p.cur().Kind == tokComma && p.peek(1).Kind.isIdentifier() {
+			p.advance()
+			params = append(params, unquoteIdentPart(p.advanceName().Text))
+		}
+		if len(params) > 1 && p.match(tokRParen) && p.match(tokArrow) {
+			return p.parseLambdaBody(start, params...)
 		}
 	}
 	p.restore(cp)
@@ -1447,37 +1425,43 @@ func (p *Parser) parseParenthesizedPrimary() error {
 	// malformed queries like `SELECT ((SELECT 1 +))` fail in linear time.
 	p.advance() // '('
 	if p.startsWithCompleteParenQuery() {
-		if err := p.parseQuery(); err != nil {
-			return err
+		sub, err := p.parseSubqueryAfter(start)
+		if err != nil {
+			return nil, err
 		}
-		_, err := p.expect(tokRParen)
-		return err
+		return sub, nil
 	}
 
 	// 3. Single-pass parenthesized expression `(expr)` OR row constructor
 	// `(namedExpr, namedExpr+)` without reparsing the first element.
-	if err := p.parseExpression(); err != nil {
-		return err
+	itemStart := p.cur().Start
+	item, err := p.parseExpression()
+	if err != nil {
+		return nil, err
 	}
 	if p.match(tokRParen) {
-		return nil
+		return item, nil
 	}
-	if err := p.parseOptionalNamedExprAlias(); err != nil {
-		return err
+	if item, _, err = p.parseItemAlias(itemStart, item); err != nil {
+		return nil, err
 	}
 	if !p.match(tokComma) {
-		return p.errorf("expected ')' or ',' in parenthesized expression, got %q", p.cur().Text)
+		return nil, p.errorf("expected ')' or ',' in parenthesized expression, got %q", p.cur().Text)
 	}
-	for {
-		if err := p.parseNamedExpression(); err != nil {
-			return err
-		}
-		if !p.match(tokComma) {
-			break
-		}
+	return p.parseRowRest(start, item)
+}
+
+// parseRowRest parses the fields of a row after the first and its comma. The
+// row starts at start.
+func (p *Parser) parseRowRest(start int, first ast.Expr) (ast.Expr, error) {
+	rest, err := parseSeq(p, p.parseRowItem)
+	if err != nil {
+		return nil, err
 	}
-	_, err := p.expect(tokRParen)
-	return err
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	return &ast.Row{Loc: p.from(start), Items: append([]ast.Expr{first}, rest...)}, nil
 }
 
 func (p *Parser) isCaseColumnReference() bool {
@@ -1734,73 +1718,59 @@ func (p *Parser) hasCaseWhenAndEndAhead() bool {
 // parseCaseOrCaseFuncCall parses `CASE(...)` (either a function call or a simple
 // `CASE (expr) WHEN ... END` expression) in a single pass without reparsing the
 // parenthesized argument.
-func (p *Parser) parseCaseOrCaseFuncCall() error {
-	if _, err := p.expect(kwCASE); err != nil {
-		return err
+func (p *Parser) parseCaseOrCaseFuncCall() (ast.Expr, error) {
+	name, err := p.expect(kwCASE)
+	if err != nil {
+		return nil, err
 	}
-	if _, err := p.expect(tokLParen); err != nil {
-		return err
+	call := &ast.Call{Name: []string{name.Text}}
+	paren, err := p.expect(tokLParen)
+	if err != nil {
+		return nil, err
 	}
 	if p.match(tokRParen) {
-		return p.parseFunctionCallSuffixes()
+		return p.finishCall(name.Start, call)
 	}
-	if p.isFunctionSetQuantifier() {
-		p.advance()
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
+	hasQuantifier := p.isFunctionSetQuantifier()
+	if hasQuantifier {
+		call.Distinct = p.advance().Kind == kwDISTINCT
 	}
 	isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
-	if isNamed {
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
-		}
-		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-		}
-		if _, err := p.expect(tokRParen); err != nil {
-			return err
-		}
-		return p.parseFunctionCallSuffixes()
+	first, err := p.parseFunctionArgument()
+	if err != nil {
+		return nil, err
 	}
-	if err := p.parseExpression(); err != nil {
-		return err
+	call.Args = append(call.Args, first)
+	if hasQuantifier || isNamed {
+		return p.parseCallRest(name.Start, call)
 	}
 	if p.match(tokRParen) {
 		if p.cur().Kind == kwWHEN {
-			return p.parseCaseWhenTail()
+			return p.parseCaseWhenTail(name.Start, first)
 		}
-		return p.parseFunctionCallSuffixes()
+		return p.finishCall(name.Start, call)
 	}
 	// Multi-argument CASE(a, b, ...) function call or row constructor CASE (a, b) WHEN ... END.
 	for p.match(tokComma) {
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
+		arg, err := p.parseFunctionArgument()
+		if err != nil {
+			return nil, err
 		}
+		call.Args = append(call.Args, arg)
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
 	if p.cur().Kind == kwWHEN {
-		return p.parseCaseWhenTail()
+		return p.parseCaseWhenTail(name.Start, &ast.Row{Loc: p.from(paren.Start), Items: call.Args})
 	}
-	return p.parseFunctionCallSuffixes()
+	return p.finishCall(name.Start, call)
 }
 
-func (p *Parser) parseCaseExpression() error {
-	if _, err := p.expect(kwCASE); err != nil {
-		return err
+func (p *Parser) parseCaseExpression() (ast.Expr, error) {
+	start, err := p.expect(kwCASE)
+	if err != nil {
+		return nil, err
 	}
 	if n := len(p.openCaseRuns); n > 0 && p.openCaseRuns[n-1].parenDepth == p.parenDepth {
 		p.openCaseRuns[n-1].count++
@@ -1815,38 +1785,47 @@ func (p *Parser) parseCaseExpression() error {
 			p.openCaseRuns = p.openCaseRuns[:n-1]
 		}
 	}()
+	var operand ast.Expr
 	if p.cur().Kind != kwWHEN {
-		if err := p.parseExpression(); err != nil {
-			return err
+		if operand, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 	}
-	return p.parseCaseWhenTail()
+	return p.parseCaseWhenTail(start.Start, operand)
 }
 
-func (p *Parser) parseCaseWhenTail() error {
-	whenCount := 0
-	for p.match(kwWHEN) {
-		if err := p.parseExpression(); err != nil {
-			return err
+// parseCaseWhenTail parses the branches of the CASE that starts at start.
+func (p *Parser) parseCaseWhenTail(start int, operand ast.Expr) (ast.Expr, error) {
+	e := &ast.Case{Operand: operand}
+	var err error
+	for p.cur().Kind == kwWHEN {
+		when := &ast.When{}
+		whenStart := p.advance().Start
+		if when.Cond, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(kwTHEN); err != nil {
-			return err
+			return nil, err
 		}
-		if err := p.parseExpression(); err != nil {
-			return err
+		if when.Result, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
-		whenCount++
+		when.Loc = p.from(whenStart)
+		e.Whens = append(e.Whens, when)
 	}
-	if whenCount == 0 {
-		return p.errorf("expected WHEN in CASE expression")
+	if len(e.Whens) == 0 {
+		return nil, p.errorf("expected WHEN in CASE expression")
 	}
 	if p.match(kwELSE) {
-		if err := p.parseExpression(); err != nil {
-			return err
+		if e.Else, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 	}
-	_, err := p.expect(kwEND)
-	return err
+	if _, err := p.expect(kwEND); err != nil {
+		return nil, err
+	}
+	e.Loc = p.from(start)
+	return e, nil
 }
 
 func (p *Parser) canStartFunctionCall() bool {
@@ -1944,69 +1923,70 @@ func (p *Parser) startsTrimFromSeparator(hasOption bool) bool {
 	return true
 }
 
-func (p *Parser) parseFunctionCall() error {
+func (p *Parser) parseFunctionCall() (ast.Expr, error) {
+	start, first := p.cur().Start, p.pos
 	// Single-pass handling for IDENTIFIER(expr) vs IDENTIFIER(expr)(args) so
 	// deeply nested IDENTIFIER(IDENTIFIER(...)) never reparses its argument.
 	// Spark v4.0.5 rejects empty `IDENTIFIER()` with PARSE_SYNTAX_ERROR.
 	if p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen && !p.atIdentifierClausePart() {
-		p.advance()
+		call := &ast.Call{Name: []string{p.advance().Text}}
 		p.advance()
 		if p.cur().Kind == tokRParen {
-			return p.errorf("IDENTIFIER() requires an expression argument")
+			return nil, p.errorf("IDENTIFIER() requires an expression argument")
 		}
-		singlePlainArg := false
-		if p.isFunctionSetQuantifier() {
-			p.advance()
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-			for p.match(tokComma) {
-				if err := p.parseFunctionArgument(); err != nil {
-					return err
-				}
-			}
-		} else {
-			isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
-			if err := p.parseFunctionArgument(); err != nil {
-				return err
-			}
-			argCount := 1
-			for p.match(tokComma) {
-				if err := p.parseFunctionArgument(); err != nil {
-					return err
-				}
-				argCount++
-			}
-			singlePlainArg = !isNamed && argCount == 1
+		hasQuantifier := p.isFunctionSetQuantifier()
+		if hasQuantifier {
+			call.Distinct = p.advance().Kind == kwDISTINCT
+		}
+		isNamed := p.cur().Kind.isIdentifier() && p.peek(1).Kind == tokFatArrow
+		args, err := parseSeq(p, p.parseFunctionArgument)
+		if err != nil {
+			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
-			return err
+			return nil, err
 		}
-		if singlePlainArg && p.cur().Kind == tokLParen {
+		if hasQuantifier || isNamed || len(args) > 1 {
+			call.Args = args
+			return p.finishCall(start, call)
+		}
+		name := p.literalName(first, p.pos)
+		if p.cur().Kind == tokLParen {
 			// It was `IDENTIFIER(expr)` as functionName; now parse the actual call argument list.
-			if err := p.parseFunctionCallArgList(); err != nil {
-				return err
+			p.recordRoutineRef(NameFunction, name, p.from(start))
+			call = &ast.Call{Name: name}
+			if name == nil {
+				call.Computed = args[0]
 			}
+			if err := p.parseFunctionCallArgList(call); err != nil {
+				return nil, err
+			}
+			return p.finishCall(start, call)
 		}
-		return p.parseFunctionCallSuffixes()
+		// The name of a column, which nothing that follows a call follows.
+		ref, end := &ast.ColumnRef{Loc: p.from(start), Parts: name}, p.pos
+		if err := p.parseFunctionCallSuffixes(call); err != nil {
+			return nil, err
+		}
+		if p.pos == end {
+			return ref, nil
+		}
+		call.Loc, call.Args = p.from(start), args
+		return call, nil
 	}
 
-	start := p.pos
 	if _, err := p.parseQualifiedName(); err != nil {
-		return err
+		return nil, err
 	}
-	var parts []string
-	for i := start; i < p.pos; i += 2 {
-		parts = append(parts, unquoteIdentPart(p.toks[i].Text))
+	call := &ast.Call{Name: p.literalName(first, p.pos)}
+	p.recordRoutineRef(NameFunction, call.Name, p.from(start))
+	if err := p.parseFunctionCallArgList(call); err != nil {
+		return nil, err
 	}
-	p.recordRoutineRef(NameFunction, parts, Loc{Start: p.toks[start].Start, End: p.prevEnd()})
-	if err := p.parseFunctionCallArgList(); err != nil {
-		return err
-	}
-	return p.parseFunctionCallSuffixes()
+	return p.finishCall(start, call)
 }
 
-func (p *Parser) parseFunctionCallArgList() error {
+func (p *Parser) parseFunctionCallArgList(call *ast.Call) error {
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
@@ -2014,17 +1994,13 @@ func (p *Parser) parseFunctionCallArgList() error {
 		return nil
 	}
 	if p.isFunctionSetQuantifier() {
-		p.advance()
+		call.Distinct = p.advance().Kind == kwDISTINCT
 	}
-	if err := p.parseFunctionArgument(); err != nil {
+	var err error
+	if call.Args, err = parseSeq(p, p.parseFunctionArgument); err != nil {
 		return err
 	}
-	for p.match(tokComma) {
-		if err := p.parseFunctionArgument(); err != nil {
-			return err
-		}
-	}
-	_, err := p.expect(tokRParen)
+	_, err = p.expect(tokRParen)
 	return err
 }
 
@@ -2081,7 +2057,8 @@ func (p *Parser) endsParenWithIgnoreNulls() bool {
 		p.peek(closeOff-1).Kind == kwNULLS
 }
 
-func (p *Parser) parseFunctionCallSuffixes() error {
+func (p *Parser) parseFunctionCallSuffixes(call *ast.Call) error {
+	var err error
 	// Optional WITHIN GROUP (ORDER BY sortItem (COMMA sortItem)*)
 	if p.cur().Kind == kwWITHIN && p.peek(1).Kind == kwGROUP {
 		p.advance()
@@ -2095,7 +2072,7 @@ func (p *Parser) parseFunctionCallSuffixes() error {
 		if _, err := p.expect(kwBY); err != nil {
 			return err
 		}
-		if err := p.parseSortItemList(); err != nil {
+		if call.WithinGroup, err = p.parseSortItemList(); err != nil {
 			return err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -2109,7 +2086,7 @@ func (p *Parser) parseFunctionCallSuffixes() error {
 		if _, err := p.expect(kwWHERE); err != nil {
 			return err
 		}
-		if err := p.parseBooleanExpression(); err != nil {
+		if call.Filter, err = p.parseBooleanExpression(); err != nil {
 			return err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -2131,13 +2108,15 @@ func (p *Parser) parseFunctionCallSuffixes() error {
 		if canStartWindow {
 			cpOver := p.save()
 			p.advance()
-			if err := p.parseWindowSpec(); err != nil {
+			spec, _, err := p.parseWindowSpec()
+			if err != nil {
 				if p.isStatementEnd() || p.cur().Kind == tokComma || p.cur().Kind == tokRParen {
 					p.restore(cpOver)
 					return nil
 				}
 				return err
 			}
+			call.Over = spec
 			p.windowSpecSeen = true
 		}
 	}

@@ -1,10 +1,14 @@
 package parser
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
+)
 
 func (p *Parser) parseDMLWithCTEs() (Statement, error) {
 	start := p.cur().Start
-	if err := p.parseCTEs(); err != nil {
+	if _, _, err := p.parseCTEs(); err != nil {
 		return nil, err
 	}
 	stmt, err := p.parseDMLStatementNoWith()
@@ -41,14 +45,14 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	target, err := p.parseInsertIntoWithTable(true)
 	if err == nil {
 		if err = p.parseInsertSource(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 	}
 	if !ambiguous {
 		if err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	p.restore(cp)
 	target, err = p.parseInsertIntoWithTable(false)
@@ -58,14 +62,14 @@ func (p *Parser) parseSingleInsertQuery() (Statement, error) {
 	if err := p.parseInsertSource(); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtInsert, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 	start := p.cur().Start
 	prev := p.inMultiInsertFrom
 	p.inMultiInsertFrom = true
-	err := p.parseFromClause()
+	_, err := p.parseFromClause()
 	p.inMultiInsertFrom = prev
 	if err != nil {
 		return nil, err
@@ -76,14 +80,14 @@ func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 		ambiguous := p.hasAmbiguousInsertTableTarget()
 		_, err := p.parseInsertIntoWithTable(true)
 		if err == nil {
-			err = p.parseFromStatementBody()
+			_, err = p.parseFromStatementBody()
 		}
 		if (err != nil || (!p.isStatementEnd() && p.cur().Kind != kwINSERT)) && ambiguous {
 			p.restore(cp)
 			if _, err = p.parseInsertIntoWithTable(false); err != nil {
 				return nil, err
 			}
-			if err = p.parseFromStatementBody(); err != nil {
+			if _, err = p.parseFromStatementBody(); err != nil {
 				return nil, err
 			}
 		} else if err != nil {
@@ -94,7 +98,7 @@ func (p *Parser) parseMultiInsertQuery() (Statement, error) {
 	if count == 0 {
 		return nil, p.errorf("expected INSERT in multi-insert query")
 	}
-	return &ParsedStmt{Kind: StmtMultiInsert, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMultiInsert, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // hasAmbiguousInsertTableTarget reports whether `INSERT (INTO|OVERWRITE) TABLE <kw>`
@@ -245,7 +249,7 @@ func (p *Parser) parseInsertIntoWithTable(allowOptionalTable bool) (string, erro
 			p.advance()
 		} else if p.cur().Kind == tokLParen {
 			cp := p.save()
-			if err := p.parseIdentifierList(); err == nil && p.looksLikeQueryStart() {
+			if _, err := p.parseIdentifierList(); err == nil && p.looksLikeQueryStart() {
 				// column list before query
 			} else {
 				p.restore(cp)
@@ -308,7 +312,7 @@ func (p *Parser) parseInsertColumns() error {
 		return nil
 	}
 	cp := p.save()
-	if err := p.parseIdentifierList(); err != nil {
+	if _, err := p.parseIdentifierList(); err != nil {
 		p.restore(cp)
 		return nil
 	}
@@ -344,7 +348,8 @@ func (p *Parser) parseInsertReplace() error {
 		return err
 	}
 	if p.match(kwUSING) {
-		return p.parseIdentifierList()
+		_, err := p.parseIdentifierList()
+		return err
 	}
 	if p.replaceOn = p.match(kwON); !p.replaceOn && !p.match(kwWHERE) {
 		return p.errorf("expected WHERE, USING or ON after REPLACE, got %q", p.cur().Text)
@@ -352,7 +357,8 @@ func (p *Parser) parseInsertReplace() error {
 	prev := p.sourceParen
 	p.sourceParen = p.findSourceParen()
 	defer func() { p.sourceParen = prev }()
-	return p.parseBooleanExpression()
+	_, err := p.parseBooleanExpression()
+	return err
 }
 
 // findSourceParen returns the position of the parenthesis that opens the
@@ -393,16 +399,18 @@ func (p *Parser) parseInsertSource() error {
 		}
 	}
 	replaceOn := p.replaceOn
-	if err := p.parseQuery(); err != nil {
+	if _, err := p.parseQuery(); err != nil {
 		return err
 	}
 	if p.pos != end || p.isStatementEnd() || p.flowInsert != notFlowInsert {
 		return nil
 	}
 	if replaceOn {
-		return p.parseDMLTableAlias()
+		_, err := p.parseDMLTableAlias()
+		return err
 	}
-	return p.parseTableAlias()
+	_, err := p.parseTableAlias()
+	return err
 }
 
 // isOptionalInsertTableKeyword reports whether `TABLE` after `INSERT INTO` or
@@ -447,15 +455,15 @@ func (p *Parser) parseDeleteFromTable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseDMLTableAlias(); err != nil {
+	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
+		if _, err := p.parseWhereClause(); err != nil {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtDelete, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtDelete, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseUpdateTable() (Statement, error) {
@@ -467,7 +475,7 @@ func (p *Parser) parseUpdateTable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseDMLTableAlias(); err != nil {
+	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwSET); err != nil {
@@ -477,11 +485,11 @@ func (p *Parser) parseUpdateTable() (Statement, error) {
 		return nil, err
 	}
 	if p.cur().Kind == kwWHERE {
-		if err := p.parseWhereClause(); err != nil {
+		if _, err := p.parseWhereClause(); err != nil {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtUpdate, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtUpdate, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseAssignmentList() error {
@@ -503,7 +511,8 @@ func (p *Parser) parseAssignment() error {
 	if _, err := p.expect(tokEq); err != nil {
 		return err
 	}
-	return p.parseExpression()
+	_, err := p.parseExpression()
+	return err
 }
 
 func (p *Parser) parseMergeIntoTable() (Statement, error) {
@@ -526,14 +535,14 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := p.parseDMLTableAlias(); err != nil {
+	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwUSING); err != nil {
 		return nil, err
 	}
 	if p.match(tokLParen) {
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
 		if _, err := p.expect(tokRParen); err != nil {
@@ -544,13 +553,13 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 			return nil, err
 		}
 	}
-	if err := p.parseDMLTableAlias(); err != nil {
+	if _, err := p.parseDMLTableAlias(); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwON); err != nil {
 		return nil, err
 	}
-	if err := p.parseBooleanExpression(); err != nil {
+	if _, err := p.parseBooleanExpression(); err != nil {
 		return nil, err
 	}
 	// matchedClause* notMatchedClause* notMatchedBySourceClause*
@@ -567,7 +576,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 		hasCond := false
 		if p.match(kwAND) {
 			hasCond = true
-			if err := p.parseBooleanExpression(); err != nil {
+			if _, err := p.parseBooleanExpression(); err != nil {
 				return nil, err
 			}
 		}
@@ -596,7 +605,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 		hasCond := false
 		if p.match(kwAND) {
 			hasCond = true
-			if err := p.parseBooleanExpression(); err != nil {
+			if _, err := p.parseBooleanExpression(); err != nil {
 				return nil, err
 			}
 		}
@@ -623,7 +632,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 		hasCond := false
 		if p.match(kwAND) {
 			hasCond = true
-			if err := p.parseBooleanExpression(); err != nil {
+			if _, err := p.parseBooleanExpression(); err != nil {
 				return nil, err
 			}
 		}
@@ -639,7 +648,7 @@ func (p *Parser) parseMergeIntoTable() (Statement, error) {
 	if whenCount == 0 {
 		return nil, p.errorf("MERGE statement requires at least one WHEN clause")
 	}
-	return &ParsedStmt{Kind: StmtMerge, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtMerge, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // isNotAt reports whether the token at offset is MERGE's errorCapturingNot
@@ -671,7 +680,8 @@ func (p *Parser) parseOptionalStarExcept() error {
 	if p.cur().Kind != kwEXCEPT {
 		return nil
 	}
-	return p.parseExceptClause()
+	_, err := p.parseExceptClause()
+	return err
 }
 
 func (p *Parser) parseNotMatchedAction() error {
@@ -705,12 +715,12 @@ func (p *Parser) parseNotMatchedAction() error {
 		return err
 	}
 	valCount := 0
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return err
 	}
 	valCount++
 	for p.match(tokComma) {
-		if err := p.parseExpression(); err != nil {
+		if _, err := p.parseExpression(); err != nil {
 			return err
 		}
 		valCount++
@@ -768,7 +778,7 @@ func (p *Parser) parseLoadData() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtLoadData, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtLoadData, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseTruncateTable() (Statement, error) {
@@ -788,5 +798,5 @@ func (p *Parser) parseTruncateTable() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtTruncate, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtTruncate, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }

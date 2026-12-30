@@ -4,6 +4,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 // What Databricks adds to a relation of the FROM clause: streams, table
@@ -35,10 +37,10 @@ func (p *Parser) atRelationClause() bool {
 
 // parseRelationAlias parses the alias of a relation, before which a WATERMARK
 // clause may come.
-func (p *Parser) parseRelationAlias() error {
+func (p *Parser) parseRelationAlias() (*ast.TableAlias, error) {
 	if p.atWatermark() {
 		if err := p.parseWatermark(); err != nil {
-			return err
+			return nil, err
 		}
 	}
 	return p.parseTableAlias()
@@ -73,7 +75,7 @@ func (p *Parser) parseWatermark() error {
 	if err := p.expectWords("WATERMARK"); err != nil {
 		return err
 	}
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return err
 	}
 	if p.match(kwAS) {
@@ -111,7 +113,7 @@ func (p *Parser) parseWatermark() error {
 // parseTableSuffix parses what may follow a table's name: its version, its
 // options, a sample, a watermark and an alias (sql-ref-names-table-name,
 // delta-history).
-func (p *Parser) parseTableSuffix() error {
+func (p *Parser) parseTableSuffix(table *ast.Table) error {
 	if !p.matchTableVersion() && p.isTemporalClauseStart() {
 		if err := p.parseTemporalClause(); err != nil {
 			return err
@@ -122,12 +124,10 @@ func (p *Parser) parseTableSuffix() error {
 			return err
 		}
 	}
-	if p.cur().Kind == kwTABLESAMPLE && p.peek(1).Kind == tokLParen {
-		if err := p.parseSample(); err != nil {
-			return err
-		}
-	}
-	return p.parseRelationAlias()
+	var err error
+	table.Alias, err = p.parseSampleAndAlias()
+	table.Loc.End = p.prevEnd()
+	return err
 }
 
 // parseTableOptions parses WITH (CREDENTIAL name), as a path takes it, or
@@ -154,22 +154,27 @@ func (p *Parser) atStream() bool {
 
 // parseStream parses STREAM table [WITH (option)] or STREAM function(...)
 // (sql-ref-streaming). It reports whether the relation is a function.
-func (p *Parser) parseStream() (bool, error) {
-	p.advance()
+func (p *Parser) parseStream() (ast.Relation, bool, error) {
+	start := p.advance().Start
 	if p.canStartFunctionCall() {
 		return p.parseFunctionTable()
 	}
-	if err := p.parseTableRef(); err != nil {
-		return false, err
+	table, err := p.parseTableRef()
+	if err != nil {
+		return nil, false, err
 	}
 	if p.cur().Kind == kwWITH && p.peek(1).Kind == tokLParen {
 		p.advance()
 		p.advance()
 		if err := p.parseStreamOptions(); err != nil {
-			return false, err
+			return nil, false, err
 		}
 	}
-	return false, p.parseRelationAlias()
+	if table.Alias, err = p.parseRelationAlias(); err != nil {
+		return nil, false, err
+	}
+	table.Loc = p.from(start)
+	return table, false, nil
 }
 
 // streamOptions are the keys STREAM table WITH (...) takes; the workspace
@@ -216,21 +221,21 @@ func (p *Parser) atNearest() bool {
 
 // parseNearest parses (APPROX | EXACT) NEAREST [k] BY (DISTANCE | SIMILARITY)
 // expr (sql-ref-syntax-qry-select-join).
-func (p *Parser) parseNearest(jt joinKind, lateral bool) error {
-	if jt != joinInner && jt != joinLeftOuter {
-		return p.errorf("NEAREST BY is only supported for INNER and LEFT OUTER joins")
+func (p *Parser) parseNearest(kind ast.JoinKind, lateral bool) (ast.Expr, error) {
+	if kind != ast.JoinInner && kind != ast.JoinLeft {
+		return nil, p.errorf("NEAREST BY is only supported for INNER and LEFT OUTER joins")
 	}
 	if lateral {
-		return p.errorf("LATERAL cannot be combined with NEAREST BY")
+		return nil, p.errorf("LATERAL cannot be combined with NEAREST BY")
 	}
 	p.advance()
 	p.advance()
 	p.match(tokInt)
 	if err := p.expectWords("BY"); err != nil {
-		return err
+		return nil, err
 	}
 	if !p.matchAnyWord("DISTANCE", "SIMILARITY") {
-		return p.errorf("expected DISTANCE or SIMILARITY, got %q", p.cur().Text)
+		return nil, p.errorf("expected DISTANCE or SIMILARITY, got %q", p.cur().Text)
 	}
 	return p.parseExpression()
 }
@@ -238,51 +243,60 @@ func (p *Parser) parseNearest(jt joinKind, lateral bool) error {
 // parseBinBy parses BIN BY (RANGE start TO end BIN WIDTH width [ALIGN TO
 // origin] DISTRIBUTE UNIFORM (columns) [BIN_START AS name] [BIN_END AS name]
 // [BIN_DISTRIBUTE_RATIO AS name]) [alias] (sql-ref-syntax-qry-select-bin-by).
-func (p *Parser) parseBinBy() error {
+func (p *Parser) parseBinBy(start int, input ast.Relation) (*ast.BinBy, error) {
+	bin := &ast.BinBy{Input: input}
+	var err error
 	if err := p.expectWords("BIN", "BY", "(", "RANGE"); err != nil {
-		return err
+		return nil, err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
-		return err
+	if bin.Start, err = p.columnOf(p.parseMultipartIdentifier); err != nil {
+		return nil, err
 	}
 	if err := p.expectWords("TO"); err != nil {
-		return err
+		return nil, err
 	}
-	if _, err := p.parseMultipartIdentifier(); err != nil {
-		return err
+	if bin.End, err = p.columnOf(p.parseMultipartIdentifier); err != nil {
+		return nil, err
 	}
 	if err := p.expectWords("BIN", "WIDTH"); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseExpression(); err != nil {
-		return err
+	if bin.Width, err = p.parseExpression(); err != nil {
+		return nil, err
 	}
 	if p.matchWords("ALIGN", "TO") {
-		if err := p.parseExpression(); err != nil {
-			return err
+		if bin.Origin, err = p.parseExpression(); err != nil {
+			return nil, err
 		}
 	}
 	if err := p.expectWords("DISTRIBUTE", "UNIFORM"); err != nil {
-		return err
+		return nil, err
 	}
-	if err := p.parseMultipartIdentifierParenList(); err != nil {
-		return err
+	if bin.Distribute, err = p.parseMultipartIdentifierParenList(); err != nil {
+		return nil, err
 	}
-	for _, column := range []string{"BIN_START", "BIN_END", "BIN_DISTRIBUTE_RATIO"} {
-		if !p.matchWords(column) {
+	for _, column := range []struct {
+		word string
+		name *string
+	}{{"BIN_START", &bin.BinStart}, {"BIN_END", &bin.BinEnd}, {"BIN_DISTRIBUTE_RATIO", &bin.BinRatio}} {
+		if !p.matchWords(column.word) {
 			continue
 		}
 		if err := p.expectWords("AS"); err != nil {
-			return err
+			return nil, err
 		}
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-			return err
+		if *column.name, err = p.nameOf(p.parseErrorCapturingIdentifier); err != nil {
+			return nil, err
 		}
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
-	return p.parseDMLTableAlias()
+	if bin.Alias, err = p.parseDMLTableAlias(); err != nil {
+		return nil, err
+	}
+	bin.Loc = p.from(start)
+	return bin, nil
 }
 
 // matchRecognizeWords are the words a MATCH_RECOGNIZE body can start with.
@@ -299,44 +313,51 @@ func (p *Parser) atMatchRecognize() bool {
 
 // parseMatchRecognize parses MATCH_RECOGNIZE
 // (sql-ref-syntax-qry-select-match-recognize).
-func (p *Parser) parseMatchRecognize() error {
+func (p *Parser) parseMatchRecognize(start int, input ast.Relation) (*ast.MatchRecognize, error) {
+	match := &ast.MatchRecognize{Input: input}
+	var err error
 	p.hasConditions = true
 	if err := p.expectWords("MATCH_RECOGNIZE", "("); err != nil {
-		return err
+		return nil, err
 	}
 	if p.matchWords("PARTITION", "BY") {
-		if err := p.parseMultipartIdentifierList(); err != nil {
-			return err
+		if match.PartitionBy, err = p.parseMultipartIdentifierList(); err != nil {
+			return nil, err
 		}
 	}
 	if p.matchWords("ORDER", "BY") {
-		if err := p.parseSortItemList(); err != nil {
-			return err
+		if match.OrderBy, err = p.parseSortItemList(); err != nil {
+			return nil, err
 		}
 	}
 	if p.matchWords("MEASURES") {
-		for {
-			if err := p.parseExpression(); err != nil {
-				return err
+		match.Measures, err = parseSeq(p, func() (*ast.NamedExpr, error) {
+			start := p.cur().Start
+			value, err := p.parseExpression()
+			if err != nil {
+				return nil, err
 			}
 			if err := p.expectWords("AS"); err != nil {
-				return err
+				return nil, err
 			}
-			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
+			name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+			if err != nil {
+				return nil, err
 			}
-			if !p.match(tokComma) {
-				break
-			}
+			return &ast.NamedExpr{Loc: p.from(start), Expr: value, Alias: name}, nil
+		})
+		if err != nil {
+			return nil, err
 		}
 	}
 	if p.matchWords("ONE") {
 		if err := p.expectWords("ROW", "PER", "MATCH"); err != nil {
-			return err
+			return nil, err
 		}
 	} else if p.matchWords("ALL") {
+		match.AllRows = true
 		if err := p.expectWords("ROWS", "PER", "MATCH"); err != nil {
-			return err
+			return nil, err
 		}
 		if !p.matchWords("SHOW", "EMPTY", "MATCHES") && !p.matchWords("OMIT", "EMPTY", "MATCHES") {
 			p.matchWords("WITH", "UNMATCHED", "ROWS")
@@ -344,39 +365,39 @@ func (p *Parser) parseMatchRecognize() error {
 	}
 	if p.matchWords("AFTER") {
 		if err := p.expectWords("MATCH", "SKIP"); err != nil {
-			return err
+			return nil, err
 		}
 		if !p.matchWords("PAST", "LAST", "ROW") && !p.matchWords("TO", "NEXT", "ROW") {
 			if err := p.expectWords("TO"); err != nil {
-				return err
+				return nil, err
 			}
 			if !p.match(kwFIRST, kwLAST) {
-				return p.errorf("expected FIRST or LAST, got %q", p.cur().Text)
+				return nil, p.errorf("expected FIRST or LAST, got %q", p.cur().Text)
 			}
 			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
+				return nil, err
 			}
 		}
 	}
 	if err := p.expectWords("PATTERN", "("); err != nil {
-		return err
+		return nil, err
 	}
 	if err := p.parseRowPattern(); err != nil {
-		return err
+		return nil, err
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
 	if p.matchWords("SUBSET") {
 		for {
 			if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-				return err
+				return nil, err
 			}
 			if _, err := p.expect(tokEq); err != nil {
-				return err
+				return nil, err
 			}
-			if err := p.parseIdentifierList(); err != nil {
-				return err
+			if _, err := p.parseIdentifierList(); err != nil {
+				return nil, err
 			}
 			if !p.match(tokComma) {
 				break
@@ -384,26 +405,34 @@ func (p *Parser) parseMatchRecognize() error {
 		}
 	}
 	if err := p.expectWords("DEFINE"); err != nil {
-		return err
+		return nil, err
 	}
-	for {
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
-			return err
+	match.Define, err = parseSeq(p, func() (*ast.NamedExpr, error) {
+		start := p.cur().Start
+		name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+		if err != nil {
+			return nil, err
 		}
 		if err := p.expectWords("AS"); err != nil {
-			return err
+			return nil, err
 		}
-		if err := p.parseExpression(); err != nil {
-			return err
+		cond, err := p.parseExpression()
+		if err != nil {
+			return nil, err
 		}
-		if !p.match(tokComma) {
-			break
-		}
+		return &ast.NamedExpr{Loc: p.from(start), Expr: cond, Alias: name}, nil
+	})
+	if err != nil {
+		return nil, err
 	}
 	if _, err := p.expect(tokRParen); err != nil {
-		return err
+		return nil, err
 	}
-	return p.parseDMLTableAlias()
+	if match.Alias, err = p.parseDMLTableAlias(); err != nil {
+		return nil, err
+	}
+	match.Loc = p.from(start)
+	return match, nil
 }
 
 // parseRowPattern parses the alternatives of a row pattern, each a sequence

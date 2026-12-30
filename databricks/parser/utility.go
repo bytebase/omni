@@ -3,6 +3,8 @@ package parser
 import (
 	"slices"
 	"strings"
+
+	"github.com/bytebase/omni/databricks/ast"
 )
 
 func (p *Parser) parseUse() (Statement, error) {
@@ -14,7 +16,7 @@ func (p *Parser) parseUse() (Statement, error) {
 		cp := p.save()
 		p.advance()
 		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtUse, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtUse, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
@@ -30,7 +32,7 @@ func (p *Parser) parseUse() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtUse, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtUse, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) isStatementEndAt(offset int) bool {
@@ -50,7 +52,7 @@ func (p *Parser) parseSetCatalog() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtSetCatalog, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtSetCatalog, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // parseCatalogToUse parses what USE CATALOG and SET CATALOG name: a catalog,
@@ -63,7 +65,8 @@ func (p *Parser) parseCatalogToUse() (string, error) {
 		return err
 	}, func() error {
 		target = ""
-		return p.parseExpression()
+		_, err := p.parseExpression()
+		return err
 	})
 	return target, err
 }
@@ -89,7 +92,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 	if p.match(kwRESET) {
 		afterResetPos := p.prevEnd()
 		if p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtReset, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtReset, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		for !p.isStatementEnd() {
 			p.advanceName()
@@ -99,7 +102,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 		if !isValidSparkSetKey(raw) {
 			return nil, p.errorf("invalid configuration key %q in RESET statement", raw)
 		}
-		return &ParsedStmt{Kind: StmtReset, Loc: Loc{Start: start, End: endPos}}, nil
+		return &ParsedStmt{Kind: StmtReset, Loc: ast.Loc{Start: start, End: endPos}}, nil
 	}
 
 	if _, err := p.expect(kwSET); err != nil {
@@ -107,7 +110,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 	}
 	afterSetPos := p.prevEnd()
 	if p.isStatementEnd() {
-		return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 
 	// SET ROLE ... is rejected by Spark v4.0.5 (INVALID_STATEMENT_OR_CLAUSE).
@@ -131,10 +134,10 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 			if months != 0 || micros%1_000_000 != 0 || micros < -maxOffsetUS || micros > maxOffsetUS {
 				return nil, p.errorf("timezone interval offset must be a whole number of seconds in [-18:00, +18:00]")
 			}
-			return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		if p.match(kwLOCAL) || p.parseStringLit() == nil {
-			return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		return nil, p.errorf("invalid timezone in SET TIME ZONE")
 	}
@@ -147,7 +150,7 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 		p.peek(1).Kind != tokEq && !p.isStatementEndAt(1) {
 		p.advance()
 		if p.match(tokLParen) {
-			if err := p.parseMultipartIdentifierList(); err != nil {
+			if _, err := p.parseMultipartIdentifierList(); err != nil {
 				return nil, err
 			}
 			if _, err := p.expect(tokRParen); err != nil {
@@ -159,18 +162,18 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 			if _, err := p.expect(tokLParen); err != nil {
 				return nil, err
 			}
-			if err := p.parseQuery(); err != nil {
+			if _, err := p.parseQuery(); err != nil {
 				return nil, err
 			}
 			if _, err := p.expect(tokRParen); err != nil {
 				return nil, err
 			}
-			return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		if err := p.parseAssignmentList(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 
 	if ok, err := p.parseSetSession(); err != nil {
@@ -190,12 +193,12 @@ func (p *Parser) parseSetResetStatement() (Statement, error) {
 	endPos := p.prevEnd()
 	raw := strings.TrimSpace(p.src[afterSetPos:endPos])
 	if raw == "" || raw == "-v" {
-		return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: endPos}}, nil
+		return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: endPos}}, nil
 	}
 	if !isValidSparkSetTail(raw) {
 		return nil, p.errorf("invalid SET syntax %q; expected 'SET', 'SET key', or 'SET key=value'", raw)
 	}
-	return &ParsedStmt{Kind: StmtSet, Loc: Loc{Start: start, End: endPos}}, nil
+	return &ParsedStmt{Kind: StmtSet, Loc: ast.Loc{Start: start, End: endPos}}, nil
 }
 
 // parseSetSession parses the SET statements Databricks adds: COLLATION,
@@ -362,7 +365,7 @@ func (p *Parser) parseAnalyze() (Statement, error) {
 				return nil, p.errorf("expected NOSCAN after COMPUTE STATISTICS, got %q", p.cur().Text)
 			}
 		}
-		return &ParsedStmt{Kind: StmtAnalyze, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtAnalyze, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	if _, err := p.expect(kwTABLE); err != nil {
 		return nil, err
@@ -393,11 +396,11 @@ func (p *Parser) parseAnalyze() (Statement, error) {
 		p.advance()
 		if p.match(kwALL) {
 			if _, err := p.expect(kwCOLUMNS); err == nil {
-				return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+				return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 			}
 		} else if p.match(kwCOLUMNS) {
-			if err := p.parseIdentifierSeq(); err == nil {
-				return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			if _, err := p.parseIdentifierSeq(); err == nil {
+				return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 			}
 		}
 		p.restore(cp)
@@ -409,7 +412,7 @@ func (p *Parser) parseAnalyze() (Statement, error) {
 			return nil, p.errorf("expected NOSCAN after COMPUTE STATISTICS, got %q", p.cur().Text)
 		}
 	}
-	return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtAnalyze, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseExplain() (Statement, error) {
@@ -433,7 +436,7 @@ func (p *Parser) parseExplain() (Statement, error) {
 		Kind:        StmtExplain,
 		ExplainMode: mode,
 		Inner:       inner,
-		Loc:         Loc{Start: start, End: p.prevEnd()},
+		Loc:         ast.Loc{Start: start, End: p.prevEnd()},
 	}, nil
 }
 
@@ -592,7 +595,7 @@ func (p *Parser) parseShow() (Statement, error) {
 		return nil, p.errorf("unexpected token %q after SHOW", p.cur().Text)
 	}
 
-	return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtShow, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseShowFunctionsTail(start int) (Statement, error) {
@@ -625,7 +628,7 @@ func (p *Parser) parseShowFunctionsTail(start int) (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtShow, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtShow, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseDescribe() (Statement, error) {
@@ -642,7 +645,7 @@ func (p *Parser) parseDescribe() (Statement, error) {
 			p.advance()
 		}
 		if err := p.parseDescribeFuncName(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtDescribe, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
@@ -654,7 +657,7 @@ func (p *Parser) parseDescribe() (Statement, error) {
 			p.advance()
 		}
 		if target, err := p.parseIdentifierReference(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
@@ -676,15 +679,15 @@ func (p *Parser) parseDescribe() (Statement, error) {
 	// 3. DESCRIBE QUERY? query
 	if p.cur().Kind == kwQUERY {
 		p.advance()
-		if err := p.parseQuery(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		if _, err := p.parseQuery(); err == nil && p.isStatementEnd() {
+			return &ParsedStmt{Kind: StmtDescribe, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
 	if p.looksLikeQueryStart() && p.cur().Kind != kwTABLE &&
 		!(p.peek(1).Kind == kwPARTITION && p.peek(2).Kind == tokLParen) {
-		if err := p.parseQuery(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		if _, err := p.parseQuery(); err == nil && p.isStatementEnd() {
+			return &ParsedStmt{Kind: StmtDescribe, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
@@ -696,19 +699,19 @@ func (p *Parser) parseDescribe() (Statement, error) {
 		!(p.peek(1).Kind == kwPARTITION && p.peek(2).Kind == tokLParen) {
 		p.advance()
 		if target, ok := p.tryParseDescribeRelationBody(); ok {
-			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
 	if target, ok := p.tryParseDescribeRelationBody(); ok {
-		return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtDescribe, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	p.restore(cp)
 
 	// Fallback: DESCRIBE TABLE identRef ... as query (`TABLE identRef` with set/pipe/organization clauses).
 	if hasTable {
-		if err := p.parseQuery(); err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtDescribe, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		if _, err := p.parseQuery(); err == nil && p.isStatementEnd() {
+			return &ParsedStmt{Kind: StmtDescribe, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 	}
@@ -780,7 +783,7 @@ func (p *Parser) parseDescribeFuncName() error {
 	if p.atStringLit() {
 		return p.parseStringLit()
 	}
-	if p.isComparisonOp() || p.isDescribeOp() {
+	if slices.Contains(comparisonOps, p.cur().Kind) || p.isDescribeOp() {
 		p.advance()
 		return nil
 	}
@@ -821,7 +824,7 @@ func (p *Parser) parseRefresh() (Statement, error) {
 		p.advance()
 		target, err := p.parseIdentifierReference()
 		if err == nil && p.isStatementEnd() {
-			return &ParsedStmt{Kind: StmtRefresh, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+			return &ParsedStmt{Kind: StmtRefresh, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 		}
 		p.restore(cp)
 		if p.inCompound {
@@ -835,7 +838,7 @@ func (p *Parser) parseRefresh() (Statement, error) {
 		if err := p.parseStringLit(); err != nil {
 			return nil, err
 		}
-		return &ParsedStmt{Kind: StmtRefresh, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtRefresh, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	// Spark v4.0.5 `REFRESH .*?` accepts trailing top-level `;` (e.g. `REFRESH;`,
 	// `REFRESH;;`) by capturing `;` as the resource path, while rejecting bare
@@ -843,7 +846,7 @@ func (p *Parser) parseRefresh() (Statement, error) {
 	// BEGIN ... END compound bodies).
 	if !p.inCompound && p.cur().Kind == tokSemicolon {
 		p.advance()
-		return &ParsedStmt{Kind: StmtRefresh, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+		return &ParsedStmt{Kind: StmtRefresh, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 	}
 	if p.isStatementEnd() {
 		return nil, p.errorf("resource path cannot be empty in REFRESH statement")
@@ -860,7 +863,7 @@ func (p *Parser) parseRefresh() (Statement, error) {
 	if rawPath == "" || strings.ContainsAny(rawPath, " \t\n\r") {
 		return nil, p.errorf("unquoted REFRESH resource path %q cannot contain whitespace", rawPath)
 	}
-	return &ParsedStmt{Kind: StmtRefresh, Loc: Loc{Start: start, End: endPos}}, nil
+	return &ParsedStmt{Kind: StmtRefresh, Loc: ast.Loc{Start: start, End: endPos}}, nil
 }
 
 func (p *Parser) parseCacheTable() (Statement, error) {
@@ -885,11 +888,11 @@ func (p *Parser) parseCacheTable() (Statement, error) {
 		if isQualifiedIdent(target) {
 			return nil, p.errorf("CACHE TABLE AS SELECT cannot specify a qualified table name %q", target)
 		}
-		if err := p.parseQuery(); err != nil {
+		if _, err := p.parseQuery(); err != nil {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtCache, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCache, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseUncacheTable() (Statement, error) {
@@ -905,7 +908,7 @@ func (p *Parser) parseUncacheTable() (Statement, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtUncache, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtUncache, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseClearCache() (Statement, error) {
@@ -916,7 +919,7 @@ func (p *Parser) parseClearCache() (Statement, error) {
 	if _, err := p.expect(kwCACHE); err != nil {
 		return nil, err
 	}
-	return &ParsedStmt{Kind: StmtClearCache, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtClearCache, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseManageResource() (Statement, error) {
@@ -934,7 +937,7 @@ func (p *Parser) parseManageResource() (Statement, error) {
 	for !p.isStatementEnd() {
 		p.advance()
 	}
-	return &ParsedStmt{Kind: StmtManageResource, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtManageResource, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseCall() (Statement, error) {
@@ -955,11 +958,11 @@ func (p *Parser) parseCall() (Statement, error) {
 		return nil, err
 	}
 	if !p.match(tokRParen) {
-		if err := p.parseFunctionArgument(); err != nil {
+		if _, err := p.parseFunctionArgument(); err != nil {
 			return nil, err
 		}
 		for p.match(tokComma) {
-			if err := p.parseFunctionArgument(); err != nil {
+			if _, err := p.parseFunctionArgument(); err != nil {
 				return nil, err
 			}
 		}
@@ -967,7 +970,7 @@ func (p *Parser) parseCall() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtCall, Target: target, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtCall, Target: target, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 func (p *Parser) parseExecuteImmediate() (Statement, error) {
@@ -979,11 +982,11 @@ func (p *Parser) parseExecuteImmediate() (Statement, error) {
 		return nil, err
 	}
 	// The statement is any expression (sql-ref-syntax-aux-execute-immediate).
-	if err := p.parseExpression(); err != nil {
+	if _, err := p.parseExpression(); err != nil {
 		return nil, err
 	}
 	if p.match(kwINTO) {
-		if err := p.parseMultipartIdentifierList(); err != nil {
+		if _, err := p.parseMultipartIdentifierList(); err != nil {
 			return nil, err
 		}
 	}
@@ -995,7 +998,7 @@ func (p *Parser) parseExecuteImmediate() (Statement, error) {
 				return nil, dupErr
 			}
 			if err == nil && p.match(tokRParen) && p.isStatementEnd() {
-				return &ParsedStmt{Kind: StmtExecuteImmediate, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+				return &ParsedStmt{Kind: StmtExecuteImmediate, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 			}
 			p.restore(cp)
 		}
@@ -1005,7 +1008,7 @@ func (p *Parser) parseExecuteImmediate() (Statement, error) {
 			return nil, err
 		}
 	}
-	return &ParsedStmt{Kind: StmtExecuteImmediate, Loc: Loc{Start: start, End: p.prevEnd()}}, nil
+	return &ParsedStmt{Kind: StmtExecuteImmediate, Loc: ast.Loc{Start: start, End: p.prevEnd()}}, nil
 }
 
 // parseExecuteImmediateArgs parses a comma-separated list of named expressions
@@ -1014,16 +1017,15 @@ func (p *Parser) parseExecuteImmediate() (Statement, error) {
 func (p *Parser) parseExecuteImmediateArgs() (dupErr error, parseErr error) {
 	seen := make(map[string]struct{})
 	for {
-		alias, err := p.parseNamedExpressionWithAliasName()
+		arg, err := p.parseNamedExpression()
 		if err != nil {
 			return nil, err
 		}
-		if alias != "" {
-			key := exactIdentName(alias)
-			if _, dup := seen[key]; dup {
-				return p.errorf("duplicate argument alias %q in EXECUTE IMMEDIATE USING", alias), nil
+		if arg.Alias != "" {
+			if _, dup := seen[arg.Alias]; dup {
+				return p.errorf("duplicate argument alias %q in EXECUTE IMMEDIATE USING", arg.Alias), nil
 			}
-			seen[key] = struct{}{}
+			seen[arg.Alias] = struct{}{}
 		}
 		if !p.match(tokComma) {
 			break

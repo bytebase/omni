@@ -1,5 +1,7 @@
 package parser
 
+import "github.com/bytebase/omni/databricks/ast"
+
 // Segment is one segment of a Databricks/Spark SQL script delimited by
 // top-level semicolons (outside compound BEGIN ... END blocks). Text is
 // script[ByteStart:ByteEnd], preserving leading whitespace and comments, the
@@ -158,9 +160,9 @@ func Split(script string) []Segment {
 		p.hasTransform = false
 		p.hasEmptyPipe = false
 		p.hasPipe = false
-		p.limitLoc = Loc{}
+		p.limitLoc = ast.Loc{}
 		p.limitAll = false
-		p.offsetLoc = Loc{}
+		p.offsetLoc = ast.Loc{}
 		p.tableRefs = p.tableRefs[:0]
 		p.cteScopes = p.cteScopes[:0]
 

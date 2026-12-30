@@ -6,9 +6,9 @@ Databricks SQL support in `omni`:
   Apache Spark's grammar and what Databricks adds to it. The verdicts come from
   a real workspace (SQL release 4.2.0) and are replayed from
   [`parser/testdata/compat.tsv`](parser/testdata/README.md), which also lists
-  the few remaining differences and why each stays. Statements return
-  statement-level `ParsedStmt` spans (`Kind`, `Target`, `Loc`), not full
-  clause and expression trees. What Databricks adds:
+  the few remaining differences and why each stays. A statement returns a
+  `ParsedStmt` (`Kind`, `Target`, `Loc`), and a query its tree too
+  (`databricks/ast`); no other statement has one. What Databricks adds:
   - **Unity Catalog:** `CREATE`, `ALTER`, `DROP`, `DESCRIBE`, `SHOW`, `COMMENT
     ON`, `UNDROP`, `USE` and tags for catalogs, schemas with a managed location,
     volumes, connections, credentials, external locations, shares, recipients
@@ -24,6 +24,9 @@ Databricks SQL support in `omni`:
     pipe syntax.
   - **Routines and scripts:** Python, Java and Scala functions, procedures,
     cursors, handlers, transactions.
+- `databricks/ast`: the tree of a query: its clauses, relations and expressions.
+  It leaves out what names no column of the result, such as hints, samples and
+  table versions.
 - `databricks/analysis`: statement splitter (scripts, procedure bodies and `$$`
   bodies stay whole), row-returning statement classifier, read-only check,
   `EXPLAIN FORMATTED` rewrite, and the editor's syntax errors and statement
