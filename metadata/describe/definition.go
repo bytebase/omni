@@ -284,9 +284,25 @@ func plainTriggers(on string, triggers []*metadata.TriggerMetadata) string {
 		if body == "" {
 			return ""
 		}
-		// PostgreSQL syncs the whole statement as the body.
-		if len(body) < 6 || !strings.EqualFold(body[:6], "CREATE") {
-			body = fmt.Sprintf("TRIGGER %s %s %s ON %s\n%s", ident(trigger.GetName()), trigger.GetTiming(), trigger.GetEvent(), on, body)
+		// An older sync of some engines stored the whole statement as the body.
+		if trigger.GetLevel() != "" || len(body) < 6 || !strings.EqualFold(body[:6], "CREATE") {
+			header := fmt.Sprintf("TRIGGER %s %s %s ON %s", ident(trigger.GetName()), trigger.GetTiming(), trigger.GetEvent(), on)
+			if trigger.GetReferencing() != "" {
+				header += " REFERENCING " + trigger.GetReferencing()
+			}
+			if trigger.GetLevel() != "" {
+				header += " FOR EACH " + trigger.GetLevel()
+			}
+			if trigger.GetOptions() != "" {
+				header += " " + trigger.GetOptions()
+			}
+			if trigger.GetCondition() != "" {
+				header += " WHEN (" + trigger.GetCondition() + ")"
+			}
+			body = header + "\n" + body
+		}
+		if trigger.GetDisabled() {
+			body += "\nDISABLED"
 		}
 		context := createdWith("sql_mode", trigger.GetSqlMode(), "character_set_client", trigger.GetCharacterSetClient(), "collation_connection", trigger.GetCollationConnection())
 		return join(body, context, extensionMember(trigger.GetSkipDump()))

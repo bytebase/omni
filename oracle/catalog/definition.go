@@ -706,9 +706,7 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 		return err
 	}
 
-	if err := writeTriggers(buf, table.Triggers); err != nil {
-		return err
-	}
+	writeTriggers(buf, table.Name, table.Triggers)
 	if table.Comment != "" {
 		writeTableComment(buf, "", table.Name, table.Comment)
 	}
@@ -1325,9 +1323,7 @@ func writeView(buf *strings.Builder, view *metadatapb.ViewMetadata) error {
 
 	// An INSTEAD OF trigger carries the view's DML behavior, so it belongs with
 	// the view the way writeTable emits a table's triggers.
-	if err := writeTriggers(buf, view.Triggers); err != nil {
-		return err
-	}
+	writeTriggers(buf, view.Name, view.Triggers)
 	return writeDefinitionComment(buf, "TABLE", view.Name, view.Comment)
 }
 
@@ -1641,9 +1637,7 @@ func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedVi
 	if _, err := buf.WriteString("\n\n"); err != nil {
 		return err
 	}
-	if err := writeTriggers(buf, view.Triggers); err != nil {
-		return err
-	}
+	writeTriggers(buf, view.Name, view.Triggers)
 	if err := writeDefinitionComment(buf, "MATERIALIZED VIEW", view.Name, view.Comment); err != nil {
 		return err
 	}
@@ -1739,30 +1733,10 @@ func writeProcedure(buf *strings.Builder, procedure *metadatapb.ProcedureMetadat
 }
 
 // writeTriggers writes the CREATE TRIGGER statements owned by a table or view.
-func writeTriggers(buf *strings.Builder, triggers []*metadatapb.TriggerMetadata) error {
+func writeTriggers(buf *strings.Builder, relation string, triggers []*metadatapb.TriggerMetadata) {
 	for _, trigger := range triggers {
-		if err := writeTrigger(buf, trigger); err != nil {
-			return err
-		}
+		buf.WriteString(triggerStatement("", relation, trigger) + "\n\n")
 	}
-	return nil
-}
-
-// writeTrigger writes a CREATE TRIGGER statement
-func writeTrigger(buf *strings.Builder, trigger *metadatapb.TriggerMetadata) error {
-	// The trigger body should already contain the full CREATE TRIGGER statement
-	if _, err := buf.WriteString(trigger.Body); err != nil {
-		return err
-	}
-	if !strings.HasSuffix(strings.TrimSpace(trigger.Body), ";") {
-		if _, err := buf.WriteString(";"); err != nil {
-			return err
-		}
-	}
-	if _, err := buf.WriteString("\n\n"); err != nil {
-		return err
-	}
-	return nil
 }
 
 // writePackage writes a CREATE OR REPLACE PACKAGE [BODY] statement (or both

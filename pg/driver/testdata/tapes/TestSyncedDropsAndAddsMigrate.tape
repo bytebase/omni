@@ -418,6 +418,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -430,6 +431,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -1725,6 +1727,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -1737,6 +1740,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967304
@@ -1748,6 +1752,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -3156,6 +3161,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3168,6 +3174,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -4472,6 +4479,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -4484,6 +4492,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967321
@@ -4495,6 +4504,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -5912,6 +5922,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -5924,6 +5935,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -7237,6 +7249,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -7249,6 +7262,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967338
@@ -7260,6 +7274,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -8686,6 +8701,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -8698,6 +8714,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -10020,6 +10037,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -10032,6 +10050,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -10043,6 +10062,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -11478,6 +11498,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -11490,6 +11511,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -12837,6 +12859,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -12849,6 +12872,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967376
@@ -12860,6 +12884,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -14304,6 +14329,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -14316,6 +14342,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -15670,6 +15697,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -15682,6 +15710,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967393
@@ -15693,6 +15722,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query
@@ -17146,6 +17176,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -17158,6 +17189,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -18521,6 +18553,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -18533,6 +18566,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967410
@@ -18544,6 +18578,7 @@
 | dropped_touch
 : string
 | CREATE TRIGGER dropped_touch BEFORE INSERT ON qs.dropped FOR EACH ROW EXECUTE FUNCTION qs.touch()
+: bool false
 : string
 | trigger
 > query

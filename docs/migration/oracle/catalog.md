@@ -159,7 +159,8 @@ replay tests exercise.
 - Initial migrations defer function-based indexes until their functions exist.
 - An identity column that becomes ordinary applies its new default after
   `DROP IDENTITY`.
-- `ALTER TRIGGER ... ENABLE/DISABLE` is kept in the stored declaration.
+- A trigger is stored by its parts (timing, event, level, condition, code) and
+  its `disabled` state, and its statement is written with the names of today.
 - Dropping an independent CHECK does not clear a separate column NOT NULL.
 - Dependent virtual columns are dropped before the columns they reference.
 - A self-referencing foreign key the diff removes is not restored.
@@ -178,7 +179,6 @@ replay tests exercise.
 - Diff matches an unnamed synced schema to the same owner-named schema.
 - A virtual column's function is ordered before its table in both definitions
   and initial migrations.
-- Trigger disable state is tracked by an explicit statement, not body text.
 - Routine owners are validated, colliding constraint renames fall back to
   drop/create, and deferrable foreign keys are rejected.
 - The cycle fallback still creates a virtual column's function before its table.
@@ -232,7 +232,6 @@ replay tests exercise.
 - Disabled constraints are rejected at creation, but literal text containing
   `DISABLE` does not count.
 - A cascading key drop includes self-referencing foreign keys.
-- Renaming a disabled trigger moves its stored disable statement.
 - Deferrable CHECKs are rejected, and table-wide trigger enable/disable is
   rejected.
 - View dependency lookups resolve an empty owner to the view's schema.

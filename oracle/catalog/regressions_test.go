@@ -85,7 +85,7 @@ func TestViewTriggerSurvivesMigration(t *testing.T) {
 	oldView := &metadatapb.ViewMetadata{Name: "V", Definition: "SELECT 1 AS X FROM DUAL"}
 	newView := &metadatapb.ViewMetadata{Name: "V", Definition: "SELECT 2 AS X FROM DUAL", Triggers: []*metadatapb.TriggerMetadata{trigger}}
 	sql := migrationFor(t, catalogFromSchema(&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{oldView}}), catalogFromSchema(&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{newView}}))
-	if !strings.Contains(sql, "CREATE OR REPLACE TRIGGER V_TRG") {
+	if !strings.Contains(sql, `CREATE OR REPLACE TRIGGER "V_TRG"`) {
 		t.Fatalf("view trigger missing from migration:\n%s", sql)
 	}
 }
@@ -1023,14 +1023,25 @@ func TestCreateTableAsSelectIsRejected(t *testing.T) {
 	}
 }
 
-func TestRenameTableRewritesTriggerTarget(t *testing.T) {
-	c := catalogFromSchema(&metadatapb.SchemaMetadata{Name: "APP", Tables: []*metadatapb.TableMetadata{{Name: "T", Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER", Position: 1}}, Triggers: []*metadatapb.TriggerMetadata{{Name: "TRG", Body: "CREATE OR REPLACE TRIGGER TRG BEFORE INSERT ON T FOR EACH ROW BEGIN NULL; END;"}}}}})
-	if _, err := c.Exec(`ALTER TABLE T RENAME TO U`, nil); err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["U"].Triggers[0].Body
-	if !strings.Contains(body, " ON U ") || strings.Contains(body, " ON T ") {
-		t.Fatalf("trigger body = %q", body)
+// A trigger follows a rename of its own or of its table, and keeps its state.
+// An older sync stored the statement as the body.
+func TestTriggerStatementAfterRename(t *testing.T) {
+	for _, script := range []string{
+		"CREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW BEGIN NULL; END;",
+		"CREATE TRIGGER APP.TR BEFORE INSERT ON\nAPP.T FOR EACH ROW BEGIN NULL; END;",
+	} {
+		stored := &metadatapb.TriggerMetadata{Name: "TR", Body: script}
+		c := catalogFromSchema(&metadatapb.SchemaMetadata{Name: "APP", Tables: []*metadatapb.TableMetadata{{Name: "T", Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER", Position: 1}}, Triggers: []*metadatapb.TriggerMetadata{stored}}}})
+		if _, err := c.Exec(`ALTER TRIGGER APP.TR DISABLE; ALTER TRIGGER APP.TR RENAME TO TR2; ALTER TABLE T RENAME TO "u"`, nil); err != nil {
+			t.Fatal(err)
+		}
+		definition, err := DatabaseDefinition(c.Metadata())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := "CREATE OR REPLACE TRIGGER \"TR2\"\nBEFORE INSERT ON \"u\"\nFOR EACH ROW\nDISABLE\nBEGIN NULL; END;\n"; !strings.Contains(definition, want) {
+			t.Fatalf("definition of %q:\n%s", script, definition)
+		}
 	}
 }
 
@@ -1226,11 +1237,10 @@ func TestTriggerAttributesMatchSyncedForm(t *testing.T) {
 		t.Fatal(err)
 	}
 	trigger := meta.Schemas[0].Tables[0].Triggers[0]
-	if trigger.Event != "INSERT" || trigger.Timing != "BEFORE EACH ROW" {
+	if trigger.Event != "INSERT" || trigger.Timing != "BEFORE" || trigger.Level != "ROW" {
 		t.Fatalf("trigger = %+v", trigger)
 	}
-	synced := clone(trigger)
-	synced.Body = "CREATE OR REPLACE TRIGGER APP.TRG BEFORE INSERT ON APP.T FOR EACH ROW BEGIN NULL; END;"
+	synced := &metadatapb.TriggerMetadata{Name: "TRG", Body: "CREATE OR REPLACE TRIGGER APP.TRG BEFORE INSERT ON APP.T FOR EACH ROW BEGIN NULL; END;"}
 	if !triggerEqual(trigger, synced) {
 		t.Fatal("synced and extracted triggers differ")
 	}
@@ -1269,17 +1279,6 @@ func TestIdentityToOrdinaryDefault(t *testing.T) {
 	sql := migrationFor(t, catalogFromSchema(&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{oldTable}}), catalogFromSchema(&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{newTable}}))
 	if !strings.Contains(sql, `DROP IDENTITY`) || !strings.Contains(sql, `DEFAULT 42`) {
 		t.Fatalf("identity-to-default migration:\n%s", sql)
-	}
-}
-
-func TestAlterTriggerDisable(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (ID NUMBER); CREATE TRIGGER TRG BEFORE INSERT ON T FOR EACH ROW BEGIN NULL; END; ALTER TRIGGER TRG DISABLE`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	trigger := tableByName(c.Metadata().Schemas[0])["T"].Triggers[0]
-	if !strings.Contains(strings.ToUpper(trigger.Body), "ALTER TRIGGER") || !strings.Contains(strings.ToUpper(trigger.Body), "DISABLE") {
-		t.Fatalf("trigger body = %q", trigger.Body)
 	}
 }
 
@@ -1476,17 +1475,6 @@ func TestVirtualColumnFunctionOrdersBeforeTable(t *testing.T) {
 	}
 }
 
-func TestTriggerDisableIgnoresBodyText(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (ID NUMBER); CREATE TRIGGER TRG BEFORE INSERT ON T FOR EACH ROW BEGIN :NEW.ID := 1; END; ALTER TRIGGER TRG DISABLE`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["T"].Triggers[0].Body
-	if !strings.Contains(strings.ToUpper(body), `ALTER TRIGGER "TRG" DISABLE;`) {
-		t.Fatalf("disable not recorded: %q", body)
-	}
-}
-
 func TestRoutineRejectsAnotherOwner(t *testing.T) {
 	c := catalogFromSchema(&metadatapb.SchemaMetadata{Name: "APP"})
 	results, err := c.Exec(`CREATE FUNCTION OTHER.F RETURN NUMBER IS BEGIN RETURN 1; END;`, nil)
@@ -1620,20 +1608,6 @@ func TestDropUniqueMatchesQuotedColumnCase(t *testing.T) {
 	}
 }
 
-func TestRenameTableRewritesQualifiedTriggerTarget(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE APP.T (C NUMBER); CREATE TRIGGER APP.TR BEFORE INSERT ON APP.T BEGIN NULL; END; ALTER TABLE APP.T RENAME TO U`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	table := tableByName(c.Metadata().Schemas[0])["U"]
-	if table == nil || len(table.Triggers) != 1 {
-		t.Fatalf("renamed table/triggers: %+v", c.Metadata().Schemas[0].Tables)
-	}
-	if !strings.Contains(table.Triggers[0].Body, " ON APP.U ") {
-		t.Fatalf("trigger body = %q", table.Triggers[0].Body)
-	}
-}
-
 func TestCreateSchemaEmitsValidAuthentication(t *testing.T) {
 	to, err := LoadSQL(`CREATE TABLE APP.T (C NUMBER)`)
 	if err != nil {
@@ -1711,17 +1685,6 @@ func TestViewFunctionOrdersBeforeView(t *testing.T) {
 	view = strings.Index(sql, `CREATE VIEW "A"`)
 	if function < 0 || view < 0 || function > view {
 		t.Fatalf("migration view precedes its function:\n%s", sql)
-	}
-}
-
-func TestRenameTableQuotesTriggerTarget(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (C NUMBER); CREATE TRIGGER TR BEFORE INSERT ON T BEGIN NULL; END; ALTER TABLE T RENAME TO "u"`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["u"].Triggers[0].Body
-	if !strings.Contains(body, ` ON "u" `) {
-		t.Fatalf("trigger target = %q", body)
 	}
 }
 
@@ -2083,18 +2046,6 @@ func TestDropColumnClearsReusedProvenance(t *testing.T) {
 	}
 }
 
-func TestRenameTableHandlesTriggerOnNewline(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (C NUMBER); CREATE TRIGGER TR BEFORE INSERT ON
-T BEGIN NULL; END; ALTER TABLE T RENAME TO U`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["U"].Triggers[0].Body
-	if strings.Contains(body, "ON\nT") || !strings.Contains(body, "ON\nU") {
-		t.Fatalf("trigger target = %q", body)
-	}
-}
-
 func TestDisabledConstraintCreationIsRejected(t *testing.T) {
 	if _, err := LoadSQL(`CREATE TABLE T (C NUMBER, CONSTRAINT CK CHECK(C > 0) DISABLE)`); err == nil {
 		t.Fatal("disabled constraint installed as enabled")
@@ -2114,17 +2065,6 @@ func TestCascadeKeyDropRemovesSelfForeignKey(t *testing.T) {
 	}
 	if len(tableByName(c.Metadata().Schemas[0])["T"].ForeignKeys) != 0 {
 		t.Fatal("self foreign key survived cascading key drop")
-	}
-}
-
-func TestRenameDisabledTriggerUpdatesMarker(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (ID NUMBER); CREATE TRIGGER TR BEFORE INSERT ON T BEGIN NULL; END; ALTER TRIGGER TR DISABLE; ALTER TRIGGER TR RENAME TO TR2`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["T"].Triggers[0].Body
-	if !strings.Contains(body, `ALTER TRIGGER "TR2" DISABLE;`) {
-		t.Fatalf("disable marker = %q", body)
 	}
 }
 
@@ -2289,22 +2229,6 @@ func TestMaterializedViewKeepsScheduleWithoutMethod(t *testing.T) {
 	}
 }
 
-func TestRenameViewRewritesTriggerTarget(t *testing.T) {
-	c, err := LoadSQL(`CREATE TABLE T (C NUMBER); CREATE VIEW V AS SELECT C FROM T; CREATE TRIGGER TR INSTEAD OF INSERT ON V BEGIN NULL; END; RENAME V TO U`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var view *metadatapb.ViewMetadata
-	for _, candidate := range c.Metadata().Schemas[0].Views {
-		if candidate.Name == "U" {
-			view = candidate
-		}
-	}
-	if view == nil || len(view.Triggers) != 1 || !strings.Contains(view.Triggers[0].Body, " ON U ") {
-		t.Fatalf("view trigger = %+v", view)
-	}
-}
-
 func TestUsingExistingIndexConstraintIsRejected(t *testing.T) {
 	if _, err := LoadSQL(`CREATE TABLE T (C NUMBER); CREATE UNIQUE INDEX I ON T(C); ALTER TABLE T ADD CONSTRAINT UK UNIQUE(C) USING INDEX I`); err == nil {
 		t.Fatal("USING INDEX constraint accepted")
@@ -2374,24 +2298,11 @@ RENAME V TO U`)
 	if !strings.Contains(definition, `CREATE VIEW "U"`) {
 		t.Fatalf("the view did not move:\n%s", definition)
 	}
-	if strings.Contains(definition, " ON V ") {
+	if strings.Contains(definition, ` ON "V"`) {
 		t.Fatalf("the view's trigger still targets the old name:\n%s", definition)
 	}
-	if !strings.Contains(definition, ` ON U `) {
+	if !strings.Contains(definition, ` ON "U"`) {
 		t.Fatalf("the view's trigger did not follow the rename:\n%s", definition)
-	}
-
-	extractor := &oracleMetadataExtractor{
-		materializedViews: map[string]*metadatapb.MaterializedViewMetadata{
-			"MV": {Name: "MV", Triggers: []*metadatapb.TriggerMetadata{{Body: `CREATE OR REPLACE TRIGGER "TR" BEFORE INSERT ON MV FOR EACH ROW BEGIN NULL; END;`}}},
-		},
-		currentSchema: "APP",
-	}
-	if !extractor.renameMaterializedView("MV", "MV2") {
-		t.Fatal("the materialized view was not renamed")
-	}
-	if body := extractor.materializedViews["MV2"].Triggers[0].Body; !strings.Contains(body, " ON MV2 ") {
-		t.Fatalf("the materialized view's trigger did not follow the rename: %s", body)
 	}
 }
 
@@ -2415,17 +2326,6 @@ func TestCascadeCompositeKeyMatchesCompleteColumns(t *testing.T) {
 	}
 	if len(tableByName(c.Metadata().Schemas[0])["CH"].ForeignKeys) != 1 {
 		t.Fatal("foreign key for the retained composite key was removed")
-	}
-}
-
-func TestRenameQualifiedTrigger(t *testing.T) {
-	c := catalogFromSchema(&metadatapb.SchemaMetadata{Name: "APP", Tables: []*metadatapb.TableMetadata{{Name: "T", Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER", Position: 1}}, Triggers: []*metadatapb.TriggerMetadata{{Name: "TR", Body: "CREATE OR REPLACE TRIGGER APP.TR BEFORE INSERT ON APP.T BEGIN NULL; END;"}}}}})
-	if _, err := c.Exec(`ALTER TRIGGER APP.TR RENAME TO TR2`, nil); err != nil {
-		t.Fatal(err)
-	}
-	body := tableByName(c.Metadata().Schemas[0])["T"].Triggers[0].Body
-	if !strings.Contains(body, "TRIGGER APP.TR2") {
-		t.Fatalf("trigger body = %q", body)
 	}
 }
 

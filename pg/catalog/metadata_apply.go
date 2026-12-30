@@ -1799,19 +1799,20 @@ func renameForeignTables(result *metadatapb.DatabaseSchemaMetadata, catAfter *Ca
 	return renamed
 }
 
+// preserveTriggerComments keeps the comment and the disabled state of each
+// trigger, which the catalog does not load.
 func preserveTriggerComments(dst, src []*metadatapb.TriggerMetadata) {
 	if len(dst) == 0 || len(src) == 0 {
 		return
 	}
-	comments := make(map[string]string, len(src))
+	previous := make(map[string]*metadatapb.TriggerMetadata, len(src))
 	for _, tr := range src {
-		if tr.Comment != "" {
-			comments[tr.Name] = tr.Comment
-		}
+		previous[tr.Name] = tr
 	}
 	for _, tr := range dst {
-		if c, ok := comments[tr.Name]; ok && tr.Comment == "" {
-			tr.Comment = c
+		if old := previous[tr.Name]; old != nil {
+			tr.Comment = cmp.Or(tr.Comment, old.Comment)
+			tr.Disabled = tr.Disabled || old.Disabled
 		}
 	}
 }
@@ -3602,34 +3603,13 @@ func applyTriggerDiffs(triggers *[]*metadatapb.TriggerMetadata, cat *Catalog, re
 }
 
 func triggerToProto(cat *Catalog, schemaName, tableName string, trig *Trigger) *metadatapb.TriggerMetadata {
-	timing := ""
-	switch trig.Timing {
-	case TriggerBefore:
-		timing = "BEFORE"
-	case TriggerAfter:
-		timing = "AFTER"
-	case TriggerInsteadOf:
-		timing = "INSTEAD OF"
+	statement := buildCreateTriggerOp(cat, schemaName, tableName, trig).SQL
+	trigger, ok := TriggerParts(statement)
+	if !ok {
+		return &metadatapb.TriggerMetadata{Name: trig.Name, Body: statement}
 	}
-	var events []string
-	if trig.Events&TriggerEventInsert != 0 {
-		events = append(events, "INSERT")
-	}
-	if trig.Events&TriggerEventUpdate != 0 {
-		events = append(events, "UPDATE")
-	}
-	if trig.Events&TriggerEventDelete != 0 {
-		events = append(events, "DELETE")
-	}
-	if trig.Events&TriggerEventTruncate != 0 {
-		events = append(events, "TRUNCATE")
-	}
-	return &metadatapb.TriggerMetadata{
-		Name:   trig.Name,
-		Timing: timing,
-		Event:  strings.Join(events, " OR "),
-		Body:   buildCreateTriggerOp(cat, schemaName, tableName, trig).SQL,
-	}
+	trigger.Disabled = trig.Enabled == 'D'
+	return trigger
 }
 
 func removeTriggerByName(triggers []*metadatapb.TriggerMetadata, name string) []*metadatapb.TriggerMetadata {

@@ -401,7 +401,7 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, full bool) []
 				if strings.TrimSpace(tr.GetBody()) == "" {
 					bodyErr = errors.New("trigger has no body")
 				} else {
-					trigStmt, bodyErr = parseStatement[*nodes.CreateTrigStmt](tr.GetBody())
+					trigStmt, bodyErr = parseStatement[*nodes.CreateTrigStmt](TriggerStatement(schema, et.GetName(), tr))
 				}
 				out = append(out, &metadataObject{
 					kind:           metadataTrigger,

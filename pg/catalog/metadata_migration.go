@@ -841,7 +841,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			report.Missing[key] = errors.New("trigger has no body")
 			return
 		}
-		stmt, err := parseStatement[*nodes.CreateTrigStmt](tr.GetBody())
+		stmt, err := parseStatement[*nodes.CreateTrigStmt](TriggerStatement(schemaName, relName, tr))
 		if err != nil {
 			report.Missing[key] = err
 			return

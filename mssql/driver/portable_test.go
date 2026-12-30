@@ -1049,6 +1049,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",
@@ -1058,6 +1059,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",
@@ -1067,6 +1069,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",
@@ -1076,6 +1079,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",
@@ -1085,6 +1089,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",
@@ -1094,6 +1099,7 @@ var portableGaps = map[string]portableGap{
 		cause: gapViewSemicolon,
 		fails: []string{
 			"differs schemas app / views v_open_accounts",
+			"differs schemas dump / views new_view",
 			"differs schemas dump / views v_parents",
 			"differs schemas fid_iv / views customer_totals",
 			"differs schemas fid_tmp / views prices_all",

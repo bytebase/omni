@@ -1651,18 +1651,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -1677,8 +1666,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -3449,18 +3436,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -3475,8 +3451,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -5284,18 +5258,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -5310,8 +5273,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"

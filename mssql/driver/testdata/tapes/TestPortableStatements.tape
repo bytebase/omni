@@ -400,6 +400,43 @@
 | SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
 < ok 0 -
 > exec
+| -- SQL Server keeps the text a module had before a rename, with its old name.
+| CREATE TABLE [dump].[old_table] ([id] INT NOT NULL);
+< ok 0 -
+> exec
+| CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+< ok 0 -
+> exec
+| CREATE PROC [dump].[old_proc] AS SELECT 1;
+< ok 0 -
+> exec
+| /* the old_function VIEW */ CREATE FUNCTION [dump].[old_function] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
+< ok 0 -
+> exec
+| CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_trigger', 'new_trigger';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_view_trigger', 'new view trigger';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_table', 'new_table';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_view', 'new_view';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_proc', 'new_proc';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_function', 'new_function';
+< ok 0 -
+> exec
 | -- What mssql/catalog's fidelity cases and this package's spatial index test
 | -- hold that testdata/corpus.sql and testdata/dump/corpus.sql do not: functions
 | -- a default calls, one bound to a table, an indexed view, temporal tables with
@@ -729,25 +766,25 @@
 : string
 | DF__TT_lines_5F__qty__standin2
 < row
-: int64 1813581499
+: int64 1909581841
 : string
 | ([fid_trans_fn].[outer_value]())
 : string
 | DF_items_v
 < row
-: int64 1909581841
+: int64 2005582183
 : string
 | ([fid_sb_fn].[lookup_value]())
 : string
 | DF_items_v
 < row
-: int64 2005582183
+: int64 2101582525
 : string
 | (sysutcdatetime())
 : string
 | DF_prices_from
 < row
-: int64 2021582240
+: int64 2117582582
 : string
 | (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
 : string
@@ -2601,10 +2638,62 @@
 : bool false
 < row
 : string
+| dump
+: string
+| new_table
+: int64 1749581271
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| new_view
+: int64 1765581328
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_a
 : string
 | parents
-: int64 2117582582
+: int64 66099276
 : int64 1
 : string
 | id
@@ -2630,7 +2719,7 @@
 | fid_b
 : string
 | children
-: int64 2099048
+: int64 98099390
 : int64 1
 : string
 | id
@@ -2656,7 +2745,7 @@
 | fid_b
 : string
 | children
-: int64 2099048
+: int64 98099390
 : int64 2
 : string
 | parent_id
@@ -2682,7 +2771,7 @@
 | fid_iv
 : string
 | orders
-: int64 1925581898
+: int64 2021582240
 : int64 1
 : string
 | id
@@ -2708,7 +2797,7 @@
 | fid_iv
 : string
 | orders
-: int64 1925581898
+: int64 2021582240
 : int64 2
 : string
 | customer_id
@@ -2734,7 +2823,7 @@
 | fid_iv
 : string
 | orders
-: int64 1925581898
+: int64 2021582240
 : int64 3
 : string
 | total
@@ -2760,7 +2849,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 1
 : string
 | customer_id
@@ -2786,7 +2875,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 2
 : string
 | order_count
@@ -2812,7 +2901,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 3
 : string
 | total
@@ -2838,7 +2927,7 @@
 | fid_sb_fn
 : string
 | lookup
-: int64 1829581556
+: int64 1925581898
 : int64 1
 : string
 | id
@@ -2864,7 +2953,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 1877581727
+: int64 1973582069
 : int64 1
 : string
 | id
@@ -2890,7 +2979,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 1877581727
+: int64 1973582069
 : int64 2
 : string
 | v
@@ -2905,122 +2994,18 @@
 : null
 : bool false
 : bool false
-: int64 1909581841
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_tmp
-: string
-| prices
-: int64 1973582069
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_tmp
-: string
-| prices
-: int64 1973582069
-: int64 2
-: string
-| amount
-: string
-| decimal
-: bool false
-: null
-: null
-: int64 9
-: int64 10
-: int64 2
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| fid_tmp
-: string
-| prices
-: int64 1973582069
-: int64 3
-: string
-| valid_from
-: string
-| datetime2
-: bool false
-: null
-: null
-: int64 7
-: int64 23
-: int64 3
-: null
-: bool false
-: bool false
 : int64 2005582183
 : null
 : null
 : bool false
 : bool false
-: bool true
-< row
-: string
-| fid_tmp
-: string
-| prices
-: int64 1973582069
-: int64 4
-: string
-| valid_to
-: string
-| datetime2
-: bool false
-: null
-: null
-: int64 7
-: int64 23
-: int64 3
-: null
-: bool false
-: bool false
-: int64 2021582240
-: null
-: null
-: bool false
-: bool false
 : bool false
 < row
 : string
 | fid_tmp
 : string
 | prices_all
-: int64 2053582354
+: int64 2099048
 : int64 1
 : string
 | id
@@ -3046,7 +3031,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 2053582354
+: int64 2099048
 : int64 2
 : string
 | amount
@@ -3072,7 +3057,7 @@
 | fid_tmp
 : string
 | slots
-: int64 2069582411
+: int64 18099105
 : int64 1
 : string
 | id
@@ -3098,7 +3083,7 @@
 | fid_tmp
 : string
 | slots
-: int64 2069582411
+: int64 18099105
 : int64 2
 : string
 | s
@@ -3124,7 +3109,7 @@
 | fid_tmp
 : string
 | slots
-: int64 2069582411
+: int64 18099105
 : int64 3
 : string
 | e
@@ -3150,7 +3135,7 @@
 | fid_tmp
 : string
 | facts
-: int64 2101582525
+: int64 50099219
 : int64 1
 : string
 | id
@@ -3176,7 +3161,7 @@
 | fid_tmp
 : string
 | facts
-: int64 2101582525
+: int64 50099219
 : int64 2
 : string
 | v
@@ -3199,10 +3184,114 @@
 : bool false
 < row
 : string
+| fid_tmp
+: string
+| prices
+: int64 2069582411
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2069582411
+: int64 2
+: string
+| amount
+: string
+| decimal
+: bool false
+: null
+: null
+: int64 9
+: int64 10
+: int64 2
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2069582411
+: int64 3
+: string
+| valid_from
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 2101582525
+: null
+: null
+: bool false
+: bool false
+: bool true
+< row
+: string
+| fid_tmp
+: string
+| prices
+: int64 2069582411
+: int64 4
+: string
+| valid_to
+: string
+| datetime2
+: bool false
+: null
+: null
+: int64 7
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 2117582582
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 1
 : string
 | id
@@ -3228,7 +3317,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 2
 : string
 | amount
@@ -3254,7 +3343,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 3
 : string
 | valid_from
@@ -3280,7 +3369,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 4
 : string
 | valid_to
@@ -3306,7 +3395,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 1781581385
+: int64 1877581727
 : int64 1
 : string
 | id
@@ -3332,7 +3421,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 1781581385
+: int64 1877581727
 : int64 2
 : string
 | v
@@ -3347,7 +3436,7 @@
 : null
 : bool false
 : bool false
-: int64 1813581499
+: int64 1909581841
 : null
 : null
 : bool false
@@ -3358,7 +3447,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 1
 : string
 | id
@@ -3384,7 +3473,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 2
 : string
 | name
@@ -3411,7 +3500,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 3
 : string
 | location_point
@@ -3437,7 +3526,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 4
 : string
 | geo_location
@@ -4311,7 +4400,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 1
 : string
 | UX_customer_totals
@@ -4331,7 +4420,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 2
 : string
 | IX_customer_totals_count
@@ -4351,7 +4440,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : int64 2
 : string
 | IX_customer_totals_count
@@ -4371,7 +4460,7 @@
 | fid_tmp
 : string
 | facts
-: int64 2101582525
+: int64 50099219
 : int64 1
 : string
 | CCI_facts
@@ -4391,7 +4480,7 @@
 | fid_tmp
 : string
 | facts
-: int64 2101582525
+: int64 50099219
 : int64 1
 : string
 | CCI_facts
@@ -4411,7 +4500,7 @@
 | fid_tmp
 : string
 | prices
-: int64 1973582069
+: int64 2069582411
 : int64 2
 : string
 | IX_prices_amount
@@ -4431,7 +4520,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 1
 : string
 | ix_prices
@@ -4451,7 +4540,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 2037582297
+: int64 2133582639
 : int64 1
 : string
 | ix_prices
@@ -4471,7 +4560,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 384000
 : string
 | idx_location_point
@@ -4491,7 +4580,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 384001
 : string
 | idx_geo_location
@@ -4547,7 +4636,7 @@
 < column "" "NVARCHAR"
 < column "" "INT"
 < row
-: int64 50099219
+: int64 146099561
 : int64 384000
 : float64 -180
 : float64 -90
@@ -4563,7 +4652,7 @@
 | LOW
 : int64 32
 < row
-: int64 50099219
+: int64 146099561
 : int64 384001
 : float64 0
 : float64 0
@@ -4628,7 +4717,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 384001
 : string
 | idx_geo_location
@@ -4651,7 +4740,7 @@
 | geo
 : string
 | locations
-: int64 50099219
+: int64 146099561
 : int64 384000
 : string
 | idx_location_point
@@ -4695,7 +4784,7 @@
 : string
 | locations
 : string
-| idx_geo_location
+| idx_location_point
 : null
 : null
 < row
@@ -4704,7 +4793,7 @@
 : string
 | locations
 : string
-| idx_location_point
+| idx_geo_location
 : null
 : null
 > query
@@ -4957,6 +5046,17 @@
 : string
 | dump
 : string
+| new_table
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | parents
 : string
 | PK_parents
@@ -5161,13 +5261,31 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 2099048
+: int64 18099105
+: string
+| fid_tmp
+: string
+| slots
+< row
+: int64 50099219
+: string
+| fid_tmp
+: string
+| facts
+< row
+: int64 66099276
+: string
+| fid_a
+: string
+| parents
+< row
+: int64 98099390
 : string
 | fid_b
 : string
 | children
 < row
-: int64 50099219
+: int64 146099561
 : string
 | geo
 : string
@@ -5263,59 +5381,47 @@
 : string
 | contacts
 < row
-: int64 1781581385
+: int64 1749581271
+: string
+| dump
+: string
+| new_table
+< row
+: int64 1877581727
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 1829581556
+: int64 1925581898
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 1877581727
+: int64 1973582069
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 1925581898
+: int64 2021582240
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 1973582069
-: string
-| fid_tmp
-: string
-| prices
-< row
-: int64 2037582297
-: string
-| fid_tmp_hist
-: string
-| prices
-< row
 : int64 2069582411
 : string
 | fid_tmp
 : string
-| slots
+| prices
 < row
-: int64 2101582525
+: int64 2133582639
 : string
-| fid_tmp
+| fid_tmp_hist
 : string
-| facts
-< row
-: int64 2117582582
-: string
-| fid_a
-: string
-| parents
+| prices
 > query
 |
 | 	SELECT
@@ -5573,7 +5679,7 @@
 | fid_b
 : string
 | children
-: int64 34099162
+: int64 130099504
 : string
 | FK_children_parents
 : string
@@ -5690,67 +5796,73 @@
 : string
 | contacts
 < row
-: int64 1781581385
+: int64 1749581271
+: string
+| dump
+: string
+| new_table
+< row
+: int64 1877581727
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 1829581556
+: int64 1925581898
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 1877581727
+: int64 1973582069
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 1925581898
+: int64 2021582240
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 1973582069
+: int64 2069582411
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 2069582411
+: int64 18099105
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 2101582525
+: int64 50099219
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 2037582297
+: int64 2133582639
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 2117582582
+: int64 66099276
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 2099048
+: int64 98099390
 : string
 | fid_b
 : string
 | children
 < row
-: int64 50099219
+: int64 146099561
 : string
 | geo
 : string
@@ -5835,10 +5947,19 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 2099048
-: int64 2
+: int64 18099105
+: int64 0
 < row
 : int64 50099219
+: int64 0
+< row
+: int64 66099276
+: int64 2
+< row
+: int64 98099390
+: int64 2
+< row
+: int64 146099561
 : int64 0
 < row
 : int64 581577110
@@ -5880,10 +6001,7 @@
 : int64 1685581043
 : int64 0
 < row
-: int64 1781581385
-: int64 0
-< row
-: int64 1829581556
+: int64 1749581271
 : int64 0
 < row
 : int64 1877581727
@@ -5895,17 +6013,14 @@
 : int64 1973582069
 : int64 0
 < row
-: int64 2037582297
+: int64 2021582240
 : int64 0
 < row
 : int64 2069582411
 : int64 0
 < row
-: int64 2101582525
+: int64 2133582639
 : int64 0
-< row
-: int64 2117582582
-: int64 2
 > query
 |
 | 		SELECT
@@ -5928,6 +6043,17 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
+: int64 18099105
+: string
+| s
+: string
+| e
+: int64 0
+: null
+: null
+: null
+: null
+< row
 : int64 1013578649
 : string
 | valid_from
@@ -5942,7 +6068,7 @@
 : string
 | MONTH
 < row
-: int64 1973582069
+: int64 2069582411
 : string
 | valid_from
 : string
@@ -5955,17 +6081,6 @@
 : int64 6
 : string
 | MONTH
-< row
-: int64 2069582411
-: string
-| s
-: string
-| e
-: int64 0
-: null
-: null
-: null
-: null
 > query
 |
 | 		SELECT
@@ -6051,73 +6166,79 @@
 : string
 | events
 < row
+: int64 1749581271
+: string
+| dump
+: string
+| new_table
+< row
 : int64 1189579276
 : string
 | dump
 : string
 | parents
 < row
-: int64 2117582582
+: int64 66099276
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 2099048
+: int64 98099390
 : string
 | fid_b
 : string
 | children
 < row
-: int64 1925581898
+: int64 2021582240
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 1877581727
+: int64 1973582069
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 1829581556
+: int64 1925581898
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 2101582525
+: int64 50099219
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 1973582069
+: int64 2069582411
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 2069582411
+: int64 18099105
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 2037582297
+: int64 2133582639
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 1781581385
+: int64 1877581727
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 50099219
+: int64 146099561
 : string
 | geo
 : string
@@ -6272,6 +6393,14 @@
 : string
 | dump
 : string
+| new_view
+: int64 1765581328
+: string
+| CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+< row
+: string
+| dump
+: string
 | v_parents
 : int64 1493580359
 : string
@@ -6282,7 +6411,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 1957582012
+: int64 2053582354
 : string
 | CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
@@ -6293,7 +6422,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 2053582354
+: int64 2099048
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 > query
@@ -6522,6 +6651,14 @@
 | function note
 < row
 : string
+| dump
+: string
+| new_function
+: string
+| /* the old_function VIEW */ CREATE FUNCTION [dump].[old_function] () RETURNS INT AS BEGIN RETURN 1; END;
+: null
+< row
+: string
 | fid_sb_fn
 : string
 | lookup_value
@@ -6616,6 +6753,14 @@
 : string
 | dump
 : string
+| new_proc
+: string
+| CREATE PROC [dump].[old_proc] AS SELECT 1;
+: null
+< row
+: string
+| dump
+: string
 | sp_lines
 : string
 | CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
@@ -6657,18 +6802,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -6683,21 +6817,41 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
 < row
+: int64 1829581556
+: string
+| new view trigger
+: string
+| CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
+: string
+| new_view
+: string
+| dump
+: string
+| V 
+: bool false
+< row
+: int64 1813581499
+: string
+| new_trigger
+: string
+| CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
+: string
+| new_table
+: string
+| dump
+: string
+| U 
+: bool false
+< row
 : int64 917578307
 : string
 | trg_open_accounts_io
-: string
-| INSERT
-: string
-| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -6715,10 +6869,6 @@
 : string
 | trg_orders_bi
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -6734,10 +6884,6 @@
 : int64 1077578877
 : string
 | trg_orders_off
-: string
-| DELETE
-: string
-| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -6755,10 +6901,6 @@
 : string
 | trg_parents
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -6774,10 +6916,6 @@
 : int64 1589580701
 : string
 | trg_parents_off
-: string
-| UPDATE
-: string
-| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -7980,6 +8118,43 @@
 | SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
 < ok 0 -
 > exec
+| -- SQL Server keeps the text a module had before a rename, with its old name.
+| CREATE TABLE [dump].[old_table] ([id] INT NOT NULL);
+< ok 0 -
+> exec
+| CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+< ok 0 -
+> exec
+| CREATE PROC [dump].[old_proc] AS SELECT 1;
+< ok 0 -
+> exec
+| /* the old_function VIEW */ CREATE FUNCTION [dump].[old_function] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
+< ok 0 -
+> exec
+| CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_trigger', 'new_trigger';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_view_trigger', 'new view trigger';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_table', 'new_table';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_view', 'new_view';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_proc', 'new_proc';
+< ok 0 -
+> exec
+| EXEC sp_rename 'dump.old_function', 'new_function';
+< ok 0 -
+> exec
 | -- What mssql/catalog's fidelity cases and this package's spatial index test
 | -- hold that testdata/corpus.sql and testdata/dump/corpus.sql do not: functions
 | -- a default calls, one bound to a table, an indexed view, temporal tables with
@@ -8257,17 +8432,23 @@
 < row
 : int64 82099333
 : string
-| ([fid_sb_fn].[lookup_value]())
+| ([fid_trans_fn].[outer_value]())
 : string
 | DF_items_v
 < row
 : int64 178099675
 : string
+| ([fid_sb_fn].[lookup_value]())
+: string
+| DF_items_v
+< row
+: int64 274100017
+: string
 | (sysutcdatetime())
 : string
 | DF_prices_from
 < row
-: int64 194099732
+: int64 290100074
 : string
 | (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
 : string
@@ -8326,12 +8507,6 @@
 | ((0))
 : string
 | DF__TT_lines_72__qty__standin12
-< row
-: int64 2133582639
-: string
-| ([fid_trans_fn].[outer_value]())
-: string
-| DF_items_v
 > query
 |
 | 	SELECT
@@ -10181,10 +10356,62 @@
 : bool false
 < row
 : string
+| dump
+: string
+| new_table
+: int64 2069582411
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| new_view
+: int64 2085582468
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
 | fid_a
 : string
 | parents
-: int64 290100074
+: int64 386100416
 : int64 1
 : string
 | id
@@ -10210,7 +10437,7 @@
 | fid_b
 : string
 | children
-: int64 322100188
+: int64 418100530
 : int64 1
 : string
 | id
@@ -10236,7 +10463,7 @@
 | fid_b
 : string
 | children
-: int64 322100188
+: int64 418100530
 : int64 2
 : string
 | parent_id
@@ -10262,7 +10489,7 @@
 | fid_iv
 : string
 | orders
-: int64 98099390
+: int64 194099732
 : int64 1
 : string
 | id
@@ -10288,7 +10515,7 @@
 | fid_iv
 : string
 | orders
-: int64 98099390
+: int64 194099732
 : int64 2
 : string
 | customer_id
@@ -10314,7 +10541,7 @@
 | fid_iv
 : string
 | orders
-: int64 98099390
+: int64 194099732
 : int64 3
 : string
 | total
@@ -10340,7 +10567,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 1
 : string
 | customer_id
@@ -10366,7 +10593,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 2
 : string
 | order_count
@@ -10392,7 +10619,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 3
 : string
 | total
@@ -10418,7 +10645,7 @@
 | fid_sb_fn
 : string
 | lookup
-: int64 2099048
+: int64 98099390
 : int64 1
 : string
 | id
@@ -10444,7 +10671,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 50099219
+: int64 146099561
 : int64 1
 : string
 | id
@@ -10470,7 +10697,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 50099219
+: int64 146099561
 : int64 2
 : string
 | v
@@ -10485,7 +10712,7 @@
 : null
 : bool false
 : bool false
-: int64 82099333
+: int64 178099675
 : null
 : null
 : bool false
@@ -10496,7 +10723,7 @@
 | fid_tmp
 : string
 | prices
-: int64 146099561
+: int64 242099903
 : int64 1
 : string
 | id
@@ -10522,7 +10749,7 @@
 | fid_tmp
 : string
 | prices
-: int64 146099561
+: int64 242099903
 : int64 2
 : string
 | amount
@@ -10548,7 +10775,7 @@
 | fid_tmp
 : string
 | prices
-: int64 146099561
+: int64 242099903
 : int64 3
 : string
 | valid_from
@@ -10563,7 +10790,7 @@
 : null
 : bool false
 : bool false
-: int64 178099675
+: int64 274100017
 : null
 : null
 : bool false
@@ -10574,7 +10801,7 @@
 | fid_tmp
 : string
 | prices
-: int64 146099561
+: int64 242099903
 : int64 4
 : string
 | valid_to
@@ -10589,7 +10816,7 @@
 : null
 : bool false
 : bool false
-: int64 194099732
+: int64 290100074
 : null
 : null
 : bool false
@@ -10600,7 +10827,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 226099846
+: int64 322100188
 : int64 1
 : string
 | id
@@ -10626,7 +10853,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 226099846
+: int64 322100188
 : int64 2
 : string
 | amount
@@ -10652,7 +10879,7 @@
 | fid_tmp
 : string
 | slots
-: int64 242099903
+: int64 338100245
 : int64 1
 : string
 | id
@@ -10678,7 +10905,7 @@
 | fid_tmp
 : string
 | slots
-: int64 242099903
+: int64 338100245
 : int64 2
 : string
 | s
@@ -10704,7 +10931,7 @@
 | fid_tmp
 : string
 | slots
-: int64 242099903
+: int64 338100245
 : int64 3
 : string
 | e
@@ -10730,7 +10957,7 @@
 | fid_tmp
 : string
 | facts
-: int64 274100017
+: int64 370100359
 : int64 1
 : string
 | id
@@ -10756,7 +10983,7 @@
 | fid_tmp
 : string
 | facts
-: int64 274100017
+: int64 370100359
 : int64 2
 : string
 | v
@@ -10782,7 +11009,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 1
 : string
 | id
@@ -10808,7 +11035,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 2
 : string
 | amount
@@ -10834,7 +11061,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 3
 : string
 | valid_from
@@ -10860,7 +11087,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 4
 : string
 | valid_to
@@ -10886,7 +11113,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 2101582525
+: int64 50099219
 : int64 1
 : string
 | id
@@ -10912,7 +11139,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 2101582525
+: int64 50099219
 : int64 2
 : string
 | v
@@ -10927,7 +11154,7 @@
 : null
 : bool false
 : bool false
-: int64 2133582639
+: int64 82099333
 : null
 : null
 : bool false
@@ -10938,7 +11165,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 1
 : string
 | id
@@ -10964,7 +11191,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 2
 : string
 | name
@@ -10991,7 +11218,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 3
 : string
 | location_point
@@ -11017,7 +11244,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 4
 : string
 | geo_location
@@ -11891,7 +12118,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 1
 : string
 | UX_customer_totals
@@ -11911,7 +12138,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 2
 : string
 | IX_customer_totals_count
@@ -11931,7 +12158,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : int64 2
 : string
 | IX_customer_totals_count
@@ -11951,7 +12178,7 @@
 | fid_tmp
 : string
 | facts
-: int64 274100017
+: int64 370100359
 : int64 1
 : string
 | CCI_facts
@@ -11971,7 +12198,7 @@
 | fid_tmp
 : string
 | facts
-: int64 274100017
+: int64 370100359
 : int64 1
 : string
 | CCI_facts
@@ -11991,7 +12218,7 @@
 | fid_tmp
 : string
 | prices
-: int64 146099561
+: int64 242099903
 : int64 2
 : string
 | IX_prices_amount
@@ -12011,7 +12238,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 1
 : string
 | ix_prices
@@ -12031,7 +12258,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 210099789
+: int64 306100131
 : int64 1
 : string
 | ix_prices
@@ -12051,7 +12278,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 384000
 : string
 | idx_location_point
@@ -12071,7 +12298,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 384001
 : string
 | idx_geo_location
@@ -12127,7 +12354,7 @@
 < column "" "NVARCHAR"
 < column "" "INT"
 < row
-: int64 370100359
+: int64 466100701
 : int64 384000
 : float64 -180
 : float64 -90
@@ -12143,7 +12370,7 @@
 | LOW
 : int64 32
 < row
-: int64 370100359
+: int64 466100701
 : int64 384001
 : float64 0
 : float64 0
@@ -12208,7 +12435,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 384001
 : string
 | idx_geo_location
@@ -12231,7 +12458,7 @@
 | geo
 : string
 | locations
-: int64 370100359
+: int64 466100701
 : int64 384000
 : string
 | idx_location_point
@@ -12275,7 +12502,7 @@
 : string
 | locations
 : string
-| idx_geo_location
+| idx_location_point
 : null
 : null
 < row
@@ -12284,7 +12511,7 @@
 : string
 | locations
 : string
-| idx_location_point
+| idx_geo_location
 : null
 : null
 > query
@@ -12537,6 +12764,17 @@
 : string
 | dump
 : string
+| new_table
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | parents
 : string
 | PK_parents
@@ -12741,61 +12979,67 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 2099048
-: string
-| fid_sb_fn
-: string
-| lookup
-< row
 : int64 50099219
 : string
-| fid_sb_fn
+| fid_trans_fn
 : string
 | items
 < row
 : int64 98099390
 : string
-| fid_iv
+| fid_sb_fn
 : string
-| orders
+| lookup
 < row
 : int64 146099561
 : string
-| fid_tmp
+| fid_sb_fn
 : string
-| prices
+| items
 < row
-: int64 210099789
+: int64 194099732
 : string
-| fid_tmp_hist
+| fid_iv
 : string
-| prices
+| orders
 < row
 : int64 242099903
 : string
 | fid_tmp
 : string
+| prices
+< row
+: int64 306100131
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 338100245
+: string
+| fid_tmp
+: string
 | slots
 < row
-: int64 274100017
+: int64 370100359
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 290100074
+: int64 386100416
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 322100188
+: int64 418100530
 : string
 | fid_b
 : string
 | children
 < row
-: int64 370100359
+: int64 466100701
 : string
 | geo
 : string
@@ -12891,11 +13135,11 @@
 : string
 | contacts
 < row
-: int64 2101582525
+: int64 2069582411
 : string
-| fid_trans_fn
+| dump
 : string
-| items
+| new_table
 > query
 |
 | 	SELECT
@@ -13153,7 +13397,7 @@
 | fid_b
 : string
 | children
-: int64 354100302
+: int64 450100644
 : string
 | FK_children_parents
 : string
@@ -13192,61 +13436,67 @@
 : string
 | trace_xe_event_map
 < row
-: int64 2099048
-: string
-| fid_sb_fn
-: string
-| lookup
-< row
 : int64 50099219
 : string
-| fid_sb_fn
+| fid_trans_fn
 : string
 | items
 < row
 : int64 98099390
 : string
-| fid_iv
+| fid_sb_fn
 : string
-| orders
+| lookup
 < row
 : int64 146099561
 : string
-| fid_tmp
+| fid_sb_fn
 : string
-| prices
+| items
 < row
-: int64 210099789
+: int64 194099732
 : string
-| fid_tmp_hist
+| fid_iv
 : string
-| prices
+| orders
 < row
 : int64 242099903
 : string
 | fid_tmp
 : string
+| prices
+< row
+: int64 306100131
+: string
+| fid_tmp_hist
+: string
+| prices
+< row
+: int64 338100245
+: string
+| fid_tmp
+: string
 | slots
 < row
-: int64 274100017
+: int64 370100359
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 290100074
+: int64 386100416
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 322100188
+: int64 418100530
 : string
 | fid_b
 : string
 | children
 < row
-: int64 370100359
+: int64 466100701
 : string
 | geo
 : string
@@ -13330,11 +13580,11 @@
 : string
 | contacts
 < row
-: int64 2101582525
+: int64 2069582411
 : string
-| fid_trans_fn
+| dump
 : string
-| items
+| new_table
 > query
 |
 | 		SELECT major_id, value
@@ -13415,9 +13665,6 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 2099048
-: int64 0
-< row
 : int64 50099219
 : int64 0
 < row
@@ -13427,22 +13674,28 @@
 : int64 146099561
 : int64 0
 < row
-: int64 210099789
+: int64 194099732
 : int64 0
 < row
 : int64 242099903
 : int64 0
 < row
-: int64 274100017
+: int64 306100131
 : int64 0
 < row
-: int64 290100074
-: int64 2
-< row
-: int64 322100188
-: int64 2
+: int64 338100245
+: int64 0
 < row
 : int64 370100359
+: int64 0
+< row
+: int64 386100416
+: int64 2
+< row
+: int64 418100530
+: int64 2
+< row
+: int64 466100701
 : int64 0
 < row
 : int64 901578250
@@ -13484,7 +13737,7 @@
 : int64 2005582183
 : int64 0
 < row
-: int64 2101582525
+: int64 2069582411
 : int64 0
 > query
 |
@@ -13508,7 +13761,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 146099561
+: int64 242099903
 : string
 | valid_from
 : string
@@ -13522,7 +13775,7 @@
 : string
 | MONTH
 < row
-: int64 242099903
+: int64 338100245
 : string
 | s
 : string
@@ -13631,73 +13884,79 @@
 : string
 | events
 < row
+: int64 2069582411
+: string
+| dump
+: string
+| new_table
+< row
 : int64 1509580416
 : string
 | dump
 : string
 | parents
 < row
-: int64 290100074
+: int64 386100416
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 322100188
+: int64 418100530
 : string
 | fid_b
 : string
 | children
 < row
-: int64 98099390
+: int64 194099732
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 50099219
+: int64 146099561
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 2099048
+: int64 98099390
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 274100017
+: int64 370100359
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 146099561
+: int64 242099903
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 242099903
+: int64 338100245
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 210099789
+: int64 306100131
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 2101582525
+: int64 50099219
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 370100359
+: int64 466100701
 : string
 | geo
 : string
@@ -13852,6 +14111,14 @@
 : string
 | dump
 : string
+| new_view
+: int64 2085582468
+: string
+| CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+< row
+: string
+| dump
+: string
 | v_parents
 : int64 1813581499
 : string
@@ -13862,7 +14129,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 130099504
+: int64 226099846
 : string
 | CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
@@ -13873,7 +14140,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 226099846
+: int64 322100188
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 > query
@@ -14102,6 +14369,14 @@
 | function note
 < row
 : string
+| dump
+: string
+| new_function
+: string
+| /* the old_function VIEW */ CREATE FUNCTION [dump].[old_function] () RETURNS INT AS BEGIN RETURN 1; END;
+: null
+< row
+: string
 | fid_sb_fn
 : string
 | lookup_value
@@ -14196,6 +14471,14 @@
 : string
 | dump
 : string
+| new_proc
+: string
+| CREATE PROC [dump].[old_proc] AS SELECT 1;
+: null
+< row
+: string
+| dump
+: string
 | sp_lines
 : string
 | CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
@@ -14237,18 +14520,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -14263,21 +14535,41 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
 < row
+: int64 2099048
+: string
+| new view trigger
+: string
+| CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
+: string
+| new_view
+: string
+| dump
+: string
+| V 
+: bool false
+< row
+: int64 2133582639
+: string
+| new_trigger
+: string
+| CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
+: string
+| new_table
+: string
+| dump
+: string
+| U 
+: bool false
+< row
 : int64 1237579447
 : string
 | trg_open_accounts_io
-: string
-| INSERT
-: string
-| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -14295,10 +14587,6 @@
 : string
 | trg_orders_bi
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -14314,10 +14602,6 @@
 : int64 1397580017
 : string
 | trg_orders_off
-: string
-| DELETE
-: string
-| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -14335,10 +14619,6 @@
 : string
 | trg_parents
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -14354,10 +14634,6 @@
 : int64 1909581841
 : string
 | trg_parents_off
-: string
-| UPDATE
-: string
-| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN

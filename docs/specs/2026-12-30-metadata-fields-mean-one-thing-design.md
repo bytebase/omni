@@ -1,6 +1,6 @@
 # One meaning per metadata field, in every engine
 
-Status: 2026-12-30. Accepted, with the decisions in §7. Step 1 of §6.2, events, is built in omni.
+Status: 2026-12-30. Accepted, with the decisions in §7. Steps 1 and 2 of §6.2 are built in omni.
 
 Every claim about code, and *today*, is omni `d41b93681`, before step 1, and Bytebase `08e02958cd`. A claim about a server says whether it was *measured* (§8) or is *assumed*.
 
@@ -162,8 +162,11 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 | An object's new name | SQL Server: views, triggers, procedures, functions | The dump uses the old one (§3.1) |
 | `REFRESH FAST` | Oracle | Stored as `FORCE` (read). The dump cannot write `FAST` until it writes materialized view logs, but the metadata should state it |
 | `ON PREBUILT TABLE` | Oracle | Dropped (read) |
+| A trigger's `WHEN` condition | Oracle | Lost: `ALL_TRIGGERS` states it apart from the header (measured on 23ai), and the sync did not read it. Step 2 does |
 
 **A trigger's state needs more than `disabled`.** PostgreSQL also has *always* and *replica only*. The proposal is one field with the values enabled, disabled, always and replica, where empty means *not recorded*. §5 says why that last one matters. SQL Server's `disabled` moves to it.
+
+*As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. *Always* and *replica only* are still not recorded, and an older snapshot reads as enabled. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one text field, `options`, and `UPDATE OF` columns stay in `event`. SQL Server still joins events with a comma.
 
 **The definer** is left out on purpose for functions, procedures, triggers and views in the MySQL family. Events were the exception: MySQL's and MariaDB's strings held it, and the restore script wrote it. Q1 in §7 settles it for all of them.
 

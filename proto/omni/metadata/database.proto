@@ -851,13 +851,16 @@ message TriggerMetadata {
   // The name of the trigger.
   string name = 1;
 
-  // The event that triggers this action, such as INSERT, UPDATE, DELETE, or TRUNCATE.
+  // The events that fire the trigger, such as INSERT, or INSERT OR UPDATE OF a, b.
+  // SQL Server separates them with a comma.
   string event = 3;
 
   // The timing of when the trigger fires, such as BEFORE or AFTER.
   string timing = 4;
 
-  // The body of the trigger.
+  // What the trigger runs: its code, or EXECUTE FUNCTION f(). An older sync of
+  // PostgreSQL, CockroachDB, Oracle and SQL Server stored the whole CREATE
+  // TRIGGER here, and none of the fields from level on.
   string body = 5;
 
   string sql_mode = 6;
@@ -870,8 +873,23 @@ message TriggerMetadata {
 
   bool skip_dump = 10;
 
-  // Whether the trigger is disabled and does not fire (SQL Server DISABLE TRIGGER).
+  // Whether the trigger is disabled and does not fire.
   bool disabled = 11;
+
+  // ROW or STATEMENT: whether it fires for each row or once. Empty where the
+  // engine has no such clause.
+  string level = 12;
+
+  // The condition of its WHEN clause, without the parentheses around it.
+  string condition = 13;
+
+  // The names it gives the old and new rows, such as OLD TABLE AS o.
+  string referencing = 14;
+
+  // Its rarer clauses, as the statement writes them: DEFERRABLE INITIALLY
+  // DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle, WITH EXECUTE
+  // AS and NOT FOR REPLICATION of SQL Server.
+  string options = 15;
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.

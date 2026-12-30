@@ -76,7 +76,7 @@ func (c *Catalog) unitStates() []unitState {
 		triggers := func(list []*metadatapb.TriggerMetadata) {
 			for _, tr := range list {
 				enabled := "ENABLED"
-				if strings.Contains(tr.GetBody(), "\" DISABLE;") {
+				if tr.GetDisabled() {
 					enabled = "DISABLED"
 				}
 				add("TRIGGER", tr.GetName(), enabled)
@@ -632,7 +632,7 @@ func (e *oracleMetadataExtractor) recompile(kind, name string) {
 			text = body
 		}
 	case unitTrigger:
-		text = e.triggers[name].GetBody()
+		text = triggerStatement("", e.triggerTable(name), e.triggers[name])
 	}
 	text = strings.TrimSpace(text)
 	if text == "" {

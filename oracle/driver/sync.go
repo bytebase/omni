@@ -17,6 +17,7 @@ import (
 	omnidriver "github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
+	"github.com/bytebase/omni/oracle/catalog"
 )
 
 // Keys that name one object of a schema.
@@ -460,7 +461,7 @@ func getTriggers(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.Tri
 	// A trigger the schema owns on another schema's table is left out: keyed by
 	// TABLE_NAME alone, it would land on this schema's table of the same name.
 	query := fmt.Sprintf(`
-		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, TRIGGER_BODY, BASE_OBJECT_TYPE, TRIGGER_TYPE, TRIGGERING_EVENT
+		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, WHEN_CLAUSE, ACTION_TYPE, TRIGGER_BODY, BASE_OBJECT_TYPE, STATUS
 		FROM sys.all_triggers
 		WHERE OWNER = '%s' AND TABLE_OWNER = '%s' AND TABLE_NAME is NOT NULL AND (BASE_OBJECT_TYPE = 'TABLE' OR BASE_OBJECT_TYPE = 'VIEW')
 		ORDER BY TRIGGER_NAME`, sqlLiteral(schemaName), sqlLiteral(schemaName))
@@ -473,30 +474,29 @@ func getTriggers(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.Tri
 	defer func() { _ = rows.Close() }()
 
 	for rows.Next() {
-		var triggerName, tableName, description, triggerBody, baseObjectType, triggerType, triggeringEvent sql.NullString
-		if err := rows.Scan(&triggerName, &tableName, &description, &triggerBody, &baseObjectType, &triggerType, &triggeringEvent); err != nil {
+		var triggerName, tableName, description, when, actionType, triggerBody, baseObjectType, status sql.NullString
+		if err := rows.Scan(&triggerName, &tableName, &description, &when, &actionType, &triggerBody, &baseObjectType, &status); err != nil {
 			return nil, nil, err
 		}
 		if !triggerName.Valid || !tableName.Valid || !description.Valid || !triggerBody.Valid || !baseObjectType.Valid {
 			continue
 		}
 		key := tableKey{Schema: schemaName, Table: tableName.String}
-		trigger := &metadatapb.TriggerMetadata{
-			Name: triggerName.String,
-			Body: sanitizeOracleMetadataString(
-				schemaName,
-				"TRIGGER",
-				triggerName.String,
-				"body",
-				constructTriggerBody(description.String, triggerBody.String),
-			),
+		// The description is the header of the statement, up to its WHEN clause.
+		statement := "CREATE TRIGGER " + description.String
+		if when.String != "" {
+			statement += " WHEN (" + when.String + ")"
 		}
-		if triggerType.Valid {
-			trigger.Timing = triggerType.String
+		if strings.TrimSpace(actionType.String) == "CALL" {
+			statement += " CALL"
 		}
-		if triggeringEvent.Valid {
-			trigger.Event = triggeringEvent.String
+		statement = sanitizeOracleMetadataString(schemaName, "TRIGGER", triggerName.String, "body", statement+" "+triggerBody.String)
+		trigger, ok := catalog.TriggerParts(statement)
+		if !ok {
+			trigger = &metadatapb.TriggerMetadata{Body: statement}
 		}
+		trigger.Name = triggerName.String
+		trigger.Disabled = status.String == "DISABLED"
 
 		if baseObjectType.String == "TABLE" {
 			tableTriggerMap[key] = append(tableTriggerMap[key], trigger)
@@ -509,14 +509,6 @@ func getTriggers(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.Tri
 	}
 
 	return tableTriggerMap, viewTriggerMap, nil
-}
-
-func constructTriggerBody(description, triggerBody string) string {
-	var buf strings.Builder
-	_, _ = buf.WriteString("CREATE OR REPLACE TRIGGER ")
-	_, _ = buf.WriteString(description)
-	_, _ = buf.WriteString(triggerBody)
-	return buf.String()
 }
 
 // getTables gets all tables of a database.

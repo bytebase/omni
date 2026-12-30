@@ -17,6 +17,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/catalog"
 )
 
 // tableKey identifies a table, or a view, in one schema.
@@ -1807,7 +1808,7 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 			// We will write a pseudo definition in pure comment.
 			viewDefinition = encryptedDefinition("view", schemaName+"."+view.Name)
 		} else {
-			viewDefinition = definition.String
+			viewDefinition = catalog.RenamedModule(definition.String, schemaName, view.Name)
 		}
 		view.Definition = viewDefinition
 
@@ -1968,18 +1969,7 @@ func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, map[t
 SELECT
     st.object_id,
     st.name,
-    STUFF((
-        SELECT ',' + te.type_desc
-        FROM sys.trigger_events AS te
-        WHERE te.object_id = st.object_id
-        FOR XML PATH('')
-    ), 1, 1, '') AS events,
-CASE
-        WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-        WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-        ELSE 'UNKNOWN'
-END AS timing,
-ssm.definition AS body,
+    ssm.definition AS body,
 so.name AS parentName,
 ss.name AS schemaName,
 so.type AS objectType,
@@ -2000,27 +1990,23 @@ ORDER BY st.name;
 	defer rows.Close()
 	for rows.Next() {
 		var objectID sql.NullInt32
-		var name, events, timing, parentName, schemaName, parentType string
+		var name, parentName, schemaName, parentType string
 		var body sql.NullString
 		var disabled bool
-		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
+		if err := rows.Scan(&objectID, &name, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
 			return nil, nil, err
 		}
-		bodyString := encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)
-		if body.Valid {
-			bodyString = body.String
+		trigger := &metadatapb.TriggerMetadata{Body: encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)}
+		if parts, ok := catalog.TriggerParts(body.String); ok {
+			trigger = parts
+		} else if body.Valid {
+			trigger.Body = body.String
 		}
+		trigger.Name, trigger.Disabled = name, disabled
 		m := tableTriggers
 		// sys.objects.type is char(2), so a view's 'V' arrives padded.
 		if strings.TrimSpace(parentType) == "V" {
 			m = viewTriggers
-		}
-		trigger := &metadatapb.TriggerMetadata{
-			Name:     name,
-			Event:    events,
-			Timing:   timing,
-			Body:     bodyString,
-			Disabled: disabled,
 		}
 		// Join with comments in Go
 		if objectID.Valid {
@@ -2149,7 +2135,7 @@ func getProcedures(txn *sql.Tx) (map[string][]*metadatapb.ProcedureMetadata, err
 			// We will write a pseudo definition in pure comment.
 			procedureDefinition = encryptedDefinition("procedure", schemaName+"."+procedure.Name)
 		} else {
-			procedureDefinition = definition.String
+			procedureDefinition = catalog.RenamedModule(definition.String, schemaName, procedure.Name)
 		}
 		procedure.Definition = procedureDefinition
 		if comment.Valid {
@@ -2211,7 +2197,7 @@ func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error
 			// We will write a pseudo definition in pure comment.
 			functionDefinition = encryptedDefinition("function", schemaName+"."+function.Name)
 		} else {
-			functionDefinition = definition.String
+			functionDefinition = catalog.RenamedModule(definition.String, schemaName, function.Name)
 		}
 		function.Definition = functionDefinition
 

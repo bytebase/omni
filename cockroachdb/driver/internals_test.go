@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -17,17 +16,18 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// quotedTrigger is what each release's sync reads of the trigger "Log Change",
+// quotedTrigger is the condition and body each release's sync reads of the trigger "Log Change",
 // whose name SHOW CREATE TRIGGER does not find: 25.4 allows the descriptor that
 // holds it, 26.1 has no other place that states it, and 26.4 has
 // pg_get_triggerdef, which writes its condition in another form.
 var quotedTrigger = map[string]string{
-	testcontainer.V254: `CREATE TRIGGER "Log Change" BEFORE INSERT OR UPDATE ON app.guarded FOR EACH ROW WHEN ((new).n > 1) EXECUTE FUNCTION app."Log It"('one', 'two')`,
+	testcontainer.V254: `(new).n > 1: EXECUTE FUNCTION app."Log It"('one', 'two')`,
 	testcontainer.V261: "",
-	testcontainer.V264: `CREATE TRIGGER "Log Change" BEFORE INSERT OR UPDATE ON app.guarded FOR EACH ROW WHEN (new).n > 1:::INT8 EXECUTE FUNCTION app."Log It"('one', 'two')`,
+	testcontainer.V264: `(new).n > 1:::INT8: EXECUTE FUNCTION app."Log It"('one', 'two')`,
 }
 
-// takeTrigger removes the trigger of that name from m and returns its body.
+// takeTrigger removes the trigger of that name from m and returns its
+// condition and body.
 func takeTrigger(m *metadatapb.DatabaseSchemaMetadata, name string) string {
 	var body string
 	for _, schema := range m.Schemas {
@@ -36,7 +36,7 @@ func takeTrigger(m *metadatapb.DatabaseSchemaMetadata, name string) string {
 				if trigger.Name != name {
 					return false
 				}
-				body = trigger.Body
+				body = trigger.Condition + ": " + trigger.Body
 				return true
 			})
 		}
@@ -89,7 +89,7 @@ func TestSyncWithoutInternals(t *testing.T) {
 			if takeTrigger(want, "Log Change") == "" {
 				t.Error("the compared sync did not read crdb_internal, which states the quoted trigger")
 			}
-			if body := strings.ReplaceAll(takeTrigger(got, "Log Change"), d.databaseName+".", ""); body != quotedTrigger[role] {
+			if body := takeTrigger(got, "Log Change"); body != quotedTrigger[role] {
 				t.Errorf("the quoted trigger reads\n%s\nwant\n%s", body, quotedTrigger[role])
 			}
 			if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {

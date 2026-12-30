@@ -739,15 +739,9 @@ func sdlPolicy(n *tree.CreatePolicy) (*metadatapb.PolicyMetadata, error) {
 }
 
 func addTrigger(table *metadatapb.TableMetadata, n *tree.CreateTrigger) error {
-	replace := n.Replace
-	n.Replace = false
-	events := make([]string, len(n.Events))
-	for i, event := range n.Events {
-		events[i] = tree.AsString(event)
-	}
-	trigger := &metadatapb.TriggerMetadata{Name: string(n.Name), Timing: tree.AsString(&n.ActionTime), Event: strings.Join(events, " OR "), Body: tree.AsString(n)}
+	trigger := TriggerParts(n)
 	if i := slices.IndexFunc(table.Triggers, func(t *metadatapb.TriggerMetadata) bool { return t.Name == trigger.Name }); i >= 0 {
-		if !replace {
+		if !n.Replace {
 			return fmt.Errorf("trigger %s is created twice", trigger.Name)
 		}
 		table.Triggers[i] = trigger

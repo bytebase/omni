@@ -14,6 +14,7 @@ import (
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
+	"github.com/bytebase/omni/cockroachdb/catalog"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -355,26 +356,19 @@ func getQuotedTriggers(txn *sql.Tx, triggers map[tableKey][]*metadatapb.TriggerM
 // quotedString matches a string constant.
 var quotedString = regexp.MustCompile(`'(?:[^'\\]|''|\\.)*'`)
 
-// triggerMetadata states a trigger by its CREATE statement. A server newer than
-// the parser may state one it does not read, which keeps its text.
+// triggerMetadata returns the parts a trigger's CREATE statement states. A
+// server newer than the parser may state one it does not read, which keeps its
+// text.
 func triggerMetadata(name, statement string) *metadatapb.TriggerMetadata {
-	trigger := &metadatapb.TriggerMetadata{Name: name, Body: statement}
 	stmt, err := crparser.ParseOne(statement)
 	if err != nil {
-		return trigger
+		return &metadatapb.TriggerMetadata{Name: name, Body: statement}
 	}
 	create, ok := stmt.AST.(*tree.CreateTrigger)
 	if !ok {
-		return trigger
+		return &metadatapb.TriggerMetadata{Name: name, Body: statement}
 	}
-	trigger.Name = string(create.Name)
-	trigger.Timing = tree.AsString(&create.ActionTime)
-	events := make([]string, len(create.Events))
-	for i, event := range create.Events {
-		events[i] = tree.AsString(event)
-	}
-	trigger.Event = strings.Join(events, " OR ")
-	return trigger
+	return catalog.TriggerParts(create)
 }
 
 // showAll runs queries of one string column each, united by the batch, and

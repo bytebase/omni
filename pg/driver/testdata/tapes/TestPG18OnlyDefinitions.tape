@@ -1893,6 +1893,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -1905,6 +1906,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -3288,6 +3290,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3300,6 +3303,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -7785,6 +7789,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -7797,6 +7802,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -10553,6 +10559,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -10565,6 +10572,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -13573,6 +13581,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -13585,6 +13594,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -16574,6 +16584,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -16586,6 +16597,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -19927,6 +19939,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -19939,6 +19952,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -23039,6 +23053,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -23051,6 +23066,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -26152,6 +26168,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -26164,6 +26181,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -29283,6 +29301,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -29295,6 +29314,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -32396,6 +32416,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -32408,6 +32429,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 > query
 |

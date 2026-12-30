@@ -1119,7 +1119,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 			// Add triggers
 			for _, triggerDiff := range tableDiff.TriggerChanges {
 				if triggerDiff.Action == DiffActionCreate {
-					writeMigrationTrigger(buf, triggerDiff.NewTrigger)
+					buf.WriteString(triggerStatement(tableDiff.SchemaName, tableDiff.TableName, triggerDiff.NewTrigger) + "\n")
 				}
 			}
 
@@ -1258,7 +1258,7 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 
 	// Add triggers
 	for _, trigger := range table.Triggers {
-		writeMigrationTrigger(&buf, trigger)
+		buf.WriteString(triggerStatement(schemaName, tableName, trigger) + "\n")
 	}
 
 	return buf.String(), nil
@@ -3042,7 +3042,7 @@ func writeMigrationView(out *strings.Builder, schema string, view *metadatapb.Vi
 		writeViewComment(out, schema, view.Name, view.Comment)
 	}
 	for _, trigger := range view.Triggers {
-		writeMigrationTrigger(out, trigger)
+		out.WriteString(triggerStatement(schema, view.Name, trigger) + "\n")
 	}
 }
 
@@ -3073,7 +3073,7 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 		writeMaterializedViewComment(out, schema, view.Name, view.Comment)
 	}
 	for _, trigger := range view.Triggers {
-		writeMigrationTrigger(out, trigger)
+		out.WriteString(triggerStatement(schema, view.Name, trigger) + "\n")
 	}
 	for _, index := range materializedViewIndexes(view.Indexes) {
 		if strings.Contains(index.GetType(), "FUNCTION-BASED") {
@@ -3543,18 +3543,6 @@ func writeColumnComment(out *strings.Builder, schema, table, column, comment str
 		_, _ = out.WriteString(`'`)
 	}
 	_, _ = out.WriteString(`;`)
-	_, _ = out.WriteString("\n")
-}
-
-// writeMigrationTrigger writes a CREATE TRIGGER statement for migration
-func writeMigrationTrigger(out *strings.Builder, trigger *metadatapb.TriggerMetadata) {
-	if trigger == nil {
-		return
-	}
-	_, _ = out.WriteString(trigger.Body)
-	if !strings.HasSuffix(strings.TrimSpace(trigger.Body), ";") {
-		_, _ = out.WriteString(";")
-	}
 	_, _ = out.WriteString("\n")
 }
 

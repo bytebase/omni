@@ -1105,18 +1105,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -1131,8 +1120,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -1142,10 +1129,6 @@
 : int64 1045578763
 : string
 | tr_body
-: string
-| DELETE
-: string
-| AFTER
 : string
 | CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -1160,10 +1143,6 @@
 : string
 | tr_off
 : string
-| UPDATE
-: string
-| AFTER
-: string
 | CREATE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
 | child
@@ -1176,10 +1155,6 @@
 : int64 1013578649
 : string
 | tr_on
-: string
-| INSERT
-: string
-| AFTER
 : string
 | CREATE TRIGGER [fid_ct].[tr_on] ON [fid_ct].[child] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -2531,18 +2506,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -2557,8 +2521,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -2568,10 +2530,6 @@
 : int64 1205579333
 : string
 | tr_body
-: string
-| DELETE
-: string
-| AFTER
 : string
 | CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
 : string
@@ -2586,10 +2544,6 @@
 : string
 | tr_off
 : string
-| UPDATE
-: string
-| AFTER
-: string
 | CREATE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
 | child
@@ -2603,10 +2557,6 @@
 : string
 | tr_on
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER [fid_ct].[tr_on] ON [fid_ct].[child] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | child
@@ -2619,10 +2569,6 @@
 : int64 1269579561
 : string
 | tr_t
-: string
-| INSERT
-: string
-| AFTER
 : string
 | CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -2761,7 +2707,10 @@
 | ALTER TABLE [fid_ct].[child] ADD CONSTRAINT [FK_child_parent] FOREIGN KEY ([pid]) REFERENCES [fid_ct].[parent] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
 < ok 0 -
 > exec
-| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
+| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child]
+| AFTER DELETE
+| AS
+| BEGIN SET NOCOUNT ON; SELECT 1; END;
 < ok 0 -
 > exec
 | DISABLE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child];
@@ -2782,7 +2731,10 @@
 | EXEC sp_updateextendedproperty 'MS_Description', N'tr on changed', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_on';
 < ok 2 -
 > exec
-| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t]
+| AFTER INSERT
+| AS
+| BEGIN SET NOCOUNT ON; END;
 < ok 0 -
 > exec
 | DISABLE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t];
@@ -4035,18 +3987,7 @@
 | SELECT
 |     st.object_id,
 |     st.name,
-|     STUFF((
-|         SELECT ',' + te.type_desc
-|         FROM sys.trigger_events AS te
-|         WHERE te.object_id = st.object_id
-|         FOR XML PATH('')
-|     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -4061,8 +4002,6 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
-< column "events" "NVARCHAR"
-< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -4073,11 +4012,10 @@
 : string
 | tr_body
 : string
-| DELETE
-: string
-| AFTER
-: string
-| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
+| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child]
+| AFTER DELETE
+| AS
+| BEGIN SET NOCOUNT ON; SELECT 1; END;
 : string
 | child
 : string
@@ -4089,10 +4027,6 @@
 : int64 1413580074
 : string
 | tr_off
-: string
-| UPDATE
-: string
-| AFTER
 : string
 | CREATE TRIGGER [fid_ct].[tr_off] ON [fid_ct].[child] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -4107,10 +4041,6 @@
 : string
 | tr_on
 : string
-| INSERT
-: string
-| AFTER
-: string
 | CREATE TRIGGER [fid_ct].[tr_on] ON [fid_ct].[child] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | child
@@ -4124,11 +4054,10 @@
 : string
 | tr_t
 : string
-| INSERT
-: string
-| AFTER
-: string
-| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t]
+| AFTER INSERT
+| AS
+| BEGIN SET NOCOUNT ON; END;
 : string
 | t
 : string

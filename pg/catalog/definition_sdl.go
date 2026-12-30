@@ -1931,9 +1931,8 @@ func writeTriggersSDL(out io.Writer, schemaName string, table *metadatapb.TableM
 	return nil
 }
 
-func writeTriggerSDL(out io.Writer, _ /* schemaName */, _ /* tableName */ string, trigger *metadatapb.TriggerMetadata) error {
-	// For PostgreSQL, trigger.Body holds the complete CREATE TRIGGER statement.
-	_, err := io.WriteString(out, trigger.Body)
+func writeTriggerSDL(out io.Writer, schemaName, tableName string, trigger *metadatapb.TriggerMetadata) error {
+	_, err := io.WriteString(out, TriggerStatement(schemaName, tableName, trigger))
 	return err
 }
 

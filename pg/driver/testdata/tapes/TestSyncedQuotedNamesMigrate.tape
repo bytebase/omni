@@ -1076,6 +1076,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -1088,6 +1089,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -1099,6 +1101,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -3195,6 +3198,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3207,6 +3211,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -3218,6 +3223,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -5329,6 +5335,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -5341,6 +5348,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -5352,6 +5360,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -7457,6 +7466,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -7469,6 +7479,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -7480,6 +7491,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -9598,6 +9610,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -9610,6 +9623,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -9621,6 +9635,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -11735,6 +11750,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -11747,6 +11763,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -11758,6 +11775,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -13885,6 +13903,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -13897,6 +13916,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -13908,6 +13928,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -16031,6 +16052,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -16043,6 +16065,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967374
@@ -16054,6 +16077,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -18240,6 +18264,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -18252,6 +18277,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -18263,6 +18289,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -20365,6 +20392,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -20377,6 +20405,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -20388,6 +20417,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -22583,6 +22613,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -22595,6 +22626,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -22606,6 +22638,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -24717,6 +24750,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -24729,6 +24763,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -24740,6 +24775,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -26944,6 +26980,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -26956,6 +26993,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -26967,6 +27005,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -29087,6 +29126,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -29099,6 +29139,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -29110,6 +29151,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -31251,6 +31293,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -31263,6 +31306,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -31274,6 +31318,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -33370,6 +33415,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -33382,6 +33428,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -33393,6 +33440,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -35504,6 +35552,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -35516,6 +35565,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -35527,6 +35577,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -37632,6 +37683,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -37644,6 +37696,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -37655,6 +37708,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -39773,6 +39827,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -39785,6 +39840,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -39796,6 +39852,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -41910,6 +41967,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -41922,6 +41980,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -41933,6 +41992,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -44060,6 +44120,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -44072,6 +44133,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -44083,6 +44145,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -46206,6 +46269,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -46218,6 +46282,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967374
@@ -46229,6 +46294,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -48415,6 +48481,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -48427,6 +48494,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -48438,6 +48506,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -50540,6 +50609,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -50552,6 +50622,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -50563,6 +50634,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -52758,6 +52830,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -52770,6 +52843,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -52781,6 +52855,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -54892,6 +54967,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -54904,6 +54980,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -54915,6 +54992,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -57119,6 +57197,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -57131,6 +57210,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -57142,6 +57222,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -59262,6 +59343,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -59274,6 +59356,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -59285,6 +59368,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -61474,6 +61558,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -61486,6 +61571,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -61497,6 +61583,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -63650,6 +63737,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -63662,6 +63750,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -63673,6 +63762,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -65840,6 +65930,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -65852,6 +65943,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967317
@@ -65863,6 +65955,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -68025,6 +68118,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -68037,6 +68131,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -68048,6 +68143,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -70222,6 +70318,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -70234,6 +70331,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967336
@@ -70245,6 +70343,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -72416,6 +72515,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -72428,6 +72528,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -72439,6 +72540,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -74622,6 +74724,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -74634,6 +74737,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967355
@@ -74645,6 +74749,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -76825,6 +76930,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -76837,6 +76943,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967374
@@ -76848,6 +76955,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -79090,6 +79198,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -79102,6 +79211,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -79113,6 +79223,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -81272,6 +81383,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -81284,6 +81396,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967392
@@ -81295,6 +81408,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -83546,6 +83660,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -83558,6 +83673,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -83569,6 +83685,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -85737,6 +85854,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -85749,6 +85867,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967413
@@ -85760,6 +85879,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -88020,6 +88140,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -88032,6 +88153,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -88043,6 +88165,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query
@@ -90220,6 +90343,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
+| 		pt.tgenabled = 'D' as disabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -90232,6 +90356,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
+< column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967434
@@ -90243,6 +90368,7 @@
 | t"rigger
 : string
 | CREATE TRIGGER "t""rigger" BEFORE INSERT ON "q""s"."ta""ble" FOR EACH ROW EXECUTE FUNCTION "q""s"."t""rg"()
+: bool false
 : string
 | t"rg
 > query

@@ -408,8 +408,9 @@
             {
               "name":  "PARENT_TRG",
               "event":  "INSERT",
-              "timing":  "BEFORE EACH ROW",
-              "body":  "CREATE OR REPLACE TRIGGER OMNI_APP.PARENT_TRG BEFORE INSERT ON OMNI_APP.PARENT FOR EACH ROW BEGIN NULL; END;"
+              "timing":  "BEFORE",
+              "body":  "BEGIN NULL; END;",
+              "level":  "ROW"
             }
           ],
           "tablespace":  "USERS"

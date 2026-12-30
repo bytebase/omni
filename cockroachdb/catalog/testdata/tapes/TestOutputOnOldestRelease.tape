@@ -250412,10 +250412,10 @@
 | detail: source SQL:\nALTER TABLE "fid_g"."notes" ENABLE ROW LEVEL SECURITY\n                            ^
 | hint: try \\h ALTER TABLE
 > exec
-| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN (new).id > 1:::INT8 EXECUTE FUNCTION fid_g.log_it();
+| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN ((new).id > 1:::INT8) EXECUTE FUNCTION fid_g.log_it();
 < error
 | 0A000 at or near "changed": syntax error: unimplemented: this syntax
-| detail: source SQL:\nCREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN (new).id > 1:::INT8 EXECUTE FUNCTION fid_g.log_it()\n               ^
+| detail: source SQL:\nCREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN ((new).id > 1:::INT8) EXECUTE FUNCTION fid_g.log_it()\n               ^
 | hint: You have attempted to use a feature that is not yet implemented.\nSee: https://go.crdb.dev/issue-v/28296/v24.1
 > exec
 | CREATE TRIGGER replaced BEFORE INSERT ON fid_g.notes FOR EACH ROW EXECUTE FUNCTION fid_g.replaced()
@@ -252368,10 +252368,10 @@
 | detail: source SQL:\nALTER TABLE "fid_g"."notes" ENABLE ROW LEVEL SECURITY\n                            ^
 | hint: try \\h ALTER TABLE
 > exec
-| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN (new).id > 1:::INT8 EXECUTE FUNCTION fid_g.log_it();
+| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN ((new).id > 1:::INT8) EXECUTE FUNCTION fid_g.log_it();
 < error
 | 0A000 at or near "changed": syntax error: unimplemented: this syntax
-| detail: source SQL:\nCREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN (new).id > 1:::INT8 EXECUTE FUNCTION fid_g.log_it()\n               ^
+| detail: source SQL:\nCREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN ((new).id > 1:::INT8) EXECUTE FUNCTION fid_g.log_it()\n               ^
 | hint: You have attempted to use a feature that is not yet implemented.\nSee: https://go.crdb.dev/issue-v/28296/v24.1
 > exec
 | CREATE TRIGGER replaced BEFORE INSERT ON fid_g.notes FOR EACH ROW EXECUTE FUNCTION fid_g.replaced()
