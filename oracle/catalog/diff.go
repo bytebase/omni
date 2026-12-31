@@ -596,7 +596,8 @@ func compareTable(schemaName, tableName string, oldTable, newTable *metadatapb.T
 	tableDiff.ForeignKeyChanges = compareForeignKeys(oldTable.GetForeignKeys(), newTable.GetForeignKeys())
 	tableDiff.CheckConstraintChanges = compareCheckConstraints(oldTable, newTable)
 	tableDiff.TriggerChanges = compareTriggers(oldTable.GetTriggers(), newTable.GetTriggers())
-	if len(tableDiff.IndexChanges) > 0 || len(tableDiff.ForeignKeyChanges) > 0 || len(tableDiff.CheckConstraintChanges) > 0 || len(tableDiff.TriggerChanges) > 0 || oldTable.GetComment() != newTable.GetComment() {
+	if len(tableDiff.IndexChanges) > 0 || len(tableDiff.ForeignKeyChanges) > 0 || len(tableDiff.CheckConstraintChanges) > 0 || len(tableDiff.TriggerChanges) > 0 || oldTable.GetComment() != newTable.GetComment() ||
+		isReadOnly(oldTable) != isReadOnly(newTable) || movesRows(oldTable) != movesRows(newTable) {
 		changed = true
 	}
 
@@ -604,6 +605,16 @@ func compareTable(schemaName, tableName string, oldTable, newTable *metadatapb.T
 		return nil
 	}
 	return tableDiff
+}
+
+// isReadOnly reports a table no statement may change.
+func isReadOnly(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetAlters(), "READ ONLY")
+}
+
+// movesRows reports a table whose rows may move between its partitions.
+func movesRows(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetClauses(), "ENABLE ROW MOVEMENT")
 }
 
 func columnEqual(a, b *metadatapb.ColumnMetadata) bool {
@@ -690,13 +701,18 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 	return indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
 }
 
-// generatedPartition is the name Oracle gives a partition of an index that has none,
-// which differs in every database.
-var generatedPartition = regexp.MustCompile(`"SYS_P[0-9]+"`)
+// generatedPartition matches the name Oracle gives a partition of an index that has
+// none, which differs in every database, and a string literal, which may hold one.
+var generatedPartition = regexp.MustCompile(`'[^']*'|"SYS_P[0-9]+"`)
 
 func indexClausesEqual(a, b *metadatapb.IndexMetadata) bool {
 	clauses := func(index *metadatapb.IndexMetadata) string {
-		return generatedPartition.ReplaceAllString(normalizeExpression(usingIndexProperties(index)), "")
+		return generatedPartition.ReplaceAllStringFunc(normalizeExpression(usingIndexProperties(index)), func(match string) string {
+			if match[0] == '"' {
+				return ""
+			}
+			return match
+		})
 	}
 	return clauses(a) == clauses(b)
 }

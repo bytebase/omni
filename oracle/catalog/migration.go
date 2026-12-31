@@ -28,6 +28,13 @@ func generateMigration(diff *MetadataDiff) (string, error) {
 	diff.preAdded = map[*ColumnDiff]bool{}
 	diff.alterHandled = map[*TableDiff]bool{}
 
+	// A read-only table is opened for what this migration changes of it.
+	for _, tableDiff := range diff.TableChanges {
+		if tableDiff.Action == DiffActionAlter && isReadOnly(tableDiff.OldTable) {
+			writeAlterTable(&buf, tableDiff, "READ WRITE")
+		}
+	}
+
 	// Safe order for migrations:
 	// 1. Drop dependent objects first (in reverse dependency order)
 	//    - Use topological sort to drop in safe order
@@ -1231,19 +1238,27 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		}
 	}
 
-	// A new table becomes READ ONLY once nothing else changes it.
 	for _, tableDiff := range diff.TableChanges {
-		if tableDiff.Action != DiffActionCreate {
-			continue
-		}
-		for _, alter := range tableDiff.NewTable.GetAlters() {
-			buf.WriteString("ALTER TABLE ")
-			if tableDiff.SchemaName != "" {
-				buf.WriteString(`"` + tableDiff.SchemaName + `".`)
+		if tableDiff.Action == DiffActionAlter && movesRows(tableDiff.OldTable) != movesRows(tableDiff.NewTable) {
+			if movesRows(tableDiff.NewTable) {
+				writeAlterTable(buf, tableDiff, "ENABLE ROW MOVEMENT")
+			} else {
+				writeAlterTable(buf, tableDiff, "DISABLE ROW MOVEMENT")
 			}
-			buf.WriteString(`"` + tableDiff.TableName + `" ` + alter + ";\n")
+		}
+		// A table becomes READ ONLY once nothing else changes it.
+		if tableDiff.Action != DiffActionDrop && isReadOnly(tableDiff.NewTable) {
+			writeAlterTable(buf, tableDiff, "READ ONLY")
 		}
 	}
+}
+
+func writeAlterTable(buf *strings.Builder, tableDiff *TableDiff, alter string) {
+	buf.WriteString("ALTER TABLE ")
+	if tableDiff.SchemaName != "" {
+		buf.WriteString(`"` + tableDiff.SchemaName + `".`)
+	}
+	buf.WriteString(`"` + tableDiff.TableName + `" ` + alter + ";\n")
 }
 
 func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMetadata, includeForeignKeys bool) (string, error) {
