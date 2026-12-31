@@ -6793,6 +6793,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -6808,6 +6815,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -6817,6 +6826,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -6831,6 +6844,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -6843,6 +6860,10 @@
 : int64 1237579447
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -6860,6 +6881,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -6875,6 +6900,10 @@
 : int64 1397580017
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -6892,6 +6921,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -6907,6 +6940,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -13886,6 +13923,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -13901,6 +13945,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -13910,6 +13956,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -13924,6 +13974,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -13936,6 +13990,10 @@
 : int64 1237579447
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -13953,6 +14011,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -13968,6 +14030,10 @@
 : int64 1397580017
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -13985,6 +14051,10 @@
 : string
 | trg_parents
 : string
+| INSERT,UPDATE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT, UPDATE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -14000,6 +14070,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -14808,6 +14882,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -14823,6 +14904,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -21654,6 +21737,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -21669,6 +21759,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -21678,6 +21770,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -21692,6 +21788,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -21704,6 +21804,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -21721,6 +21825,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -21736,6 +21844,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -21753,6 +21865,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -21768,6 +21884,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -28747,6 +28867,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -28762,6 +28889,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -28771,6 +28900,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -28785,6 +28918,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -28797,6 +28934,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -28814,6 +28955,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -28829,6 +28974,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -28846,6 +28995,10 @@
 : string
 | trg_parents
 : string
+| INSERT,UPDATE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT, UPDATE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -28861,6 +29014,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -29669,6 +29826,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -29684,6 +29848,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -36531,6 +36697,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -36546,6 +36719,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -36555,6 +36730,10 @@
 : int64 50099219
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -36571,6 +36750,10 @@
 : int64 2099048
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -36590,6 +36773,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -36607,6 +36794,10 @@
 : int64 2101582525
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -36626,6 +36817,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -36644,6 +36839,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -36661,6 +36860,10 @@
 : int64 34099162
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -43528,6 +43731,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -43543,6 +43753,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -43552,6 +43764,10 @@
 : int64 50099219
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -43568,6 +43784,10 @@
 : int64 2099048
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -43587,6 +43807,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -43604,6 +43828,10 @@
 : int64 2101582525
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -43623,6 +43851,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -43641,6 +43873,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -43658,6 +43894,10 @@
 : int64 34099162
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -44428,6 +44668,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -44443,6 +44690,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -45193,6 +45442,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -45208,6 +45464,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -52169,6 +52427,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -52184,6 +52449,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -52193,6 +52460,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -52207,6 +52478,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -52219,6 +52494,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -52236,6 +52515,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -52251,6 +52534,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -52268,6 +52555,10 @@
 : string
 | trg_parents
 : string
+| INSERT,UPDATE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT, UPDATE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -52283,6 +52574,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -58684,6 +58979,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -58699,6 +59001,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -58708,6 +59012,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -58722,6 +59030,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -58734,6 +59046,10 @@
 : int64 530100929
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -58753,6 +59069,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -58769,6 +59089,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -58784,6 +59108,10 @@
 : int64 498100815
 : string
 | trg_parents
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
@@ -58802,6 +59130,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -59494,6 +59826,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -59509,6 +59848,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -66216,6 +66557,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -66231,6 +66579,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -66240,6 +66590,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -66256,6 +66610,10 @@
 : int64 2053582354
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -66275,6 +66633,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -66292,6 +66654,10 @@
 : int64 2021582240
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -66311,6 +66677,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -66329,6 +66699,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -66346,6 +66720,10 @@
 : int64 2085582468
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -73170,6 +73548,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -73185,6 +73570,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -73194,6 +73581,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -73208,6 +73599,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -73220,6 +73615,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -73237,6 +73636,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -73252,6 +73655,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -73269,6 +73676,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -73284,6 +73695,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -79691,6 +80106,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -79706,6 +80128,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -79715,6 +80139,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -79729,6 +80157,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -79741,6 +80173,10 @@
 : int64 418100530
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -79760,6 +80196,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -79776,6 +80216,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -79791,6 +80235,10 @@
 : int64 386100416
 : string
 | trg_parents
+: string
+| INSERT,UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT, UPDATE
@@ -79809,6 +80257,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -86488,6 +86940,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -86503,6 +86962,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -93361,6 +93822,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -93376,6 +93844,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -93385,6 +93855,10 @@
 : int64 370100359
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -93401,6 +93875,10 @@
 : int64 322100188
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -93420,6 +93898,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -93437,6 +93919,10 @@
 : int64 274100017
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -93456,6 +93942,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -93474,6 +93964,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -93491,6 +93985,10 @@
 : int64 354100302
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -100358,6 +100856,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -100373,6 +100878,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -100382,6 +100889,10 @@
 : int64 370100359
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -100398,6 +100909,10 @@
 : int64 322100188
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -100417,6 +100932,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -100434,6 +100953,10 @@
 : int64 274100017
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -100453,6 +100976,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -100471,6 +100998,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -100488,6 +101019,10 @@
 : int64 354100302
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -101258,6 +101793,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -101273,6 +101815,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -102023,6 +102567,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -102038,6 +102589,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -108999,6 +109552,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -109014,6 +109574,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -109023,6 +109585,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -109037,6 +109603,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -109049,6 +109619,10 @@
 : int64 1237579447
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -109066,6 +109640,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -109081,6 +109659,10 @@
 : int64 1397580017
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -109098,6 +109680,10 @@
 : string
 | trg_parents
 : string
+| INSERT,UPDATE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT, UPDATE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -109113,6 +109699,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -115514,6 +116104,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -115529,6 +116126,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -115538,6 +116137,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -115552,6 +116155,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -115564,6 +116171,10 @@
 : int64 850102069
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -115583,6 +116194,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -115599,6 +116214,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -115614,6 +116233,10 @@
 : int64 818101955
 : string
 | trg_parents
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
@@ -115632,6 +116255,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -116324,6 +116951,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -116339,6 +116973,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -123046,6 +123682,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -123061,6 +123704,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -123070,6 +123715,10 @@
 : int64 322100188
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -123086,6 +123735,10 @@
 : int64 226099846
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -123105,6 +123758,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -123122,6 +123779,10 @@
 : int64 194099732
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -123141,6 +123802,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -123159,6 +123824,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -123176,6 +123845,10 @@
 : int64 258099960
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -130000,6 +130673,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -130015,6 +130695,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -130024,6 +130706,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -130038,6 +130724,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -130050,6 +130740,10 @@
 : int64 1237579447
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -130067,6 +130761,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -130082,6 +130780,10 @@
 : int64 1397580017
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -130099,6 +130801,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -130114,6 +130820,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -136521,6 +137231,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -136536,6 +137253,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -136545,6 +137264,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -136559,6 +137282,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -136571,6 +137298,10 @@
 : int64 738101670
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -136590,6 +137321,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -136606,6 +137341,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -136621,6 +137360,10 @@
 : int64 706101556
 : string
 | trg_parents
+: string
+| INSERT,UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT, UPDATE
@@ -136639,6 +137382,10 @@
 : int64 1909581841
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -143318,6 +144065,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -143333,6 +144087,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -150191,6 +150947,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -150206,6 +150969,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -150215,6 +150980,10 @@
 : int64 50099219
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -150231,6 +151000,10 @@
 : int64 2099048
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -150250,6 +151023,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -150267,6 +151044,10 @@
 : int64 2101582525
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -150286,6 +151067,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -150304,6 +151089,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -150321,6 +151110,10 @@
 : int64 34099162
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -157188,6 +157981,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -157203,6 +158003,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -157212,6 +158014,10 @@
 : int64 50099219
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -157228,6 +158034,10 @@
 : int64 2099048
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -157247,6 +158057,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -157264,6 +158078,10 @@
 : int64 2101582525
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -157283,6 +158101,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -157301,6 +158123,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -157318,6 +158144,10 @@
 : int64 34099162
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -158088,6 +158918,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -158103,6 +158940,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -158853,6 +159692,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -158868,6 +159714,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -165829,6 +166677,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -165844,6 +166699,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -165853,6 +166710,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -165867,6 +166728,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -165879,6 +166744,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -165896,6 +166765,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -165911,6 +166784,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -165928,6 +166805,10 @@
 : string
 | trg_parents
 : string
+| INSERT,UPDATE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT, UPDATE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -165943,6 +166824,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -172344,6 +173229,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -172359,6 +173251,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -172368,6 +173262,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -172382,6 +173280,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -172394,6 +173296,10 @@
 : int64 530100929
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -172413,6 +173319,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -172429,6 +173339,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -172444,6 +173358,10 @@
 : int64 498100815
 : string
 | trg_parents
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
@@ -172462,6 +173380,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -173154,6 +174076,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -173169,6 +174098,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -179876,6 +180807,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -179891,6 +180829,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -179900,6 +180840,10 @@
 : int64 2099048
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -179916,6 +180860,10 @@
 : int64 2053582354
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -179935,6 +180883,10 @@
 : string
 | trg_open_accounts_io
 : string
+| INSERT
+: string
+| INSTEAD OF
+: string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
 | AS
@@ -179952,6 +180904,10 @@
 : int64 2021582240
 : string
 | trg_orders_bi
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [app].[trg_orders_bi] ON [app].[orders]
 | AFTER INSERT
@@ -179971,6 +180927,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [app].[trg_orders_off] ON [app].[orders]
 | AFTER DELETE
 | AS
@@ -179989,6 +180949,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -180006,6 +180970,10 @@
 : int64 2085582468
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
@@ -186830,6 +187798,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -186845,6 +187820,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -186854,6 +187831,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -186868,6 +187849,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -186880,6 +187865,10 @@
 : int64 917578307
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -186897,6 +187886,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -186912,6 +187905,10 @@
 : int64 1077578877
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
@@ -186929,6 +187926,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -186944,6 +187945,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -193351,6 +194356,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -193366,6 +194378,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -193375,6 +194389,10 @@
 : int64 1829581556
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -193389,6 +194407,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -193401,6 +194423,10 @@
 : int64 418100530
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [app].[trg_open_accounts_io] ON [app].[v_open_accounts]
 | INSTEAD OF INSERT
@@ -193420,6 +194446,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -193436,6 +194466,10 @@
 : string
 | trg_orders_off
 : string
+| DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN
 | 	SET NOCOUNT ON;
@@ -193451,6 +194485,10 @@
 : int64 386100416
 : string
 | trg_parents
+: string
+| INSERT,UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT, UPDATE
@@ -193469,6 +194507,10 @@
 : int64 1589580701
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -200148,6 +201190,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -200163,6 +201212,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"

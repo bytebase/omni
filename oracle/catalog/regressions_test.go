@@ -1045,6 +1045,29 @@ func TestTriggerStatementAfterRename(t *testing.T) {
 	}
 }
 
+// A disabled trigger with a condition loads from the definition written for it.
+func TestDisabledTriggerWithConditionLoads(t *testing.T) {
+	load := func(script string) *metadatapb.DatabaseSchemaMetadata {
+		c, err := LoadSQL(script)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return c.Metadata()
+	}
+	want := load("CREATE TABLE T (ID NUMBER);\nCREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW DISABLE WHEN (NEW.ID > 1) BEGIN NULL; END;")
+	definition, err := DatabaseDefinition(want)
+	if err != nil {
+		t.Fatal(err)
+	}
+	trigger := load(definition).Schemas[0].Tables[0].Triggers[0]
+	if !trigger.Disabled || trigger.Condition != "NEW.ID > 1" {
+		t.Fatalf("got %v from\n%s", trigger, definition)
+	}
+	if _, err := LoadSQL("CREATE TABLE T (ID NUMBER);\nCREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW WHEN (NEW.ID > 1) DISABLE BEGIN NULL; END;"); err == nil {
+		t.Fatal("DISABLE after WHEN is ORA-04079")
+	}
+}
+
 func TestTriggerKeepsNonEditionable(t *testing.T) {
 	for _, options := range []string{"", "\nFOLLOWS TR0"} {
 		trigger, ok := TriggerParts("CREATE NONEDITIONABLE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW" + options + " BEGIN NULL; END;")

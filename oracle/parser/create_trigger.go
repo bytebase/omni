@@ -127,6 +127,15 @@ func (p *Parser) parseCreateTriggerStmt(start int, orReplace, ifNotExists, editi
 		}
 	}
 
+	// Optional: ENABLE / DISABLE, which Oracle 23.26 refuses after WHEN (ORA-04079)
+	if p.cur.Type == kwENABLE {
+		stmt.Enable = true
+		p.advance()
+	} else if p.cur.Type == kwDISABLE {
+		stmt.Enable = false
+		p.advance()
+	}
+
 	// Optional: WHEN (condition)
 	if p.cur.Type == kwWHEN {
 		p.advance() // consume WHEN
@@ -142,15 +151,6 @@ func (p *Parser) parseCreateTriggerStmt(start int, orReplace, ifNotExists, editi
 				p.advance() // consume ')'
 			}
 		}
-	}
-
-	// Optional: ENABLE / DISABLE
-	if p.cur.Type == kwENABLE {
-		stmt.Enable = true
-		p.advance()
-	} else if p.cur.Type == kwDISABLE {
-		stmt.Enable = false
-		p.advance()
 	}
 
 	// Compound trigger: FOR ... ON tbl COMPOUND TRIGGER ... END trigger_name;

@@ -2757,6 +2757,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -2772,6 +2779,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -2781,6 +2790,10 @@
 : int64 1237579447
 : string
 | trg_open_accounts_io
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER app.trg_open_accounts_io ON app.v_open_accounts INSTEAD OF INSERT AS
 | BEGIN
@@ -2798,6 +2811,10 @@
 : string
 | trg_orders_bi
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER app.trg_orders_bi ON app.orders AFTER INSERT AS
 | BEGIN
 | 	UPDATE app.orders SET total = 0 WHERE total < 0 AND id IN (SELECT id FROM inserted);
@@ -2813,6 +2830,10 @@
 : int64 1397580017
 : string
 | trg_orders_off
+: string
+| DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER app.trg_orders_off ON app.orders AFTER DELETE AS
 | BEGIN

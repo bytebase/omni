@@ -1221,6 +1221,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -1236,6 +1243,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -2619,6 +2628,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -2634,6 +2650,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -4288,6 +4306,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -4303,6 +4328,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -6078,6 +6105,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -6093,6 +6127,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -8077,6 +8113,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -8092,6 +8135,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -10213,6 +10258,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -10228,6 +10280,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -12498,6 +12552,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -12513,6 +12574,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -14914,6 +14977,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -14929,6 +14999,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -17539,6 +17611,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -17554,6 +17633,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -20296,6 +20377,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -20311,6 +20399,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -23364,6 +23454,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -23379,6 +23476,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -26566,6 +26665,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -26581,6 +26687,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -30705,6 +30813,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -30720,6 +30835,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -34960,6 +35077,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -34975,6 +35099,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -39640,6 +39766,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -39655,6 +39788,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -44450,6 +44585,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -44465,6 +44607,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -49743,6 +49887,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -49758,6 +49909,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -49767,6 +49920,10 @@
 : int64 210099789
 : string
 | tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -49781,6 +49938,10 @@
 : string
 | tr_kids_on
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | kids
@@ -49793,6 +49954,10 @@
 : int64 242099903
 : string
 | tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -55182,6 +55347,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -55197,6 +55369,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -55206,6 +55380,10 @@
 : int64 210099789
 : string
 | tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -55220,6 +55398,10 @@
 : string
 | tr_kids_on
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | kids
@@ -55232,6 +55414,10 @@
 : int64 242099903
 : string
 | tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -61168,6 +61354,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -61183,6 +61376,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -61192,6 +61387,10 @@
 : int64 210099789
 : string
 | tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -61206,6 +61405,10 @@
 : string
 | tr_kids_on
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | kids
@@ -61218,6 +61421,10 @@
 : int64 242099903
 : string
 | tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -67273,6 +67480,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -67288,6 +67502,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -67297,6 +67513,10 @@
 : int64 210099789
 : string
 | tr_kids_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids] AFTER UPDATE AS BEGIN SET NOCOUNT ON; END;
 : string
@@ -67311,6 +67531,10 @@
 : string
 | tr_kids_on
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [fid_cmt].[tr_kids_on] ON [fid_cmt].[kids] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
 : string
 | kids
@@ -67323,6 +67547,10 @@
 : int64 242099903
 : string
 | tr_v
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [fid_cmt].[tr_v] ON [fid_cmt].[v] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END;
 : string

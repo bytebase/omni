@@ -97,6 +97,10 @@ CREATE FUNCTION [enc].[f]() RETURNS INT WITH ENCRYPTION AS BEGIN RETURN 1 END;
 GO
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'function note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'FUNCTION', @level1name = N'f';
 GO
+CREATE TABLE [enc].[t] (id INT);
+GO
+CREATE TRIGGER [enc].[tr] ON [enc].[t] WITH ENCRYPTION INSTEAD OF INSERT, DELETE AS SET NOCOUNT ON;
+GO
 `
 	d := openTestDriver(t)
 	execCorpus(t, d.db, setup)
@@ -104,6 +108,15 @@ GO
 	source, err := d.SyncDatabase(ctx)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for _, schema := range source.Schemas {
+		for _, table := range schema.Tables {
+			for _, trigger := range table.Triggers {
+				if trigger.Timing != "INSTEAD OF" || trigger.Event != "INSERT,DELETE" {
+					t.Errorf("the encrypted trigger is %s %s", trigger.Timing, trigger.Event)
+				}
+			}
+		}
 	}
 	var dump strings.Builder
 	if err := d.Dump(ctx, &dump, source); err != nil {
@@ -118,6 +131,7 @@ GO
 		encryptedDefinition("procedure", "enc.p"),
 		encryptedDefinition("view", "enc.v"),
 		encryptedDefinition("function", "enc.f"),
+		encryptedDefinition("trigger", "enc.t.tr"),
 	} {
 		if !strings.Contains(dump.String(), placeholder) {
 			t.Errorf("the dump does not carry the placeholder %q a sync writes for an encrypted module", placeholder)

@@ -1799,20 +1799,19 @@ func renameForeignTables(result *metadatapb.DatabaseSchemaMetadata, catAfter *Ca
 	return renamed
 }
 
-// preserveTriggerComments keeps the comment and the disabled state of each
-// trigger, which the catalog does not load.
 func preserveTriggerComments(dst, src []*metadatapb.TriggerMetadata) {
 	if len(dst) == 0 || len(src) == 0 {
 		return
 	}
-	previous := make(map[string]*metadatapb.TriggerMetadata, len(src))
+	comments := make(map[string]string, len(src))
 	for _, tr := range src {
-		previous[tr.Name] = tr
+		if tr.Comment != "" {
+			comments[tr.Name] = tr.Comment
+		}
 	}
 	for _, tr := range dst {
-		if old := previous[tr.Name]; old != nil {
-			tr.Comment = cmp.Or(tr.Comment, old.Comment)
-			tr.Disabled = tr.Disabled || old.Disabled
+		if c, ok := comments[tr.Name]; ok && tr.Comment == "" {
+			tr.Comment = c
 		}
 	}
 }

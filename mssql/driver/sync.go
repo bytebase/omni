@@ -1969,6 +1969,13 @@ func getTriggers(txn *sql.Tx) (map[tableKey][]*metadatapb.TriggerMetadata, map[t
 SELECT
     st.object_id,
     st.name,
+    STUFF((
+        SELECT ',' + te.type_desc
+        FROM sys.trigger_events AS te
+        WHERE te.object_id = st.object_id
+        FOR XML PATH('')
+    ), 1, 1, '') AS events,
+    CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
     ssm.definition AS body,
 so.name AS parentName,
 ss.name AS schemaName,
@@ -1990,13 +1997,14 @@ ORDER BY st.name;
 	defer rows.Close()
 	for rows.Next() {
 		var objectID sql.NullInt32
-		var name, parentName, schemaName, parentType string
+		var name, events, timing, parentName, schemaName, parentType string
 		var body sql.NullString
 		var disabled bool
-		if err := rows.Scan(&objectID, &name, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
+		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
 			return nil, nil, err
 		}
-		trigger := &metadatapb.TriggerMetadata{Body: encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)}
+		// An encrypted trigger has no text to read its parts from.
+		trigger := &metadatapb.TriggerMetadata{Event: events, Timing: timing, Body: encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)}
 		if parts, ok := catalog.TriggerParts(body.String); ok {
 			trigger = parts
 		} else if body.Valid {

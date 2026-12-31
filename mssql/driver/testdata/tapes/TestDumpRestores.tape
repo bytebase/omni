@@ -2623,6 +2623,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -2638,6 +2645,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -2647,6 +2656,10 @@
 : int64 1541580530
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
 : string
@@ -2661,6 +2674,10 @@
 : string
 | new_trigger
 : string
+| UPDATE,DELETE
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
 : string
 | new_table
@@ -2673,6 +2690,10 @@
 : int64 1253579504
 : string
 | trg_parents
+: string
+| INSERT
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents] AFTER INSERT AS
 | BEGIN
@@ -2689,6 +2710,10 @@
 : int64 1301579675
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents] AFTER UPDATE AS
 | BEGIN
@@ -5376,6 +5401,13 @@
 | SELECT
 |     st.object_id,
 |     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
 |     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
@@ -5391,6 +5423,8 @@
 < result
 < column "object_id" "INT"
 < column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
 < column "body" "NVARCHAR"
 < column "parentName" "NVARCHAR"
 < column "schemaName" "NVARCHAR"
@@ -5400,6 +5434,10 @@
 : int64 2117582582
 : string
 | new view trigger
+: string
+| INSERT
+: string
+| INSTEAD OF
 : string
 | CREATE TRIGGER [dump].[new view trigger] ON [dump].[new_view]
 | INSTEAD OF INSERT
@@ -5416,6 +5454,10 @@
 : int64 2069582411
 : string
 | new_trigger
+: string
+| UPDATE,DELETE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[new_trigger] ON [dump].[new_table]
 | WITH EXECUTE AS OWNER
@@ -5435,6 +5477,10 @@
 : string
 | trg_parents
 : string
+| INSERT
+: string
+| AFTER
+: string
 | CREATE TRIGGER [dump].[trg_parents] ON [dump].[parents]
 | AFTER INSERT
 | AS
@@ -5452,6 +5498,10 @@
 : int64 2101582525
 : string
 | trg_parents_off
+: string
+| UPDATE
+: string
+| AFTER
 : string
 | CREATE TRIGGER [dump].[trg_parents_off] ON [dump].[parents]
 | AFTER UPDATE
