@@ -38,7 +38,9 @@ func firingCode(enabled bool, mode string) byte {
 }
 
 // triggerCode returns the code of trigger's state, or 0 for one that a sync
-// stored as its statement, which did not read the state.
+// stored as its statement, which did not read the state. Only a migration
+// between two snapshots takes the 0: LoadMetadata reads such a trigger as
+// enabled, so that a statement that changes the state is a difference.
 func triggerCode(trigger *metadatapb.TriggerMetadata) byte {
 	if trigger.GetLevel() == "" && !trigger.GetDisabled() {
 		return 0

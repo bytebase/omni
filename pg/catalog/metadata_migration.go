@@ -478,10 +478,17 @@ func refuseUnsupportedExternalTableChanges(oldMeta, newMeta *metadatapb.Database
 							col.Comment = ""
 						}
 					}
-					for _, tr := range cp.GetTriggers() {
-						if tr != nil {
-							tr.Comment = ""
+					for i, tr := range cp.GetTriggers() {
+						if tr == nil {
+							continue
 						}
+						// An older sync stored a trigger as its statement.
+						if parts, ok := TriggerParts(tr.GetBody()); ok && tr.GetLevel() == "" {
+							parts.Name, parts.SkipDump = tr.GetName(), tr.GetSkipDump()
+							tr = parts
+							cp.Triggers[i] = parts
+						}
+						tr.Comment = ""
 					}
 					for _, chk := range cp.GetCheckConstraints() {
 						if chk != nil {
