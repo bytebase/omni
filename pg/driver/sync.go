@@ -1073,7 +1073,7 @@ func getTableAlters(txn *sql.Tx, isAtLeastPG12, isAtLeastPG13, isAtLeastPG14 boo
 		// n_distinct and n_distinct_inherited are the options a user sets; the
 		// server keeps its own beside them.
 		`SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
-		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'`,
+		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND NOT a.attisdropped AND o LIKE 'n_distinct%'`,
 		`SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
 		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered`,
 		`SELECT c.oid, 7, 0, 'REPLICA IDENTITY ' || CASE c.relreplident WHEN 'f' THEN 'FULL' ELSE 'NOTHING' END
@@ -1104,7 +1104,7 @@ func getTableAlters(txn *sql.Tx, isAtLeastPG12, isAtLeastPG13, isAtLeastPG14 boo
 	if isAtLeastPG14 {
 		alters = append(alters, `SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
 			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
-		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> ''`)
+		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attcompression <> ''`)
 	}
 	rows, err := txn.Query(fmt.Sprintf(`
 SELECT n.nspname, c.relname, x.alter

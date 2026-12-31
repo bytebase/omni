@@ -290,11 +290,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	// A domain over a row type, and a type over such a domain, follows what
 	// it is declared over and precedes the relations that use it, as a row
 	// type would.
-	for id := range rowTypeDomains {
-		relationIDs[id] = true
-	}
+	maps.Copy(relationIDs, deferredTypeIDs(rowTypeDomains))
 	for _, id := range sortedMapIDs(rowTypeDomains) {
-		graph.AddNode(id)
+		addDeferredType(graph, id, rowTypeDomains[id])
 		for _, ref := range typeReferences(rowTypeDomains[id]) {
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
@@ -622,17 +620,18 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	// A domain over a row type follows what it is declared over and precedes
 	// the tables that use it.
 	for _, id := range sortedMapIDs(rowTypeDomains) {
-		graph.AddNode(id)
+		addDeferredType(graph, id, rowTypeDomains[id])
 		for _, ref := range typeReferences(rowTypeDomains[id]) {
 			if refSchema, name, ok := parseQualifiedTypeIdent(ref); ok {
 				graph.AddEdge(getObjectID(refSchema, name), id)
 			}
 		}
 	}
+	deferredIDs := deferredTypeIDs(rowTypeDomains)
 	for _, id := range sortedMapIDs(tableMap) {
 		for _, column := range tableMap[id].Columns {
 			if refSchema, name, ok := parseQualifiedTypeIdent(column.Type); ok {
-				if _, deferred := rowTypeDomains[getObjectID(refSchema, name)]; deferred {
+				if deferredIDs[getObjectID(refSchema, name)] {
 					graph.AddEdge(getObjectID(refSchema, name), id)
 				}
 			}
@@ -1376,6 +1375,7 @@ func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadata
 	if len(deferred) == 0 {
 		return
 	}
+	deferredIDs := deferredTypeIDs(deferred)
 	diffs := make(map[string][]string)
 	for _, id := range sortedMapIDs(deferred) {
 		if t := deferred[id]; t.RangeType != nil {
@@ -1407,12 +1407,44 @@ func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadata
 				continue
 			}
 			if schema, name := typeNameParts(tn); schema != "" {
-				if _, ok := deferred[getObjectID(schema, name)]; ok {
+				if deferredIDs[getObjectID(schema, name)] {
 					graph.AddEdge(getObjectID(schema, name), id)
 				}
 			}
 		}
 	}
+}
+
+// deferredTypeIDs returns the IDs of the types that deferred creates.
+func deferredTypeIDs(deferred map[string]qualifiedType) map[string]bool {
+	ids := make(map[string]bool)
+	for id, t := range deferred {
+		ids[id] = true
+		if multirange := multirangeID(t); multirange != "" {
+			ids[multirange] = true
+		}
+	}
+	return ids
+}
+
+// addDeferredType adds t, whose ID is id, and the multirange type it creates,
+// which stands in the graph for what is declared over it and writes nothing.
+func addDeferredType(graph *definitionGraph, id string, t qualifiedType) {
+	graph.AddNode(id)
+	if multirange := multirangeID(t); multirange != "" {
+		graph.AddNode(multirange)
+		graph.AddEdge(id, multirange)
+	}
+}
+
+// multirangeID returns the ID of the multirange type a range creates, or "".
+func multirangeID(t qualifiedType) string {
+	if t.RangeType != nil {
+		if schema, name, ok := parseQualifiedTypeIdent(t.RangeType.MultirangeName); ok {
+			return getObjectID(schema, name)
+		}
+	}
+	return ""
 }
 
 // typeReferences names the types t is declared over.
@@ -1499,6 +1531,7 @@ func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMeta
 		}
 	}
 	rowTypeDomains := make(map[string]qualifiedType)
+	deferredIDs := make(map[string]bool)
 	names := func(ref string) string {
 		schema, name, ok := parseQualifiedTypeIdent(ref)
 		if !ok {
@@ -1520,13 +1553,13 @@ func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMeta
 			deferred := t.RangeType != nil && functions[names(t.RangeType.SubtypeDiff)]
 			for _, ref := range typeReferences(t) {
 				id := names(ref)
-				_, isDeferred := rowTypeDomains[id]
-				if id != "" && (isDeferred || t.Domain != nil && relations[id]) {
+				if id != "" && (deferredIDs[id] || t.Domain != nil && relations[id]) {
 					deferred = true
 				}
 			}
 			if deferred {
 				rowTypeDomains[getObjectID(t.Schema, t.name())] = t
+				deferredIDs = deferredTypeIDs(rowTypeDomains)
 				moved = true
 				continue
 			}

@@ -7,11 +7,16 @@
 | CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
 | CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
 | CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
+| CREATE DOMAIN public.busy AS public.timemultirange;
+| CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
 | CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 | CREATE TYPE public.pair AS (x int, y text);
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
+| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange);
+| ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
+| ALTER TABLE public.a_hours DROP gone;
 | CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
 | CREATE INDEX t_c ON public.t (c);
 | ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
@@ -215,6 +220,70 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| open
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timemultirange
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | public
@@ -1393,8 +1462,8 @@
 : string
 | public
 : string
-| child
-: int64 0
+| a_hours
+: int64 8192
 : int64 0
 : int64 0
 : null
@@ -1410,7 +1479,7 @@
 : string
 | public
 : string
-| part
+| child
 : int64 0
 : int64 0
 : int64 0
@@ -1427,6 +1496,23 @@
 : string
 | public
 : string
+| part
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967301
+: string
+| public
+: string
 | t
 : int64 8192
 : int64 16384
@@ -1440,7 +1526,7 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
 : string
 | public
 : string
@@ -1582,7 +1668,7 @@
 | 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attstattarget >= 0
 | UNION ALL
 | SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
-| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'
+| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND NOT a.attisdropped AND o LIKE 'n_distinct%'
 | UNION ALL
 | SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
 | 		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered
@@ -1611,7 +1697,7 @@
 | UNION ALL
 | SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
 | 			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
-| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
+| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
 | 	JOIN pg_catalog.pg_class c ON c.oid = x.relid AND c.relkind IN ('r', 'p')
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
@@ -1750,7 +1836,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | public
 : string
@@ -1875,12 +1961,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967303
-: int64 0
-< row
-: int64 4294967303
-: int64 0
-< row
 : int64 4294967304
 : int64 0
 < row
@@ -1891,9 +1971,6 @@
 : int64 0
 < row
 : int64 4294967305
-: int64 0
-< row
-: int64 4294967306
 : int64 0
 < row
 : int64 4294967306
@@ -1914,7 +1991,10 @@
 : int64 4294967308
 : int64 0
 < row
-: int64 4294967309
+: int64 4294967308
+: int64 0
+< row
+: int64 4294967308
 : int64 0
 < row
 : int64 4294967309
@@ -1938,16 +2018,28 @@
 : int64 4294967312
 : int64 0
 < row
-: int64 4294967312
-: int64 0
-< row
 : int64 4294967313
 : int64 0
 < row
 : int64 4294967313
 : int64 0
 < row
-: int64 4294967313
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967315
+: int64 0
+< row
+: int64 4294967315
+: int64 0
+< row
+: int64 4294967315
 : int64 0
 > query
 |
@@ -1986,7 +2078,23 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967308
+: int64 4294967310
+: string
+| public
+: string
+| a_free
+: string
+| x public.timemultirange
+: string
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+|
+: null
+< row
+: int64 4294967309
 : string
 | public
 : string
@@ -2002,7 +2110,7 @@
 |
 : null
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | public
 : string
@@ -2018,7 +2126,7 @@
 |
 : null
 < row
-: int64 4294967315
+: int64 4294967317
 : string
 | public
 : string
@@ -2167,8 +2275,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967316
-: int64 4294967317
+: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -2181,8 +2289,8 @@
 : null
 : null
 < row
-: int64 4294967316
-: int64 4294967317
+: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -2264,7 +2372,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | public
 : string
@@ -2280,7 +2388,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | public
 : string
@@ -2344,6 +2452,20 @@
 < column "coalesce" "TEXT"
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
+< row
+: int64 4294967322
+: string
+| public
+: string
+| busy
+: string
+| public.timemultirange
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -2527,10 +2649,26 @@
 |
 | CREATE INDEX "t_c" ON "public"."t" (c);
 |
+| CREATE DOMAIN "public"."busy" AS public.timemultirange;
+|
+| CREATE TABLE "public"."a_hours" (
+|     "id" integer,
+|     "open" public.timemultirange
+| );
+|
+| ALTER TABLE "public"."a_hours" OWNER TO "postgres";
+|
 | CREATE VIEW "public"."v" AS 
 |  SELECT a,
 |     c
 |    FROM public.t;
+|
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+| ;
 |
 | CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
 |
@@ -2772,6 +2910,70 @@
 : string
 | public
 : string
+| a_hours
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| open
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timemultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | child
 : string
 | a
@@ -3674,7 +3876,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | public
 : string
@@ -3942,7 +4144,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967321
+: int64 4294967324
+: string
+| public
+: string
+| a_hours
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967325
 : string
 | public
 : string
@@ -3959,7 +4178,7 @@
 : string
 | []
 < row
-: int64 4294967322
+: int64 4294967326
 : string
 | public
 : string
@@ -3976,7 +4195,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967327
 : string
 | public
 : string
@@ -3993,7 +4212,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | public
 : string
@@ -4135,7 +4354,7 @@
 | 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attstattarget >= 0
 | UNION ALL
 | SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
-| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'
+| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND NOT a.attisdropped AND o LIKE 'n_distinct%'
 | UNION ALL
 | SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
 | 		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered
@@ -4164,7 +4383,7 @@
 | UNION ALL
 | SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
 | 			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
-| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
+| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
 | 	JOIN pg_catalog.pg_class c ON c.oid = x.relid AND c.relkind IN ('r', 'p')
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
@@ -4303,7 +4522,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | public
 : string
@@ -4428,36 +4647,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
 : int64 4294967330
 : int64 0
 < row
@@ -4482,7 +4671,7 @@
 : int64 4294967333
 : int64 0
 < row
-: int64 4294967334
+: int64 4294967333
 : int64 0
 < row
 : int64 4294967334
@@ -4491,7 +4680,7 @@
 : int64 4294967334
 : int64 0
 < row
-: int64 4294967335
+: int64 4294967334
 : int64 0
 < row
 : int64 4294967335
@@ -4501,6 +4690,42 @@
 : int64 0
 < row
 : int64 4294967336
+: int64 0
+< row
+: int64 4294967336
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967340
+: int64 0
+< row
+: int64 4294967341
+: int64 0
+< row
+: int64 4294967341
 : int64 0
 > query
 |
@@ -4539,7 +4764,23 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
+: string
+| public
+: string
+| a_free
+: string
+| x public.timemultirange
+: string
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+|
+: null
+< row
+: int64 4294967340
 : string
 | public
 : string
@@ -4555,7 +4796,7 @@
 |
 : null
 < row
-: int64 4294967337
+: int64 4294967342
 : string
 | public
 : string
@@ -4571,7 +4812,7 @@
 |
 : null
 < row
-: int64 4294967338
+: int64 4294967343
 : string
 | public
 : string
@@ -4720,8 +4961,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967339
-: int64 4294967340
+: int64 4294967344
+: int64 4294967345
 : string
 | public
 : string
@@ -4734,8 +4975,8 @@
 : null
 : null
 < row
-: int64 4294967339
-: int64 4294967340
+: int64 4294967344
+: int64 4294967345
 : string
 | public
 : string
@@ -4817,7 +5058,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | public
 : string
@@ -4833,7 +5074,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | public
 : string
@@ -4897,6 +5138,20 @@
 < column "coalesce" "TEXT"
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
+< row
+: int64 4294967348
+: string
+| public
+: string
+| busy
+: string
+| public.timemultirange
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -4965,11 +5220,16 @@
 | CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
 | CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
 | CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
+| CREATE DOMAIN public.busy AS public.timemultirange;
+| CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
 | CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 | CREATE TYPE public.pair AS (x int, y text);
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
+| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange);
+| ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
+| ALTER TABLE public.a_hours DROP gone;
 | CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
 | CREATE INDEX t_c ON public.t (c);
 | ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
@@ -5173,6 +5433,70 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| open
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timemultirange
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | public
@@ -6487,8 +6811,8 @@
 : string
 | public
 : string
-| child
-: int64 0
+| a_hours
+: int64 8192
 : int64 0
 : int64 0
 : null
@@ -6504,7 +6828,7 @@
 : string
 | public
 : string
-| part
+| child
 : int64 0
 : int64 0
 : int64 0
@@ -6521,6 +6845,23 @@
 : string
 | public
 : string
+| part
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967301
+: string
+| public
+: string
 | t
 : int64 8192
 : int64 16384
@@ -6534,7 +6875,7 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
 : string
 | public
 : string
@@ -6676,7 +7017,7 @@
 | 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attstattarget >= 0
 | UNION ALL
 | SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
-| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'
+| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND NOT a.attisdropped AND o LIKE 'n_distinct%'
 | UNION ALL
 | SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
 | 		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered
@@ -6705,7 +7046,7 @@
 | UNION ALL
 | SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
 | 			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
-| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
+| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
 | 	JOIN pg_catalog.pg_class c ON c.oid = x.relid AND c.relkind IN ('r', 'p')
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
@@ -6844,7 +7185,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | public
 : string
@@ -6969,12 +7310,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967303
-: int64 0
-< row
-: int64 4294967303
-: int64 0
-< row
 : int64 4294967304
 : int64 0
 < row
@@ -6985,9 +7320,6 @@
 : int64 0
 < row
 : int64 4294967305
-: int64 0
-< row
-: int64 4294967306
 : int64 0
 < row
 : int64 4294967306
@@ -7008,7 +7340,10 @@
 : int64 4294967308
 : int64 0
 < row
-: int64 4294967309
+: int64 4294967308
+: int64 0
+< row
+: int64 4294967308
 : int64 0
 < row
 : int64 4294967309
@@ -7032,16 +7367,28 @@
 : int64 4294967312
 : int64 0
 < row
-: int64 4294967312
-: int64 0
-< row
 : int64 4294967313
 : int64 0
 < row
 : int64 4294967313
 : int64 0
 < row
-: int64 4294967313
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967314
+: int64 0
+< row
+: int64 4294967315
+: int64 0
+< row
+: int64 4294967315
+: int64 0
+< row
+: int64 4294967315
 : int64 0
 > query
 |
@@ -7080,7 +7427,23 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967308
+: int64 4294967310
+: string
+| public
+: string
+| a_free
+: string
+| x public.timemultirange
+: string
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+|
+: null
+< row
+: int64 4294967309
 : string
 | public
 : string
@@ -7096,7 +7459,7 @@
 |
 : null
 < row
-: int64 4294967314
+: int64 4294967316
 : string
 | public
 : string
@@ -7112,7 +7475,7 @@
 |
 : null
 < row
-: int64 4294967315
+: int64 4294967317
 : string
 | public
 : string
@@ -7261,8 +7624,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967316
-: int64 4294967317
+: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -7275,8 +7638,8 @@
 : null
 : null
 < row
-: int64 4294967316
-: int64 4294967317
+: int64 4294967318
+: int64 4294967319
 : string
 | public
 : string
@@ -7358,7 +7721,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967320
 : string
 | public
 : string
@@ -7374,7 +7737,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967319
+: int64 4294967321
 : string
 | public
 : string
@@ -7438,6 +7801,20 @@
 < column "coalesce" "TEXT"
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
+< row
+: int64 4294967322
+: string
+| public
+: string
+| busy
+: string
+| public.timemultirange
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT
@@ -7621,10 +7998,26 @@
 |
 | CREATE INDEX "t_c" ON "public"."t" (c);
 |
+| CREATE DOMAIN "public"."busy" AS public.timemultirange;
+|
+| CREATE TABLE "public"."a_hours" (
+|     "id" integer,
+|     "open" public.timemultirange
+| );
+|
+| ALTER TABLE "public"."a_hours" OWNER TO "postgres";
+|
 | CREATE VIEW "public"."v" AS 
 |  SELECT a,
 |     c
 |    FROM public.t;
+|
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+| ;
 |
 | CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
 |
@@ -7862,6 +8255,70 @@
 < column "column_comment" "TEXT"
 < column "column_options" "TEXT"
 < column "inherited" "BOOL"
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| open
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timemultirange
+: null
+: null
+: string
+| []
+: bool false
 < row
 : string
 | public
@@ -8895,7 +9352,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967320
+: int64 4294967323
 : string
 | public
 : string
@@ -9172,7 +9629,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967321
+: int64 4294967324
+: string
+| public
+: string
+| a_hours
+: int64 8192
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967325
 : string
 | public
 : string
@@ -9189,7 +9663,7 @@
 : string
 | []
 < row
-: int64 4294967322
+: int64 4294967326
 : string
 | public
 : string
@@ -9206,7 +9680,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967327
 : string
 | public
 : string
@@ -9223,7 +9697,7 @@
 : string
 | []
 < row
-: int64 4294967324
+: int64 4294967328
 : string
 | public
 : string
@@ -9365,7 +9839,7 @@
 | 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attstattarget >= 0
 | UNION ALL
 | SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
-| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'
+| 		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND NOT a.attisdropped AND o LIKE 'n_distinct%'
 | UNION ALL
 | SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
 | 		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered
@@ -9394,7 +9868,7 @@
 | UNION ALL
 | SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
 | 			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
-| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
+| 		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attcompression <> '') AS x(relid, kind, attnum, alter)
 | 	JOIN pg_catalog.pg_class c ON c.oid = x.relid AND c.relkind IN ('r', 'p')
 | 	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
 | WHERE n.nspname NOT IN ('_timescaledb_cache','_timescaledb_catalog','_timescaledb_config','_timescaledb_internal','citus','citus_internal','columnar','columnar_internal','cron','information_schema','partman','pg_bitmapindex','pg_catalog','pg_toast','rw_catalog','squeeze','timescaledb_experimental','timescaledb_information')
@@ -9533,7 +10007,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967325
+: int64 4294967329
 : string
 | public
 : string
@@ -9658,36 +10132,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
 : int64 4294967330
 : int64 0
 < row
@@ -9712,7 +10156,7 @@
 : int64 4294967333
 : int64 0
 < row
-: int64 4294967334
+: int64 4294967333
 : int64 0
 < row
 : int64 4294967334
@@ -9721,7 +10165,7 @@
 : int64 4294967334
 : int64 0
 < row
-: int64 4294967335
+: int64 4294967334
 : int64 0
 < row
 : int64 4294967335
@@ -9731,6 +10175,42 @@
 : int64 0
 < row
 : int64 4294967336
+: int64 0
+< row
+: int64 4294967336
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967337
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967338
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967339
+: int64 0
+< row
+: int64 4294967340
+: int64 0
+< row
+: int64 4294967341
+: int64 0
+< row
+: int64 4294967341
 : int64 0
 > query
 |
@@ -9769,7 +10249,23 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967336
+: int64 4294967341
+: string
+| public
+: string
+| a_free
+: string
+| x public.timemultirange
+: string
+| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
+|  RETURNS public.busy
+|  LANGUAGE sql
+|  IMMUTABLE
+| AS $function$SELECT x::public.busy$function$
+|
+: null
+< row
+: int64 4294967340
 : string
 | public
 : string
@@ -9785,7 +10281,7 @@
 |
 : null
 < row
-: int64 4294967337
+: int64 4294967342
 : string
 | public
 : string
@@ -9801,7 +10297,7 @@
 |
 : null
 < row
-: int64 4294967338
+: int64 4294967343
 : string
 | public
 : string
@@ -9950,8 +10446,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967339
-: int64 4294967340
+: int64 4294967344
+: int64 4294967345
 : string
 | public
 : string
@@ -9964,8 +10460,8 @@
 : null
 : null
 < row
-: int64 4294967339
-: int64 4294967340
+: int64 4294967344
+: int64 4294967345
 : string
 | public
 : string
@@ -10047,7 +10543,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967346
 : string
 | public
 : string
@@ -10063,7 +10559,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967342
+: int64 4294967347
 : string
 | public
 : string
@@ -10127,6 +10623,20 @@
 < column "coalesce" "TEXT"
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
+< row
+: int64 4294967348
+: string
+| public
+: string
+| busy
+: string
+| public.timemultirange
+: null
+: string
+|
+: bool false
+: string
+|
 > query
 |
 | 	SELECT

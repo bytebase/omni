@@ -160,11 +160,16 @@ const tableAttributesSchema = `
 CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
 CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
 CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
+CREATE DOMAIN public.busy AS public.timemultirange;
+CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
 CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 CREATE TYPE public.pair AS (x int, y text);
 CREATE TABLE public.typed OF public.pair (x NOT NULL);
 CREATE UNIQUE INDEX typed_x ON public.typed (x);
 ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
+CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange);
+ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
+ALTER TABLE public.a_hours DROP gone;
 CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
 CREATE INDEX t_c ON public.t (c);
 ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
