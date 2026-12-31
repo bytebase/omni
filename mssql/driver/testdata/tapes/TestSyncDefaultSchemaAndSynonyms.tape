@@ -30,11 +30,14 @@
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
-| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END
 < result
 < column "" "INT"
 < column "" "INT"
+< column "" "INT"
 < row
+: int64 1
 : int64 1
 : int64 1
 > query
@@ -85,7 +88,10 @@
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
 | 		c.is_rowguidcol,
-| 		c.is_hidden AS is_hidden
+| 		c.is_hidden AS is_hidden,
+| 		id.is_not_for_replication,
+| 		c.is_column_set,
+| 		mc.masking_function AS masking_function
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -93,6 +99,7 @@
 | 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
 | 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 		LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1
 | 	WHERE s.name in (N'app',N'dbo')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
 | 	
@@ -118,13 +125,22 @@
 < column "is_sparse" "BIT"
 < column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "is_column_set" "BIT"
+< column "masking_function" "NVARCHAR"
 > query
 |
 | 	SELECT
 | 		s.name AS schema_name,
 | 	    o.name AS table_name,
 | 	    i.name,
-| 	    c.name AS column_name,
+| 	    CASE c.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = c.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE c.name END AS column_name,
 | 	    ic.is_descending_key,
 | 	    i.is_primary_key,
 | 	    i.is_unique_constraint,
@@ -176,7 +192,13 @@
 | 		i.filter_definition,
 | 		xi.secondary_type_desc,
 | 		pi.name AS using_index_name,
-| 		col.name AS column_name,
+| 		CASE col.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE col.name END AS column_name,
 | 		ic.key_ordinal,
 | 		ic.is_included_column,
 | 		ic.is_descending_key
@@ -314,6 +336,34 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+> query
+|
+| 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+| 			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, i.optimize_for_sequential_key, i.compression_delay
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN (
+| 			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+| 			UNION ALL
+| 			SELECT type_table_object_id, schema_id FROM sys.table_types
+| 		) os ON os.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+| 		WHERE i.index_id > 0 AND s.name IN (N'app',N'dbo')
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "BIT"
+< column "ignore_dup_key" "BIT"
+< column "" "BIT"
+< column "allow_row_locks" "BIT"
+< column "allow_page_locks" "BIT"
+< column "optimize_for_sequential_key" "BIT"
+< column "compression_delay" "INT"
 > query
 |
 | 	SELECT 
@@ -471,16 +521,39 @@
 < column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
+| 		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+| 			STUFF((
+| 				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+| 					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+| 				FROM sys.edge_constraint_clauses c
+| 				WHERE c.object_id = ec.object_id
+| 				ORDER BY c.clause_number
+| 				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+| 		FROM sys.edge_constraints ec
+| 		ORDER BY ec.parent_object_id, ec.name
+< result
+< column "parent_object_id" "INT"
+< column "" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "delete_referential_action_desc" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+|
 | 		SELECT
 | 			t.object_id,
 | 			SCHEMA_NAME(t.schema_id),
-| 			t.name
+| 			t.name,
+| 			t.lock_escalation_desc,
+| 			CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END
 | 		FROM sys.tables t
 | 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
 < result
 < column "object_id" "INT"
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
+< column "lock_escalation_desc" "NVARCHAR"
+< column "" "VARCHAR"
 > query
 |
 | 	SELECT
@@ -528,7 +601,9 @@
 | 			m.definition,
 | 			m.is_schema_bound,
 | 			v.has_opaque_metadata,
-| 			v.with_check_option
+| 			v.with_check_option,
+| 			m.uses_ansi_nulls,
+| 			m.uses_quoted_identifier
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -540,6 +615,8 @@
 < column "is_schema_bound" "BIT"
 < column "has_opaque_metadata" "BIT"
 < column "with_check_option" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT
@@ -585,7 +662,9 @@
 | 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 | 		ao.name AS func_name,
 | 		asm.definition,
-| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
 | 	FROM sys.all_objects ao
 |         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 | 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
@@ -608,13 +687,17 @@
 < column "func_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT
 | 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 | 		ao.name AS procedure_name,
 | 		asm.definition,
-| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
 | 	FROM sys.all_objects ao
 |         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 | 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
@@ -637,6 +720,8 @@
 < column "procedure_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT 
@@ -664,7 +749,16 @@
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
-| st.is_disabled
+| st.is_disabled,
+| ssm.uses_ansi_nulls,
+| ssm.uses_quoted_identifier,
+| STUFF((
+|     SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+|     FROM sys.trigger_events AS te
+|     WHERE te.object_id = st.object_id
+|     ORDER BY te.type
+|     FOR XML PATH('')
+| ), 1, 1, '') AS firing_order
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
@@ -682,6 +776,9 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< column "firing_order" "NVARCHAR"
 > query
 |
 | 		SELECT
@@ -775,11 +872,14 @@
 > query
 | SELECT
 | 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
-| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END
 < result
 < column "" "INT"
 < column "" "INT"
+< column "" "INT"
 < row
+: int64 1
 : int64 1
 : int64 1
 > query
@@ -830,7 +930,10 @@
 | 		id.increment_value AS increment_value,
 | 		c.is_sparse,
 | 		c.is_rowguidcol,
-| 		c.is_hidden AS is_hidden
+| 		c.is_hidden AS is_hidden,
+| 		id.is_not_for_replication,
+| 		c.is_column_set,
+| 		mc.masking_function AS masking_function
 | 	FROM sys.columns c
 | 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 | 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -838,6 +941,7 @@
 | 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
 | 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 | 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 		LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1
 | 	WHERE s.name in (N'app',N'dbo')
 | 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
 | 	
@@ -863,13 +967,22 @@
 < column "is_sparse" "BIT"
 < column "is_rowguidcol" "BIT"
 < column "is_hidden" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "is_column_set" "BIT"
+< column "masking_function" "NVARCHAR"
 > query
 |
 | 	SELECT
 | 		s.name AS schema_name,
 | 	    o.name AS table_name,
 | 	    i.name,
-| 	    c.name AS column_name,
+| 	    CASE c.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = c.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE c.name END AS column_name,
 | 	    ic.is_descending_key,
 | 	    i.is_primary_key,
 | 	    i.is_unique_constraint,
@@ -921,7 +1034,13 @@
 | 		i.filter_definition,
 | 		xi.secondary_type_desc,
 | 		pi.name AS using_index_name,
-| 		col.name AS column_name,
+| 		CASE col.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE col.name END AS column_name,
 | 		ic.key_ordinal,
 | 		ic.is_included_column,
 | 		ic.is_descending_key
@@ -1059,6 +1178,34 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+> query
+|
+| 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+| 			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, i.optimize_for_sequential_key, i.compression_delay
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN (
+| 			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+| 			UNION ALL
+| 			SELECT type_table_object_id, schema_id FROM sys.table_types
+| 		) os ON os.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+| 		WHERE i.index_id > 0 AND s.name IN (N'app',N'dbo')
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "BIT"
+< column "ignore_dup_key" "BIT"
+< column "" "BIT"
+< column "allow_row_locks" "BIT"
+< column "allow_page_locks" "BIT"
+< column "optimize_for_sequential_key" "BIT"
+< column "compression_delay" "INT"
 > query
 |
 | 	SELECT 
@@ -1216,16 +1363,39 @@
 < column "history_retention_period_unit_desc" "NVARCHAR"
 > query
 |
+| 		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+| 			STUFF((
+| 				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+| 					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+| 				FROM sys.edge_constraint_clauses c
+| 				WHERE c.object_id = ec.object_id
+| 				ORDER BY c.clause_number
+| 				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+| 		FROM sys.edge_constraints ec
+| 		ORDER BY ec.parent_object_id, ec.name
+< result
+< column "parent_object_id" "INT"
+< column "" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "delete_referential_action_desc" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+|
 | 		SELECT
 | 			t.object_id,
 | 			SCHEMA_NAME(t.schema_id),
-| 			t.name
+| 			t.name,
+| 			t.lock_escalation_desc,
+| 			CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END
 | 		FROM sys.tables t
 | 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
 < result
 < column "object_id" "INT"
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
+< column "lock_escalation_desc" "NVARCHAR"
+< column "" "VARCHAR"
 > query
 |
 | 	SELECT
@@ -1273,7 +1443,9 @@
 | 			m.definition,
 | 			m.is_schema_bound,
 | 			v.has_opaque_metadata,
-| 			v.with_check_option
+| 			v.with_check_option,
+| 			m.uses_ansi_nulls,
+| 			m.uses_quoted_identifier
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1285,6 +1457,8 @@
 < column "is_schema_bound" "BIT"
 < column "has_opaque_metadata" "BIT"
 < column "with_check_option" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT
@@ -1330,7 +1504,9 @@
 | 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 | 		ao.name AS func_name,
 | 		asm.definition,
-| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
 | 	FROM sys.all_objects ao
 |         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 | 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
@@ -1353,13 +1529,17 @@
 < column "func_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT
 | 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 | 		ao.name AS procedure_name,
 | 		asm.definition,
-| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
 | 	FROM sys.all_objects ao
 |         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 | 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
@@ -1382,6 +1562,8 @@
 < column "procedure_name" "NVARCHAR"
 < column "definition" "NVARCHAR"
 < column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
 > query
 |
 | 	SELECT 
@@ -1409,7 +1591,16 @@
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
-| st.is_disabled
+| st.is_disabled,
+| ssm.uses_ansi_nulls,
+| ssm.uses_quoted_identifier,
+| STUFF((
+|     SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+|     FROM sys.trigger_events AS te
+|     WHERE te.object_id = st.object_id
+|     ORDER BY te.type
+|     FOR XML PATH('')
+| ), 1, 1, '') AS firing_order
 | FROM sys.triggers AS st
 | JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 | JOIN sys.objects AS so ON st.parent_id = so.object_id
@@ -1427,6 +1618,9 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< column "firing_order" "NVARCHAR"
 > query
 |
 | 		SELECT

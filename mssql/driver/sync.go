@@ -71,17 +71,17 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	if err != nil {
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", databaseName, err)
 	}
-	temporal, err := getTemporalSupport(txn)
+	since, err := getServerFeatures(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read the catalog views of database %q: %w", databaseName, err)
 	}
-	columnMap, err := getTableColumns(txn, schemaNames, temporal)
+	columnMap, err := getTableColumns(txn, schemaNames, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table columns from database %q: %w", databaseName, err)
 	}
 	// Keys and indexes are read once for tables and views alike: an indexed
 	// view's indexes are in sys.indexes beside the tables'.
-	indexMap, err := getKeyAndIndexes(txn, schemaNames)
+	indexMap, err := getKeyAndIndexes(txn, schemaNames, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indices from database %q: %w", databaseName, err)
 	}
@@ -96,11 +96,14 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 			}
 		}
 	}
+	if err := setIndexOptions(txn, schemaNames, indexMap, since); err != nil {
+		return nil, fmt.Errorf("failed to get index options from database %q: %w", databaseName, err)
+	}
 	checkMap, err := getChecks(txn, schemaNames)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get checks from database %q: %w", databaseName, err)
 	}
-	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap, checkMap, temporal)
+	tableMap, err := getTables(txn, schemaNames, columnMap, indexMap, checkMap, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", databaseName, err)
 	}
@@ -196,31 +199,36 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	return databaseMetadata, nil
 }
 
-// temporalSupport is which temporal-table catalog columns the server has:
-// sys.periods and sys.columns.is_hidden came with SQL Server 2016, the
-// history retention period with 2017.
-type temporalSupport struct {
-	periods   bool
-	retention bool
+// serverFeatures is which releases of SQL Server the catalog views of the
+// server are at least of. Azure SQL has all of them.
+type serverFeatures struct {
+	// sys.periods, sys.masked_columns, sys.columns.is_hidden and
+	// sys.indexes.compression_delay.
+	v2016 bool
+	// The history retention period and the graph columns.
+	v2017 bool
+	// sys.edge_constraints and sys.indexes.optimize_for_sequential_key.
+	v2019 bool
 }
 
-func getTemporalSupport(txn *sql.Tx) (temporalSupport, error) {
-	var support temporalSupport
+func getServerFeatures(txn *sql.Tx) (serverFeatures, error) {
+	var since serverFeatures
 	err := txn.QueryRow(`SELECT
 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
-		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END`).Scan(&support.periods, &support.retention)
-	return support, err
+		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END`).Scan(&since.v2016, &since.v2017, &since.v2019)
+	return since, err
 }
 
 // getSystemTime reads each table's PERIOD FOR SYSTEM_TIME and system
 // versioning, keyed by object id.
-func getSystemTime(txn *sql.Tx, temporal temporalSupport) (map[int]*metadatapb.SystemTimeMetadata, error) {
+func getSystemTime(txn *sql.Tx, since serverFeatures) (map[int]*metadatapb.SystemTimeMetadata, error) {
 	systemTime := make(map[int]*metadatapb.SystemTimeMetadata)
-	if !temporal.periods {
+	if !since.v2016 {
 		return systemTime, nil
 	}
 	retention := "NULL, NULL"
-	if temporal.retention {
+	if since.v2017 {
 		retention = "t.history_retention_period, t.history_retention_period_unit_desc"
 	}
 	rows, err := txn.Query(fmt.Sprintf(`
@@ -293,6 +301,159 @@ func getDataCompression(txn *sql.Tx, schemas []string) (map[tableKey]map[string]
 		compression[key][indexName] = low
 	}
 	return compression, rows.Err()
+}
+
+// setIndexOptions reads what the WITH clause of each index states beside
+// DATA_COMPRESSION, where it is not the default, and whether the index is
+// disabled. A spatial index has its options in its SpatialConfig.
+func setIndexOptions(txn *sql.Tx, schemas []string, indexMap map[tableKey][]*metadatapb.IndexMetadata, since serverFeatures) error {
+	delay, sequential := "NULL", "CAST(0 AS bit)"
+	if since.v2016 {
+		delay = "i.compression_delay"
+	}
+	if since.v2019 {
+		sequential = "i.optimize_for_sequential_key"
+	}
+	rows, err := txn.Query(fmt.Sprintf(`
+		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, %s, %s
+		FROM sys.indexes i
+		INNER JOIN sys.objects o ON o.object_id = i.object_id
+		INNER JOIN (
+			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+			UNION ALL
+			SELECT type_table_object_id, schema_id FROM sys.table_types
+		) os ON os.object_id = i.object_id
+		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+		WHERE i.index_id > 0 AND s.name IN (%s)`, sequential, delay, quoteList(schemas)))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	type indexState struct {
+		options  []string
+		disabled bool
+	}
+	states := make(map[tableKey]map[string]indexState)
+	for rows.Next() {
+		var key tableKey
+		var name, kind string
+		var state indexState
+		var fillFactor int
+		var padded, ignoreDuplicates, noRecompute, rowLocks, pageLocks, sequentialKey bool
+		var compressionDelay sql.NullInt64
+		if err := rows.Scan(&key.Schema, &key.Table, &name, &kind, &state.disabled, &fillFactor, &padded, &ignoreDuplicates,
+			&noRecompute, &rowLocks, &pageLocks, &sequentialKey, &compressionDelay); err != nil {
+			return err
+		}
+		add := func(stated bool, option string) {
+			if stated {
+				state.options = append(state.options, option)
+			}
+		}
+		switch {
+		case kind == "SPATIAL":
+		case strings.HasSuffix(kind, "COLUMNSTORE"):
+			add(compressionDelay.Int64 > 0, fmt.Sprintf("COMPRESSION_DELAY=%d", compressionDelay.Int64))
+		default:
+			add(padded, "PAD_INDEX=ON")
+			add(fillFactor > 0, fmt.Sprintf("FILLFACTOR=%d", fillFactor))
+			add(ignoreDuplicates, "IGNORE_DUP_KEY=ON")
+			add(noRecompute, "STATISTICS_NORECOMPUTE=ON")
+			add(!rowLocks, "ALLOW_ROW_LOCKS=OFF")
+			add(!pageLocks, "ALLOW_PAGE_LOCKS=OFF")
+			add(sequentialKey, "OPTIMIZE_FOR_SEQUENTIAL_KEY=ON")
+		}
+		if states[key] == nil {
+			states[key] = make(map[string]indexState)
+		}
+		states[key][name] = state
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	for key, indexes := range indexMap {
+		for _, index := range indexes {
+			state := states[key][index.Name]
+			index.Options, index.Disabled = state.options, state.disabled
+		}
+	}
+	return nil
+}
+
+// indexColumnName is how an index states the column col. The server indexes
+// the hidden columns behind the pseudo-columns of a graph table: one behind
+// $node_id and $edge_id, and two each behind $from_id and $to_id, the second
+// of which has no name here.
+func indexColumnName(since serverFeatures, col string) string {
+	if !since.v2017 {
+		return col + ".name"
+	}
+	return fmt.Sprintf(`CASE %[1]s.graph_type
+			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = %[1]s.object_id)
+			WHEN 3 THEN N'$from_id'
+			WHEN 4 THEN NULL
+			WHEN 6 THEN N'$to_id'
+			WHEN 7 THEN NULL
+			ELSE %[1]s.name END`, col)
+}
+
+// getEdgeConstraints reads the edge constraints as the ALTER TABLE that adds
+// each, keyed by the object id of their edge table.
+func getEdgeConstraints(txn *sql.Tx, since serverFeatures) (map[int][]string, error) {
+	constraints := make(map[int][]string)
+	if !since.v2019 {
+		return constraints, nil
+	}
+	rows, err := txn.Query(`
+		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+			STUFF((
+				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+				FROM sys.edge_constraint_clauses c
+				WHERE c.object_id = ec.object_id
+				ORDER BY c.clause_number
+				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+		FROM sys.edge_constraints ec
+		ORDER BY ec.parent_object_id, ec.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var tableID int
+		var name, onDelete, connections string
+		var disabled, notTrusted bool
+		if err := rows.Scan(&tableID, &name, &disabled, &notTrusted, &onDelete, &connections); err != nil {
+			return nil, err
+		}
+		alter := fmt.Sprintf("ADD CONSTRAINT %s CONNECTION (%s)", name, connections)
+		if onDelete == "CASCADE" {
+			alter += " ON DELETE CASCADE"
+		}
+		if disabled || notTrusted {
+			alter = "WITH NOCHECK " + alter
+		}
+		constraints[tableID] = append(constraints[tableID], alter)
+		if disabled {
+			constraints[tableID] = append(constraints[tableID], "NOCHECK CONSTRAINT "+name)
+		}
+	}
+	return constraints, rows.Err()
+}
+
+// sessionSettings returns the settings SET turns off before the CREATE of a
+// module, which the server keeps with it.
+func sessionSettings(ansiNulls, quotedIdentifier sql.NullBool) string {
+	var settings []string
+	if ansiNulls.Valid && !ansiNulls.Bool {
+		settings = append(settings, "ANSI_NULLS OFF")
+	}
+	if quotedIdentifier.Valid && !quotedIdentifier.Bool {
+		settings = append(settings, "QUOTED_IDENTIFIER OFF")
+	}
+	return strings.Join(settings, ", ")
 }
 
 // getSynonyms gets the synonyms of a database by schema, with the parts of
@@ -368,7 +529,7 @@ func getSchemas(txn *sql.Tx) ([]string, map[string]string, error) {
 }
 
 // getTables gets all tables of a database.
-func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, checkMap map[tableKey][]*metadatapb.CheckConstraintMetadata, temporal temporalSupport) (map[string][]*metadatapb.TableMetadata, error) {
+func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, checkMap map[tableKey][]*metadatapb.CheckConstraintMetadata, since serverFeatures) (map[string][]*metadatapb.TableMetadata, error) {
 	fkMap, err := getForeignKeys(txn, schemas)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get foreign keys: %w", err)
@@ -454,19 +615,30 @@ func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadata
 		}
 	}
 
-	systemTime, err := getSystemTime(txn, temporal)
+	systemTime, err := getSystemTime(txn, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get system-time periods: %w", err)
 	}
 
+	edgeConstraints, err := getEdgeConstraints(txn, since)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get edge constraints: %w", err)
+	}
+
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
-	query := `
+	graph := "''"
+	if since.v2017 {
+		graph = "CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END"
+	}
+	query := fmt.Sprintf(`
 		SELECT
 			t.object_id,
 			SCHEMA_NAME(t.schema_id),
-			t.name
+			t.name,
+			t.lock_escalation_desc,
+			%s
 		FROM sys.tables t
-		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC`
+		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC`, graph)
 	rows, err := txn.Query(query)
 	if err != nil {
 		return nil, err
@@ -476,10 +648,17 @@ func getTables(txn *sql.Tx, schemas []string, columnMap map[tableKey][]*metadata
 	for rows.Next() {
 		table := &metadatapb.TableMetadata{}
 		var objectID int
-		var schemaName string
-		if err := rows.Scan(&objectID, &schemaName, &table.Name); err != nil {
+		var schemaName, lockEscalation, graphClause string
+		if err := rows.Scan(&objectID, &schemaName, &table.Name, &lockEscalation, &graphClause); err != nil {
 			return nil, err
 		}
+		if graphClause != "" {
+			table.Clauses = []string{graphClause}
+		}
+		if lockEscalation != "TABLE" {
+			table.Alters = append(table.Alters, fmt.Sprintf("SET (LOCK_ESCALATION = %s)", lockEscalation))
+		}
+		table.Alters = append(table.Alters, edgeConstraints[objectID]...)
 		// Join with row count in Go
 		if rowCount, ok := rowCountMap[objectID]; ok {
 			table.RowCount = rowCount
@@ -777,11 +956,12 @@ func quoteList(schemas []string) string {
 }
 
 // getTableColumns gets the columns of a table.
-func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
+func getTableColumns(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableKey][]*metadatapb.ColumnMetadata, error) {
 	columnsMap := make(map[tableKey][]*metadatapb.ColumnMetadata)
-	hiddenColumn := "CAST(0 AS bit)"
-	if temporal.periods {
-		hiddenColumn = "c.is_hidden"
+	hiddenColumn, maskingFunction, maskedColumns := "CAST(0 AS bit)", "NULL", ""
+	if since.v2016 {
+		hiddenColumn, maskingFunction = "c.is_hidden", "mc.masking_function"
+		maskedColumns = "LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1"
 	}
 
 	// Get column comments separately
@@ -863,7 +1043,10 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 		id.increment_value AS increment_value,
 		c.is_sparse,
 		c.is_rowguidcol,
-		%s AS is_hidden
+		%s AS is_hidden,
+		id.is_not_for_replication,
+		c.is_column_set,
+		%s AS masking_function
 	FROM sys.columns c
 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
@@ -871,9 +1054,10 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+		%s
 	WHERE s.name in (%s)
 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
-	`, hiddenColumn, quoteList(schemas))
+	`, hiddenColumn, maskingFunction, maskedColumns, quoteList(schemas))
 
 	rows, err := txn.Query(getColumnSQL)
 	if err != nil {
@@ -886,8 +1070,8 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 	positionMap := make(map[tableKey]int32)
 
 	for rows.Next() {
-		var schemaName, tableName, columnName, typeName, definition, collationName sql.NullString
-		var isComputed, isPersisted, isNullable, isIdentity, isSparse, isRowguidcol, isHidden sql.NullBool
+		var schemaName, tableName, columnName, typeName, definition, collationName, masking sql.NullString
+		var isComputed, isPersisted, isNullable, isIdentity, isSparse, isRowguidcol, isHidden, notForReplication, isColumnSet sql.NullBool
 		var objectID, columnID, defaultObjectID sql.NullInt32
 		var maxLength, precision, scale, seedValue, incrementValue sql.NullInt64
 		if err := rows.Scan(
@@ -912,6 +1096,9 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 			&isSparse,
 			&isRowguidcol,
 			&isHidden,
+			&notForReplication,
+			&isColumnSet,
+			&masking,
 		); err != nil {
 			return nil, err
 		}
@@ -935,6 +1122,9 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 			column.IsIdentity = true
 			column.IdentitySeed = seedValue.Int64
 			column.IdentityIncrement = incrementValue.Int64
+			if notForReplication.Bool {
+				column.IdentityOptions = "NOT FOR REPLICATION"
+			}
 		}
 		if collationName.Valid {
 			column.Collation = collationName.String
@@ -953,6 +1143,13 @@ func getTableColumns(txn *sql.Tx, schemas []string, temporal temporalSupport) (m
 		column.IsSparse = isSparse.Valid && isSparse.Bool
 		column.IsRowguidcol = isRowguidcol.Valid && isRowguidcol.Bool
 		column.IsInvisible = isHidden.Valid && isHidden.Bool
+		if isColumnSet.Bool {
+			column.Clauses = append(column.Clauses, "COLUMN_SET FOR ALL_SPARSE_COLUMNS")
+		}
+		if masking.Valid {
+			// The server keeps the function as the string literal states it.
+			column.Clauses = append(column.Clauses, "MASKED WITH (FUNCTION = '"+masking.String+"')")
+		}
 		// Join with comments in Go
 		if objectID.Valid && columnID.Valid {
 			if comment, ok := columnCommentsMap[struct{ ObjectID, ColumnID int }{int(objectID.Int32), int(columnID.Int32)}]; ok {
@@ -1001,7 +1198,7 @@ func getColumnType(definition, typeName sql.NullString, isComputed, isPersisted 
 				return "", err
 			}
 		}
-	case "float", "real":
+	case "float":
 		if precision.Valid {
 			if _, err := fmt.Fprintf(&buf, "(%d)", precision.Int64); err != nil {
 				return "", err
@@ -1038,7 +1235,7 @@ func getColumnType(definition, typeName sql.NullString, isComputed, isPersisted 
 	return buf.String(), nil
 }
 
-func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMetadata, error) {
+func getIndexes(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 	// MSSQL doesn't support function-based indexes.
 	indexMap := make(map[tableKey]map[string]*metadatapb.IndexMetadata)
 
@@ -1082,7 +1279,7 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 		i.filter_definition,
 		xi.secondary_type_desc,
 		pi.name AS using_index_name,
-		col.name AS column_name,
+		%s AS column_name,
 		ic.key_ordinal,
 		ic.is_included_column,
 		ic.is_descending_key
@@ -1104,7 +1301,7 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
 		AND s.name in (%s) AND o.type IN ('U', 'S', 'V', 'TT')
 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
-	`, quoteList(schemas))
+	`, indexColumnName(since, "col"), quoteList(schemas))
 	rows, err := txn.Query(query)
 	if err != nil {
 		return nil, err
@@ -1121,6 +1318,10 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 		}
 
 		if !schemaName.Valid || !tableName.Valid || !indexName.Valid || !colName.Valid {
+			continue
+		}
+		// CREATE TABLE AS NODE or AS EDGE makes this index itself.
+		if strings.HasPrefix(indexName.String, "GRAPH_UNIQUE_INDEX_") && (colName.String == "$node_id" || colName.String == "$edge_id") {
 			continue
 		}
 
@@ -1602,14 +1803,14 @@ func enhanceSpatialIndexesWithXMLPlan(txn *sql.Tx, spatialIndexes map[tableKey][
 	return nil
 }
 
-func getKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMetadata, error) {
+func getKeys(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 	indexMap := make(map[tableKey]map[string]*metadatapb.IndexMetadata)
 	dumpKeySQL := fmt.Sprintf(`
 	SELECT
 		s.name AS schema_name,
 	    o.name AS table_name,
 	    i.name,
-	    c.name AS column_name,
+	    %s AS column_name,
 	    ic.is_descending_key,
 	    i.is_primary_key,
 	    i.is_unique_constraint,
@@ -1625,7 +1826,7 @@ func getKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMet
 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (%s)
 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
-	`, quoteList(schemas))
+	`, indexColumnName(since, "c"), quoteList(schemas))
 
 	rows, err := txn.Query(dumpKeySQL)
 	if err != nil {
@@ -1700,12 +1901,12 @@ func getKeys(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMet
 }
 
 // getIndexes gets all indices of a database.
-func getKeyAndIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.IndexMetadata, error) {
-	keys, err := getKeys(txn, schemas)
+func getKeyAndIndexes(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableKey][]*metadatapb.IndexMetadata, error) {
+	keys, err := getKeys(txn, schemas, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get keys: %w", err)
 	}
-	indexes, err := getIndexes(txn, schemas)
+	indexes, err := getIndexes(txn, schemas, since)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indexes: %w", err)
 	}
@@ -1765,7 +1966,9 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 			m.definition,
 			m.is_schema_bound,
 			v.has_opaque_metadata,
-			v.with_check_option
+			v.with_check_option,
+			m.uses_ansi_nulls,
+			m.uses_quoted_identifier
 		FROM sys.views v
 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 		ORDER BY schema_name, view_name;`
@@ -1779,10 +1982,11 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		var schemaName string
 		var objectID sql.NullInt32
 		var definition sql.NullString
-		var schemaBound, opaqueMetadata, withCheck sql.NullBool
-		if err := rows.Scan(&schemaName, &view.Name, &objectID, &definition, &schemaBound, &opaqueMetadata, &withCheck); err != nil {
+		var schemaBound, opaqueMetadata, withCheck, ansiNulls, quotedIdentifier sql.NullBool
+		if err := rows.Scan(&schemaName, &view.Name, &objectID, &definition, &schemaBound, &opaqueMetadata, &withCheck, &ansiNulls, &quotedIdentifier); err != nil {
 			return nil, err
 		}
+		view.SqlMode = sessionSettings(ansiNulls, quotedIdentifier)
 
 		if parts, ok := analysis.ViewParts(definition.String); ok {
 			view.Definition, view.ListsColumns, view.Clauses, view.CheckOption = parts.Definition, parts.ListsColumns, parts.Clauses, parts.CheckOption
@@ -1973,7 +2177,16 @@ SELECT
 so.name AS parentName,
 ss.name AS schemaName,
 so.type AS objectType,
-st.is_disabled
+st.is_disabled,
+ssm.uses_ansi_nulls,
+ssm.uses_quoted_identifier,
+STUFF((
+    SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+    FROM sys.trigger_events AS te
+    WHERE te.object_id = st.object_id
+    ORDER BY te.type
+    FOR XML PATH('')
+), 1, 1, '') AS firing_order
 FROM sys.triggers AS st
 JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
 JOIN sys.objects AS so ON st.parent_id = so.object_id
@@ -1991,9 +2204,10 @@ ORDER BY st.name;
 	for rows.Next() {
 		var objectID sql.NullInt32
 		var name, events, timing, parentName, schemaName, parentType string
-		var body sql.NullString
+		var body, firingOrder sql.NullString
 		var disabled bool
-		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType, &disabled); err != nil {
+		var ansiNulls, quotedIdentifier sql.NullBool
+		if err := rows.Scan(&objectID, &name, &events, &timing, &body, &parentName, &schemaName, &parentType, &disabled, &ansiNulls, &quotedIdentifier, &firingOrder); err != nil {
 			return nil, nil, err
 		}
 		// An encrypted trigger has no text to read its parts from.
@@ -2004,6 +2218,10 @@ ORDER BY st.name;
 			trigger.Body = body.String
 		}
 		trigger.Name, trigger.Disabled = name, disabled
+		trigger.SqlMode = sessionSettings(ansiNulls, quotedIdentifier)
+		if firingOrder.String != "" {
+			trigger.FiringOrder = strings.Split(firingOrder.String, ",")
+		}
 		m := tableTriggers
 		// sys.objects.type is char(2), so a view's 'V' arrives padded.
 		if strings.TrimSpace(parentType) == "V" {
@@ -2098,7 +2316,9 @@ func getProcedures(txn *sql.Tx) (map[string][]*metadatapb.ProcedureMetadata, err
 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 		ao.name AS procedure_name,
 		asm.definition,
-		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+		asm.uses_ansi_nulls,
+		asm.uses_quoted_identifier
 	FROM sys.all_objects ao
         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
@@ -2125,9 +2345,11 @@ func getProcedures(txn *sql.Tx) (map[string][]*metadatapb.ProcedureMetadata, err
 		procedure := &metadatapb.ProcedureMetadata{}
 		var schemaName string
 		var definition, comment sql.NullString
-		if err := rows.Scan(&schemaName, &procedure.Name, &definition, &comment); err != nil {
+		var ansiNulls, quotedIdentifier sql.NullBool
+		if err := rows.Scan(&schemaName, &procedure.Name, &definition, &comment, &ansiNulls, &quotedIdentifier); err != nil {
 			return nil, err
 		}
+		procedure.SqlMode = sessionSettings(ansiNulls, quotedIdentifier)
 		var procedureDefinition string
 		if !definition.Valid {
 			// Definition is null if the procedure is encrypted.
@@ -2160,7 +2382,9 @@ func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error
 		SCHEMA_NAME(ao.schema_id) AS schema_name,
 		ao.name AS func_name,
 		asm.definition,
-		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+		asm.uses_ansi_nulls,
+		asm.uses_quoted_identifier
 	FROM sys.all_objects ao
         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
@@ -2187,9 +2411,11 @@ func getFunctions(txn *sql.Tx) (map[string][]*metadatapb.FunctionMetadata, error
 		function := &metadatapb.FunctionMetadata{}
 		var schemaName string
 		var definition, comment sql.NullString
-		if err := rows.Scan(&schemaName, &function.Name, &definition, &comment); err != nil {
+		var ansiNulls, quotedIdentifier sql.NullBool
+		if err := rows.Scan(&schemaName, &function.Name, &definition, &comment, &ansiNulls, &quotedIdentifier); err != nil {
 			return nil, err
 		}
+		function.SqlMode = sessionSettings(ansiNulls, quotedIdentifier)
 		var functionDefinition string
 		if !definition.Valid {
 			// Definition is null if the function is encrypted.

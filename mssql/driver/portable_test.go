@@ -220,7 +220,7 @@ func objectDefinitions(m *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				history = period.GetHistorySchema() + "." + period.GetHistoryTable()
 			}
 			text, err := definitions.Table(schema.Name, table, nil)
-			if err := add(schema.Name+"."+table.Name, history, "CREATE TABLE "+bracket(schema.Name)+"."+bracket(table.Name)+" (", text, err); err != nil {
+			if err := add(schema.Name+"."+table.Name, history, "CREATE TABLE "+bracket(schema.Name)+"."+bracket(table.Name), text, err); err != nil {
 				return "", err
 			}
 		}
@@ -565,13 +565,19 @@ func runOutput(t *testing.T, db *sql.DB, name, text string, err error, want *met
 // corpus, so a module keeps the text the corpus stored.
 func applyScript(t *testing.T, db *sql.DB, script string) []portableFailure {
 	t.Helper()
+	// One session, for what a batch SETs to hold for the next.
+	conn, err := db.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
 	var failures []portableFailure
 	if err := forEachBatch(script, func(command driver.Command) error {
 		batch := strings.TrimSpace(command.Text)
 		if batch == "" {
 			return nil
 		}
-		if _, err := db.ExecContext(context.Background(), batch); err != nil {
+		if _, err := conn.ExecContext(context.Background(), batch); err != nil {
 			statement, ok := failingStatement(batch, err)
 			if !ok {
 				statement = batch
@@ -640,11 +646,18 @@ func comparable(m *metadatapb.DatabaseSchemaMetadata, objects, otherServer bool)
 			procedure.Comment = ""
 		}
 	}
+	replaceStrings(m.ProtoReflect(), graphColumnName)
 	if otherServer {
 		replaceStrings(m.ProtoReflect(), func(s string) string { return standInNumber.ReplaceAllString(s, "__standin") })
 	}
 	return m
 }
+
+// graphColumnName is a name without the number SQL Server makes the name of a
+// graph table's own column up with.
+func graphColumnName(name string) string { return graphColumnNumber.ReplaceAllString(name, "") }
+
+var graphColumnNumber = regexp.MustCompile(`_[0-9A-F]{32}$`)
 
 // standInNumber is the number the tape gives a constraint name the server
 // made up (testcontainer.Codec), which differs between two servers' names

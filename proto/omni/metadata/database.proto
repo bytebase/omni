@@ -522,7 +522,7 @@ message TriggerMetadata {
   // none of the fields from level on.
   string body = 5;
 
-  // The session it was created in (MySQL family).
+  // As those of FunctionMetadata.
   string sql_mode = 6;
   string character_set_client = 7;
   string collation_connection = 8;
@@ -551,6 +551,9 @@ message TriggerMetadata {
   // (PostgreSQL). Empty for any other trigger. It means the same on a rule and on
   // an event trigger.
   string enable_mode = 17;
+
+  // The events it fires first or last for, such as FIRST INSERT (SQL Server).
+  repeated string firing_order = 18;
 }
 
 // RuleMetadata is a PostgreSQL rule.
@@ -807,6 +810,7 @@ message TableMetadata {
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
   //   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
+  //   SQL Server       AS NODE or AS EDGE
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
   repeated string clauses = 64;
 
@@ -823,7 +827,8 @@ message TableMetadata {
 
   // The tags and policies set on it, each as the ALTER that sets it writes it after
   // the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
-  // SET MASKING POLICY S.M (Snowflake).
+  // SET MASKING POLICY S.M (Snowflake). Also SET (LOCK_ESCALATION = AUTO) and the
+  // edge constraints of SQL Server.
   repeated string alters = 65;
 
   // Whether the CREATE lists no columns, as they are those of an external catalog
@@ -1200,8 +1205,9 @@ message ColumnMetadata {
   string not_null_constraint_comment = 38;
 
   // Such as CODEC(ZSTD(1)) or SETTINGS (n = 1) of ClickHouse, SUM of an aggregate
-  // table of StarRocks and Doris, MASK `s`.`f` of Databricks, or CONSTRAINT `c` NOT
-  // NULL ENABLE RELY of Hive.
+  // table of StarRocks and Doris, MASK `s`.`f` of Databricks, MASKED WITH
+  // (FUNCTION = 'default()') of SQL Server, or CONSTRAINT `c` NOT NULL ENABLE RELY of
+  // Hive.
   repeated string clauses = 46;
 
   // The type as the CREATE states it, with what type leaves out: the collation of
@@ -1211,7 +1217,8 @@ message ColumnMetadata {
   string declared_type = 47;
 
   // What an identity column states beside its seed and increment: ORDER or NOORDER
-  // (Snowflake), or BIT_REVERSED_POSITIVE START COUNTER WITH 50 (Spanner).
+  // (Snowflake), NOT FOR REPLICATION (SQL Server), or BIT_REVERSED_POSITIVE START
+  // COUNTER WITH 50 (Spanner).
   string identity_options = 48;
 }
 
@@ -1302,6 +1309,9 @@ message ViewMetadata {
 
   // As TableMetadata.alters (Snowflake).
   repeated string alters = 24;
+
+  // As FunctionMetadata.sql_mode (SQL Server).
+  string sql_mode = 25;
 }
 
 // MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
@@ -1407,7 +1417,8 @@ message FunctionMetadata {
   // that lets functions share a name.
   string signature = 3;
 
-  // The session it was created in (MySQL family).
+  // The session it was created in (MySQL family). The sql_mode of SQL Server is
+  // what SET turns off before it, such as QUOTED_IDENTIFIER OFF.
   string character_set_client = 4;
   string collation_connection = 5;
   string database_collation = 6;
@@ -1578,9 +1589,9 @@ message IndexMetadata {
   // Spanner and SQL Server).
   string predicate = 32;
 
-  // Its settings, each name=value. The value is SQL for CockroachDB and Spanner,
-  // Extended JSON for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL
-  // and StarRocks.
+  // Its settings, each name=value. The value is SQL for CockroachDB, Spanner and
+  // SQL Server, Extended JSON for MongoDB, and unquoted text for Cassandra, Doris,
+  // PostgreSQL and StarRocks.
   repeated string options = 35;
 
   // Whether the optimizer relies on the key it backs (Databricks, Hive and
@@ -1599,6 +1610,9 @@ message IndexMetadata {
   // of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
   // the query of a synchronous materialized view of Doris.
   repeated string clauses = 42;
+
+  // Whether ALTER INDEX DISABLE turned it off (SQL Server).
+  bool disabled = 43;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

@@ -544,12 +544,12 @@ func versioningEqual(a, b *metadata.SystemTimeMetadata) bool {
 
 func compareColumns(oldTable, newTable *metadata.TableMetadata, collation string) []*ColumnDiffEntry {
 	var changes []*ColumnDiffEntry
-	for _, oldColumn := range oldTable.GetColumns() {
+	for _, oldColumn := range statedColumns(oldTable) {
 		if columnByName(newTable, oldColumn.Name) == nil {
 			changes = append(changes, &ColumnDiffEntry{Action: DiffDrop, OldColumn: oldColumn})
 		}
 	}
-	for _, newColumn := range newTable.GetColumns() {
+	for _, newColumn := range statedColumns(newTable) {
 		oldColumn := columnByName(oldTable, newColumn.Name)
 		if oldColumn == nil {
 			changes = append(changes, &ColumnDiffEntry{Action: DiffCreate, NewColumn: newColumn})
@@ -1219,7 +1219,6 @@ func functionsEqual(a, b *metadata.FunctionMetadata) bool {
 	return a.CharacterSetClient == b.CharacterSetClient &&
 		a.CollationConnection == b.CollationConnection &&
 		a.DatabaseCollation == b.DatabaseCollation &&
-		a.SqlMode == b.SqlMode &&
 		a.Comment == b.Comment
 }
 

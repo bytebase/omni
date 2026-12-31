@@ -1833,6 +1833,11 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 				}
 			}
 		}
+		if action := strings.ToUpper(n.Action); table != nil && (action == "DISABLE" || action == "REBUILD") {
+			for _, index := range table.Indexes {
+				index.Disabled = action == "DISABLE"
+			}
+		}
 		return nil
 	}
 	var idx *metadata.IndexMetadata
@@ -1852,10 +1857,12 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 	case "PAUSE", "ABORT":
 		return mssqlErr(ErrNoResumableIndexOp, "ALTER INDEX '%s' failed. There is no pending resumable index operation for the index '%s' on '%s'.", strings.ToUpper(n.Action), n.IndexName, tableName)
 	case "REBUILD":
+		idx.Disabled = false
 		if compression, ok := dataCompressionSetting(n.Options); ok && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			idx.DataCompression = compression
 		}
 	case "DISABLE":
+		idx.Disabled = true
 		if table != nil {
 			targetCat.disableIndexForeignKeys(table, []*metadata.IndexMetadata{idx})
 		}
