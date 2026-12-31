@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -184,7 +185,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		view := &metadatapb.ViewMetadata{Name: info.name}
 		if info.options != "" {
 			if err := analysis.SetViewOptions(view, info.options); err != nil {
-				view.Definition = info.options // They do not say what the view reads.
+				slog.WarnContext(ctx, "cannot read the options of a view, no dump can write it", slog.String("database", d.databaseName), slog.String("view", info.name), slog.String("error", err.Error()))
 			}
 		}
 		schemaMetadata.Views = append(schemaMetadata.Views, view)

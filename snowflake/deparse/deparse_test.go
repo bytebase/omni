@@ -537,6 +537,7 @@ func TestDatabaseDefinitionWritesATask(t *testing.T) {
 create task S.ROOT
 	schedule='60 MINUTE'
 	as select 1;
+-- The metadata does not hold the SQL this object runs: task S.UNREAD
 create task S.W
 	warehouse=OMNI_WH
 	as select 1;
@@ -559,6 +560,7 @@ END;
 				Name: "a task", Warehouse: "my wh", Comment: "it's", Condition: "true", Predecessors: []string{"D.S.ROOT", "D.S.W"},
 				Options: []string{"WITH TAG (D.S.G='v')", "USER_TASK_TIMEOUT_MS=100000", "EXECUTE AS USER U"}, Body: "BEGIN\n  select 1;\nEND",
 			},
+			{Name: "UNREAD", Warehouse: "OMNI_WH", Schedule: "60 MINUTE"},
 			{Name: "W", Warehouse: "OMNI_WH", Comment: "kept", Definition: "create or replace task D.S.W\n\twarehouse=OMNI_WH\n\tas select 1;"},
 		},
 	})))
@@ -615,7 +617,6 @@ func TestDatabaseDefinitionWithoutAStatement(t *testing.T) {
 		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V", Definition: "\nCREATE VIEW V AS SELECT 1"}}}, "view S.V: " + whole},
 		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V"}}}, "view S.V: " + noStatement},
 		{&metadatapb.SchemaMetadata{Functions: []*metadatapb.FunctionMetadata{{Name: "F"}}}, "function S.F: " + noStatement},
-		{&metadatapb.SchemaMetadata{Tasks: []*metadatapb.TaskMetadata{{Name: "T"}}}, "task S.T: " + noStatement},
 		{&metadatapb.SchemaMetadata{OtherObjects: []*metadatapb.ObjectMetadata{{Type: "FILE FORMAT", Name: "F"}}}, "file format S.F: " + noStatement},
 	} {
 		tc.schema.Name = "S"

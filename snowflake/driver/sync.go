@@ -130,6 +130,8 @@ type databaseSync struct {
 	unspelled map[tableKey]bool
 	// retention is the DATA_RETENTION_TIME_IN_DAYS of each schema.
 	retention map[string]string
+	// tasks are the tasks whose statement readTaskParts reads.
+	tasks []*statedTask
 	// defined are the objects whose statement readDefinitions reads.
 	defined []definedObject
 }
@@ -451,7 +453,9 @@ func (s *databaseSync) readTasks(ctx context.Context) error {
 	for _, schema := range s.db.Schemas {
 		slices.SortFunc(schema.Tasks, func(a, b *metadatapb.TaskMetadata) int { return strings.Compare(a.Name, b.Name) })
 		for _, task := range schema.Tasks {
-			s.define("TASK", "TASK", schema.Name, task.Name, "", &task.Definition)
+			stated := &statedTask{schema: schema.Name, task: task}
+			s.tasks = append(s.tasks, stated)
+			s.defined = append(s.defined, definedObject{kind: "TASK", name: s.qualified(schema.Name, task.Name), definition: &stated.statement})
 		}
 	}
 	return err

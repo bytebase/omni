@@ -3947,10 +3947,13 @@ type TaskMetadata struct {
 	State TaskMetadata_State `protobuf:"varint,8,opt,name=state,proto3,enum=omni.metadata.TaskMetadata_State" json:"state,omitempty"`
 	// The condition of the task.
 	Condition string `protobuf:"bytes,9,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The whole CREATE TASK, as an older sync stored it, or as the sync read it
-	// when it could not read the parts.
+	// The whole CREATE TASK statement, which a sync stored before the fields below.
+	// No sync writes it.
+	//
+	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,10,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The SQL the task runs.
+	// The SQL the task runs. Empty where the role may not read it, or the sync
+	// could not.
 	Body string `protobuf:"bytes,11,opt,name=body,proto3" json:"body,omitempty"`
 	// The clauses of the task's CREATE that no other field holds, such as
 	// USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
@@ -4052,6 +4055,7 @@ func (x *TaskMetadata) GetCondition() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 func (x *TaskMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
@@ -10677,7 +10681,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\"\n" +
 	"\n" +
 	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
-	"definition\"\xad\x03\n" +
+	"definition\"\xb1\x03\n" +
 	"\fTaskMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -10687,10 +10691,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bschedule\x18\x06 \x01(\tR\bschedule\x12\"\n" +
 	"\fpredecessors\x18\a \x03(\tR\fpredecessors\x127\n" +
 	"\x05state\x18\b \x01(\x0e2!.omni.metadata.TaskMetadata.StateR\x05state\x12\x1c\n" +
-	"\tcondition\x18\t \x01(\tR\tcondition\x12\x1e\n" +
+	"\tcondition\x18\t \x01(\tR\tcondition\x12\"\n" +
 	"\n" +
 	"definition\x18\n" +
-	" \x01(\tR\n" +
+	" \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x12\n" +
 	"\x04body\x18\v \x01(\tR\x04body\x12\x18\n" +
 	"\aoptions\x18\f \x03(\tR\aoptions\"F\n" +

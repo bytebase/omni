@@ -23,14 +23,11 @@ func TestReadTask(t *testing.T) {
 			"create or replace task D.S.T\n WITH TAG (D.S.A='a)', D.S.B='b') WITH CONTACT (SUPPORT = D.S.C)\n\tconfig='{\"a\":1}'\n\tfinalize=D.S.ROOT\n\tEXECUTE AS USER U\n\tas BEGIN\n  SELECT 1;\nEND;",
 			&metadatapb.TaskMetadata{Body: "BEGIN\n  SELECT 1;\nEND", Options: []string{"WITH TAG (D.S.A='a)', D.S.B='b') WITH CONTACT (SUPPORT = D.S.C)", `config='{"a":1}'`, "finalize=D.S.ROOT", "EXECUTE AS USER U"}},
 		},
-		"a statement that is no task stays": {
-			"create view V as select 1",
-			&metadatapb.TaskMetadata{Definition: "create view V as select 1"},
-		},
+		"a statement that is no task": {"create view V as select 1", &metadatapb.TaskMetadata{}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			got := &metadatapb.TaskMetadata{Definition: tc.statement}
-			if err := readTask(got); (err != nil) != (tc.want.Definition != "") {
+			got := &metadatapb.TaskMetadata{}
+			if err := readTask(got, tc.statement); (err != nil) != (tc.want.Body == "") {
 				t.Errorf("error %v", err)
 			}
 			if diff := cmp.Diff(tc.want, got, protocmp.Transform()); diff != "" {

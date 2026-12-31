@@ -599,11 +599,15 @@ func (d *definition) addStream(schema string, stream *metadatapb.StreamMetadata)
 	d.attach("stream", name, stream.GetSnowflake().GetAttachments())
 }
 
-// task writes a task's CREATE as GET_DDL does. The definition is the statement as
-// an older sync stored it, or as the sync could not read it.
+// task writes a task's CREATE as GET_DDL does. The definition is the statement an
+// older sync stored. A task with neither it nor a body is one the sync could not
+// read, which a dump holds a comment in place of.
 func task(schema string, task *metadatapb.TaskMetadata) string {
 	if task.GetBody() == "" {
-		return task.GetDefinition()
+		if task.GetDefinition() != "" {
+			return task.GetDefinition()
+		}
+		return comment("The metadata does not hold the SQL this object runs", "TASK", schema, task.GetName())
 	}
 	var attached, options, runAs string
 	for _, option := range task.GetOptions() {

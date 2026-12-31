@@ -952,11 +952,12 @@ message TaskMetadata {
   // The condition of the task.
   string condition = 9;
 
-  // The whole CREATE TASK, as an older sync stored it, or as the sync read it
-  // when it could not read the parts.
-  string definition = 10;
+  // The whole CREATE TASK statement, which a sync stored before the fields below.
+  // No sync writes it.
+  string definition = 10 [deprecated = true];
 
-  // The SQL the task runs.
+  // The SQL the task runs. Empty where the role may not read it, or the sync
+  // could not.
   string body = 11;
 
   // The clauses of the task's CREATE that no other field holds, such as

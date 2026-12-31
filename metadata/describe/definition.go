@@ -706,8 +706,12 @@ func plainStream(schemaName string, stream *metadata.StreamMetadata) string {
 }
 
 func plainTask(schemaName string, task *metadata.TaskMetadata) string {
-	if task.GetBody() == "" {
-		return task.GetDefinition()
+	if task.GetBody() == "" && task.GetDefinition() != "" {
+		return task.GetDefinition() // An older sync stored the whole statement.
+	}
+	var body string
+	if task.GetBody() != "" {
+		body = "AS " + task.GetBody()
 	}
 	return join(
 		"TASK "+qualify(schemaName, task.GetName()),
@@ -716,7 +720,7 @@ func plainTask(schemaName string, task *metadata.TaskMetadata) string {
 		strings.Join(task.GetOptions(), "\n"),
 		plainFact("AFTER", strings.Join(task.GetPredecessors(), ", ")),
 		plainFact("WHEN", task.GetCondition()),
-		"AS "+task.GetBody(),
+		body,
 	)
 }
 

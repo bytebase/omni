@@ -84,26 +84,32 @@ func (s *databaseSync) readStated(ctx context.Context) {
 	}
 }
 
+// statedTask is a task and its statement, empty when the role may not read it.
+type statedTask struct {
+	schema    string
+	task      *metadatapb.TaskMetadata
+	statement string
+}
+
 // readTaskParts moves the clauses that only its CREATE states into each task. A
-// task whose CREATE does not read keeps the statement, which a dump then writes.
+// task whose CREATE is not visible or does not read is left without a body, which
+// a dump writes as a comment.
 func (s *databaseSync) readTaskParts(ctx context.Context) {
-	for _, schema := range s.db.Schemas {
-		for _, task := range schema.Tasks {
-			if task.Definition == deparse.NotStated("TASK", schema.Name, task.Name, "") {
-				continue
-			}
-			if err := readTask(task); err != nil {
-				slog.WarnContext(ctx, "cannot read the statement of a task", slog.String("task", s.qualified(schema.Name, task.Name)), slog.String("error", err.Error()))
-			}
+	for _, stated := range s.tasks {
+		if stated.statement == "" {
+			continue
+		}
+		if err := readTask(stated.task, stated.statement); err != nil {
+			slog.WarnContext(ctx, "cannot read the statement of a task, no dump can write it", slog.String("task", s.qualified(stated.schema, stated.task.Name)), slog.String("error", err.Error()))
 		}
 	}
 }
 
-// readTask reads the body and the options out of a task's statement, and drops it.
+// readTask reads the body and the options out of a task's statement.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-task
-func readTask(task *metadatapb.TaskMetadata) error {
-	c := &clauses{stmt: task.Definition}
+func readTask(task *metadatapb.TaskMetadata, statement string) error {
+	c := &clauses{stmt: statement}
 	file, err := parser.Parse(c.stmt)
 	if err != nil {
 		return err
@@ -123,7 +129,7 @@ func readTask(task *metadatapb.TaskMetadata) error {
 			c.list = append(c.list, c.text(option))
 		}
 	}
-	task.Definition, task.Body, task.Options = "", stmt.BodyRaw, c.list
+	task.Body, task.Options = stmt.BodyRaw, c.list
 	return nil
 }
 
