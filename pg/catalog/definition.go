@@ -248,6 +248,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			viewID := getObjectID(schema.Name, view.Name)
 			viewMap[viewID] = view
 			graph.AddNode(viewID)
+			addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 			for _, dependency := range view.DependencyColumns {
 				dependencyID := getObjectID(dependency.Schema, dependency.Table)
 				if parentID, ok := partitionParents[dependencyID]; ok {
@@ -264,6 +265,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			viewID := getObjectID(schema.Name, view.Name)
 			materializedViewMap[viewID] = view
 			graph.AddNode(viewID)
+			addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 			for _, dependency := range view.DependencyColumns {
 				dependencyID := getObjectID(dependency.Schema, dependency.Table)
 				if parentID, ok := partitionParents[dependencyID]; ok {
@@ -535,6 +537,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	materializedViewMap := make(map[string]*metadatapb.MaterializedViewMetadata)
 
 	// Construct functions.
+	functionIDsByName := make(map[string][]string)
 	for _, function := range schema.Functions {
 		if function.SkipDump {
 			continue
@@ -542,6 +545,8 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		funcID := getObjectID(schema.Name, metadataFuncIdentity(function))
 		functionMap[funcID] = function
 		graph.AddNode(funcID)
+		qualified := schema.Name + "." + function.Name
+		functionIDsByName[qualified] = append(functionIDsByName[qualified], funcID)
 		for _, dependency := range function.DependencyTables {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, funcID)
@@ -590,6 +595,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		for _, parent := range table.Inherits {
 			graph.AddEdge(getObjectID(parent.Schema, parent.Table), tableID)
 		}
+		addColumnFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, table)
 	}
 
 	for _, view := range schema.Views {
@@ -599,6 +605,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		viewID := getObjectID(schema.Name, view.Name)
 		viewMap[viewID] = view
 		graph.AddNode(viewID)
+		addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 		for _, dependency := range view.DependencyColumns {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, viewID)
@@ -612,6 +619,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		viewID := getObjectID(schema.Name, view.Name)
 		materializedViewMap[viewID] = view
 		graph.AddNode(viewID)
+		addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 		for _, dependency := range view.DependencyColumns {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, viewID)
@@ -2965,6 +2973,23 @@ func addCheckFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*met
 					continue
 				}
 				graph.AddEdge(funcID, targetID)
+			}
+		}
+	}
+}
+
+// addViewFunctionEdges adds an edge from each user function a view calls to the
+// view, so the function exists first.
+func addViewFunctionEdges(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema, view, query string) {
+	stmt, err := parseSelect(query)
+	if err != nil {
+		return
+	}
+	funcRefs, _, _ := collectExprDeps(stmt)
+	for _, ref := range funcRefs {
+		for _, funcID := range functionIDsByName[ref] {
+			if !functionDependsOnTable(functionMap[funcID], schema, view) {
+				graph.AddEdge(funcID, getObjectID(schema, view))
 			}
 		}
 	}

@@ -1726,6 +1726,31 @@ func TestSchemaDefinitionOrdersFunctionRanges(t *testing.T) {
 	}
 }
 
+// TestSchemaDefinitionOrdersCalledFunctions holds that a table's default and a
+// view follow the functions they call.
+func TestSchemaDefinitionOrdersCalledFunctions(t *testing.T) {
+	got, err := SchemaDefinition(&metadatapb.SchemaMetadata{
+		Name: "public",
+		Functions: []*metadatapb.FunctionMetadata{{
+			Name:       "z",
+			Signature:  `"z"()`,
+			Definition: "CREATE OR REPLACE FUNCTION public.z()\n RETURNS integer\n LANGUAGE sql\nAS $function$SELECT 1$function$\n",
+		}},
+		Tables:            []*metadatapb.TableMetadata{{Name: "a", Columns: []*metadatapb.ColumnMetadata{{Name: "c", Type: "integer", Default: "public.z()"}}}},
+		Views:             []*metadatapb.ViewMetadata{{Name: "b", Definition: "SELECT public.z() AS z;"}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "c", Definition: "SELECT z.z FROM public.z() z(z);"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	function := strings.Index(got, "CREATE OR REPLACE FUNCTION")
+	for _, relation := range []string{"CREATE TABLE", "CREATE VIEW", "CREATE MATERIALIZED VIEW"} {
+		if at := strings.Index(got, relation); function < 0 || at < function {
+			t.Errorf("want the function before %s:\n%s", relation, got)
+		}
+	}
+}
+
 func TestSchemaDefinitionOrdersRowTypeDomains(t *testing.T) {
 	schema := &metadatapb.SchemaMetadata{
 		Name:    "public",
