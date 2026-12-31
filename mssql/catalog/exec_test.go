@@ -1402,3 +1402,28 @@ CREATE INDEX ix_ch ON ch (a_b);`)
 	require.False(t, indexByName(c.GetTable("dbo", "p"), "PK_p").Disabled)
 	require.True(t, indexByName(c.GetTable("dbo", "p"), "UQ_p").Disabled)
 }
+
+func TestExecDisableViewIndexes(t *testing.T) {
+	c, err := LoadSQL(`CREATE TABLE t (a INT NOT NULL, b INT NOT NULL);
+GO
+CREATE VIEW v WITH SCHEMABINDING AS SELECT a, b FROM dbo.t;
+GO
+CREATE UNIQUE CLUSTERED INDEX v1 ON v (a);
+CREATE INDEX v2 ON v (b);`)
+	require.NoError(t, err)
+	for _, tc := range []struct {
+		stmt   string
+		v1, v2 bool
+	}{
+		{"ALTER INDEX v2 ON v DISABLE", false, true},
+		{"ALTER INDEX ALL ON v REBUILD", false, false},
+		{"ALTER INDEX v1 ON v DISABLE", true, true},
+		{"ALTER INDEX v1 ON v REBUILD", false, true},
+		{"ALTER INDEX ALL ON v DISABLE", true, true},
+	} {
+		execExpectOK(t, c, tc.stmt)
+		view := c.GetView("dbo", "v")
+		require.Equal(t, tc.v1, viewIndexByName(view, "v1").Disabled, tc.stmt)
+		require.Equal(t, tc.v2, viewIndexByName(view, "v2").Disabled, tc.stmt)
+	}
+}

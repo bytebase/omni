@@ -1822,6 +1822,11 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 			return mssqlErr(ErrObjectNotFound, "Cannot find the object \"%s\" because it does not exist or you do not have permissions.", tableName)
 		}
 	}
+	view := targetCat.GetView(schemaName, tableName)
+	indexes := view.GetIndexes()
+	if table != nil {
+		indexes = table.Indexes
+	}
 	if strings.EqualFold(n.IndexName, "ALL") {
 		if table != nil && strings.EqualFold(n.Action, "DISABLE") {
 			targetCat.disableIndexes(table, table.Indexes)
@@ -1833,9 +1838,9 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 				}
 			}
 		}
-		if table != nil && strings.EqualFold(n.Action, "REBUILD") {
-			for _, index := range table.Indexes {
-				index.Disabled = false
+		if disable := strings.EqualFold(n.Action, "DISABLE"); disable || strings.EqualFold(n.Action, "REBUILD") {
+			for _, index := range indexes {
+				index.Disabled = disable
 			}
 		}
 		return nil
@@ -1843,7 +1848,7 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 	var idx *metadata.IndexMetadata
 	if table != nil {
 		idx, _ = resolveTableIndex(table, n.IndexName, false)
-	} else if view := targetCat.GetView(schemaName, tableName); view != nil {
+	} else if view != nil {
 		idx = viewIndexByName(view, n.IndexName)
 	}
 	if idx == nil {
@@ -1862,9 +1867,13 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 			idx.DataCompression = compression
 		}
 	case "DISABLE":
-		idx.Disabled = true
 		if table != nil {
 			targetCat.disableIndexes(table, []*metadata.IndexMetadata{idx})
+			break
+		}
+		// The clustered index of a view takes the others with it too.
+		for _, index := range indexes {
+			index.Disabled = index.Disabled || index == idx || strings.HasPrefix(idx.Type, "CLUSTERED")
 		}
 	}
 	return nil
