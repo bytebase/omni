@@ -3018,7 +3018,7 @@ type TableMetadata struct {
 	ExcludeConstraints []*ExcludeConstraintMetadata `protobuf:"bytes,25,rep,name=exclude_constraints,json=excludeConstraints,proto3" json:"exclude_constraints,omitempty"`
 	// WITH COLUMN GROUP, such as all columns, each column (OceanBase).
 	ColumnGroups string `protobuf:"bytes,26,opt,name=column_groups,json=columnGroups,proto3" json:"column_groups,omitempty"`
-	// CREATE GLOBAL TEMPORARY TABLE and its ON COMMIT (TiDB).
+	// CREATE GLOBAL TEMPORARY TABLE and its ON COMMIT (Oracle and TiDB).
 	IsGlobalTemporary bool   `protobuf:"varint,27,opt,name=is_global_temporary,json=isGlobalTemporary,proto3" json:"is_global_temporary,omitempty"`
 	OnCommit          string `protobuf:"bytes,28,opt,name=on_commit,json=onCommit,proto3" json:"on_commit,omitempty"`
 	// The name of the PLACEMENT POLICY (TiDB).
@@ -3075,6 +3075,7 @@ type TableMetadata struct {
 	//   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
 	//   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
 	//   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
+	//   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
 	//   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
 	//   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
 	//   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
@@ -3086,11 +3087,13 @@ type TableMetadata struct {
 	// The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
 	// PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Databricks, Doris,
 	// Hive, Snowflake and StarRocks), without the partitions, which are in
-	// partitions. CockroachDB's PARTITION ALL BY holds them.
+	// partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where the
+	// partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM or
+	// PARTITION BY LIST (A) AUTOMATIC.
 	PartitionBy string `protobuf:"bytes,67,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	// The tags and policies set on it, each as the ALTER that sets it writes it after
 	// the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
-	// SET MASKING POLICY S.M (Snowflake).
+	// SET MASKING POLICY S.M (Snowflake), or READ ONLY (Oracle).
 	Alters []string `protobuf:"bytes,65,rep,name=alters,proto3" json:"alters,omitempty"`
 	// Whether the CREATE lists no columns, as they are those of an external catalog
 	// (Snowflake).
@@ -3909,19 +3912,22 @@ type CheckConstraintMetadata struct {
 	// PostgreSQL, CockroachDB and SQL Server (its MS_Description).
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	// Whether it is not enforced: NOT ENFORCED, NOCHECK of SQL Server, DISABLE of
-	// Hive.
+	// Hive and Oracle.
 	NotEnforced bool `protobuf:"varint,4,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
-	// Whether it is enforced, but the rows from before it have not been checked: NOT
-	// VALID, WITH NOCHECK of SQL Server.
+	// Whether the rows from before it have not been checked: NOT VALID, WITH NOCHECK of
+	// SQL Server, NOVALIDATE of Oracle.
 	NotValidated bool `protobuf:"varint,5,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	// SQL Server.
 	NotForReplication bool `protobuf:"varint,6,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
 	// Whether the table has it only from a table it inherits from (PostgreSQL).
 	Inherited bool `protobuf:"varint,7,opt,name=inherited,proto3" json:"inherited,omitempty"`
-	// Whether the optimizer relies on it (Hive).
-	Rely          bool `protobuf:"varint,8,opt,name=rely,proto3" json:"rely,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Whether the optimizer relies on it (Hive and Oracle).
+	Rely bool `protobuf:"varint,8,opt,name=rely,proto3" json:"rely,omitempty"`
+	// DEFERRABLE and INITIALLY DEFERRED (Oracle).
+	Deferrable        bool `protobuf:"varint,9,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
+	InitiallyDeferred bool `protobuf:"varint,10,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CheckConstraintMetadata) Reset() {
@@ -4006,6 +4012,20 @@ func (x *CheckConstraintMetadata) GetInherited() bool {
 func (x *CheckConstraintMetadata) GetRely() bool {
 	if x != nil {
 		return x.Rely
+	}
+	return false
+}
+
+func (x *CheckConstraintMetadata) GetDeferrable() bool {
+	if x != nil {
+		return x.Deferrable
+	}
+	return false
+}
+
+func (x *CheckConstraintMetadata) GetInitiallyDeferred() bool {
+	if x != nil {
+		return x.InitiallyDeferred
 	}
 	return false
 }
@@ -4335,7 +4355,7 @@ type TablePartitionMetadata struct {
 	Algorithm int32 `protobuf:"varint,14,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
 	// INTERVAL as the statement states it (Oracle and TiDB).
 	IntervalClause string `protobuf:"bytes,15,opt,name=interval_clause,json=intervalClause,proto3" json:"interval_clause,omitempty"`
-	// SUBPARTITION TEMPLATE, on the first partition (OceanBase).
+	// SUBPARTITION TEMPLATE, on the first partition (OceanBase and Oracle).
 	SubpartitionTemplate []*TablePartitionMetadata `protobuf:"bytes,16,rep,name=subpartition_template,json=subpartitionTemplate,proto3" json:"subpartition_template,omitempty"`
 	// MySQL.
 	Tablespace *string `protobuf:"bytes,17,opt,name=tablespace,proto3,oneof" json:"tablespace,omitempty"`
@@ -5398,7 +5418,7 @@ type MaterializedViewMetadata struct {
 	// Databricks and StarRocks.
 	SortingKeys []string `protobuf:"bytes,18,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	// As TableMetadata.clauses (Databricks, Doris, Hive, Snowflake and
-	// StarRocks).
+	// StarRocks), or ENABLE QUERY REWRITE (Oracle).
 	Clauses []string `protobuf:"bytes,22,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// Such as PARTITION BY `d` (Doris and StarRocks), PARTITIONED BY (`d`)
 	// (Databricks) or PARTITIONED ON (`d`) (Hive).
@@ -6110,9 +6130,13 @@ type IndexMetadata struct {
 	// ROW, PAGE or COLUMNSTORE_ARCHIVE. Empty for the default (SQL Server).
 	DataCompression string `protobuf:"bytes,28,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
 	// Whether the constraint it backs is DEFERRABLE and INITIALLY DEFERRED
-	// (PostgreSQL).
+	// (Oracle and PostgreSQL).
 	Deferrable        bool `protobuf:"varint,29,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
 	InitiallyDeferred bool `protobuf:"varint,30,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
+	// These two mean the same as a check constraint's, of the constraint it backs
+	// (Oracle).
+	NotEnforced  bool `protobuf:"varint,43,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
+	NotValidated bool `protobuf:"varint,44,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	// The comment on the constraint it backs, where that is not comment
 	// (CockroachDB).
 	ConstraintComment string `protobuf:"bytes,31,opt,name=constraint_comment,json=constraintComment,proto3" json:"constraint_comment,omitempty"`
@@ -6123,7 +6147,7 @@ type IndexMetadata struct {
 	// Extended JSON for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL
 	// and StarRocks.
 	Options []string `protobuf:"bytes,35,rep,name=options,proto3" json:"options,omitempty"`
-	// Whether the optimizer relies on the key it backs (Databricks, Hive and
+	// Whether the optimizer relies on the key it backs (Databricks, Hive, Oracle and
 	// Snowflake).
 	Rely bool `protobuf:"varint,38,opt,name=rely,proto3" json:"rely,omitempty"`
 	// The collation of each key as SQL, and empty for a column's own. The list is
@@ -6132,7 +6156,8 @@ type IndexMetadata struct {
 	// Whether each key sorts nulls first. The list is empty when every key has the
 	// default: last ascending, first descending (PostgreSQL).
 	NullsFirst []bool `protobuf:"varint,41,rep,packed,name=nulls_first,json=nullsFirst,proto3" json:"nulls_first,omitempty"`
-	// Such as NULLS NOT DISTINCT of PostgreSQL, USING HASH of CockroachDB, FOR VALUE
+	// Such as NULLS NOT DISTINCT of PostgreSQL, LOCAL or COMPRESS 1 of Oracle, USING HASH
+	// of CockroachDB, FOR VALUE
 	// of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
 	// the query of a synchronous materialized view of Doris.
 	Clauses       []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
@@ -6377,6 +6402,20 @@ func (x *IndexMetadata) GetDeferrable() bool {
 func (x *IndexMetadata) GetInitiallyDeferred() bool {
 	if x != nil {
 		return x.InitiallyDeferred
+	}
+	return false
+}
+
+func (x *IndexMetadata) GetNotEnforced() bool {
+	if x != nil {
+		return x.NotEnforced
+	}
+	return false
+}
+
+func (x *IndexMetadata) GetNotValidated() bool {
+	if x != nil {
+		return x.NotValidated
 	}
 	return false
 }
@@ -7119,7 +7158,7 @@ type ForeignKeyMetadata struct {
 	NotValidated      bool `protobuf:"varint,11,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	NotForReplication bool `protobuf:"varint,12,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
 	Rely              bool `protobuf:"varint,16,opt,name=rely,proto3" json:"rely,omitempty"`
-	// DEFERRABLE and INITIALLY DEFERRED (PostgreSQL).
+	// DEFERRABLE and INITIALLY DEFERRED (Oracle and PostgreSQL).
 	Deferrable        bool `protobuf:"varint,13,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
 	InitiallyDeferred bool `protobuf:"varint,14,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
 	// Whether its last pair of columns is declared with PERIOD (PostgreSQL 18 and
@@ -7673,7 +7712,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x05roles\x18\x04 \x03(\tR\x05roles\x12)\n" +
 	"\x10using_expression\x18\x05 \x01(\tR\x0fusingExpression\x12)\n" +
 	"\x10check_expression\x18\x06 \x01(\tR\x0fcheckExpression\x12\x18\n" +
-	"\acomment\x18\a \x01(\tR\acomment\"\x91\x02\n" +
+	"\acomment\x18\a \x01(\tR\acomment\"\xe0\x02\n" +
 	"\x17CheckConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -7684,7 +7723,12 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\rnot_validated\x18\x05 \x01(\bR\fnotValidated\x12.\n" +
 	"\x13not_for_replication\x18\x06 \x01(\bR\x11notForReplication\x12\x1c\n" +
 	"\tinherited\x18\a \x01(\bR\tinherited\x12\x12\n" +
-	"\x04rely\x18\b \x01(\bR\x04rely\"i\n" +
+	"\x04rely\x18\b \x01(\bR\x04rely\x12\x1e\n" +
+	"\n" +
+	"deferrable\x18\t \x01(\bR\n" +
+	"deferrable\x12-\n" +
+	"\x12initially_deferred\x18\n" +
+	" \x01(\bR\x11initiallyDeferred\"i\n" +
 	"\x19ExcludeConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -7937,7 +7981,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x120\n" +
 	"\x14character_set_client\x18\x02 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x03 \x01(\tR\x13collationConnection\x12\x19\n" +
-	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\x94\f\n" +
+	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xdc\f\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -7976,7 +8020,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"deferrable\x18\x1d \x01(\bR\n" +
 	"deferrable\x12-\n" +
-	"\x12initially_deferred\x18\x1e \x01(\bR\x11initiallyDeferred\x12-\n" +
+	"\x12initially_deferred\x18\x1e \x01(\bR\x11initiallyDeferred\x12!\n" +
+	"\fnot_enforced\x18+ \x01(\bR\vnotEnforced\x12#\n" +
+	"\rnot_validated\x18, \x01(\bR\fnotValidated\x12-\n" +
 	"\x12constraint_comment\x18\x1f \x01(\tR\x11constraintComment\x12\x1c\n" +
 	"\tpredicate\x18  \x01(\tR\tpredicate\x12\x18\n" +
 	"\aoptions\x18# \x03(\tR\aoptions\x12\x12\n" +

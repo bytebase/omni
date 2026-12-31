@@ -19,7 +19,12 @@ func (g *Graph) AddNode(id string) {
 	g.nodes[id] = true
 }
 
+// AddEdge says start comes before end. A materialized view depends on the table
+// behind it, which has its name, so an object's edge to itself says nothing.
 func (g *Graph) AddEdge(start, end string) {
+	if start == end {
+		return
+	}
 	g.nodes[start] = true
 	g.nodes[end] = true
 	g.edges = append(g.edges, [2]string{start, end})

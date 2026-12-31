@@ -1211,7 +1211,7 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 	var buf strings.Builder
 
 	writeMigrationCreateTable(&buf, schemaName, tableName, table.Columns, table.CheckConstraints)
-	if err := writeTablePartitions(&buf, table.Partitions); err != nil {
+	if err := writeTablePartitions(&buf, table.PartitionBy, table.Partitions); err != nil {
 		return "", err
 	}
 

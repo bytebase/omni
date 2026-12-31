@@ -730,7 +730,7 @@ message TableMetadata {
   // WITH COLUMN GROUP, such as all columns, each column (OceanBase).
   string column_groups = 26;
 
-  // CREATE GLOBAL TEMPORARY TABLE and its ON COMMIT (TiDB).
+  // CREATE GLOBAL TEMPORARY TABLE and its ON COMMIT (Oracle and TiDB).
   bool is_global_temporary = 27;
   string on_commit = 28;
 
@@ -805,6 +805,7 @@ message TableMetadata {
   //   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
   //   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
+  //   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
   //   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
   //   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
@@ -818,12 +819,14 @@ message TableMetadata {
   // The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
   // PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Databricks, Doris,
   // Hive, Snowflake and StarRocks), without the partitions, which are in
-  // partitions. CockroachDB's PARTITION ALL BY holds them.
+  // partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where the
+  // partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM or
+  // PARTITION BY LIST (A) AUTOMATIC.
   string partition_by = 67;
 
   // The tags and policies set on it, each as the ALTER that sets it writes it after
   // the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
-  // SET MASKING POLICY S.M (Snowflake).
+  // SET MASKING POLICY S.M (Snowflake), or READ ONLY (Oracle).
   repeated string alters = 65;
 
   // Whether the CREATE lists no columns, as they are those of an external catalog
@@ -909,11 +912,11 @@ message CheckConstraintMetadata {
   string comment = 3;
 
   // Whether it is not enforced: NOT ENFORCED, NOCHECK of SQL Server, DISABLE of
-  // Hive.
+  // Hive and Oracle.
   bool not_enforced = 4;
 
-  // Whether it is enforced, but the rows from before it have not been checked: NOT
-  // VALID, WITH NOCHECK of SQL Server.
+  // Whether the rows from before it have not been checked: NOT VALID, WITH NOCHECK of
+  // SQL Server, NOVALIDATE of Oracle.
   bool not_validated = 5;
 
   // SQL Server.
@@ -922,8 +925,12 @@ message CheckConstraintMetadata {
   // Whether the table has it only from a table it inherits from (PostgreSQL).
   bool inherited = 7;
 
-  // Whether the optimizer relies on it (Hive).
+  // Whether the optimizer relies on it (Hive and Oracle).
   bool rely = 8;
+
+  // DEFERRABLE and INITIALLY DEFERRED (Oracle).
+  bool deferrable = 9;
+  bool initially_deferred = 10;
 }
 
 // ExcludeConstraintMetadata is a PostgreSQL EXCLUDE constraint.
@@ -1070,7 +1077,7 @@ message TablePartitionMetadata {
   // INTERVAL as the statement states it (Oracle and TiDB).
   string interval_clause = 15;
 
-  // SUBPARTITION TEMPLATE, on the first partition (OceanBase).
+  // SUBPARTITION TEMPLATE, on the first partition (OceanBase and Oracle).
   repeated TablePartitionMetadata subpartition_template = 16;
 
   // MySQL.
@@ -1369,7 +1376,7 @@ message MaterializedViewMetadata {
   repeated string sorting_keys = 18;
 
   // As TableMetadata.clauses (Databricks, Doris, Hive, Snowflake and
-  // StarRocks).
+  // StarRocks), or ENABLE QUERY REWRITE (Oracle).
   repeated string clauses = 22;
 
   // Such as PARTITION BY `d` (Doris and StarRocks), PARTITIONED BY (`d`)
@@ -1566,9 +1573,14 @@ message IndexMetadata {
   string data_compression = 28;
 
   // Whether the constraint it backs is DEFERRABLE and INITIALLY DEFERRED
-  // (PostgreSQL).
+  // (Oracle and PostgreSQL).
   bool deferrable = 29;
   bool initially_deferred = 30;
+
+  // These two mean the same as a check constraint's, of the constraint it backs
+  // (Oracle).
+  bool not_enforced = 43;
+  bool not_validated = 44;
 
   // The comment on the constraint it backs, where that is not comment
   // (CockroachDB).
@@ -1583,7 +1595,7 @@ message IndexMetadata {
   // and StarRocks.
   repeated string options = 35;
 
-  // Whether the optimizer relies on the key it backs (Databricks, Hive and
+  // Whether the optimizer relies on the key it backs (Databricks, Hive, Oracle and
   // Snowflake).
   bool rely = 38;
 
@@ -1595,7 +1607,8 @@ message IndexMetadata {
   // default: last ascending, first descending (PostgreSQL).
   repeated bool nulls_first = 41;
 
-  // Such as NULLS NOT DISTINCT of PostgreSQL, USING HASH of CockroachDB, FOR VALUE
+  // Such as NULLS NOT DISTINCT of PostgreSQL, LOCAL or COMPRESS 1 of Oracle, USING HASH
+  // of CockroachDB, FOR VALUE
   // of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
   // the query of a synchronous materialized view of Doris.
   repeated string clauses = 42;
@@ -1760,7 +1773,7 @@ message ForeignKeyMetadata {
   bool not_for_replication = 12;
   bool rely = 16;
 
-  // DEFERRABLE and INITIALLY DEFERRED (PostgreSQL).
+  // DEFERRABLE and INITIALLY DEFERRED (Oracle and PostgreSQL).
   bool deferrable = 13;
   bool initially_deferred = 14;
 

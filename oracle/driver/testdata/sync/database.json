@@ -180,7 +180,9 @@
                   ],
                   "primary":  true
                 }
-              ]
+              ],
+              "notEnforced":  true,
+              "notValidated":  true
             }
           ],
           "tablespace":  "USERS"

@@ -307,6 +307,162 @@
 > exec
 |
 |
+| -- What Oracle holds of a constraint beside its text.
+| CREATE TABLE STATES (
+|   ID NUMBER NOT NULL,
+|   A NUMBER,
+|   B NUMBER,
+|   C NUMBER,
+|   D NUMBER,
+|   CONSTRAINT STATES_PK PRIMARY KEY (ID) DEFERRABLE INITIALLY DEFERRED,
+|   CONSTRAINT STATES_OFF_UK UNIQUE (A) DISABLE,
+|   CONSTRAINT STATES_LATE_UK UNIQUE (B) DEFERRABLE,
+|   CONSTRAINT STATES_OLD_UK UNIQUE (C) RELY ENABLE NOVALIDATE,
+|   CONSTRAINT STATES_OFF_CK CHECK (A > 1) DISABLE,
+|   CONSTRAINT STATES_KEPT_CK CHECK (A > 2) DISABLE VALIDATE,
+|   CONSTRAINT STATES_OLD_CK CHECK (A > 3) ENABLE NOVALIDATE,
+|   CONSTRAINT STATES_LATE_CK CHECK (A > 4) DEFERRABLE INITIALLY DEFERRED,
+|   CONSTRAINT STATES_RELY_CK CHECK (A > 5) RELY DISABLE NOVALIDATE,
+|   CONSTRAINT STATES_LATE_FK FOREIGN KEY (B) REFERENCES PARENT (ID) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED,
+|   CONSTRAINT STATES_OFF_FK FOREIGN KEY (C) REFERENCES PARENT (ID) ON DELETE CASCADE DISABLE
+| )
+< ok 0 0
+> exec
+|
+| ALTER TABLE STATES MODIFY D NOT NULL ENABLE NOVALIDATE
+< ok 0 0
+> exec
+|
+|
+| CREATE GLOBAL TEMPORARY TABLE TEMP_SESSION (ID NUMBER NOT NULL, CONSTRAINT TEMP_SESSION_PK PRIMARY KEY (ID)) ON COMMIT PRESERVE ROWS
+< ok 0 0
+> exec
+|
+| CREATE GLOBAL TEMPORARY TABLE TEMP_TRANSACTION (ID NUMBER) ON COMMIT DELETE ROWS
+< ok 0 0
+> exec
+|
+| CREATE INDEX TEMP_IDX ON TEMP_TRANSACTION (ID)
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE IOT (A NUMBER NOT NULL, B NUMBER NOT NULL, C VARCHAR2(100), CONSTRAINT IOT_PK PRIMARY KEY (A, B)) ORGANIZATION INDEX COMPRESS 1 MAPPING TABLE OVERFLOW
+< ok 0 0
+> exec
+|
+| CREATE BITMAP INDEX IOT_C_IDX ON IOT (C)
+< ok 0 0
+> exec
+|
+| CREATE TABLE IOT_PART (A NUMBER NOT NULL, CONSTRAINT IOT_PART_PK PRIMARY KEY (A)) ORGANIZATION INDEX PARTITION BY RANGE (A) (PARTITION P1 VALUES LESS THAN (10))
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE FROZEN (A NUMBER)
+< ok 0 0
+> exec
+|
+| ALTER TABLE FROZEN READ ONLY
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE VECTORS (A VECTOR, B VECTOR(3, FLOAT32), C VECTOR(*, INT8), D VECTOR(5), E VECTOR(8, FLOAT32, SPARSE))
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE INDEXED (A NUMBER, B NUMBER, C VARCHAR2(10), CONSTRAINT INDEXED_UK UNIQUE (A) USING INDEX REVERSE)
+< ok 0 0
+> exec
+|
+| CREATE INDEX INDEXED_REVERSE_IDX ON INDEXED (B) REVERSE
+< ok 0 0
+> exec
+|
+| CREATE INDEX INDEXED_COMPRESS_IDX ON INDEXED (C, B) COMPRESS 1
+< ok 0 0
+> exec
+|
+| CREATE INDEX INDEXED_ADVANCED_IDX ON INDEXED (C) COMPRESS ADVANCED LOW
+< ok 0 0
+> exec
+|
+| CREATE INDEX INDEXED_UNUSABLE_IDX ON INDEXED (C DESC, A) INVISIBLE UNUSABLE
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE AUTO_PART (REGION VARCHAR2(10), N NUMBER) PARTITION BY LIST (REGION) AUTOMATIC (PARTITION P1 VALUES ('US', NULL))
+< ok 0 0
+> exec
+|
+| CREATE INDEX AUTO_PART_LOCAL_IDX ON AUTO_PART (N) LOCAL
+< ok 0 0
+> exec
+|
+| CREATE BITMAP INDEX AUTO_PART_BITMAP_IDX ON AUTO_PART (N, REGION) LOCAL
+< ok 0 0
+> exec
+|
+| CREATE INDEX AUTO_PART_RANGE_IDX ON AUTO_PART (REGION, N) GLOBAL PARTITION BY RANGE (REGION) (PARTITION G1 VALUES LESS THAN ('m'), PARTITION G2 VALUES LESS THAN (MAXVALUE))
+< ok 0 0
+> exec
+|
+| CREATE INDEX AUTO_PART_HASH_IDX ON AUTO_PART (N, REGION DESC) GLOBAL PARTITION BY HASH (N) PARTITIONS 2
+< ok 0 0
+> exec
+|
+| CREATE TABLE SYSTEM_PART (A NUMBER) PARTITION BY SYSTEM (PARTITION S1, PARTITION S2)
+< ok 0 0
+> exec
+|
+| CREATE TABLE PART_PARENT (ID NUMBER NOT NULL, CONSTRAINT PART_PARENT_PK PRIMARY KEY (ID) USING INDEX LOCAL) PARTITION BY RANGE (ID) (PARTITION P1 VALUES LESS THAN (10), PARTITION P2 VALUES LESS THAN (20)) ENABLE ROW MOVEMENT
+< ok 0 0
+> exec
+|
+| CREATE TABLE PART_CHILD (PARENT_ID NUMBER NOT NULL, CONSTRAINT PART_CHILD_FK FOREIGN KEY (PARENT_ID) REFERENCES PART_PARENT (ID)) PARTITION BY REFERENCE (PART_CHILD_FK) ENABLE ROW MOVEMENT
+< ok 0 0
+> exec
+|
+| CREATE TABLE TEMPLATE_PART (D NUMBER, R VARCHAR2(5)) PARTITION BY RANGE (D) INTERVAL (10) SUBPARTITION BY LIST (R) SUBPARTITION TEMPLATE (SUBPARTITION SA VALUES ('a', 'b;c'), SUBPARTITION SD VALUES (DEFAULT)) (PARTITION P0 VALUES LESS THAN (10))
+< ok 0 0
+> exec
+|
+|
+| CREATE VIEW B_IS_READ AS SELECT ID FROM PARENT
+< ok 0 0
+> exec
+|
+| CREATE VIEW A_READS_B AS SELECT ID FROM B_IS_READ
+< ok 0 0
+> exec
+|
+| CREATE FORCE VIEW BROKEN_VIEW AS SELECT * FROM NO_SUCH_TABLE
+< ok 0 0
+> exec
+|
+|
+| -- Oracle makes a table and an index for the log, and an index for each view.
+| CREATE MATERIALIZED VIEW LOG ON PARENT WITH ROWID
+< ok 0 0
+> exec
+|
+| CREATE MATERIALIZED VIEW REWRITE_MV (K, N) ENABLE QUERY REWRITE AS SELECT NAME, COUNT(*) FROM PARENT GROUP BY NAME
+< ok 0 0
+> exec
+|
+| CREATE MATERIALIZED VIEW SCHEDULED_MV REFRESH COMPLETE NEXT SYSDATE + 1000 AS SELECT ID FROM PARENT
+< ok 0 0
+> exec
+|
+| CREATE MATERIALIZED VIEW PART_MV PARTITION BY RANGE (ID) (PARTITION P1 VALUES LESS THAN (10), PARTITION P2 VALUES LESS THAN (MAXVALUE)) REFRESH COMPLETE AS SELECT ID, NAME FROM PARENT
+< ok 0 0
+> exec
+|
+|
 | CREATE SYNONYM PARENT_SYN FOR PARENT
 < ok 0 0
 > exec
@@ -378,7 +534,8 @@
 | 			DEFAULT_ON_NULL,
 | 			VIRTUAL_COLUMN,
 | 			IDENTITY_COLUMN,
-| 			INTERNAL_COLUMN_ID
+| 			INTERNAL_COLUMN_ID,
+| 			VECTOR_INFO
 | 		FROM sys.all_tab_cols
 | 		WHERE OWNER = 'OMNI_DUMP' AND USER_GENERATED = 'YES'
 | 		ORDER BY TABLE_NAME, COLUMN_ID NULLS LAST, COLUMN_NAME
@@ -400,6 +557,133 @@
 < column "VIRTUAL_COLUMN" "NCHAR" "string"
 < column "IDENTITY_COLUMN" "NCHAR" "string"
 < column "INTERNAL_COLUMN_ID" "NUMBER" "float64" precision 38 scale 255
+< column "VECTOR_INFO" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| REGION
+: string
+| VARCHAR2
+: string
+| 10
+: null
+: null
+: string
+| B
+: string
+| 10
+: string
+| 1
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| N
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| A_READS_B
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -430,6 +714,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -460,6 +745,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -491,6 +777,38 @@
 | NO
 : string
 | 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| FROZEN
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -521,6 +839,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -552,6 +871,7 @@
 | YES
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -583,6 +903,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -613,6 +934,7 @@
 | NO
 : string
 | 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -644,6 +966,7 @@
 | YES
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -675,6 +998,102 @@
 | YES
 : string
 | 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| C
+: string
+| VARCHAR2
+: string
+| 10
+: null
+: null
+: string
+| B
+: string
+| 10
+: string
+| 3
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -705,6 +1124,133 @@
 | NO
 : string
 | 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| C
+: string
+| VARCHAR2
+: string
+| 100
+: null
+: null
+: string
+| B
+: string
+| 100
+: string
+| 3
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -737,6 +1283,199 @@
 | NO
 : string
 | 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| M_ROW$$
+: string
+| VARCHAR2
+: string
+| 255
+: null
+: null
+: string
+| B
+: string
+| 255
+: string
+| 1
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| SNAPTIME$$
+: string
+| DATE
+: string
+| 7
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| DMLTYPE$$
+: string
+| VARCHAR2
+: string
+| 1
+: null
+: null
+: string
+| B
+: string
+| 1
+: string
+| 3
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| OLD_NEW$$
+: string
+| VARCHAR2
+: string
+| 1
+: null
+: null
+: string
+| B
+: string
+| 1
+: string
+| 4
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 4
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| CHANGE_VECTOR$$
+: string
+| RAW
+: string
+| 513
+: null
+: null
+: null
+: string
+| 0
+: string
+| 5
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 5
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| XID$$
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 6
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 6
+: null
 < row
 : string
 | OMNI_DUMP
@@ -767,6 +1506,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -799,6 +1539,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -829,6 +1570,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -861,6 +1603,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -893,6 +1636,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -922,6 +1666,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -952,6 +1697,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -984,6 +1730,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1014,6 +1761,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1046,6 +1794,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1076,6 +1825,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1108,6 +1858,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1138,6 +1889,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1170,6 +1922,133 @@
 | NO
 : string
 | 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_CHILD
+: string
+| PARENT_ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| NAME
+: string
+| VARCHAR2
+: string
+| 40
+: null
+: null
+: string
+| B
+: string
+| 40
+: string
+| 2
+: null
+: string
+| N
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1200,6 +2079,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1230,6 +2110,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1262,6 +2143,445 @@
 | NO
 : string
 | 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| K
+: string
+| VARCHAR2
+: string
+| 40
+: null
+: null
+: string
+| B
+: string
+| 40
+: string
+| 1
+: null
+: string
+| N
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| N
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 3
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| C
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 4
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 4
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| D
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 5
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 5
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SYSTEM_PART
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_MAP_73417
+: string
+| SYS_NC_01
+: string
+| UROWID
+: string
+| 3950
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: string
+| D
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: string
+| R
+: string
+| VARCHAR2
+: string
+| 5
+: null
+: null
+: string
+| B
+: string
+| 5
+: string
+| 2
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1294,6 +2614,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1327,6 +2648,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1358,6 +2680,7 @@
 | NO
 : string
 | 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1391,6 +2714,7 @@
 | NO
 : string
 | 4
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1423,6 +2747,7 @@
 | NO
 : string
 | 5
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1454,6 +2779,7 @@
 | NO
 : string
 | 6
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1484,6 +2810,7 @@
 | NO
 : string
 | 7
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1515,6 +2842,7 @@
 | NO
 : string
 | 8
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1546,6 +2874,7 @@
 | NO
 : string
 | 9
+: null
 < row
 : string
 | OMNI_DUMP
@@ -1576,6 +2905,167 @@
 | NO
 : string
 | 10
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| A
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: string
+| VECTOR(*,*,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| B
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 3
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: string
+| VECTOR(3,FLOAT32,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| C
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 0
+: string
+| 3
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: string
+| VECTOR(*,INT8,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| D
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 5
+: string
+| 4
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 4
+: string
+| VECTOR(5,*,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| E
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 8
+: string
+| 5
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 5
+: string
+| VECTOR(8,FLOAT32,SPARSE)
 > query
 |
 | 		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, WHEN_CLAUSE, ACTION_TYPE, TRIGGER_BODY, BASE_OBJECT_TYPE, STATUS
@@ -1794,6 +3284,55 @@
 | ID
 < row
 : string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| A
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| A
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| B
+< row
+: string
+| IOT
+: string
+| SYS_C9000009
+: string
+| A
+< row
+: string
+| IOT
+: string
+| SYS_C9000010
+: string
+| B
+< row
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| A
+< row
+: string
+| IOT_PART
+: string
+| SYS_C9000011
+: string
+| A
+< row
+: string
 | PARENT
 : string
 | PARENT_NAME_UK
@@ -1810,77 +3349,126 @@
 : string
 | PARENT
 : string
-| SYS_C9000009
+| SYS_C9000012
 : string
 | ID
 < row
 : string
 | PARENT
 : string
-| SYS_C9000010
+| SYS_C9000013
 : string
 | NAME
 < row
 : string
 | PARENT_MV
-: string
-| SYS_C9000011
-: string
-| ID
-< row
-: string
-| PARENT_MV
-: string
-| SYS_C9000012
-: string
-| NAME
-< row
-: string
-| PARENT_MV
-: string
-| SYS_C_SNAP$_9000013PARENT_PK
-: string
-| ID
-< row
-: string
-| PARENT_MV_COMPLETE
 : string
 | SYS_C9000014
 : string
 | ID
 < row
 : string
-| PARENT_MV_COMPLETE
+| PARENT_MV
 : string
 | SYS_C9000015
 : string
 | NAME
 < row
 : string
-| PARENT_MV_COMPLETE
+| PARENT_MV
 : string
 | SYS_C_SNAP$_9000016PARENT_PK
 : string
 | ID
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C9000017
 : string
 | ID
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C9000018
 : string
 | NAME
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C_SNAP$_9000019PARENT_PK
+: string
+| ID
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C9000020
+: string
+| ID
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C9000021
+: string
+| NAME
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C_SNAP$_9000022PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_CHILD
+: string
+| PART_CHILD_FK
+: string
+| PARENT_ID
+< row
+: string
+| PART_CHILD
+: string
+| SYS_C9000023
+: string
+| PARENT_ID
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000024
+: string
+| ID
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000025
+: string
+| NAME
+< row
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000026PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| SYS_C9000027
 : string
 | ID
 < row
@@ -1901,28 +3489,154 @@
 : string
 | REUSED
 : string
-| SYS_C9000020
+| SYS_C9000028
+: string
+| ID
+< row
+: string
+| REWRITE_MV
+: string
+| SYS_C9000029
+: string
+| K
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C9000030
+: string
+| ID
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000031PARENT_PK
+: string
+| ID
+< row
+: string
+| STATES
+: string
+| STATES_KEPT_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_LATE_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_LATE_FK
+: string
+| B
+< row
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| B
+< row
+: string
+| STATES
+: string
+| STATES_OFF_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OFF_FK
+: string
+| C
+< row
+: string
+| STATES
+: string
+| STATES_OFF_UK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OLD_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| C
+< row
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| ID
+< row
+: string
+| STATES
+: string
+| STATES_RELY_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| SYS_C9000032
+: string
+| ID
+< row
+: string
+| STATES
+: string
+| SYS_C9000033
+: string
+| D
+< row
+: string
+| TEMP_SESSION
+: string
+| SYS_C9000034
+: string
+| ID
+< row
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
 : string
 | ID
 < row
 : string
 | TYPES
 : string
-| SYS_C9000021
+| SYS_C9000035
 : string
 | ID
 < row
 : string
 | TYPES
 : string
-| SYS_C9000022
+| SYS_C9000036
 : string
 | AMOUNT
 < row
 : string
 | TYPES
 : string
-| SYS_C9000023
+| SYS_C9000037
 : string
 | LABEL
 < row
@@ -1957,7 +3671,12 @@
 | 			R_CONSTRAINT_NAME,
 | 			DELETE_RULE,
 | 			INDEX_OWNER,
-| 			INDEX_NAME
+| 			INDEX_NAME,
+| 			STATUS,
+| 			VALIDATED,
+| 			RELY,
+| 			DEFERRABLE,
+| 			DEFERRED
 | 		FROM SYS.ALL_CONSTRAINTS
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
@@ -1971,6 +3690,11 @@
 < column "DELETE_RULE" "NCHAR" "string"
 < column "INDEX_OWNER" "NCHAR" "string"
 < column "INDEX_NAME" "NCHAR" "string"
+< column "STATUS" "NCHAR" "string"
+< column "VALIDATED" "NCHAR" "string"
+< column "RELY" "NCHAR" "string"
+< column "DEFERRABLE" "NCHAR" "string"
+< column "DEFERRED" "NCHAR" "string"
 < row
 : string
 | CHILD
@@ -1987,6 +3711,15 @@
 | CASCADE
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -2002,6 +3735,15 @@
 | OMNI_DUMP
 : string
 | CHILD_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -2016,6 +3758,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -2030,6 +3781,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -2044,6 +3804,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT
@@ -2059,6 +3828,15 @@
 | OMNI_DUMP
 : string
 | IDENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT
@@ -2073,6 +3851,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_NOCACHE
@@ -2087,6 +3874,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_OPTS
@@ -2102,6 +3898,15 @@
 | OMNI_DUMP
 : string
 | IDENT_OPTS_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_OPTS
@@ -2116,6 +3921,156 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| INDEXED_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| IOT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| SYS_C9000009
+: string
+| C
+: string
+| "A" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| SYS_C9000010
+: string
+| C
+: string
+| "B" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| IOT_PART_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT_PART
+: string
+| SYS_C9000011
+: string
+| C
+: string
+| "A" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
@@ -2131,6 +4086,15 @@
 | OMNI_DUMP
 : string
 | PARENT_NAME_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
@@ -2146,80 +4110,64 @@
 | OMNI_DUMP
 : string
 | PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
-: string
-| SYS_C9000009
-: string
-| C
-: string
-| "ID" IS NOT NULL
-: null
-: null
-: null
-: null
-: null
-< row
-: string
-| PARENT
-: string
-| SYS_C9000010
-: string
-| C
-: string
-| "NAME" IS NOT NULL
-: null
-: null
-: null
-: null
-: null
-< row
-: string
-| PARENT_MV
-: string
-| SYS_C9000011
-: string
-| C
-: string
-| "ID" IS NOT NULL
-: null
-: null
-: null
-: null
-: null
-< row
-: string
-| PARENT_MV
 : string
 | SYS_C9000012
 : string
 | C
 : string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PARENT
+: string
+| SYS_C9000013
+: string
+| C
+: string
 | "NAME" IS NOT NULL
 : null
 : null
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV
-: string
-| SYS_C_SNAP$_9000013PARENT_PK
-: string
-| P
-: null
-: null
-: null
-: null
-: string
-| OMNI_DUMP
-: string
-| SYS_C_SNAP$_9000013PARENT_PK
-< row
-: string
-| PARENT_MV_COMPLETE
 : string
 | SYS_C9000014
 : string
@@ -2231,9 +4179,18 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| PARENT_MV_COMPLETE
+| PARENT_MV
 : string
 | SYS_C9000015
 : string
@@ -2245,9 +4202,18 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| PARENT_MV_COMPLETE
+| PARENT_MV
 : string
 | SYS_C_SNAP$_9000016PARENT_PK
 : string
@@ -2260,9 +4226,18 @@
 | OMNI_DUMP
 : string
 | SYS_C_SNAP$_9000016PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C9000017
 : string
@@ -2274,9 +4249,18 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C9000018
 : string
@@ -2288,9 +4272,18 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| PARENT_MV_DEFERRED
+| PARENT_MV_COMPLETE
 : string
 | SYS_C_SNAP$_9000019PARENT_PK
 : string
@@ -2303,6 +4296,250 @@
 | OMNI_DUMP
 : string
 | SYS_C_SNAP$_9000019PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C9000020
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C9000021
+: string
+| C
+: string
+| "NAME" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PARENT_MV_DEFERRED
+: string
+| SYS_C_SNAP$_9000022PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| SYS_C_SNAP$_9000022PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_CHILD
+: string
+| PART_CHILD_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT_PK
+: string
+| NO ACTION
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_CHILD
+: string
+| SYS_C9000023
+: string
+| C
+: string
+| "PARENT_ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000024
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000025
+: string
+| C
+: string
+| "NAME" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000026PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| SYS_C_SNAP$_9000026PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_PARENT
+: string
+| SYS_C9000027
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
@@ -2318,6 +4555,15 @@
 | OMNI_DUMP
 : string
 | REUSED_CODE_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
@@ -2333,11 +4579,20 @@
 | OMNI_DUMP
 : string
 | REUSED_ID_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
 : string
-| SYS_C9000020
+| SYS_C9000028
 : string
 | C
 : string
@@ -2347,11 +4602,43 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| TYPES
+| REWRITE_MV
 : string
-| SYS_C9000021
+| SYS_C9000029
+: string
+| C
+: string
+| "K" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C9000030
 : string
 | C
 : string
@@ -2361,11 +4648,421 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000031PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| SYS_C_SNAP$_9000031PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_KEPT_CK
+: string
+| C
+: string
+| A > 2
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_LATE_CK
+: string
+| C
+: string
+| A > 4
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_LATE_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PARENT_PK
+: string
+| SET NULL
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_LATE_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_CK
+: string
+| C
+: string
+| A > 1
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PARENT_PK
+: string
+| CASCADE
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OLD_CK
+: string
+| C
+: string
+| A > 3
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_OLD_UK
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: string
+| RELY
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_RELY_CK
+: string
+| C
+: string
+| A > 5
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: string
+| RELY
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| SYS_C9000032
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| SYS_C9000033
+: string
+| C
+: string
+| "D" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TEMP_SESSION
+: string
+| SYS_C9000034
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
 : string
-| SYS_C9000022
+| SYS_C9000035
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TYPES
+: string
+| SYS_C9000036
 : string
 | C
 : string
@@ -2375,11 +5072,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
 : string
-| SYS_C9000023
+| SYS_C9000037
 : string
 | C
 : string
@@ -2389,6 +5095,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -2403,6 +5118,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -2418,6 +5142,15 @@
 | OMNI_DUMP
 : string
 | TYPES_LABEL_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -2433,6 +5166,15 @@
 | OMNI_DUMP
 : string
 | TYPES_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 > query
 |
 | 		SELECT INDEX_OWNER, TABLE_NAME, INDEX_NAME, COLUMN_NAME, DESCEND
@@ -2445,6 +5187,83 @@
 < column "INDEX_NAME" "NCHAR" "string"
 < column "COLUMN_NAME" "NCHAR" "string"
 < column "DESCEND" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| REGION
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_NC00003$
+: string
+| DESC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| REGION
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| N
+: string
+| ASC
 < row
 : string
 | OMNI_DUMP
@@ -2504,6 +5323,138 @@
 : string
 | OMNI_DUMP
 : string
+| INDEXED
+: string
+| INDEXED_ADVANCED_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_REVERSE_IDX
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| SYS_NC00004$
+: string
+| DESC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_C_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| I_MLOG$_PARENT
+: string
+| XID$$
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : string
 | PARENT_NAME_UK
@@ -2550,7 +5501,7 @@
 : string
 | PARENT_MV
 : string
-| SYS_C_SNAP$_9000013PARENT_PK
+| SYS_C_SNAP$_9000016PARENT_PK
 : string
 | ID
 : string
@@ -2561,7 +5512,7 @@
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C_SNAP$_9000016PARENT_PK
+| SYS_C_SNAP$_9000019PARENT_PK
 : string
 | ID
 : string
@@ -2572,7 +5523,29 @@
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C_SNAP$_9000019PARENT_PK
+| SYS_C_SNAP$_9000022PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000026PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
 : string
 | ID
 : string
@@ -2595,6 +5568,83 @@
 | REUSED
 : string
 | REUSED_ID_IDX
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| SYS_NC00003$
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000031PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| TEMP_IDX
 : string
 | ID
 : string
@@ -2636,6 +5686,15 @@
 : string
 | OMNI_DUMP
 : string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| "REGION"
+< row
+: string
+| OMNI_DUMP
+: string
 | CHILD
 : string
 | CHILD_PARENT_DESC_IDX
@@ -2645,14 +5704,161 @@
 : string
 | OMNI_DUMP
 : string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| "C"
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : string
 | PARENT_UPPER_NAME_IDX
 : string
 | UPPER("NAME")
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| SYS_OP_MAP_NONNULL("K")
 > query
 |
-| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY
+| 		SELECT INDEX_NAME, LOCALITY, PARTITIONING_TYPE
+| 		FROM sys.all_part_indexes
+| 		WHERE OWNER = 'OMNI_DUMP'
+| 		ORDER BY INDEX_NAME
+< result
+< column "INDEX_NAME" "NCHAR" "string"
+< column "LOCALITY" "NCHAR" "string"
+< column "PARTITIONING_TYPE" "NCHAR" "string"
+< row
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| LOCAL
+: string
+| LIST
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| GLOBAL
+: string
+| HASH
+< row
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| LOCAL
+: string
+| LIST
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| GLOBAL
+: string
+| RANGE
+< row
+: string
+| IOT_PART_PK
+: string
+| LOCAL
+: string
+| RANGE
+< row
+: string
+| PART_PARENT_PK
+: string
+| LOCAL
+: string
+| RANGE
+> query
+|
+| 		SELECT NAME, COLUMN_NAME
+| 		FROM sys.all_part_key_columns
+| 		WHERE OWNER = 'OMNI_DUMP' AND TRIM(OBJECT_TYPE) = 'INDEX'
+| 		ORDER BY NAME, COLUMN_POSITION
+< result
+< column "NAME" "NCHAR" "string"
+< column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| REGION
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| N
+< row
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| REGION
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| REGION
+< row
+: string
+| IOT_PART_PK
+: string
+| A
+< row
+: string
+| PART_PARENT_PK
+: string
+| ID
+> query
+|
+| 		SELECT INDEX_NAME, PARTITION_NAME, HIGH_VALUE
+| 		FROM sys.all_ind_partitions
+| 		WHERE INDEX_OWNER = 'OMNI_DUMP'
+| 		AND INDEX_NAME IN (SELECT INDEX_NAME FROM sys.all_part_indexes WHERE OWNER = 'OMNI_DUMP' AND LOCALITY = 'GLOBAL')
+| 		ORDER BY INDEX_NAME, PARTITION_POSITION
+< result
+< column "INDEX_NAME" "NCHAR" "string"
+< column "PARTITION_NAME" "NCHAR" "string"
+< column "HIGH_VALUE" "LONG"
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_P679
+: null
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_P680
+: null
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| G1
+: string
+| 'm'
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| G2
+: string
+| MAXVALUE
+> query
+|
+| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY,
+| 			PARTITIONED, COMPRESSION, PREFIX_LENGTH, STATUS, ITYP_OWNER, ITYP_NAME, PARAMETERS
 | 		FROM sys.all_indexes
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME, INDEX_NAME
@@ -2665,6 +5871,121 @@
 < column "UNIQUENESS" "NCHAR" "string"
 < column "INDEX_TYPE" "NCHAR" "string"
 < column "VISIBILITY" "NCHAR" "string"
+< column "PARTITIONED" "NCHAR" "string"
+< column "COMPRESSION" "NCHAR" "string"
+< column "PREFIX_LENGTH" "NUMBER" "float64" precision 38 scale 255
+< column "STATUS" "NCHAR" "string"
+< column "ITYP_OWNER" "NCHAR" "string"
+< column "ITYP_NAME" "NCHAR" "string"
+< column "PARAMETERS" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| NONUNIQUE
+: string
+| BITMAP
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_HASH_IDX
+: string
+| NONUNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2682,6 +6003,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | INVISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2699,6 +6030,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2716,6 +6057,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2733,6 +6084,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2750,6 +6111,261 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_ADVANCED_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ADVANCED LOW
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ENABLED
+: string
+| 1
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_REVERSE_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL/REV
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_UK
+: string
+| UNIQUE
+: string
+| NORMAL/REV
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| NONUNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| INVISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| UNUSABLE
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| TABLE
+: string
+| IOT_C_IDX
+: string
+| NONUNIQUE
+: string
+| BITMAP
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| TABLE
+: string
+| IOT_PK
+: string
+| UNIQUE
+: string
+| IOT - TOP
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ENABLED
+: string
+| 1
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| TABLE
+: string
+| IOT_PART_PK
+: string
+| UNIQUE
+: string
+| IOT - TOP
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: string
+| TABLE
+: string
+| I_MLOG$_PARENT
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2767,6 +6383,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2784,6 +6410,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2801,6 +6437,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2818,6 +6464,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2828,13 +6484,23 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000013PARENT_PK
+| SYS_C_SNAP$_9000016PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2845,13 +6511,23 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000016PARENT_PK
+| SYS_C_SNAP$_9000019PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2862,13 +6538,77 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000019PARENT_PK
+| SYS_C_SNAP$_9000022PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| TABLE
+: string
+| SYS_C_SNAP$_9000026PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| TABLE
+: string
+| PART_PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2886,6 +6626,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2903,6 +6653,205 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| TABLE
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| UNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| TABLE
+: string
+| SYS_C_SNAP$_9000031PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_LATE_UK
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_OLD_UK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_PK
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| TABLE
+: string
+| TEMP_SESSION_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| TABLE
+: string
+| TEMP_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2920,6 +6869,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -2937,6 +6896,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 > query
 |
 | 		SELECT o.OBJECT_NAME, c.TABLE_OWNER, c.TABLE_NAME, k.CLUSTER_NAME
@@ -2957,7 +6926,7 @@
 < column "CLUSTER_NAME" "NCHAR" "string"
 > query
 |
-| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL
+| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL, REF_PTN_CONSTRAINT_NAME, AUTOLIST
 | 		FROM all_part_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME
@@ -2966,6 +6935,19 @@
 < column "PARTITIONING_TYPE" "NCHAR" "string"
 < column "SUBPARTITIONING_TYPE" "NCHAR" "string"
 < column "INTERVAL" "NCHAR" "string"
+< column "REF_PTN_CONSTRAINT_NAME" "NCHAR" "string"
+< column "AUTOLIST" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| LIST
+: string
+| NONE
+: null
+: null
+: string
+| YES
 < row
 : string
 | HASH_PART
@@ -2974,6 +6956,9 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
 < row
 : string
 | INTERVAL_PART
@@ -2983,6 +6968,20 @@
 | NONE
 : string
 | NUMTOYMINTERVAL(1, 'MONTH')
+: null
+: string
+| NO
+< row
+: string
+| IOT_PART
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
 < row
 : string
 | LIST_PART
@@ -2991,6 +6990,43 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
+< row
+: string
+| PART_CHILD
+: string
+| REFERENCE
+: string
+| NONE
+: null
+: string
+| PART_CHILD_FK
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
 < row
 : string
 | RANGE_PART
@@ -2999,6 +7035,32 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| SYSTEM
+: string
+| NONE
+: null
+: null
+: string
+| NO
+< row
+: string
+| TEMPLATE_PART
+: string
+| RANGE
+: string
+| LIST
+: string
+| 10
+: null
+: string
+| NO
 > query
 |
 | 		SELECT NAME, COLUMN_NAME
@@ -3008,6 +7070,11 @@
 < result
 < column "NAME" "NCHAR" "string"
 < column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| REGION
 < row
 : string
 | HASH_PART
@@ -3020,14 +7087,106 @@
 | D
 < row
 : string
+| IOT_PART
+: string
+| A
+< row
+: string
 | LIST_PART
 : string
 | REGION
 < row
 : string
+| PART_CHILD
+: string
+| PARENT_ID
+< row
+: string
+| PART_MV
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| ID
+< row
+: string
 | RANGE_PART
 : string
 | A
+< row
+: string
+| TEMPLATE_PART
+: string
+| D
+> query
+|
+| 			SELECT NAME, COLUMN_NAME
+| 			FROM all_subpart_key_columns
+| 			WHERE OWNER = 'OMNI_DUMP' AND OBJECT_TYPE = 'TABLE'
+| 			ORDER BY NAME, COLUMN_POSITION
+< result
+< column "NAME" "NCHAR" "string"
+< column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| TEMPLATE_PART
+: string
+| R
+> query
+|
+| 			SELECT TABLE_NAME, SUBPARTITION_NAME, HIGH_BOUND
+| 			FROM all_subpartition_templates
+| 			WHERE USER_NAME = 'OMNI_DUMP'
+| 			ORDER BY TABLE_NAME, SUBPARTITION_POSITION
+< result
+< column "TABLE_NAME" "NCHAR" "string"
+< column "SUBPARTITION_NAME" "NCHAR" "string"
+< column "HIGH_BOUND" "LONG"
+< row
+: string
+| TEMPLATE_PART
+: string
+| SA
+: string
+| 'a', 'b;c'
+< row
+: string
+| TEMPLATE_PART
+: string
+| SD
+: string
+| DEFAULT
+> query
+|
+| 			SELECT TABLE_NAME, PARTITION_NAME, SUBPARTITION_NAME, HIGH_VALUE
+| 			FROM all_tab_subpartitions
+| 			WHERE TABLE_OWNER = 'OMNI_DUMP'
+| 			ORDER BY TABLE_NAME, PARTITION_NAME, SUBPARTITION_POSITION
+< result
+< column "TABLE_NAME" "NCHAR" "string"
+< column "PARTITION_NAME" "NCHAR" "string"
+< column "SUBPARTITION_NAME" "NCHAR" "string"
+< column "HIGH_VALUE" "LONG"
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| P0_SA
+: string
+| 'a', 'b;c'
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| P0_SD
+: string
+| DEFAULT
 > query
 |
 | 		SELECT TABLE_NAME, PARTITION_NAME, HIGH_VALUE, INTERVAL
@@ -3039,6 +7198,15 @@
 < column "PARTITION_NAME" "NCHAR" "string"
 < column "HIGH_VALUE" "LONG"
 < column "INTERVAL" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| P1
+: string
+| 'US', NULL
+: string
+| NO
 < row
 : string
 | HASH_PART
@@ -3066,6 +7234,15 @@
 | NO
 < row
 : string
+| IOT_PART
+: string
+| P1
+: string
+| 10
+: string
+| N/A
+< row
+: string
 | LIST_PART
 : string
 | P_US
@@ -3084,6 +7261,58 @@
 | NO
 < row
 : string
+| PART_CHILD
+: string
+| P1
+: null
+: string
+| NO
+< row
+: string
+| PART_CHILD
+: string
+| P2
+: null
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| P1
+: string
+| 10
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| P2
+: string
+| MAXVALUE
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| P1
+: string
+| 10
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| P2
+: string
+| 20
+: string
+| NO
+< row
+: string
 | RANGE_PART
 : string
 | P1
@@ -3098,6 +7327,31 @@
 | P2
 : string
 | MAXVALUE
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| S1
+: null
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| S2
+: null
+: string
+| NO
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| 10
 : string
 | NO
 > query
@@ -3143,6 +7397,13 @@
 : string
 | OMNI_DUMP
 : string
+| MLOG$_PARENT
+: string
+| snapshot log for master table OMNI_DUMP.PARENT
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT_VIEW
 : string
 | a view comment
@@ -3155,7 +7416,7 @@
 | types the dump reads
 > query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		AND TABLE_NAME NOT IN (
@@ -3167,6 +7428,34 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "TEMPORARY" "NCHAR" "string"
+< column "DURATION" "NCHAR" "string"
+< column "IOT_TYPE" "NCHAR" "string"
+< column "IOT_NAME" "NCHAR" "string"
+< column "NESTED" "NCHAR" "string"
+< column "SECONDARY" "NCHAR" "string"
+< column "READ_ONLY" "NCHAR" "string"
+< column "ROW_MOVEMENT" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3175,6 +7464,40 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| FROZEN
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| YES
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3182,6 +7505,19 @@
 | HASH_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3190,6 +7526,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3198,6 +7547,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3206,6 +7568,40 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3213,6 +7609,61 @@
 | INTERVAL_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: null
+: null
+: string
+| N
+: null
+: string
+| IOT
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: null
+: null
+: string
+| N
+: null
+: string
+| IOT
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3220,6 +7671,40 @@
 | LIST_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_PARENT
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3228,6 +7713,59 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_CHILD
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| ENABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| ENABLED
 < row
 : string
 | OMNI_DUMP
@@ -3235,6 +7773,19 @@
 | RANGE_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3243,6 +7794,168 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYSTEM_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_MAP_73417
+: null
+: string
+| USERS
+: string
+| N
+: null
+: string
+| IOT_MAPPING
+: string
+| IOT
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_OVER_73417
+: null
+: string
+| USERS
+: string
+| N
+: null
+: string
+| IOT_OVERFLOW
+: string
+| IOT
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: null
+: null
+: string
+| Y
+: string
+| SYS$SESSION
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: null
+: null
+: string
+| Y
+: string
+| SYS$TRANSACTION
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -3251,9 +7964,43 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 > query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
 | 		FROM all_object_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		AND TABLE_NAME NOT IN (
@@ -3265,6 +8012,14 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
 > query
 |
 | 		SELECT OWNER, TABLE_NAME, COMMENTS
@@ -3294,6 +8049,27 @@
 < column "OWNER" "NCHAR" "string"
 < column "VIEW_NAME" "NCHAR" "string"
 < column "TEXT" "LONG"
+< row
+: string
+| OMNI_DUMP
+: string
+| A_READS_B
+: string
+| SELECT ID FROM B_IS_READ
+< row
+: string
+| OMNI_DUMP
+: string
+| BROKEN_VIEW
+: string
+| SELECT * FROM NO_SUCH_TABLE
+< row
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| SELECT ID FROM PARENT
 < row
 : string
 | OMNI_DUMP
@@ -3333,6 +8109,24 @@
 < column "SOURCE_SCHEMA" "NCHAR" "string"
 < column "SOURCE_TABLE" "NCHAR" "string"
 < column "COLUMN_NAME" "CHAR" "string"
+< row
+: string
+| A_READS_B
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| *
+< row
+: string
+| B_IS_READ
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
 < row
 : string
 | PARENT_ALIASED_VIEW
@@ -3781,11 +8575,33 @@
 | PARENT_MV_DEFERRED
 : string
 | snapshot table for snapshot OMNI_DUMP.PARENT_MV_DEFERRED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.PART_MV
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.REWRITE_MV
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.SCHEDULED_MV
 > query
 |
-| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME
+| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME, m.REWRITE_ENABLED, r.INTERVAL
 | 		FROM sys.all_mviews m
 | 		LEFT JOIN sys.all_tables t ON t.OWNER = m.OWNER AND t.TABLE_NAME = m.MVIEW_NAME
+| 		LEFT JOIN sys.all_refresh r ON r.ROWNER = m.OWNER AND r.RNAME = m.MVIEW_NAME
 | 		WHERE m.OWNER = 'OMNI_DUMP'
 | 		ORDER BY m.MVIEW_NAME
 | 	
@@ -3797,6 +8613,8 @@
 < column "REFRESH_METHOD" "NCHAR" "string"
 < column "REFRESH_MODE" "NCHAR" "string"
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "REWRITE_ENABLED" "NCHAR" "string"
+< column "INTERVAL" "NCHAR" "string"
 < row
 : string
 | OMNI_DUMP
@@ -3812,6 +8630,9 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
 < row
 : string
 | OMNI_DUMP
@@ -3827,6 +8648,9 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
 < row
 : string
 | OMNI_DUMP
@@ -3842,6 +8666,63 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| SELECT ID, NAME FROM PARENT
+: string
+| IMMEDIATE
+: string
+| COMPLETE
+: string
+| DEMAND
+: null
+: string
+| N
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| SELECT NAME, COUNT(*) FROM PARENT GROUP BY NAME
+: string
+| IMMEDIATE
+: string
+| FORCE
+: string
+| DEMAND
+: string
+| USERS
+: string
+| Y
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| SELECT ID FROM PARENT
+: string
+| IMMEDIATE
+: string
+| COMPLETE
+: string
+| DEMAND
+: string
+| USERS
+: string
+| N
+: string
+| SYSDATE + 1000 
 > query
 |
 | 		SELECT 
@@ -3912,6 +8793,60 @@
 | OMNI_DUMP
 : string
 | PARENT_MV_DEFERRED
+: string
+| *
+< row
+: string
+| PART_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| PART_MV
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| *
+< row
+: string
+| REWRITE_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| REWRITE_MV
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| *
+< row
+: string
+| SCHEDULED_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| SCHEDULED_MV
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
 : string
 | *
 > query
@@ -67071,14 +72006,14 @@
 < column "COUNT(*)" "NUMBER" "float64" precision 38 scale 255
 < row
 : string
-| 4
+| 11
 > query
 | SELECT LISTAGG(mview_name || ':' || build_mode || '/' || refresh_method || '/' || refresh_mode, ',') WITHIN GROUP (ORDER BY mview_name) FROM all_mviews WHERE owner = 'OMNI_DUMP'
 < result
 < column "LISTAGG(MVIEW_NAME||':'||BUILD_MODE||'/'||REFRESH_METHOD||'/'||REFRESH_MODE,',')WITHINGROUP(ORDERBYMVIEW_NAME)" "NCHAR" "string"
 < row
 : string
-| PARENT_MV:IMMEDIATE/FORCE/DEMAND,PARENT_MV_COMPLETE:IMMEDIATE/COMPLETE/DEMAND,PARENT_MV_DEFERRED:DEFERRED/COMPLETE/DEMAND
+| PARENT_MV:IMMEDIATE/FORCE/DEMAND,PARENT_MV_COMPLETE:IMMEDIATE/COMPLETE/DEMAND,PARENT_MV_DEFERRED:DEFERRED/COMPLETE/DEMAND,PART_MV:IMMEDIATE/COMPLETE/DEMAND,REWRITE_MV:IMMEDIATE/FORCE/DEMAND,SCHEDULED_MV:IMMEDIATE/COMPLETE/DEMAND
 > query
 | SELECT LISTAGG(cache_size || ':' || cycle_flag || ':' || min_value || ':' || max_value, ',') WITHIN GROUP (ORDER BY cache_size, cycle_flag, min_value) FROM all_sequences WHERE sequence_owner = 'OMNI_DUMP' AND sequence_name LIKE 'ISEQ$$_%'
 < result
@@ -67093,6 +72028,62 @@
 < row
 : string
 | PARENT_TRG BEFORE EACH ROW INSERT ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_AFTER_IT BEFORE EACH ROW INSERT OR UPDATE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_CALL AFTER STATEMENT DELETE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_COMPOUND COMPOUND INSERT OR DELETE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_OFF AFTER STATEMENT UPDATE DISABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_VIEW_INSERT_TRG INSTEAD OF INSERT ENABLED REFERENCING NEW AS NEW OLD AS OLD , Parent Trg When AFTER EACH ROW UPDATE ENABLED REFERENCING NEW AS N OLD AS O N.ID > 1 AND O.NAME <> ' ON begin '
+> query
+| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name NOT LIKE 'MLOG%'
+< result
+< column "JSON_ARRAYAGG(TABLE_NAME||''||TEMPORARY||''||DURATION||''||IOT_TYPE||''||PARTITIONED||''||READ_ONLY||''||ROW_MOVEMENTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
+> query
+| SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = 'OMNI_DUMP' AND table_name = 'VECTORS'
+< result
+< column "JSON_ARRAYAGG(COLUMN_NAME||''||VECTOR_INFOORDERBYCOLUMN_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["A VECTOR(*,*,DENSE)","B VECTOR(3,FLOAT32,DENSE)","C VECTOR(*,INT8,DENSE)","D VECTOR(5,*,DENSE)","E VECTOR(8,FLOAT32,SPARSE)"]
+> query
+| SELECT JSON_ARRAYAGG(constraint_name || ' ' || status || ' ' || validated || ' ' || deferrable || ' ' || deferred || ' ' || rely ORDER BY constraint_name RETURNING CLOB) FROM all_constraints WHERE owner = 'OMNI_DUMP' AND constraint_name NOT LIKE 'SYS\_%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(CONSTRAINT_NAME||''||STATUS||''||VALIDATED||''||DEFERRABLE||''||DEFERRED||''||RELYORDERBYCONSTRAINT_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["CHILD_FK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","CHILD_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","CHILD_QTY_CK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IDENT_OPTS_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IDENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","INDEXED_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IOT_PART_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IOT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PARENT_NAME_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PARENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PART_CHILD_FK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PART_PARENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","REUSED_CODE_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","REUSED_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_KEPT_CK DISABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_LATE_CK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_LATE_FK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_LATE_UK ENABLED VALIDATED DEFERRABLE IMMEDIATE ","STATES_OFF_CK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OFF_FK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OFF_UK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OLD_CK ENABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OLD_UK ENABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE RELY","STATES_PK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_RELY_CK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE RELY","TEMP_SESSION_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_AMOUNT_CK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_LABEL_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE "]
+> query
+| SELECT JSON_ARRAYAGG(index_name || ' ' || index_type || ' ' || compression || ' ' || prefix_length || ' ' || status || ' ' || partitioned || ' ' || visibility ORDER BY index_name RETURNING CLOB) FROM all_indexes WHERE owner = 'OMNI_DUMP' AND index_name NOT LIKE 'SYS\_%' ESCAPE '\' AND index_name NOT LIKE 'I\_MLOG%' ESCAPE '\' AND index_name NOT LIKE 'I\_SNAP%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(INDEX_NAME||''||INDEX_TYPE||''||COMPRESSION||''||PREFIX_LENGTH||''||STATUS||''||PARTITIONED||''||VISIBILITYORDERBYINDEX_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART_BITMAP_IDX BITMAP DISABLED  N/A YES VISIBLE","AUTO_PART_HASH_IDX FUNCTION-BASED NORMAL DISABLED  N/A YES VISIBLE","AUTO_PART_LOCAL_IDX NORMAL DISABLED  N/A YES VISIBLE","AUTO_PART_RANGE_IDX NORMAL DISABLED  N/A YES VISIBLE","CHILD_PARENT_DESC_IDX FUNCTION-BASED NORMAL DISABLED  VALID NO INVISIBLE","CHILD_PARENT_IDX NORMAL DISABLED  VALID NO VISIBLE","CHILD_PK NORMAL DISABLED  VALID NO VISIBLE","IDENT_OPTS_PK NORMAL DISABLED  VALID NO VISIBLE","IDENT_PK NORMAL DISABLED  VALID NO VISIBLE","INDEXED_ADVANCED_IDX NORMAL ADVANCED LOW  VALID NO VISIBLE","INDEXED_COMPRESS_IDX NORMAL ENABLED 1 VALID NO VISIBLE","INDEXED_REVERSE_IDX NORMAL/REV DISABLED  VALID NO VISIBLE","INDEXED_UK NORMAL/REV DISABLED  VALID NO VISIBLE","INDEXED_UNUSABLE_IDX FUNCTION-BASED NORMAL DISABLED  UNUSABLE NO INVISIBLE","IOT_C_IDX BITMAP DISABLED  VALID NO VISIBLE","IOT_PART_PK IOT - TOP DISABLED  N/A YES VISIBLE","IOT_PK IOT - TOP ENABLED 1 VALID NO VISIBLE","PARENT_MV_NAME_IDX NORMAL DISABLED  VALID NO VISIBLE","PARENT_NAME_UK NORMAL DISABLED  VALID NO VISIBLE","PARENT_PK NORMAL DISABLED  VALID NO VISIBLE","PARENT_UPPER_NAME_IDX FUNCTION-BASED NORMAL DISABLED  VALID NO VISIBLE","PART_PARENT_PK NORMAL DISABLED  N/A YES VISIBLE","REUSED_CODE_IDX NORMAL DISABLED  VALID NO VISIBLE","REUSED_ID_IDX NORMAL DISABLED  VALID NO VISIBLE","STATES_LATE_UK NORMAL DISABLED  VALID NO VISIBLE","STATES_OLD_UK NORMAL DISABLED  VALID NO VISIBLE","STATES_PK NORMAL DISABLED  VALID NO VISIBLE","TEMP_IDX NORMAL DISABLED  VALID NO VISIBLE","TEMP_SESSION_PK NORMAL DISABLED  VALID NO VISIBLE","TYPES_LABEL_UK NORMAL DISABLED  VALID NO VISIBLE","TYPES_PK NORMAL DISABLED  VALID NO VISIBLE"]
+> query
+| SELECT JSON_ARRAYAGG(index_name || ' ' || partitioning_type || ' ' || locality || ' ' || partition_count ORDER BY index_name RETURNING CLOB) FROM all_part_indexes WHERE owner = 'OMNI_DUMP' AND index_name NOT LIKE 'SYS\_%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(INDEX_NAME||''||PARTITIONING_TYPE||''||LOCALITY||''||PARTITION_COUNTORDERBYINDEX_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART_BITMAP_IDX LIST LOCAL 1","AUTO_PART_HASH_IDX HASH GLOBAL 2","AUTO_PART_LOCAL_IDX LIST LOCAL 1","AUTO_PART_RANGE_IDX RANGE GLOBAL 2","IOT_PART_PK RANGE LOCAL 1","PART_PARENT_PK RANGE LOCAL 2"]
+> query
+| SELECT JSON_ARRAYAGG(table_name || ' ' || partitioning_type || ' ' || subpartitioning_type || ' ' || autolist || ' ' || ref_ptn_constraint_name || ' ' || def_subpartition_count ORDER BY table_name RETURNING CLOB) FROM all_part_tables WHERE owner = 'OMNI_DUMP'
+< result
+< column "JSON_ARRAYAGG(TABLE_NAME||''||PARTITIONING_TYPE||''||SUBPARTITIONING_TYPE||''||AUTOLIST||''||REF_PTN_CONSTRAINT_NAME||''||DEF_SUBPARTITION_COUNTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART LIST NONE YES  0","HASH_PART HASH NONE NO  0","INTERVAL_PART RANGE NONE NO  0","IOT_PART RANGE NONE NO  0","LIST_PART LIST NONE NO  0","PART_CHILD REFERENCE NONE NO PART_CHILD_FK 0","PART_MV RANGE NONE NO  0","PART_PARENT RANGE NONE NO  0","RANGE_PART RANGE NONE NO  0","SYSTEM_PART SYSTEM NONE NO  0","TEMPLATE_PART RANGE LIST NO  2"]
+> query
+| SELECT JSON_ARRAYAGG(object_name || ' ' || status ORDER BY object_name RETURNING CLOB) FROM all_objects WHERE owner = 'OMNI_DUMP' AND object_type = 'VIEW'
+< result
+< column "JSON_ARRAYAGG(OBJECT_NAME||''||STATUSORDERBYOBJECT_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["A_READS_B VALID","BROKEN_VIEW INVALID","B_IS_READ VALID","PARENT_ALIASED_VIEW VALID","PARENT_HIDDEN_VIEW VALID","PARENT_VIEW VALID"]
+> query
+| SELECT JSON_ARRAYAGG(m.mview_name || ' ' || m.rewrite_enabled || ' ' || r.interval ORDER BY m.mview_name RETURNING CLOB) FROM all_mviews m LEFT JOIN all_refresh r ON r.rowner = m.owner AND r.rname = m.mview_name WHERE m.owner = 'OMNI_DUMP'
+< result
+< column "JSON_ARRAYAGG(M.MVIEW_NAME||''||M.REWRITE_ENABLED||''||R.INTERVALORDERBYM.MVIEW_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["PARENT_MV N ","PARENT_MV_COMPLETE N ","PARENT_MV_DEFERRED N ","PART_MV N ","REWRITE_MV Y ","SCHEDULED_MV N SYSDATE + 1000 "]
 > query
 | SELECT COUNT(*) FROM all_objects WHERE owner = 'OMNI_DUMP' AND object_type = 'PACKAGE BODY'
 < result
@@ -67136,18 +72127,49 @@
 > exec
 |
 |
-| CREATE TABLE "CHILD" (
-|   "ID" NUMBER NOT NULL,
-|   "PARENT_ID" NUMBER NOT NULL,
-|   "QTY" NUMBER DEFAULT 1,
-|   CONSTRAINT "CHILD_PK" PRIMARY KEY ("ID"),
-|   CONSTRAINT "CHILD_QTY_CK" CHECK (QTY > 0)
+| CREATE TABLE "AUTO_PART" (
+|   "REGION" VARCHAR2(10 BYTE),
+|   "N" NUMBER
+| ) PARTITION BY LIST (REGION) AUTOMATIC (
+|   PARTITION "P1" VALUES ('US', NULL)
 | )
 < ok 0 0
 > exec
 |
 |
-| CREATE INDEX "CHILD_PARENT_IDX" ON "CHILD" ("PARENT_ID" ASC)
+| CREATE BITMAP INDEX "AUTO_PART_BITMAP_IDX" ON "AUTO_PART" ("N" ASC, "REGION" ASC) LOCAL
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "AUTO_PART_LOCAL_IDX" ON "AUTO_PART" ("N" ASC) LOCAL
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "AUTO_PART_RANGE_IDX" ON "AUTO_PART" ("REGION" ASC, "N" ASC) GLOBAL PARTITION BY RANGE ("REGION") (PARTITION "G1" VALUES LESS THAN ('m'), PARTITION "G2" VALUES LESS THAN (MAXVALUE))
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "BROKEN_VIEW" AS SELECT * FROM NO_SUCH_TABLE
+< ok 0 0
+> exec
+|
+|
+| CREATE OR REPLACE FUNCTION DOUBLE_IT (P IN NUMBER) RETURN NUMBER AS BEGIN RETURN P * 2; END;
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "FROZEN" (
+|   "A" NUMBER
+| )
+< ok 0 0
+> exec
+|
+|
+| ALTER TABLE "FROZEN" READ ONLY
 < ok 0 0
 > exec
 |
@@ -67187,10 +72209,60 @@
 > exec
 |
 |
+| CREATE TABLE "INDEXED" (
+|   "A" NUMBER,
+|   "B" NUMBER,
+|   "C" VARCHAR2(10 BYTE),
+|   CONSTRAINT "INDEXED_UK" UNIQUE ("A") USING INDEX REVERSE
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "INDEXED_ADVANCED_IDX" ON "INDEXED" ("C" ASC) COMPRESS ADVANCED LOW
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "INDEXED_COMPRESS_IDX" ON "INDEXED" ("C" ASC, "B" ASC) COMPRESS 1
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "INDEXED_REVERSE_IDX" ON "INDEXED" ("B" ASC) REVERSE
+< ok 0 0
+> exec
+|
+|
 | CREATE TABLE "INTERVAL_PART" (
 |   "D" DATE
 | ) PARTITION BY RANGE ("D") INTERVAL (NUMTOYMINTERVAL(1, 'MONTH')) (
 |   PARTITION "P0" VALUES LESS THAN (TO_DATE(' 2025-01-01 00:00:00', 'SYYYY-MM-DD HH24:MI:SS', 'NLS_CALENDAR=GREGORIAN'))
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "IOT" (
+|   "A" NUMBER NOT NULL,
+|   "B" NUMBER NOT NULL,
+|   "C" VARCHAR2(100 BYTE),
+|   CONSTRAINT "IOT_PK" PRIMARY KEY ("A", "B")
+| ) ORGANIZATION INDEX COMPRESS 1 MAPPING TABLE OVERFLOW
+< ok 0 0
+> exec
+|
+|
+| CREATE BITMAP INDEX "IOT_C_IDX" ON "IOT" ("C" ASC)
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "IOT_PART" (
+|   "A" NUMBER NOT NULL,
+|   CONSTRAINT "IOT_PART_PK" PRIMARY KEY ("A")
+| ) ORGANIZATION INDEX PARTITION BY RANGE ("A") (
+|   PARTITION "P1" VALUES LESS THAN (10)
 | )
 < ok 0 0
 > exec
@@ -67267,6 +72339,17 @@
 > exec
 |
 |
+| CREATE TABLE "PART_PARENT" (
+|   "ID" NUMBER NOT NULL,
+|   CONSTRAINT "PART_PARENT_PK" PRIMARY KEY ("ID") USING INDEX LOCAL
+| ) ENABLE ROW MOVEMENT PARTITION BY RANGE ("ID") (
+|   PARTITION "P1" VALUES LESS THAN (10),
+|   PARTITION "P2" VALUES LESS THAN (20)
+| )
+< ok 0 0
+> exec
+|
+|
 | CREATE TABLE "RANGE_PART" (
 |   "A" NUMBER
 | ) PARTITION BY RANGE ("A") (
@@ -67305,6 +72388,54 @@
 > exec
 |
 |
+| CREATE TABLE "SYSTEM_PART" (
+|   "A" NUMBER
+| ) PARTITION BY SYSTEM (
+|   PARTITION "S1",
+|   PARTITION "S2"
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "TEMPLATE_PART" (
+|   "D" NUMBER,
+|   "R" VARCHAR2(5 BYTE)
+| ) PARTITION BY RANGE ("D") INTERVAL (10) SUBPARTITION BY LIST ("R") SUBPARTITION TEMPLATE (SUBPARTITION "SA" VALUES ('a', 'b;c'), SUBPARTITION "SD" VALUES (DEFAULT)) (
+|   PARTITION "P0" VALUES LESS THAN (10) (
+|     SUBPARTITION "P0_SA" VALUES ('a', 'b;c'),
+|     SUBPARTITION "P0_SD" VALUES (DEFAULT)
+|   )
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE GLOBAL TEMPORARY TABLE "TEMP_SESSION" (
+|   "ID" NUMBER NOT NULL,
+|   CONSTRAINT "TEMP_SESSION_PK" PRIMARY KEY ("ID")
+| ) ON COMMIT PRESERVE ROWS
+< ok 0 0
+> exec
+|
+|
+| CREATE GLOBAL TEMPORARY TABLE "TEMP_TRANSACTION" (
+|   "ID" NUMBER
+| ) ON COMMIT DELETE ROWS
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "TEMP_IDX" ON "TEMP_TRANSACTION" ("ID" ASC)
+< ok 0 0
+> exec
+|
+|
+| CREATE OR REPLACE PROCEDURE TOUCH (P_ID IN NUMBER) AS BEGIN NULL; END;
+< ok 0 0
+> exec
+|
+|
 | CREATE TABLE "TYPES" (
 |   "ID" NUMBER(10) NOT NULL,
 |   "AMOUNT" NUMBER(12,2) DEFAULT 0 NOT NULL,
@@ -67336,7 +72467,47 @@
 < ok 0 0
 > exec
 |
-| ALTER TABLE "CHILD" ADD CONSTRAINT "CHILD_FK" FOREIGN KEY ("PARENT_ID") REFERENCES "PARENT" ("ID") ON DELETE CASCADE
+| CREATE TABLE "VECTORS" (
+|   "A" VECTOR,
+|   "B" VECTOR(3,FLOAT32),
+|   "C" VECTOR(*,INT8),
+|   "D" VECTOR(5,*),
+|   "E" VECTOR(8,FLOAT32,SPARSE)
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "B_IS_READ" AS SELECT ID FROM PARENT
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "PARENT_ALIASED_VIEW" ("RENAMED_ID", "RENAMED_NAME") AS SELECT ID, NAME FROM PARENT
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "PARENT_HIDDEN_VIEW" ("SECRET_ID" INVISIBLE, "DISPLAY_NAME") AS SELECT ID, NAME FROM PARENT
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "PARENT_VIEW" AS SELECT ID, NAME FROM PARENT
+< ok 0 0
+> exec
+|
+|
+| CREATE OR REPLACE TRIGGER "PARENT_VIEW_INSERT_TRG"
+| INSTEAD OF INSERT ON "PARENT_VIEW"
+| BEGIN
+|   INSERT INTO PARENT (ID, NAME) VALUES (:NEW.ID, :NEW.NAME);
+| END;
+< ok 0 0
+> exec
+|
+|
+| COMMENT ON TABLE "PARENT_VIEW" IS 'a view comment'
 < ok 0 0
 > exec
 |
@@ -67379,41 +72550,112 @@
 > exec
 |
 |
-| CREATE VIEW "PARENT_ALIASED_VIEW" ("RENAMED_ID", "RENAMED_NAME") AS SELECT ID, NAME FROM PARENT
+| CREATE MATERIALIZED VIEW "PART_MV" PARTITION BY RANGE ("ID") (
+|   PARTITION "P1" VALUES LESS THAN (10),
+|   PARTITION "P2" VALUES LESS THAN (MAXVALUE)
+| ) REFRESH COMPLETE ON DEMAND AS SELECT ID, NAME FROM PARENT
+|
 < ok 0 0
 > exec
 |
 |
-| CREATE VIEW "PARENT_HIDDEN_VIEW" ("SECRET_ID" INVISIBLE, "DISPLAY_NAME") AS SELECT ID, NAME FROM PARENT
+| COMMENT ON MATERIALIZED VIEW "PART_MV" IS 'snapshot table for snapshot OMNI_DUMP.PART_MV'
 < ok 0 0
 > exec
 |
 |
-| CREATE VIEW "PARENT_VIEW" AS SELECT ID, NAME FROM PARENT
+| CREATE MATERIALIZED VIEW "REWRITE_MV" ("K", "N") ENABLE QUERY REWRITE AS SELECT NAME, COUNT(*) FROM PARENT GROUP BY NAME
+|
 < ok 0 0
 > exec
 |
 |
-| CREATE OR REPLACE TRIGGER "PARENT_VIEW_INSERT_TRG"
-| INSTEAD OF INSERT ON "PARENT_VIEW"
-| BEGIN
-|   INSERT INTO PARENT (ID, NAME) VALUES (:NEW.ID, :NEW.NAME);
-| END;
+| COMMENT ON MATERIALIZED VIEW "REWRITE_MV" IS 'snapshot table for snapshot OMNI_DUMP.REWRITE_MV'
 < ok 0 0
 > exec
 |
 |
-| COMMENT ON TABLE "PARENT_VIEW" IS 'a view comment'
+| CREATE MATERIALIZED VIEW "SCHEDULED_MV" REFRESH COMPLETE ON DEMAND NEXT SYSDATE + 1000 AS SELECT ID FROM PARENT
+|
 < ok 0 0
 > exec
 |
 |
-| CREATE OR REPLACE FUNCTION DOUBLE_IT (P IN NUMBER) RETURN NUMBER AS BEGIN RETURN P * 2; END;
+| COMMENT ON MATERIALIZED VIEW "SCHEDULED_MV" IS 'snapshot table for snapshot OMNI_DUMP.SCHEDULED_MV'
 < ok 0 0
 > exec
 |
 |
-| CREATE OR REPLACE PROCEDURE TOUCH (P_ID IN NUMBER) AS BEGIN NULL; END;
+| CREATE TABLE "CHILD" (
+|   "ID" NUMBER NOT NULL,
+|   "PARENT_ID" NUMBER NOT NULL,
+|   "QTY" NUMBER DEFAULT 1,
+|   CONSTRAINT "CHILD_PK" PRIMARY KEY ("ID"),
+|   CONSTRAINT "CHILD_QTY_CK" CHECK (QTY > 0),
+|   CONSTRAINT "CHILD_FK" FOREIGN KEY ("PARENT_ID") REFERENCES "PARENT" ("ID") ON DELETE CASCADE
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "CHILD_PARENT_IDX" ON "CHILD" ("PARENT_ID" ASC)
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "STATES" (
+|   "ID" NUMBER NOT NULL,
+|   "A" NUMBER,
+|   "B" NUMBER,
+|   "C" NUMBER,
+|   "D" NUMBER,
+|   CONSTRAINT "STATES_OFF_UK" UNIQUE ("A") DISABLE,
+|   CONSTRAINT "STATES_OLD_UK" UNIQUE ("C") RELY ENABLE NOVALIDATE,
+|   CONSTRAINT "STATES_KEPT_CK" CHECK (A > 2) DISABLE VALIDATE,
+|   CONSTRAINT "STATES_LATE_CK" CHECK (A > 4) DEFERRABLE INITIALLY DEFERRED,
+|   CONSTRAINT "STATES_OFF_CK" CHECK (A > 1) DISABLE,
+|   CONSTRAINT "STATES_OLD_CK" CHECK (A > 3) ENABLE NOVALIDATE,
+|   CONSTRAINT "STATES_RELY_CK" CHECK (A > 5) RELY DISABLE,
+|   CONSTRAINT "SYS_C9000033" CHECK ("D" IS NOT NULL) ENABLE NOVALIDATE,
+|   CONSTRAINT "STATES_LATE_FK" FOREIGN KEY ("B") REFERENCES "PARENT" ("ID") ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED,
+|   CONSTRAINT "STATES_OFF_FK" FOREIGN KEY ("C") REFERENCES "PARENT" ("ID") ON DELETE CASCADE DISABLE
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "STATES_LATE_UK" ON "STATES" ("B" ASC)
+< ok 0 0
+> exec
+|
+|
+| ALTER TABLE "STATES" ADD CONSTRAINT "STATES_LATE_UK" UNIQUE ("B") DEFERRABLE USING INDEX "STATES_LATE_UK"
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "STATES_PK" ON "STATES" ("ID" ASC)
+< ok 0 0
+> exec
+|
+|
+| ALTER TABLE "STATES" ADD CONSTRAINT "STATES_PK" PRIMARY KEY ("ID") DEFERRABLE INITIALLY DEFERRED USING INDEX "STATES_PK"
+< ok 0 0
+> exec
+|
+|
+| CREATE TABLE "PART_CHILD" (
+|   "PARENT_ID" NUMBER NOT NULL,
+|   CONSTRAINT "PART_CHILD_FK" FOREIGN KEY ("PARENT_ID") REFERENCES "PART_PARENT" ("ID")
+| ) ENABLE ROW MOVEMENT PARTITION BY REFERENCE ("PART_CHILD_FK") (
+|   PARTITION "P1",
+|   PARTITION "P2"
+| )
+< ok 0 0
+> exec
+|
+|
+| CREATE FORCE VIEW "A_READS_B" AS SELECT ID FROM B_IS_READ
 < ok 0 0
 > exec
 |
@@ -67442,7 +72684,17 @@
 > exec
 |
 |
+| CREATE INDEX "AUTO_PART_HASH_IDX" ON "AUTO_PART" ("N" ASC, "REGION" DESC) GLOBAL PARTITION BY HASH ("N") (PARTITION "SYS_P679", PARTITION "SYS_P680")
+< ok 0 0
+> exec
+|
+|
 | CREATE INDEX "CHILD_PARENT_DESC_IDX" ON "CHILD" ("PARENT_ID" DESC) INVISIBLE
+< ok 0 0
+> exec
+|
+|
+| CREATE INDEX "INDEXED_UNUSABLE_IDX" ON "INDEXED" ("C" DESC, "A" ASC) INVISIBLE UNUSABLE
 < ok 0 0
 > exec
 |
@@ -67524,7 +72776,8 @@
 | 			DEFAULT_ON_NULL,
 | 			VIRTUAL_COLUMN,
 | 			IDENTITY_COLUMN,
-| 			INTERNAL_COLUMN_ID
+| 			INTERNAL_COLUMN_ID,
+| 			VECTOR_INFO
 | 		FROM sys.all_tab_cols
 | 		WHERE OWNER = 'OMNI_DUMP' AND USER_GENERATED = 'YES'
 | 		ORDER BY TABLE_NAME, COLUMN_ID NULLS LAST, COLUMN_NAME
@@ -67546,6 +72799,133 @@
 < column "VIRTUAL_COLUMN" "NCHAR" "string"
 < column "IDENTITY_COLUMN" "NCHAR" "string"
 < column "INTERNAL_COLUMN_ID" "NUMBER" "float64" precision 38 scale 255
+< column "VECTOR_INFO" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| REGION
+: string
+| VARCHAR2
+: string
+| 10
+: null
+: null
+: string
+| B
+: string
+| 10
+: string
+| 1
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| N
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| A_READS_B
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67576,6 +72956,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67606,6 +72987,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67637,6 +73019,38 @@
 | NO
 : string
 | 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| FROZEN
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67667,6 +73081,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67686,7 +73101,7 @@
 : string
 | 1
 : string
-| "OMNI_DUMP"."ISEQ$$_9000024".nextval
+| "OMNI_DUMP"."ISEQ$$_9000038".nextval
 : string
 | N
 : null
@@ -67698,6 +73113,7 @@
 | YES
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67729,6 +73145,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67759,6 +73176,7 @@
 | NO
 : string
 | 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67778,7 +73196,7 @@
 : string
 | 1
 : string
-| "OMNI_DUMP"."ISEQ$$_9000025".nextval
+| "OMNI_DUMP"."ISEQ$$_9000039".nextval
 : string
 | N
 : null
@@ -67790,6 +73208,7 @@
 | YES
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67809,7 +73228,7 @@
 : string
 | 1
 : string
-| "OMNI_DUMP"."ISEQ$$_9000026".nextval
+| "OMNI_DUMP"."ISEQ$$_9000040".nextval
 : string
 | N
 : null
@@ -67821,6 +73240,102 @@
 | YES
 : string
 | 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| C
+: string
+| VARCHAR2
+: string
+| 10
+: null
+: null
+: string
+| B
+: string
+| 10
+: string
+| 3
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67851,6 +73366,133 @@
 | NO
 : string
 | 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| C
+: string
+| VARCHAR2
+: string
+| 100
+: null
+: null
+: string
+| B
+: string
+| 100
+: string
+| 3
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67883,6 +73525,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67913,6 +73556,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67945,6 +73589,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -67975,6 +73620,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68007,6 +73653,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68039,6 +73686,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68068,6 +73716,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68098,6 +73747,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68130,6 +73780,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68160,6 +73811,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68192,6 +73844,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68222,6 +73875,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68254,6 +73908,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68284,6 +73939,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68316,6 +73972,133 @@
 | NO
 : string
 | 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_CHILD
+: string
+| PARENT_ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| NAME
+: string
+| VARCHAR2
+: string
+| 40
+: null
+: null
+: string
+| B
+: string
+| 40
+: string
+| 2
+: null
+: string
+| N
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68346,6 +74129,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68376,6 +74160,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68408,6 +74193,445 @@
 | NO
 : string
 | 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| K
+: string
+| VARCHAR2
+: string
+| 40
+: null
+: null
+: string
+| B
+: string
+| 40
+: string
+| 1
+: null
+: string
+| N
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| N
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| B
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 3
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| C
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 4
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 4
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| D
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 5
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 5
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SYSTEM_PART
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_MAP_73526
+: string
+| SYS_NC_01
+: string
+| UROWID
+: string
+| 3950
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: string
+| D
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: string
+| R
+: string
+| VARCHAR2
+: string
+| 5
+: null
+: null
+: string
+| B
+: string
+| 5
+: string
+| 2
+: null
+: string
+| Y
+: string
+| USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| N
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| ID
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68440,6 +74664,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68473,6 +74698,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68504,6 +74730,7 @@
 | NO
 : string
 | 3
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68537,6 +74764,7 @@
 | NO
 : string
 | 4
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68569,6 +74797,7 @@
 | NO
 : string
 | 5
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68600,6 +74829,7 @@
 | NO
 : string
 | 6
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68630,6 +74860,7 @@
 | NO
 : string
 | 7
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68661,6 +74892,7 @@
 | NO
 : string
 | 8
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68692,6 +74924,7 @@
 | NO
 : string
 | 9
+: null
 < row
 : string
 | OMNI_DUMP
@@ -68722,6 +74955,167 @@
 | NO
 : string
 | 10
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| A
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: string
+| VECTOR(*,*,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| B
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 3
+: string
+| 2
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 2
+: string
+| VECTOR(3,FLOAT32,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| C
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 0
+: string
+| 3
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 3
+: string
+| VECTOR(*,INT8,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| D
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 5
+: string
+| 4
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 4
+: string
+| VECTOR(5,*,DENSE)
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: string
+| E
+: string
+| VECTOR
+: string
+| 8200
+: null
+: null
+: null
+: string
+| 8
+: string
+| 5
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 5
+: string
+| VECTOR(8,FLOAT32,SPARSE)
 > query
 |
 | 		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, WHEN_CLAUSE, ACTION_TYPE, TRIGGER_BODY, BASE_OBJECT_TYPE, STATUS
@@ -68911,14 +75305,14 @@
 : string
 | CHILD
 : string
-| SYS_C9000027
+| SYS_C9000041
 : string
 | ID
 < row
 : string
 | CHILD
 : string
-| SYS_C9000028
+| SYS_C9000042
 : string
 | PARENT_ID
 < row
@@ -68932,14 +75326,14 @@
 : string
 | IDENT
 : string
-| SYS_C9000029
+| SYS_C9000043
 : string
 | ID
 < row
 : string
 | IDENT_NOCACHE
 : string
-| SYS_C9000030
+| SYS_C9000044
 : string
 | ID
 < row
@@ -68953,9 +75347,58 @@
 : string
 | IDENT_OPTS
 : string
-| SYS_C9000031
+| SYS_C9000045
 : string
 | ID
+< row
+: string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| A
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| A
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| B
+< row
+: string
+| IOT
+: string
+| SYS_C9000046
+: string
+| A
+< row
+: string
+| IOT
+: string
+| SYS_C9000047
+: string
+| B
+< row
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| A
+< row
+: string
+| IOT_PART
+: string
+| SYS_C9000048
+: string
+| A
 < row
 : string
 | PARENT
@@ -68974,77 +75417,126 @@
 : string
 | PARENT
 : string
-| SYS_C9000032
+| SYS_C9000049
 : string
 | ID
 < row
 : string
 | PARENT
 : string
-| SYS_C9000033
+| SYS_C9000050
 : string
 | NAME
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C9000034
+| SYS_C9000051
 : string
 | ID
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C9000035
+| SYS_C9000052
 : string
 | NAME
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C_SNAP$_9000036PARENT_PK
+| SYS_C_SNAP$_9000053PARENT_PK
 : string
 | ID
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C9000037
+| SYS_C9000054
 : string
 | ID
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C9000038
+| SYS_C9000055
 : string
 | NAME
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C_SNAP$_9000039PARENT_PK
+| SYS_C_SNAP$_9000056PARENT_PK
 : string
 | ID
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C9000040
+| SYS_C9000057
 : string
 | ID
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C9000041
+| SYS_C9000058
 : string
 | NAME
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C_SNAP$_9000042PARENT_PK
+| SYS_C_SNAP$_9000059PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_CHILD
+: string
+| PART_CHILD_FK
+: string
+| PARENT_ID
+< row
+: string
+| PART_CHILD
+: string
+| SYS_C9000060
+: string
+| PARENT_ID
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000061
+: string
+| ID
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000062
+: string
+| NAME
+< row
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000063PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| SYS_C9000064
 : string
 | ID
 < row
@@ -69065,28 +75557,154 @@
 : string
 | REUSED
 : string
-| SYS_C9000043
+| SYS_C9000065
+: string
+| ID
+< row
+: string
+| REWRITE_MV
+: string
+| SYS_C9000066
+: string
+| K
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C9000067
+: string
+| ID
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000068PARENT_PK
+: string
+| ID
+< row
+: string
+| STATES
+: string
+| STATES_KEPT_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_LATE_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_LATE_FK
+: string
+| B
+< row
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| B
+< row
+: string
+| STATES
+: string
+| STATES_OFF_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OFF_FK
+: string
+| C
+< row
+: string
+| STATES
+: string
+| STATES_OFF_UK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OLD_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| C
+< row
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| ID
+< row
+: string
+| STATES
+: string
+| STATES_RELY_CK
+: string
+| A
+< row
+: string
+| STATES
+: string
+| SYS_C9000033
+: string
+| D
+< row
+: string
+| STATES
+: string
+| SYS_C9000069
+: string
+| ID
+< row
+: string
+| TEMP_SESSION
+: string
+| SYS_C9000070
+: string
+| ID
+< row
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
 : string
 | ID
 < row
 : string
 | TYPES
 : string
-| SYS_C9000044
+| SYS_C9000071
 : string
 | ID
 < row
 : string
 | TYPES
 : string
-| SYS_C9000045
+| SYS_C9000072
 : string
 | AMOUNT
 < row
 : string
 | TYPES
 : string
-| SYS_C9000046
+| SYS_C9000073
 : string
 | LABEL
 < row
@@ -69121,7 +75739,12 @@
 | 			R_CONSTRAINT_NAME,
 | 			DELETE_RULE,
 | 			INDEX_OWNER,
-| 			INDEX_NAME
+| 			INDEX_NAME,
+| 			STATUS,
+| 			VALIDATED,
+| 			RELY,
+| 			DEFERRABLE,
+| 			DEFERRED
 | 		FROM SYS.ALL_CONSTRAINTS
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
@@ -69135,6 +75758,11 @@
 < column "DELETE_RULE" "NCHAR" "string"
 < column "INDEX_OWNER" "NCHAR" "string"
 < column "INDEX_NAME" "NCHAR" "string"
+< column "STATUS" "NCHAR" "string"
+< column "VALIDATED" "NCHAR" "string"
+< column "RELY" "NCHAR" "string"
+< column "DEFERRABLE" "NCHAR" "string"
+< column "DEFERRED" "NCHAR" "string"
 < row
 : string
 | CHILD
@@ -69151,6 +75779,15 @@
 | CASCADE
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -69166,6 +75803,15 @@
 | OMNI_DUMP
 : string
 | CHILD_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
@@ -69180,11 +75826,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
 : string
-| SYS_C9000027
+| SYS_C9000041
 : string
 | C
 : string
@@ -69194,11 +75849,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | CHILD
 : string
-| SYS_C9000028
+| SYS_C9000042
 : string
 | C
 : string
@@ -69208,6 +75872,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT
@@ -69223,11 +75896,20 @@
 | OMNI_DUMP
 : string
 | IDENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT
 : string
-| SYS_C9000029
+| SYS_C9000043
 : string
 | C
 : string
@@ -69237,11 +75919,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_NOCACHE
 : string
-| SYS_C9000030
+| SYS_C9000044
 : string
 | C
 : string
@@ -69251,6 +75942,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_OPTS
@@ -69266,11 +75966,20 @@
 | OMNI_DUMP
 : string
 | IDENT_OPTS_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | IDENT_OPTS
 : string
-| SYS_C9000031
+| SYS_C9000045
 : string
 | C
 : string
@@ -69280,6 +75989,156 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| INDEXED_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| IOT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| SYS_C9000046
+: string
+| C
+: string
+| "A" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT
+: string
+| SYS_C9000047
+: string
+| C
+: string
+| "B" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| IOT_PART_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| IOT_PART
+: string
+| SYS_C9000048
+: string
+| C
+: string
+| "A" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
@@ -69295,6 +76154,15 @@
 | OMNI_DUMP
 : string
 | PARENT_NAME_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
@@ -69310,11 +76178,20 @@
 | OMNI_DUMP
 : string
 | PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
 : string
-| SYS_C9000032
+| SYS_C9000049
 : string
 | C
 : string
@@ -69324,11 +76201,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT
 : string
-| SYS_C9000033
+| SYS_C9000050
 : string
 | C
 : string
@@ -69338,11 +76224,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C9000034
+| SYS_C9000051
 : string
 | C
 : string
@@ -69352,11 +76247,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C9000035
+| SYS_C9000052
 : string
 | C
 : string
@@ -69366,11 +76270,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV
 : string
-| SYS_C_SNAP$_9000036PARENT_PK
+| SYS_C_SNAP$_9000053PARENT_PK
 : string
 | P
 : null
@@ -69380,12 +76293,21 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_C_SNAP$_9000036PARENT_PK
+| SYS_C_SNAP$_9000053PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C9000037
+| SYS_C9000054
 : string
 | C
 : string
@@ -69395,11 +76317,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C9000038
+| SYS_C9000055
 : string
 | C
 : string
@@ -69409,11 +76340,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C_SNAP$_9000039PARENT_PK
+| SYS_C_SNAP$_9000056PARENT_PK
 : string
 | P
 : null
@@ -69423,12 +76363,21 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_C_SNAP$_9000039PARENT_PK
+| SYS_C_SNAP$_9000056PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C9000040
+| SYS_C9000057
 : string
 | C
 : string
@@ -69438,11 +76387,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C9000041
+| SYS_C9000058
 : string
 | C
 : string
@@ -69452,11 +76410,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C_SNAP$_9000042PARENT_PK
+| SYS_C_SNAP$_9000059PARENT_PK
 : string
 | P
 : null
@@ -69466,7 +76433,181 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_C_SNAP$_9000042PARENT_PK
+| SYS_C_SNAP$_9000059PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_CHILD
+: string
+| PART_CHILD_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT_PK
+: string
+| NO ACTION
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_CHILD
+: string
+| SYS_C9000060
+: string
+| C
+: string
+| "PARENT_ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000061
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C9000062
+: string
+| C
+: string
+| "NAME" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000063PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| SYS_C_SNAP$_9000063PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| PART_PARENT
+: string
+| SYS_C9000064
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
@@ -69482,6 +76623,15 @@
 | OMNI_DUMP
 : string
 | REUSED_CODE_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
@@ -69497,11 +76647,20 @@
 | OMNI_DUMP
 : string
 | REUSED_ID_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | REUSED
 : string
-| SYS_C9000043
+| SYS_C9000065
 : string
 | C
 : string
@@ -69511,11 +76670,43 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
-| TYPES
+| REWRITE_MV
 : string
-| SYS_C9000044
+| SYS_C9000066
+: string
+| C
+: string
+| "K" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C9000067
 : string
 | C
 : string
@@ -69525,11 +76716,421 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000068PARENT_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| SYS_C_SNAP$_9000068PARENT_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_KEPT_CK
+: string
+| C
+: string
+| A > 2
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_LATE_CK
+: string
+| C
+: string
+| A > 4
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_LATE_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PARENT_PK
+: string
+| SET NULL
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_LATE_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_CK
+: string
+| C
+: string
+| A > 1
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_FK
+: string
+| R
+: null
+: string
+| OMNI_DUMP
+: string
+| PARENT_PK
+: string
+| CASCADE
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OFF_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OLD_CK
+: string
+| C
+: string
+| A > 3
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| U
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_OLD_UK
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: string
+| RELY
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| STATES_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| DEFERRABLE
+: string
+| DEFERRED
+< row
+: string
+| STATES
+: string
+| STATES_RELY_CK
+: string
+| C
+: string
+| A > 5
+: null
+: null
+: null
+: null
+: null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: string
+| RELY
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| SYS_C9000033
+: string
+| C
+: string
+| "D" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| STATES
+: string
+| SYS_C9000069
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TEMP_SESSION
+: string
+| SYS_C9000070
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
+: string
+| P
+: null
+: null
+: null
+: null
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
 : string
-| SYS_C9000045
+| SYS_C9000071
+: string
+| C
+: string
+| "ID" IS NOT NULL
+: null
+: null
+: null
+: null
+: null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
+< row
+: string
+| TYPES
+: string
+| SYS_C9000072
 : string
 | C
 : string
@@ -69539,11 +77140,20 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
 : string
-| SYS_C9000046
+| SYS_C9000073
 : string
 | C
 : string
@@ -69553,6 +77163,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -69567,6 +77186,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -69582,6 +77210,15 @@
 | OMNI_DUMP
 : string
 | TYPES_LABEL_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | TYPES
@@ -69597,6 +77234,15 @@
 | OMNI_DUMP
 : string
 | TYPES_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 > query
 |
 | 		SELECT INDEX_OWNER, TABLE_NAME, INDEX_NAME, COLUMN_NAME, DESCEND
@@ -69609,6 +77255,83 @@
 < column "INDEX_NAME" "NCHAR" "string"
 < column "COLUMN_NAME" "NCHAR" "string"
 < column "DESCEND" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| REGION
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_NC00003$
+: string
+| DESC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| N
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| REGION
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| N
+: string
+| ASC
 < row
 : string
 | OMNI_DUMP
@@ -69668,6 +77391,127 @@
 : string
 | OMNI_DUMP
 : string
+| INDEXED
+: string
+| INDEXED_ADVANCED_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_REVERSE_IDX
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| SYS_NC00004$
+: string
+| DESC
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_C_IDX
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| IOT_PK
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| IOT_PART_PK
+: string
+| A
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : string
 | PARENT_NAME_UK
@@ -69714,7 +77558,7 @@
 : string
 | PARENT_MV
 : string
-| SYS_C_SNAP$_9000036PARENT_PK
+| SYS_C_SNAP$_9000053PARENT_PK
 : string
 | ID
 : string
@@ -69725,7 +77569,7 @@
 : string
 | PARENT_MV_COMPLETE
 : string
-| SYS_C_SNAP$_9000039PARENT_PK
+| SYS_C_SNAP$_9000056PARENT_PK
 : string
 | ID
 : string
@@ -69736,7 +77580,29 @@
 : string
 | PARENT_MV_DEFERRED
 : string
-| SYS_C_SNAP$_9000042PARENT_PK
+| SYS_C_SNAP$_9000059PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| SYS_C_SNAP$_9000063PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| PART_PARENT_PK
 : string
 | ID
 : string
@@ -69759,6 +77625,83 @@
 | REUSED
 : string
 | REUSED_ID_IDX
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| SYS_NC00003$
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| SYS_C_SNAP$_9000068PARENT_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_LATE_UK
+: string
+| B
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_OLD_UK
+: string
+| C
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| STATES_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| TEMP_SESSION_PK
+: string
+| ID
+: string
+| ASC
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| TEMP_IDX
 : string
 | ID
 : string
@@ -69800,6 +77743,15 @@
 : string
 | OMNI_DUMP
 : string
+| AUTO_PART
+: string
+| AUTO_PART_HASH_IDX
+: string
+| "REGION"
+< row
+: string
+| OMNI_DUMP
+: string
 | CHILD
 : string
 | CHILD_PARENT_DESC_IDX
@@ -69809,14 +77761,161 @@
 : string
 | OMNI_DUMP
 : string
+| INDEXED
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| "C"
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : string
 | PARENT_UPPER_NAME_IDX
 : string
 | UPPER("NAME")
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| SYS_OP_MAP_NONNULL("K")
 > query
 |
-| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY
+| 		SELECT INDEX_NAME, LOCALITY, PARTITIONING_TYPE
+| 		FROM sys.all_part_indexes
+| 		WHERE OWNER = 'OMNI_DUMP'
+| 		ORDER BY INDEX_NAME
+< result
+< column "INDEX_NAME" "NCHAR" "string"
+< column "LOCALITY" "NCHAR" "string"
+< column "PARTITIONING_TYPE" "NCHAR" "string"
+< row
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| LOCAL
+: string
+| LIST
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| GLOBAL
+: string
+| HASH
+< row
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| LOCAL
+: string
+| LIST
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| GLOBAL
+: string
+| RANGE
+< row
+: string
+| IOT_PART_PK
+: string
+| LOCAL
+: string
+| RANGE
+< row
+: string
+| PART_PARENT_PK
+: string
+| LOCAL
+: string
+| RANGE
+> query
+|
+| 		SELECT NAME, COLUMN_NAME
+| 		FROM sys.all_part_key_columns
+| 		WHERE OWNER = 'OMNI_DUMP' AND TRIM(OBJECT_TYPE) = 'INDEX'
+| 		ORDER BY NAME, COLUMN_POSITION
+< result
+< column "NAME" "NCHAR" "string"
+< column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| REGION
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| N
+< row
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| REGION
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| REGION
+< row
+: string
+| IOT_PART_PK
+: string
+| A
+< row
+: string
+| PART_PARENT_PK
+: string
+| ID
+> query
+|
+| 		SELECT INDEX_NAME, PARTITION_NAME, HIGH_VALUE
+| 		FROM sys.all_ind_partitions
+| 		WHERE INDEX_OWNER = 'OMNI_DUMP'
+| 		AND INDEX_NAME IN (SELECT INDEX_NAME FROM sys.all_part_indexes WHERE OWNER = 'OMNI_DUMP' AND LOCALITY = 'GLOBAL')
+| 		ORDER BY INDEX_NAME, PARTITION_POSITION
+< result
+< column "INDEX_NAME" "NCHAR" "string"
+< column "PARTITION_NAME" "NCHAR" "string"
+< column "HIGH_VALUE" "LONG"
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_P679
+: null
+< row
+: string
+| AUTO_PART_HASH_IDX
+: string
+| SYS_P680
+: null
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| G1
+: string
+| 'm'
+< row
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| G2
+: string
+| MAXVALUE
+> query
+|
+| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY,
+| 			PARTITIONED, COMPRESSION, PREFIX_LENGTH, STATUS, ITYP_OWNER, ITYP_NAME, PARAMETERS
 | 		FROM sys.all_indexes
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME, INDEX_NAME
@@ -69829,6 +77928,121 @@
 < column "UNIQUENESS" "NCHAR" "string"
 < column "INDEX_TYPE" "NCHAR" "string"
 < column "VISIBILITY" "NCHAR" "string"
+< column "PARTITIONED" "NCHAR" "string"
+< column "COMPRESSION" "NCHAR" "string"
+< column "PREFIX_LENGTH" "NUMBER" "float64" precision 38 scale 255
+< column "STATUS" "NCHAR" "string"
+< column "ITYP_OWNER" "NCHAR" "string"
+< column "ITYP_NAME" "NCHAR" "string"
+< column "PARAMETERS" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_BITMAP_IDX
+: string
+| NONUNIQUE
+: string
+| BITMAP
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_HASH_IDX
+: string
+| NONUNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_LOCAL_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: string
+| TABLE
+: string
+| AUTO_PART_RANGE_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69846,6 +78060,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | INVISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69863,6 +78087,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69880,6 +78114,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69897,6 +78141,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69914,6 +78168,234 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_ADVANCED_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ADVANCED LOW
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_COMPRESS_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ENABLED
+: string
+| 1
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_REVERSE_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL/REV
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_UK
+: string
+| UNIQUE
+: string
+| NORMAL/REV
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: string
+| TABLE
+: string
+| INDEXED_UNUSABLE_IDX
+: string
+| NONUNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| INVISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| UNUSABLE
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| TABLE
+: string
+| IOT_C_IDX
+: string
+| NONUNIQUE
+: string
+| BITMAP
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT
+: string
+| TABLE
+: string
+| IOT_PK
+: string
+| UNIQUE
+: string
+| IOT - TOP
+: string
+| VISIBLE
+: string
+| NO
+: string
+| ENABLED
+: string
+| 1
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: string
+| TABLE
+: string
+| IOT_PART_PK
+: string
+| UNIQUE
+: string
+| IOT - TOP
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69931,6 +78413,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69948,6 +78440,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69965,6 +78467,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69982,6 +78494,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -69992,13 +78514,23 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000036PARENT_PK
+| SYS_C_SNAP$_9000053PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70009,13 +78541,23 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000039PARENT_PK
+| SYS_C_SNAP$_9000056PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70026,13 +78568,77 @@
 : string
 | TABLE
 : string
-| SYS_C_SNAP$_9000042PARENT_PK
+| SYS_C_SNAP$_9000059PARENT_PK
 : string
 | UNIQUE
 : string
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| TABLE
+: string
+| SYS_C_SNAP$_9000063PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: string
+| TABLE
+: string
+| PART_PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| YES
+: string
+| DISABLED
+: null
+: string
+| N/A
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70050,6 +78656,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70067,6 +78683,205 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| TABLE
+: string
+| I_SNAP$_REWRITE_MV
+: string
+| UNIQUE
+: string
+| FUNCTION-BASED NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| TABLE
+: string
+| SYS_C_SNAP$_9000068PARENT_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_LATE_UK
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_OLD_UK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| STATES
+: string
+| TABLE
+: string
+| STATES_PK
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: string
+| TABLE
+: string
+| TEMP_SESSION_PK
+: string
+| UNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: string
+| TABLE
+: string
+| TEMP_IDX
+: string
+| NONUNIQUE
+: string
+| NORMAL
+: string
+| VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70084,6 +78899,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70101,6 +78926,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 > query
 |
 | 		SELECT o.OBJECT_NAME, c.TABLE_OWNER, c.TABLE_NAME, k.CLUSTER_NAME
@@ -70121,7 +78956,7 @@
 < column "CLUSTER_NAME" "NCHAR" "string"
 > query
 |
-| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL
+| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL, REF_PTN_CONSTRAINT_NAME, AUTOLIST
 | 		FROM all_part_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		ORDER BY TABLE_NAME
@@ -70130,6 +78965,19 @@
 < column "PARTITIONING_TYPE" "NCHAR" "string"
 < column "SUBPARTITIONING_TYPE" "NCHAR" "string"
 < column "INTERVAL" "NCHAR" "string"
+< column "REF_PTN_CONSTRAINT_NAME" "NCHAR" "string"
+< column "AUTOLIST" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| LIST
+: string
+| NONE
+: null
+: null
+: string
+| YES
 < row
 : string
 | HASH_PART
@@ -70138,6 +78986,9 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
 < row
 : string
 | INTERVAL_PART
@@ -70147,6 +78998,20 @@
 | NONE
 : string
 | NUMTOYMINTERVAL(1, 'MONTH')
+: null
+: string
+| NO
+< row
+: string
+| IOT_PART
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
 < row
 : string
 | LIST_PART
@@ -70155,6 +79020,43 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
+< row
+: string
+| PART_CHILD
+: string
+| REFERENCE
+: string
+| NONE
+: null
+: string
+| PART_CHILD_FK
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| RANGE
+: string
+| NONE
+: null
+: null
+: string
+| NO
 < row
 : string
 | RANGE_PART
@@ -70163,6 +79065,32 @@
 : string
 | NONE
 : null
+: null
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| SYSTEM
+: string
+| NONE
+: null
+: null
+: string
+| NO
+< row
+: string
+| TEMPLATE_PART
+: string
+| RANGE
+: string
+| LIST
+: string
+| 10
+: null
+: string
+| NO
 > query
 |
 | 		SELECT NAME, COLUMN_NAME
@@ -70172,6 +79100,11 @@
 < result
 < column "NAME" "NCHAR" "string"
 < column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| REGION
 < row
 : string
 | HASH_PART
@@ -70184,14 +79117,106 @@
 | D
 < row
 : string
+| IOT_PART
+: string
+| A
+< row
+: string
 | LIST_PART
 : string
 | REGION
 < row
 : string
+| PART_CHILD
+: string
+| PARENT_ID
+< row
+: string
+| PART_MV
+: string
+| ID
+< row
+: string
+| PART_PARENT
+: string
+| ID
+< row
+: string
 | RANGE_PART
 : string
 | A
+< row
+: string
+| TEMPLATE_PART
+: string
+| D
+> query
+|
+| 			SELECT NAME, COLUMN_NAME
+| 			FROM all_subpart_key_columns
+| 			WHERE OWNER = 'OMNI_DUMP' AND OBJECT_TYPE = 'TABLE'
+| 			ORDER BY NAME, COLUMN_POSITION
+< result
+< column "NAME" "NCHAR" "string"
+< column "COLUMN_NAME" "NCHAR" "string"
+< row
+: string
+| TEMPLATE_PART
+: string
+| R
+> query
+|
+| 			SELECT TABLE_NAME, SUBPARTITION_NAME, HIGH_BOUND
+| 			FROM all_subpartition_templates
+| 			WHERE USER_NAME = 'OMNI_DUMP'
+| 			ORDER BY TABLE_NAME, SUBPARTITION_POSITION
+< result
+< column "TABLE_NAME" "NCHAR" "string"
+< column "SUBPARTITION_NAME" "NCHAR" "string"
+< column "HIGH_BOUND" "LONG"
+< row
+: string
+| TEMPLATE_PART
+: string
+| SA
+: string
+| 'a', 'b;c'
+< row
+: string
+| TEMPLATE_PART
+: string
+| SD
+: string
+| DEFAULT
+> query
+|
+| 			SELECT TABLE_NAME, PARTITION_NAME, SUBPARTITION_NAME, HIGH_VALUE
+| 			FROM all_tab_subpartitions
+| 			WHERE TABLE_OWNER = 'OMNI_DUMP'
+| 			ORDER BY TABLE_NAME, PARTITION_NAME, SUBPARTITION_POSITION
+< result
+< column "TABLE_NAME" "NCHAR" "string"
+< column "PARTITION_NAME" "NCHAR" "string"
+< column "SUBPARTITION_NAME" "NCHAR" "string"
+< column "HIGH_VALUE" "LONG"
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| P0_SA
+: string
+| 'a', 'b;c'
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| P0_SD
+: string
+| DEFAULT
 > query
 |
 | 		SELECT TABLE_NAME, PARTITION_NAME, HIGH_VALUE, INTERVAL
@@ -70203,6 +79228,15 @@
 < column "PARTITION_NAME" "NCHAR" "string"
 < column "HIGH_VALUE" "LONG"
 < column "INTERVAL" "NCHAR" "string"
+< row
+: string
+| AUTO_PART
+: string
+| P1
+: string
+| 'US', NULL
+: string
+| NO
 < row
 : string
 | HASH_PART
@@ -70230,6 +79264,15 @@
 | NO
 < row
 : string
+| IOT_PART
+: string
+| P1
+: string
+| 10
+: string
+| N/A
+< row
+: string
 | LIST_PART
 : string
 | P_US
@@ -70248,6 +79291,58 @@
 | NO
 < row
 : string
+| PART_CHILD
+: string
+| P1
+: null
+: string
+| NO
+< row
+: string
+| PART_CHILD
+: string
+| P2
+: null
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| P1
+: string
+| 10
+: string
+| NO
+< row
+: string
+| PART_MV
+: string
+| P2
+: string
+| MAXVALUE
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| P1
+: string
+| 10
+: string
+| NO
+< row
+: string
+| PART_PARENT
+: string
+| P2
+: string
+| 20
+: string
+| NO
+< row
+: string
 | RANGE_PART
 : string
 | P1
@@ -70262,6 +79357,31 @@
 | P2
 : string
 | MAXVALUE
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| S1
+: null
+: string
+| NO
+< row
+: string
+| SYSTEM_PART
+: string
+| S2
+: null
+: string
+| NO
+< row
+: string
+| TEMPLATE_PART
+: string
+| P0
+: string
+| 10
 : string
 | NO
 > query
@@ -70319,7 +79439,7 @@
 | types the dump reads
 > query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		AND TABLE_NAME NOT IN (
@@ -70331,6 +79451,34 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "TEMPORARY" "NCHAR" "string"
+< column "DURATION" "NCHAR" "string"
+< column "IOT_TYPE" "NCHAR" "string"
+< column "IOT_NAME" "NCHAR" "string"
+< column "NESTED" "NCHAR" "string"
+< column "SECONDARY" "NCHAR" "string"
+< column "READ_ONLY" "NCHAR" "string"
+< column "ROW_MOVEMENT" "NCHAR" "string"
+< row
+: string
+| OMNI_DUMP
+: string
+| AUTO_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70339,6 +79487,40 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| FROZEN
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| YES
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70346,6 +79528,19 @@
 | HASH_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70354,6 +79549,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70362,6 +79570,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70370,6 +79591,40 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| INDEXED
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70377,6 +79632,61 @@
 | INTERVAL_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT
+: null
+: null
+: string
+| N
+: null
+: string
+| IOT
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| IOT_PART
+: null
+: null
+: string
+| N
+: null
+: string
+| IOT
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70384,6 +79694,19 @@
 | LIST_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70392,6 +79715,59 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_CHILD
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| ENABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_PARENT
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| ENABLED
 < row
 : string
 | OMNI_DUMP
@@ -70399,6 +79775,19 @@
 | RANGE_PART
 : null
 : null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70407,6 +79796,168 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| STATES
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYSTEM_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_MAP_73526
+: null
+: string
+| USERS
+: string
+| N
+: null
+: string
+| IOT_MAPPING
+: string
+| IOT
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| SYS_IOT_OVER_73526
+: null
+: string
+| USERS
+: string
+| N
+: null
+: string
+| IOT_OVERFLOW
+: string
+| IOT
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMPLATE_PART
+: null
+: null
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_SESSION
+: null
+: null
+: string
+| Y
+: string
+| SYS$SESSION
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| TEMP_TRANSACTION
+: null
+: null
+: string
+| Y
+: string
+| SYS$TRANSACTION
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_DUMP
@@ -70415,9 +79966,43 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTORS
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 > query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
 | 		FROM all_object_tables
 | 		WHERE OWNER = 'OMNI_DUMP'
 | 		AND TABLE_NAME NOT IN (
@@ -70429,6 +80014,14 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
 > query
 |
 | 		SELECT OWNER, TABLE_NAME, COMMENTS
@@ -70458,6 +80051,27 @@
 < column "OWNER" "NCHAR" "string"
 < column "VIEW_NAME" "NCHAR" "string"
 < column "TEXT" "LONG"
+< row
+: string
+| OMNI_DUMP
+: string
+| A_READS_B
+: string
+| SELECT ID FROM B_IS_READ
+< row
+: string
+| OMNI_DUMP
+: string
+| BROKEN_VIEW
+: string
+| SELECT * FROM NO_SUCH_TABLE
+< row
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| SELECT ID FROM PARENT
 < row
 : string
 | OMNI_DUMP
@@ -70497,6 +80111,24 @@
 < column "SOURCE_SCHEMA" "NCHAR" "string"
 < column "SOURCE_TABLE" "NCHAR" "string"
 < column "COLUMN_NAME" "CHAR" "string"
+< row
+: string
+| A_READS_B
+: string
+| OMNI_DUMP
+: string
+| B_IS_READ
+: string
+| *
+< row
+: string
+| B_IS_READ
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
 < row
 : string
 | PARENT_ALIASED_VIEW
@@ -70622,7 +80254,7 @@
 | N
 < row
 : string
-| ISEQ$$_9000024
+| ISEQ$$_9000038
 : string
 | 1
 : string
@@ -70649,7 +80281,7 @@
 | N
 < row
 : string
-| ISEQ$$_9000025
+| ISEQ$$_9000039
 : string
 | 1
 : string
@@ -70676,7 +80308,7 @@
 | N
 < row
 : string
-| ISEQ$$_9000026
+| ISEQ$$_9000040
 : string
 | 5
 : string
@@ -70945,11 +80577,33 @@
 | PARENT_MV_DEFERRED
 : string
 | snapshot table for snapshot OMNI_DUMP.PARENT_MV_DEFERRED
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.PART_MV
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.REWRITE_MV
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| snapshot table for snapshot OMNI_DUMP.SCHEDULED_MV
 > query
 |
-| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME
+| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME, m.REWRITE_ENABLED, r.INTERVAL
 | 		FROM sys.all_mviews m
 | 		LEFT JOIN sys.all_tables t ON t.OWNER = m.OWNER AND t.TABLE_NAME = m.MVIEW_NAME
+| 		LEFT JOIN sys.all_refresh r ON r.ROWNER = m.OWNER AND r.RNAME = m.MVIEW_NAME
 | 		WHERE m.OWNER = 'OMNI_DUMP'
 | 		ORDER BY m.MVIEW_NAME
 | 	
@@ -70961,6 +80615,8 @@
 < column "REFRESH_METHOD" "NCHAR" "string"
 < column "REFRESH_MODE" "NCHAR" "string"
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "REWRITE_ENABLED" "NCHAR" "string"
+< column "INTERVAL" "NCHAR" "string"
 < row
 : string
 | OMNI_DUMP
@@ -70977,6 +80633,9 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
 < row
 : string
 | OMNI_DUMP
@@ -70993,6 +80652,9 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
 < row
 : string
 | OMNI_DUMP
@@ -71009,6 +80671,66 @@
 | DEMAND
 : string
 | USERS
+: string
+| N
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| SELECT ID, NAME FROM PARENT
+|
+: string
+| IMMEDIATE
+: string
+| COMPLETE
+: string
+| DEMAND
+: null
+: string
+| N
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| SELECT NAME, COUNT(*) FROM PARENT GROUP BY NAME
+|
+: string
+| IMMEDIATE
+: string
+| FORCE
+: string
+| DEMAND
+: string
+| USERS
+: string
+| Y
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
+: string
+| SELECT ID FROM PARENT
+|
+: string
+| IMMEDIATE
+: string
+| COMPLETE
+: string
+| DEMAND
+: string
+| USERS
+: string
+| N
+: string
+| SYSDATE + 1000 
 > query
 |
 | 		SELECT 
@@ -71079,6 +80801,60 @@
 | OMNI_DUMP
 : string
 | PARENT_MV_DEFERRED
+: string
+| *
+< row
+: string
+| PART_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| PART_MV
+: string
+| OMNI_DUMP
+: string
+| PART_MV
+: string
+| *
+< row
+: string
+| REWRITE_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| REWRITE_MV
+: string
+| OMNI_DUMP
+: string
+| REWRITE_MV
+: string
+| *
+< row
+: string
+| SCHEDULED_MV
+: string
+| OMNI_DUMP
+: string
+| PARENT
+: string
+| *
+< row
+: string
+| SCHEDULED_MV
+: string
+| OMNI_DUMP
+: string
+| SCHEDULED_MV
 : string
 | *
 > query
@@ -134238,14 +144014,14 @@
 < column "COUNT(*)" "NUMBER" "float64" precision 38 scale 255
 < row
 : string
-| 4
+| 11
 > query
 | SELECT LISTAGG(mview_name || ':' || build_mode || '/' || refresh_method || '/' || refresh_mode, ',') WITHIN GROUP (ORDER BY mview_name) FROM all_mviews WHERE owner = 'OMNI_DUMP'
 < result
 < column "LISTAGG(MVIEW_NAME||':'||BUILD_MODE||'/'||REFRESH_METHOD||'/'||REFRESH_MODE,',')WITHINGROUP(ORDERBYMVIEW_NAME)" "NCHAR" "string"
 < row
 : string
-| PARENT_MV:IMMEDIATE/FORCE/DEMAND,PARENT_MV_COMPLETE:IMMEDIATE/COMPLETE/DEMAND,PARENT_MV_DEFERRED:DEFERRED/COMPLETE/DEMAND
+| PARENT_MV:IMMEDIATE/FORCE/DEMAND,PARENT_MV_COMPLETE:IMMEDIATE/COMPLETE/DEMAND,PARENT_MV_DEFERRED:DEFERRED/COMPLETE/DEMAND,PART_MV:IMMEDIATE/COMPLETE/DEMAND,REWRITE_MV:IMMEDIATE/FORCE/DEMAND,SCHEDULED_MV:IMMEDIATE/COMPLETE/DEMAND
 > query
 | SELECT LISTAGG(cache_size || ':' || cycle_flag || ':' || min_value || ':' || max_value, ',') WITHIN GROUP (ORDER BY cache_size, cycle_flag, min_value) FROM all_sequences WHERE sequence_owner = 'OMNI_DUMP' AND sequence_name LIKE 'ISEQ$$_%'
 < result
@@ -134267,3 +144043,59 @@
 < row
 : string
 | 1
+> query
+| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name NOT LIKE 'MLOG%'
+< result
+< column "JSON_ARRAYAGG(TABLE_NAME||''||TEMPORARY||''||DURATION||''||IOT_TYPE||''||PARTITIONED||''||READ_ONLY||''||ROW_MOVEMENTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
+> query
+| SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = 'OMNI_DUMP' AND table_name = 'VECTORS'
+< result
+< column "JSON_ARRAYAGG(COLUMN_NAME||''||VECTOR_INFOORDERBYCOLUMN_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["A VECTOR(*,*,DENSE)","B VECTOR(3,FLOAT32,DENSE)","C VECTOR(*,INT8,DENSE)","D VECTOR(5,*,DENSE)","E VECTOR(8,FLOAT32,SPARSE)"]
+> query
+| SELECT JSON_ARRAYAGG(constraint_name || ' ' || status || ' ' || validated || ' ' || deferrable || ' ' || deferred || ' ' || rely ORDER BY constraint_name RETURNING CLOB) FROM all_constraints WHERE owner = 'OMNI_DUMP' AND constraint_name NOT LIKE 'SYS\_%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(CONSTRAINT_NAME||''||STATUS||''||VALIDATED||''||DEFERRABLE||''||DEFERRED||''||RELYORDERBYCONSTRAINT_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["CHILD_FK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","CHILD_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","CHILD_QTY_CK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IDENT_OPTS_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IDENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","INDEXED_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IOT_PART_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","IOT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PARENT_NAME_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PARENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PART_CHILD_FK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","PART_PARENT_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","REUSED_CODE_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","REUSED_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_KEPT_CK DISABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_LATE_CK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_LATE_FK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_LATE_UK ENABLED VALIDATED DEFERRABLE IMMEDIATE ","STATES_OFF_CK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OFF_FK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OFF_UK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OLD_CK ENABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE ","STATES_OLD_UK ENABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE RELY","STATES_PK ENABLED VALIDATED DEFERRABLE DEFERRED ","STATES_RELY_CK DISABLED NOT VALIDATED NOT DEFERRABLE IMMEDIATE RELY","TEMP_SESSION_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_AMOUNT_CK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_LABEL_UK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE ","TYPES_PK ENABLED VALIDATED NOT DEFERRABLE IMMEDIATE "]
+> query
+| SELECT JSON_ARRAYAGG(index_name || ' ' || index_type || ' ' || compression || ' ' || prefix_length || ' ' || status || ' ' || partitioned || ' ' || visibility ORDER BY index_name RETURNING CLOB) FROM all_indexes WHERE owner = 'OMNI_DUMP' AND index_name NOT LIKE 'SYS\_%' ESCAPE '\' AND index_name NOT LIKE 'I\_MLOG%' ESCAPE '\' AND index_name NOT LIKE 'I\_SNAP%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(INDEX_NAME||''||INDEX_TYPE||''||COMPRESSION||''||PREFIX_LENGTH||''||STATUS||''||PARTITIONED||''||VISIBILITYORDERBYINDEX_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART_BITMAP_IDX BITMAP DISABLED  N/A YES VISIBLE","AUTO_PART_HASH_IDX FUNCTION-BASED NORMAL DISABLED  N/A YES VISIBLE","AUTO_PART_LOCAL_IDX NORMAL DISABLED  N/A YES VISIBLE","AUTO_PART_RANGE_IDX NORMAL DISABLED  N/A YES VISIBLE","CHILD_PARENT_DESC_IDX FUNCTION-BASED NORMAL DISABLED  VALID NO INVISIBLE","CHILD_PARENT_IDX NORMAL DISABLED  VALID NO VISIBLE","CHILD_PK NORMAL DISABLED  VALID NO VISIBLE","IDENT_OPTS_PK NORMAL DISABLED  VALID NO VISIBLE","IDENT_PK NORMAL DISABLED  VALID NO VISIBLE","INDEXED_ADVANCED_IDX NORMAL ADVANCED LOW  VALID NO VISIBLE","INDEXED_COMPRESS_IDX NORMAL ENABLED 1 VALID NO VISIBLE","INDEXED_REVERSE_IDX NORMAL/REV DISABLED  VALID NO VISIBLE","INDEXED_UK NORMAL/REV DISABLED  VALID NO VISIBLE","INDEXED_UNUSABLE_IDX FUNCTION-BASED NORMAL DISABLED  UNUSABLE NO INVISIBLE","IOT_C_IDX BITMAP DISABLED  VALID NO VISIBLE","IOT_PART_PK IOT - TOP DISABLED  N/A YES VISIBLE","IOT_PK IOT - TOP ENABLED 1 VALID NO VISIBLE","PARENT_MV_NAME_IDX NORMAL DISABLED  VALID NO VISIBLE","PARENT_NAME_UK NORMAL DISABLED  VALID NO VISIBLE","PARENT_PK NORMAL DISABLED  VALID NO VISIBLE","PARENT_UPPER_NAME_IDX FUNCTION-BASED NORMAL DISABLED  VALID NO VISIBLE","PART_PARENT_PK NORMAL DISABLED  N/A YES VISIBLE","REUSED_CODE_IDX NORMAL DISABLED  VALID NO VISIBLE","REUSED_ID_IDX NORMAL DISABLED  VALID NO VISIBLE","STATES_LATE_UK NORMAL DISABLED  VALID NO VISIBLE","STATES_OLD_UK NORMAL DISABLED  VALID NO VISIBLE","STATES_PK NORMAL DISABLED  VALID NO VISIBLE","TEMP_IDX NORMAL DISABLED  VALID NO VISIBLE","TEMP_SESSION_PK NORMAL DISABLED  VALID NO VISIBLE","TYPES_LABEL_UK NORMAL DISABLED  VALID NO VISIBLE","TYPES_PK NORMAL DISABLED  VALID NO VISIBLE"]
+> query
+| SELECT JSON_ARRAYAGG(index_name || ' ' || partitioning_type || ' ' || locality || ' ' || partition_count ORDER BY index_name RETURNING CLOB) FROM all_part_indexes WHERE owner = 'OMNI_DUMP' AND index_name NOT LIKE 'SYS\_%' ESCAPE '\'
+< result
+< column "JSON_ARRAYAGG(INDEX_NAME||''||PARTITIONING_TYPE||''||LOCALITY||''||PARTITION_COUNTORDERBYINDEX_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART_BITMAP_IDX LIST LOCAL 1","AUTO_PART_HASH_IDX HASH GLOBAL 2","AUTO_PART_LOCAL_IDX LIST LOCAL 1","AUTO_PART_RANGE_IDX RANGE GLOBAL 2","IOT_PART_PK RANGE LOCAL 1","PART_PARENT_PK RANGE LOCAL 2"]
+> query
+| SELECT JSON_ARRAYAGG(table_name || ' ' || partitioning_type || ' ' || subpartitioning_type || ' ' || autolist || ' ' || ref_ptn_constraint_name || ' ' || def_subpartition_count ORDER BY table_name RETURNING CLOB) FROM all_part_tables WHERE owner = 'OMNI_DUMP'
+< result
+< column "JSON_ARRAYAGG(TABLE_NAME||''||PARTITIONING_TYPE||''||SUBPARTITIONING_TYPE||''||AUTOLIST||''||REF_PTN_CONSTRAINT_NAME||''||DEF_SUBPARTITION_COUNTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["AUTO_PART LIST NONE YES  0","HASH_PART HASH NONE NO  0","INTERVAL_PART RANGE NONE NO  0","IOT_PART RANGE NONE NO  0","LIST_PART LIST NONE NO  0","PART_CHILD REFERENCE NONE NO PART_CHILD_FK 0","PART_MV RANGE NONE NO  0","PART_PARENT RANGE NONE NO  0","RANGE_PART RANGE NONE NO  0","SYSTEM_PART SYSTEM NONE NO  0","TEMPLATE_PART RANGE LIST NO  2"]
+> query
+| SELECT JSON_ARRAYAGG(object_name || ' ' || status ORDER BY object_name RETURNING CLOB) FROM all_objects WHERE owner = 'OMNI_DUMP' AND object_type = 'VIEW'
+< result
+< column "JSON_ARRAYAGG(OBJECT_NAME||''||STATUSORDERBYOBJECT_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["A_READS_B VALID","BROKEN_VIEW INVALID","B_IS_READ VALID","PARENT_ALIASED_VIEW VALID","PARENT_HIDDEN_VIEW VALID","PARENT_VIEW VALID"]
+> query
+| SELECT JSON_ARRAYAGG(m.mview_name || ' ' || m.rewrite_enabled || ' ' || r.interval ORDER BY m.mview_name RETURNING CLOB) FROM all_mviews m LEFT JOIN all_refresh r ON r.rowner = m.owner AND r.rname = m.mview_name WHERE m.owner = 'OMNI_DUMP'
+< result
+< column "JSON_ARRAYAGG(M.MVIEW_NAME||''||M.REWRITE_ENABLED||''||R.INTERVALORDERBYM.MVIEW_NAMERETURNINGCLOB)" "LongVarChar"
+< row
+: string
+| ["PARENT_MV N ","PARENT_MV_COMPLETE N ","PARENT_MV_DEFERRED N ","PART_MV N ","REWRITE_MV Y ","SCHEDULED_MV N SYSDATE + 1000 "]
