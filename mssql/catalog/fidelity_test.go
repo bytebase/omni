@@ -556,6 +556,10 @@ func cloneMetadata(in *metadata.DatabaseSchemaMetadata) *metadata.DatabaseSchema
 // execScript sends a GO-separated script as batches.
 func execScript(t *testing.T, db *sql.DB, script string) {
 	t.Helper()
+	// On one connection, since a SET holds for the batches after it.
+	conn, err := db.Conn(context.Background())
+	require.NoError(t, err)
+	defer conn.Close()
 	var batch strings.Builder
 	flush := func() {
 		text := strings.TrimSpace(batch.String())
@@ -563,7 +567,7 @@ func execScript(t *testing.T, db *sql.DB, script string) {
 		if text == "" {
 			return
 		}
-		if _, err := db.ExecContext(context.Background(), text); err != nil {
+		if _, err := conn.ExecContext(context.Background(), text); err != nil {
 			t.Fatalf("%s:\n%v", text, err)
 		}
 	}
@@ -1231,6 +1235,35 @@ GO
 CREATE CLUSTERED INDEX [CX_recluster_n] ON [fid_sc].[recluster] ([n]);
 GO
 `)
+}
+
+// TestMaskAndSessionMigrationFidelity masks a column, one of them indexed,
+// changes a mask, and changes only the session a function is created in.
+func TestMaskAndSessionMigrationFidelity(t *testing.T) {
+	stored := columnChangeFidelity(t, `CREATE SCHEMA [fid_mask];
+GO
+CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
+CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+GO
+CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+`, `CREATE SCHEMA [fid_mask];
+GO
+CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
+CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+GO
+SET ANSI_NULLS OFF;
+GO
+CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+SET ANSI_NULLS ON;
+GO
+`)
+	for _, schema := range stored.Schemas {
+		if schema.Name == "fid_mask" {
+			require.Equal(t, "ANSI_NULLS OFF", schema.Functions[0].SqlMode)
+		}
+	}
 }
 
 // TestTemporalAddListFidelity runs ADD lists that name PERIOD before and after

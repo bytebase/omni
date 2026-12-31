@@ -3771,6 +3771,9 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 	} else if colDiff.OldColumn.IsSparse != colDiff.NewColumn.IsSparse {
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s SPARSE;\n", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), addOrDrop(colDiff.NewColumn.IsSparse))
 	}
+	if !alterColumn && maskChanged(colDiff.OldColumn, colDiff.NewColumn) {
+		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s ADD %s;\n", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), columnMask(colDiff.NewColumn))
+	}
 	if colDiff.OldColumn.IsIdentity != colDiff.NewColumn.IsIdentity ||
 		colDiff.OldColumn.IdentitySeed != colDiff.NewColumn.IdentitySeed ||
 		colDiff.OldColumn.IdentityIncrement != colDiff.NewColumn.IdentityIncrement {

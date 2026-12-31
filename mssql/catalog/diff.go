@@ -641,7 +641,24 @@ func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	if (a.Srid == nil) != (b.Srid == nil) || a.GetSrid() != b.GetSrid() {
 		return false
 	}
-	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol
+	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol && !maskChanged(a, b)
+}
+
+// columnMask is the MASKED clause of a column, or "".
+func columnMask(column *metadata.ColumnMetadata) string {
+	for _, clause := range column.GetClauses() {
+		if strings.HasPrefix(clause, "MASKED ") {
+			return clause
+		}
+	}
+	return ""
+}
+
+// maskChanged reports whether to states another mask than from. A column that
+// states none can come from SQL or an older sync, where its mask is unknown, so
+// it never drops one.
+func maskChanged(from, to *metadata.ColumnMetadata) bool {
+	return columnMask(to) != "" && columnMask(from) != columnMask(to)
 }
 
 func typesEqual(a, b string) bool {
@@ -1219,6 +1236,8 @@ func functionsEqual(a, b *metadata.FunctionMetadata) bool {
 	return a.CharacterSetClient == b.CharacterSetClient &&
 		a.CollationConnection == b.CollationConnection &&
 		a.DatabaseCollation == b.DatabaseCollation &&
+		// SQL and an older sync state no session, which says nothing of it.
+		(b.SqlMode == "" || a.SqlMode == b.SqlMode) &&
 		a.Comment == b.Comment
 }
 
