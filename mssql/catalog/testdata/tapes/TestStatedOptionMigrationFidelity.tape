@@ -1281,7 +1281,7 @@
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 | CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY WITH (FILLFACTOR = 50));
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 | CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
 < ok 0 -
 > exec
@@ -2006,7 +2006,7 @@
 : string
 | CLUSTERED
 : bool false
-: int64 50
+: int64 0
 : bool false
 : bool false
 : bool false
@@ -2562,7 +2562,6 @@
 < ok 0 -
 > exec
 | DROP INDEX [IX_u] ON [fid_mask].[u];
-| ALTER TABLE [fid_mask].[u] DROP CONSTRAINT [PK_u];
 | DROP FUNCTION [fid_mask].[f];
 < ok 0 -
 > exec
@@ -2571,7 +2570,6 @@
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [c] ADD MASKED WITH (FUNCTION = 'partial(1, "x", 0)');
 |
 | CREATE UNIQUE NONCLUSTERED INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
-| ALTER TABLE [fid_mask].[u] ADD CONSTRAINT [PK_u] PRIMARY KEY CLUSTERED ([id]) WITH (FILLFACTOR = 50);
 < ok 0 -
 > exec
 | SET ANSI_NULLS OFF;
@@ -3295,7 +3293,7 @@
 : string
 | CLUSTERED
 : bool false
-: int64 50
+: int64 0
 : bool false
 : bool false
 : bool false

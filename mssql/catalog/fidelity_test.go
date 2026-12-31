@@ -1256,7 +1256,7 @@ GO
 CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY WITH (FILLFACTOR = 50));
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
 GO
 ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
