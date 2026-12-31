@@ -1059,6 +1059,20 @@ func TestTriggerNamedLikeItsTiming(t *testing.T) {
 	}
 }
 
+func TestTriggerRowNamedLikeAClause(t *testing.T) {
+	for _, names := range []string{"NEW AS follows", "OLD call NEW AS enable", "OLD AS O NEW AS N PARENT AS P"} {
+		trigger, ok := TriggerParts("CREATE TRIGGER TR AFTER UPDATE ON T REFERENCING " + names + " FOR EACH ROW DISABLE BEGIN NULL; END;")
+		if !ok || trigger.Referencing != names || trigger.Level != "ROW" || trigger.Options != "" || !trigger.Disabled || trigger.Body != "BEGIN NULL; END;" {
+			t.Errorf("%s: %v", names, trigger)
+		}
+	}
+	for _, header := range []string{"", " OLD", " OLD AS", " OLD AS o"} {
+		if _, ok := TriggerParts("CREATE TRIGGER TR AFTER UPDATE ON T REFERENCING" + header); ok {
+			t.Errorf("%q has parts", header)
+		}
+	}
+}
+
 // The catalog knows the materialized view a trigger is on: a trigger of its
 // name is replaced there and refused elsewhere.
 func TestReplaceMaterializedViewTrigger(t *testing.T) {

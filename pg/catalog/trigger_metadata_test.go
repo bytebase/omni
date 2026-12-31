@@ -15,6 +15,18 @@ func TestTriggerPartsKeepsConstraint(t *testing.T) {
 	require.Equal(t, `CREATE CONSTRAINT TRIGGER tr AFTER INSERT ON public.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION public.f()`, TriggerStatement("public", "t", trigger))
 }
 
+// TestTriggerPartsTransitionNamedExecute gives a transition table the name of
+// the word that starts the action.
+func TestTriggerPartsTransitionNamedExecute(t *testing.T) {
+	const statement = `CREATE TRIGGER tr AFTER UPDATE ON public.t REFERENCING OLD TABLE AS execute NEW TABLE AS n FOR EACH STATEMENT EXECUTE FUNCTION public.f()`
+	trigger, ok := TriggerParts(statement)
+	require.True(t, ok)
+	require.Equal(t, "OLD TABLE AS execute NEW TABLE AS n", trigger.Referencing)
+	require.Equal(t, statement, TriggerStatement("public", "t", trigger))
+	_, ok = TriggerParts("CREATE TRIGGER tr AFTER UPDATE ON public.t REFERENCING OLD TABLE AS execute")
+	require.False(t, ok)
+}
+
 // TestApplyDiffTakesTriggerState enables a disabled trigger in the script that
 // renames its table.
 func TestApplyDiffTakesTriggerState(t *testing.T) {

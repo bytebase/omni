@@ -77,13 +77,21 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	for clause+1 < len(tokens) && word(clause) == "." {
 		clause += 2
 	}
+	if clause < len(tokens) && word(clause) == "REFERENCING" {
+		// OLD, NEW or PARENT, AS or not, and a name that may be any word.
+		first := clause + 1
+		for clause = first; clause+1 < len(tokens) && slices.Contains([]string{"OLD", "NEW", "PARENT"}, word(clause)); clause += 2 {
+			if word(clause+1) == "AS" {
+				clause++
+			}
+		}
+		clause = min(clause, len(tokens))
+		trigger.Referencing = text(first, clause)
+	}
 	start := find(clause, append(body, "WHEN")...)
 	for clause < start {
 		next := clause + 1
 		switch word(clause) {
-		case "REFERENCING":
-			next = min(start, find(next, "FOR", "FORWARD", "REVERSE", "FOLLOWS", "PRECEDES", "ENABLE", "DISABLE"))
-			trigger.Referencing = text(clause+1, next)
 		case "FOR":
 			next = min(start, clause+3)
 			trigger.Level = "ROW"

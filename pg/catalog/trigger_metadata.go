@@ -14,7 +14,7 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	tokens := pgparser.Tokenize(statement)
 	depth := 0
 	// find returns the first of the token types from i on that is outside
-	// parentheses, or the end of the statement.
+	// parentheses, or the end of the statement. EXECUTE alone may be a name.
 	find := func(i int, types ...int) int {
 		for ; i < len(tokens); i++ {
 			switch tokens[i].Type {
@@ -26,7 +26,8 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 			}
 			if depth == 0 {
 				for _, t := range types {
-					if tokens[i].Type == t {
+					if tokens[i].Type == t && (t != pgparser.EXECUTE || i+1 < len(tokens) &&
+						(tokens[i+1].Type == pgparser.FUNCTION || tokens[i+1].Type == pgparser.PROCEDURE)) {
 						return i
 					}
 				}
