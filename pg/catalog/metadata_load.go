@@ -1132,14 +1132,12 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		if err := c.CreateTriggerStmt(stmt); err != nil {
 			return err
 		}
-		if o.trigger.GetDisabled() || o.trigger.GetComment() != "" {
+		if code := triggerCode(o.trigger); code != 'O' || o.trigger.GetComment() != "" {
 			if rel := c.GetRelation(o.schema, o.parent); rel != nil {
 				trigName := cmp.Or(stmt.Trigname, o.name)
 				for _, installed := range c.TriggersOf(rel.OID) {
 					if installed.Name == trigName && installed.ParentTriggerOID == 0 {
-						if o.trigger.GetDisabled() {
-							installed.Enabled = 'D'
-						}
+						installed.Enabled = code
 						if o.trigger.GetComment() != "" {
 							c.comments[commentKey{ObjType: 'g', ObjOID: installed.OID}] = o.trigger.GetComment()
 						}

@@ -862,9 +862,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			trigName := cmp.Or(stmt.Trigname, tr.GetName())
 			for _, installed := range c.TriggersOf(rel.OID) {
 				if installed.Name == trigName && installed.ParentTriggerOID == 0 {
-					if tr.GetDisabled() {
-						installed.Enabled = 'D'
-					}
+					installed.Enabled = triggerCode(tr)
 					if tr.GetSkipDump() {
 						c.markExtensionMembers(installed.OID, installed.OID+1, "")
 					}
@@ -898,10 +896,10 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			report.Missing[key] = err
 			return
 		}
-		if !rule.GetIsEnabled() {
+		if code := firingCode(rule.GetIsEnabled(), rule.GetEnableMode()); code != 'O' {
 			if rel := c.GetRelation(schemaName, relName); rel != nil && rel.Rules != nil {
 				if installed := rel.Rules[cmp.Or(stmt.Rulename, rule.GetName())]; installed != nil {
-					installed.Mode = 'D'
+					installed.Mode = code
 				}
 			}
 		}
@@ -946,9 +944,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			continue
 		}
 		if installed := c.eventTriggerByName[stmt.Trigname]; installed != nil {
-			if !et.GetEnabled() {
-				installed.Enabled = 'D'
-			}
+			installed.Enabled = firingCode(et.GetEnabled(), et.GetEnableMode())
 			if et.GetSkipDump() {
 				c.markExtensionMembers(installed.OID, installed.OID+1, "")
 			}

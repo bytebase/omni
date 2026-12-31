@@ -101,7 +101,8 @@ func triggersChanged(fromCat, toCat *Catalog, a, b *Trigger) bool {
 	if a.WhenExpr != b.WhenExpr {
 		return true
 	}
-	if a.Enabled != b.Enabled {
+	// A sync that stored a trigger as its statement did not read its state.
+	if a.Enabled != b.Enabled && a.Enabled != 0 && b.Enabled != 0 {
 		return true
 	}
 	if a.OldTransitionName != b.OldTransitionName {

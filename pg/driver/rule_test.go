@@ -32,11 +32,15 @@ CREATE RULE view_insert AS ON INSERT TO app.v DO INSTEAD INSERT INTO app.t VALUE
 CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 ALTER TABLE app.t DISABLE RULE switched_off;
+CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+ALTER TABLE app.t ENABLE ALWAYS RULE always;
+CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+ALTER TABLE app.t ENABLE REPLICA RULE replica;
 `
 
 // TestRuleStatementIsTheServers holds the CREATE RULE the dump builds from a
 // rule's parts to pg_get_ruledef on every release, and restores the dump, in
-// which a disabled rule stays disabled.
+// which every rule keeps its state.
 func TestRuleStatementIsTheServers(t *testing.T) {
 	for _, role := range versions {
 		t.Run(role, func(t *testing.T) {
@@ -58,6 +62,9 @@ func TestRuleStatementIsTheServers(t *testing.T) {
 					for _, rule := range table.GetRules() {
 						if rule.GetDefinition() != "" {
 							t.Errorf("rule %s stores its statement", rule.GetName())
+						}
+						if want := map[string]string{"always": "ALWAYS", "replica": "REPLICA"}[rule.GetName()]; rule.GetEnableMode() != want {
+							t.Errorf("rule %s: mode = %s", rule.GetName(), rule.GetEnableMode())
 						}
 					}
 				}

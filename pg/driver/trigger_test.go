@@ -27,11 +27,20 @@ CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t FOR EACH ROW EXECUTE PRO
 CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 ALTER TABLE app.t DISABLE TRIGGER switched_off;
+CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 `
 
 // TestTriggerStatementIsTheServers holds the CREATE TRIGGER the dump builds from
 // a trigger's parts to pg_get_triggerdef on every release, and restores the
-// dump, in which a disabled trigger stays disabled.
+// dump, in which every trigger and event trigger keeps its state.
 func TestTriggerStatementIsTheServers(t *testing.T) {
 	for _, role := range versions {
 		t.Run(role, func(t *testing.T) {
@@ -48,6 +57,12 @@ func TestTriggerStatementIsTheServers(t *testing.T) {
 					t.Errorf("the dump does not write trigger %s as the server does:\n%s", name, statement)
 				}
 			}
+			modes := map[string]string{"always": "ALWAYS", "replica": "REPLICA", "seen_always": "ALWAYS", "seen_replica": "REPLICA"}
+			for _, trigger := range source.GetEventTriggers() {
+				if trigger.GetEnableMode() != modes[trigger.GetName()] {
+					t.Errorf("event trigger %s: mode = %s", trigger.GetName(), trigger.GetEnableMode())
+				}
+			}
 			for _, schema := range source.GetSchemas() {
 				for _, table := range schema.GetTables() {
 					for _, trigger := range table.GetTriggers() {
@@ -56,6 +71,9 @@ func TestTriggerStatementIsTheServers(t *testing.T) {
 						}
 						if trigger.GetDisabled() != (trigger.GetName() == "switched_off") {
 							t.Errorf("trigger %s: disabled = %t", trigger.GetName(), trigger.GetDisabled())
+						}
+						if trigger.GetEnableMode() != modes[trigger.GetName()] {
+							t.Errorf("trigger %s: mode = %s", trigger.GetName(), trigger.GetEnableMode())
 						}
 					}
 				}

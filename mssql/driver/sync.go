@@ -1997,7 +1997,7 @@ ORDER BY st.name;
 			return nil, nil, err
 		}
 		// An encrypted trigger has no text to read its parts from.
-		trigger := &metadatapb.TriggerMetadata{Event: events, Timing: timing, Body: encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)}
+		trigger := &metadatapb.TriggerMetadata{Event: strings.ReplaceAll(events, ",", " OR "), Timing: timing, Body: encryptedDefinition("trigger", schemaName+"."+parentName+"."+name)}
 		if parts, ok := catalog.TriggerParts(body.String); ok {
 			trigger = parts
 		} else if body.Valid {

@@ -20,7 +20,7 @@ func upgradedRule(rule *metadatapb.RuleMetadata) *metadatapb.RuleMetadata {
 		return rule
 	}
 	parts.Name = rule.GetName()
-	parts.IsEnabled = rule.GetIsEnabled()
+	parts.IsEnabled, parts.EnableMode = rule.GetIsEnabled(), rule.GetEnableMode()
 	return parts
 }
 

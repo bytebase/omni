@@ -30,6 +30,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -564,7 +568,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -577,7 +581,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -907,7 +911,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -919,7 +923,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -928,7 +932,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -940,7 +945,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -956,7 +962,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -970,7 +977,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -986,7 +994,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -997,8 +1006,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -1009,7 +1032,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -1020,8 +1044,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -1037,7 +1075,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -1052,7 +1091,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -1064,7 +1104,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -1078,7 +1119,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -1604,12 +1646,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -2189,7 +2243,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -2202,7 +2256,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -2532,7 +2586,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -2544,7 +2598,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -2553,7 +2607,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -2565,7 +2620,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -2581,7 +2637,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -2595,7 +2652,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -2611,7 +2669,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -2622,8 +2681,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -2634,7 +2707,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -2645,8 +2719,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -2662,7 +2750,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -2677,7 +2766,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -2689,7 +2779,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -2703,7 +2794,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -3178,6 +3270,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -3209,6 +3308,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -3291,6 +3397,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -3825,7 +3935,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3838,7 +3948,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -4168,7 +4278,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -4180,7 +4290,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -4189,7 +4299,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -4201,7 +4312,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -4217,7 +4329,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -4231,7 +4344,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -4247,7 +4361,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -4258,8 +4373,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -4270,7 +4399,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -4281,8 +4411,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -4298,7 +4442,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -4313,7 +4458,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -4325,7 +4471,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -4339,7 +4486,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -4864,12 +5012,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -5449,7 +5609,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -5462,7 +5622,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -5792,7 +5952,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -5804,7 +5964,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -5813,7 +5973,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -5825,7 +5986,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -5841,7 +6003,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -5855,7 +6018,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -5871,7 +6035,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -5882,8 +6047,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -5894,7 +6073,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -5905,8 +6085,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -5922,7 +6116,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -5937,7 +6132,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -5949,7 +6145,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -5963,7 +6160,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -6437,6 +6635,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -6468,6 +6673,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -6550,6 +6762,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -7084,7 +7300,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -7097,7 +7313,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -7427,7 +7643,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -7439,7 +7655,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -7448,7 +7664,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -7460,7 +7677,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -7476,7 +7694,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -7490,7 +7709,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -7506,7 +7726,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -7517,8 +7738,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -7529,7 +7764,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -7540,8 +7776,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -7557,7 +7807,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -7572,7 +7823,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -7584,7 +7836,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -7598,7 +7851,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -8123,12 +8377,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -8708,7 +8974,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -8721,7 +8987,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -9051,7 +9317,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -9063,7 +9329,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -9072,7 +9338,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -9084,7 +9351,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -9100,7 +9368,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -9114,7 +9383,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -9130,7 +9400,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -9141,8 +9412,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -9153,7 +9438,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -9164,8 +9450,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -9181,7 +9481,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -9196,7 +9497,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -9208,7 +9510,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -9222,7 +9525,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -9696,6 +10000,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -9727,6 +10038,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -9809,6 +10127,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -10343,7 +10665,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -10356,7 +10678,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -10686,7 +11008,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -10698,7 +11020,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -10707,7 +11029,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -10719,7 +11042,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -10735,7 +11059,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -10749,7 +11074,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -10765,7 +11091,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -10776,8 +11103,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -10788,7 +11129,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -10799,8 +11141,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -10816,7 +11172,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -10831,7 +11188,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -10843,7 +11201,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -10857,7 +11216,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -11383,12 +11743,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -11968,7 +12340,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -11981,7 +12353,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -12311,7 +12683,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -12323,7 +12695,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -12332,7 +12704,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -12344,7 +12717,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -12360,7 +12734,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -12374,7 +12749,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -12390,7 +12766,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -12401,8 +12778,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -12413,7 +12804,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -12424,8 +12816,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -12441,7 +12847,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -12456,7 +12863,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -12468,7 +12876,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -12482,7 +12891,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -12957,6 +13367,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -12988,6 +13405,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -13070,6 +13494,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -13604,7 +14032,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -13617,7 +14045,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -13947,7 +14375,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -13959,7 +14387,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -13968,7 +14396,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -13980,7 +14409,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -13996,7 +14426,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -14010,7 +14441,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -14026,7 +14458,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -14037,8 +14470,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -14049,7 +14496,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -14060,8 +14508,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -14077,7 +14539,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -14092,7 +14555,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -14104,7 +14568,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -14118,7 +14583,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -14644,12 +15110,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -15229,7 +15707,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -15242,7 +15720,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -15572,7 +16050,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -15584,7 +16062,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -15593,7 +16071,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -15605,7 +16084,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -15621,7 +16101,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -15635,7 +16116,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -15651,7 +16133,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -15662,8 +16145,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -15674,7 +16171,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -15685,8 +16183,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -15702,7 +16214,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -15717,7 +16230,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -15729,7 +16243,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -15743,7 +16258,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -16218,6 +16734,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -16249,6 +16772,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -16331,6 +16861,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -16865,7 +17399,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -16878,7 +17412,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -17208,7 +17742,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -17220,7 +17754,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -17229,7 +17763,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -17241,7 +17776,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -17257,7 +17793,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -17271,7 +17808,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -17287,7 +17825,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -17298,8 +17837,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -17310,7 +17863,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -17321,8 +17875,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -17338,7 +17906,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -17353,7 +17922,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -17365,7 +17935,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -17379,7 +17950,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -17905,12 +18477,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -18490,7 +19074,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -18503,7 +19087,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -18833,7 +19417,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -18845,7 +19429,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -18854,7 +19438,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -18866,7 +19451,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -18882,7 +19468,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -18896,7 +19483,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -18912,7 +19500,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -18923,8 +19512,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -18935,7 +19538,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -18946,8 +19550,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -18963,7 +19581,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -18978,7 +19597,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -18990,7 +19610,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -19004,7 +19625,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -19479,6 +20101,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -19510,6 +20139,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation
@@ -19592,6 +20228,10 @@
 | CREATE RULE line_break AS ON INSERT TO app.v WHERE new.id < 0 DO ALSO INSERT INTO app.log VALUES (new.id, E'line\nbreak');
 | CREATE RULE switched_off AS ON DELETE TO app.t DO ALSO NOTIFY z;
 | ALTER TABLE app.t DISABLE RULE switched_off;
+| CREATE RULE always AS ON DELETE TO app.t DO ALSO NOTIFY a;
+| ALTER TABLE app.t ENABLE ALWAYS RULE always;
+| CREATE RULE replica AS ON DELETE TO app.t DO ALSO NOTIFY r;
+| ALTER TABLE app.t ENABLE REPLICA RULE replica;
 |
 < ok 0 -
 > query
@@ -20152,7 +20792,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -20165,7 +20805,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -20500,7 +21140,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -20512,7 +21152,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -20521,7 +21161,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -20533,7 +21174,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -20549,7 +21191,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -20563,7 +21206,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -20579,7 +21223,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -20590,8 +21235,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -20602,7 +21261,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -20613,8 +21273,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -20630,7 +21304,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -20645,7 +21320,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -20657,7 +21333,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -20671,7 +21348,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -21197,12 +21875,24 @@
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
 |   VALUES (new.id, new.s);
 |
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS RULE "always";
+|
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
 |
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+|
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA RULE "replica";
 |
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -21808,7 +22498,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -21821,7 +22511,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -22156,7 +22846,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -22168,7 +22858,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 < row
 : string
@@ -22177,7 +22867,8 @@
 | O dd"T
 : string
 | DO WHERE "x
-: bool true
+: string
+| O
 : string
 | CREATE RULE "DO WHERE ""x" AS
 |     ON INSERT TO app."O dd""T"
@@ -22189,7 +22880,8 @@
 | log
 : string
 | begins_with_case
-: bool true
+: string
+| O
 : string
 | CREATE RULE begins_with_case AS
 |     ON INSERT TO app.log
@@ -22205,7 +22897,8 @@
 | log
 : string
 | set_operation
-: bool true
+: string
+| O
 : string
 | CREATE RULE set_operation AS
 |     ON DELETE TO app.log DO ( SELECT 1 AS "?column?"
@@ -22219,7 +22912,8 @@
 | log
 : string
 | with_query
-: bool true
+: string
+| O
 : string
 | CREATE RULE with_query AS
 |     ON UPDATE TO app.log DO  WITH w AS (
@@ -22235,7 +22929,8 @@
 | t
 : string
 | also
-: bool true
+: string
+| O
 : string
 | CREATE RULE also AS
 |     ON INSERT TO app.t DO  INSERT INTO app.log (id, s)
@@ -22246,8 +22941,22 @@
 : string
 | t
 : string
+| always
+: string
+| A
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
+| app
+: string
+| t
+: string
 | nothing
-: bool true
+: string
+| O
 : string
 | CREATE RULE nothing AS
 |     ON DELETE TO app.t DO INSTEAD NOTHING;
@@ -22258,7 +22967,8 @@
 | t
 : string
 | notify_only
-: bool true
+: string
+| O
 : string
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
@@ -22269,8 +22979,22 @@
 : string
 | t
 : string
+| replica
+: string
+| R
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
+< row
+: string
+| app
+: string
+| t
+: string
 | several
-: bool true
+: string
+| O
 : string
 | CREATE RULE several AS
 |     ON INSERT TO app.t
@@ -22286,7 +23010,8 @@
 | t
 : string
 | split_words
-: bool true
+: string
+| O
 : string
 | CREATE RULE split_words AS
 |     ON UPDATE TO app.t
@@ -22301,7 +23026,8 @@
 | t
 : string
 | switched_off
-: bool false
+: string
+| D
 : string
 | CREATE RULE switched_off AS
 |     ON DELETE TO app.t DO
@@ -22313,7 +23039,8 @@
 | v
 : string
 | line_break
-: bool true
+: string
+| O
 : string
 | CREATE RULE line_break AS
 |     ON INSERT TO app.v
@@ -22327,7 +23054,8 @@
 | v
 : string
 | view_insert
-: bool true
+: string
+| O
 : string
 | CREATE RULE view_insert AS
 |     ON INSERT TO app.v DO INSTEAD  INSERT INTO app.t (id, s)
@@ -22802,6 +23530,13 @@
 |   VALUES (new.id, new.s);
 < row
 : string
+| always
+: string
+| CREATE RULE always AS
+|     ON DELETE TO app.t DO
+|  NOTIFY a;
+< row
+: string
 | begins_with_case
 : string
 | CREATE RULE begins_with_case AS
@@ -22833,6 +23568,13 @@
 | CREATE RULE notify_only AS
 |     ON DELETE TO app.t DO
 |  NOTIFY y;
+< row
+: string
+| replica
+: string
+| CREATE RULE replica AS
+|     ON DELETE TO app.t DO
+|  NOTIFY r;
 < row
 : string
 | set_operation

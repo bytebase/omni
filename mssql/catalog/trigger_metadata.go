@@ -47,7 +47,11 @@ func TriggerParts(statement string) (trigger *metadata.TriggerMetadata, ok bool)
 		trigger.Clauses = append(trigger.Clauses, notForReplication)
 	}
 	for i := events; i < end; i++ {
-		trigger.Event += word(i)
+		if word(i) == "," {
+			trigger.Event += " OR "
+		} else {
+			trigger.Event += word(i)
+		}
 	}
 	trigger.Body = strings.TrimSpace(statement[tokens[as].End:])
 	return trigger, true
@@ -85,7 +89,7 @@ func triggerStatement(schema, relation string, trigger *metadata.TriggerMetadata
 			b.WriteString("\n" + clause)
 		}
 	}
-	b.WriteString("\n" + trigger.GetTiming() + " " + strings.ReplaceAll(trigger.GetEvent(), ",", ", "))
+	b.WriteString("\n" + trigger.GetTiming() + " " + strings.NewReplacer(" OR ", ", ", ",", ", ").Replace(trigger.GetEvent()))
 	if slices.Contains(trigger.GetClauses(), notForReplication) {
 		b.WriteString("\n" + notForReplication)
 	}

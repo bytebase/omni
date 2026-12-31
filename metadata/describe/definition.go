@@ -81,7 +81,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		{strip: clearField[*tablepb]("exclude_constraints"), text: plainConstraints("EXCLUDE", table.GetExcludeConstraints())},
 		{strip: clearField[*tablepb]("partitions"), text: plainPartitions(table.GetPartitions())},
 		{strip: clearField[*tablepb]("rules"), text: plainRules(table.GetRules())},
-		{strip: func(table *tablepb) { each(table.GetRules(), enableRule) }, text: disabledRules(table.GetRules())},
+		{strip: func(table *tablepb) { each(table.GetRules(), enableRule) }, text: ruleStates(table.GetRules())},
 		{strip: clearField[*tablepb]("comment"), text: plainFact("COMMENT", table.GetComment())},
 		{strip: clearField[*tablepb]("owner"), text: plainFact("OWNER", table.GetOwner())},
 		{strip: func(table *tablepb) { each(table.GetIndexes(), func(i *metadata.IndexMetadata) { i.Visible = true }) }, text: invisibleIndexes(d.engine, table.GetIndexes())},
@@ -108,7 +108,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	on := qualify(schemaName, view.GetName())
 	parts := []extra[*viewpb]{
 		{strip: clearField[*viewpb]("rules"), text: plainRules(view.GetRules())},
-		{strip: func(view *viewpb) { each(view.GetRules(), enableRule) }, text: disabledRules(view.GetRules())},
+		{strip: func(view *viewpb) { each(view.GetRules(), enableRule) }, text: ruleStates(view.GetRules())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
 		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		// The columns are the only schema left of a view whose definition is
@@ -309,6 +309,9 @@ func plainTriggers(on string, triggers []*metadata.TriggerMetadata) string {
 		}
 		if trigger.GetDisabled() {
 			body += "\nDISABLED"
+		}
+		if trigger.GetEnableMode() != "" {
+			body += "\nENABLED " + trigger.GetEnableMode()
 		}
 		context := createdWith("sql_mode", trigger.GetSqlMode(), "character_set_client", trigger.GetCharacterSetClient(), "collation_connection", trigger.GetCollationConnection())
 		return join(body, context, extensionMember(trigger.GetSkipDump()))
@@ -521,6 +524,9 @@ func plainEventTrigger(trigger *metadata.EventTriggerMetadata) string {
 	if !trigger.GetEnabled() {
 		definition += "\nDISABLED"
 	}
+	if trigger.GetEnableMode() != "" {
+		definition += "\nENABLED " + trigger.GetEnableMode()
+	}
 	return definition
 }
 
@@ -631,18 +637,23 @@ func partitionNotNullComments(constraints []*metadata.NotNullConstraintMetadata)
 	})
 }
 
-// disabledRules names the rules that are switched off. Only PostgreSQL syncs
-// rules, and it reads whether each one is enabled.
-func disabledRules(rules []*metadata.RuleMetadata) string {
+// ruleStates names the rules that are switched off or have another state than the
+// one a rule is created in. Only PostgreSQL syncs rules, and it reads the state
+// of each one.
+func ruleStates(rules []*metadata.RuleMetadata) string {
 	return list(rules, "\n", func(rule *metadata.RuleMetadata) string {
-		if rule.GetIsEnabled() {
+		switch {
+		case !rule.GetIsEnabled():
+			return fmt.Sprintf("RULE %s DISABLED", ident(rule.GetName()))
+		case rule.GetEnableMode() != "":
+			return fmt.Sprintf("RULE %s ENABLED %s", ident(rule.GetName()), rule.GetEnableMode())
+		default:
 			return ""
 		}
-		return fmt.Sprintf("RULE %s DISABLED", ident(rule.GetName()))
 	})
 }
 
-func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled = true }
+func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled, rule.EnableMode = true, "" }
 
 // plainSnowflake states what only Snowflake states of an object.
 func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {

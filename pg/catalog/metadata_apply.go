@@ -1056,11 +1056,11 @@ func applyEventTriggerDiffs(result *metadatapb.DatabaseSchemaMetadata, catBefore
 
 func eventTriggerToProto(catAfter *Catalog, toEvt *EventTrigger, previous *metadatapb.EventTriggerMetadata) *metadatapb.EventTriggerMetadata {
 	out := &metadatapb.EventTriggerMetadata{
-		Name:    toEvt.Name,
-		Event:   toEvt.EventName,
-		Tags:    slices.Clone(toEvt.Tags),
-		Enabled: toEvt.Enabled != 'D',
+		Name:  toEvt.Name,
+		Event: toEvt.EventName,
+		Tags:  slices.Clone(toEvt.Tags),
 	}
+	out.Enabled, out.EnableMode = FiringState(toEvt.Enabled)
 	if catAfter != nil {
 		if up := catAfter.userProcs[toEvt.FuncOID]; up != nil {
 			if up.Schema != nil {
@@ -3623,7 +3623,8 @@ func triggerToProto(cat *Catalog, schemaName, tableName string, trig *Trigger) *
 	if !ok {
 		return &metadatapb.TriggerMetadata{Name: trig.Name, Body: statement}
 	}
-	trigger.Disabled = trig.Enabled == 'D'
+	enabled, mode := FiringState(trig.Enabled)
+	trigger.Disabled, trigger.EnableMode = !enabled, mode
 	return trigger
 }
 
@@ -4262,13 +4263,15 @@ func ruleToProto(cat *Catalog, r *Rule) *metadatapb.RuleMetadata {
 	default:
 		action = "(" + strings.Join(actionsSQL, "; ") + ")"
 	}
+	enabled, mode := FiringState(r.Mode)
 	return &metadatapb.RuleMetadata{
-		Name:      r.Name,
-		Event:     ruleEventKeyword(r.Event),
-		Condition: cat.deparseRuleWhere(r),
-		Action:    action,
-		IsInstead: r.Instead,
-		IsEnabled: normalizeRuleMode(r.Mode) != 'D',
+		Name:       r.Name,
+		Event:      ruleEventKeyword(r.Event),
+		Condition:  cat.deparseRuleWhere(r),
+		Action:     action,
+		IsInstead:  r.Instead,
+		IsEnabled:  enabled,
+		EnableMode: mode,
 	}
 }
 

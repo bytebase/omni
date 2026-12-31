@@ -3663,7 +3663,7 @@ type TriggerMetadata struct {
 	// The name of the trigger.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// The events that fire the trigger, such as INSERT, or INSERT OR UPDATE OF a, b.
-	// SQL Server separates them with a comma.
+	// An older sync of SQL Server separated them with a comma.
 	Event string `protobuf:"bytes,3,opt,name=event,proto3" json:"event,omitempty"`
 	// The timing of when the trigger fires, such as BEFORE or AFTER.
 	Timing string `protobuf:"bytes,4,opt,name=timing,proto3" json:"timing,omitempty"`
@@ -3688,7 +3688,11 @@ type TriggerMetadata struct {
 	// Its rarer clauses, as the statement writes them, each one entry: DEFERRABLE
 	// INITIALLY DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle,
 	// WITH EXECUTE AS and NOT FOR REPLICATION of SQL Server.
-	Clauses       []string `protobuf:"bytes,16,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	Clauses []string `protobuf:"bytes,16,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	// PostgreSQL's mode of a trigger that a session applying replicated changes
+	// fires too (ALWAYS), or that only such a session does (REPLICA), as ALTER
+	// TABLE states it. Empty for any other trigger.
+	EnableMode    string `protobuf:"bytes,17,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3821,6 +3825,13 @@ func (x *TriggerMetadata) GetClauses() []string {
 	return nil
 }
 
+func (x *TriggerMetadata) GetEnableMode() string {
+	if x != nil {
+		return x.EnableMode
+	}
+	return ""
+}
+
 // RuleMetadata is the metadata for PostgreSQL rules.
 type RuleMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -3841,7 +3852,9 @@ type RuleMetadata struct {
 	// be relied on. No sync writes it. Every reader takes the parts from it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-	Definition    string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
+	Definition string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
+	// ALWAYS or REPLICA, as in TriggerMetadata.
+	EnableMode    string `protobuf:"bytes,8,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3922,6 +3935,13 @@ func (x *RuleMetadata) GetIsEnabled() bool {
 func (x *RuleMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
+	}
+	return ""
+}
+
+func (x *RuleMetadata) GetEnableMode() string {
+	if x != nil {
+		return x.EnableMode
 	}
 	return ""
 }
@@ -9754,7 +9774,9 @@ type EventTriggerMetadata struct {
 	// The comment on the event trigger.
 	Comment string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
 	// Skip dump flag (for extension-owned triggers).
-	SkipDump      bool `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	SkipDump bool `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	// ALWAYS or REPLICA, as in TriggerMetadata.
+	EnableMode    string `protobuf:"bytes,10,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9851,6 +9873,13 @@ func (x *EventTriggerMetadata) GetSkipDump() bool {
 		return x.SkipDump
 	}
 	return false
+}
+
+func (x *EventTriggerMetadata) GetEnableMode() string {
+	if x != nil {
+		return x.EnableMode
+	}
+	return ""
 }
 
 // ForeignKeyMetadata is the metadata for foreign keys.
@@ -10365,7 +10394,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bunlogged\x18\x14 \x01(\bR\bunlogged\x12&\n" +
 	"\x0fnode_cache_size\x18\x15 \x01(\tR\rnodeCacheSize\x12\x18\n" +
 	"\avirtual\x18\x16 \x01(\bR\avirtual\x12\x18\n" +
-	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xbf\x03\n" +
+	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xe0\x03\n" +
 	"\x0fTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x16\n" +
@@ -10381,7 +10410,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x05level\x18\f \x01(\tR\x05level\x12\x1c\n" +
 	"\tcondition\x18\r \x01(\tR\tcondition\x12 \n" +
 	"\vreferencing\x18\x0e \x01(\tR\vreferencing\x12\x18\n" +
-	"\aclauses\x18\x10 \x03(\tR\aclausesJ\x04\b\x02\x10\x03J\x04\b\x0f\x10\x10R\aoptions\"\xd0\x01\n" +
+	"\aclauses\x18\x10 \x03(\tR\aclauses\x12\x1f\n" +
+	"\venable_mode\x18\x11 \x01(\tR\n" +
+	"enableModeJ\x04\b\x02\x10\x03J\x04\b\x0f\x10\x10R\aoptions\"\xf1\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +
@@ -10393,7 +10424,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\"\n" +
 	"\n" +
 	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
-	"definition\"\xc0\x03\n" +
+	"definition\x12\x1f\n" +
+	"\venable_mode\x18\b \x01(\tR\n" +
+	"enableMode\"\xc0\x03\n" +
 	"\fTaskMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -11040,7 +11073,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06schema\x18\x02 \x01(\tR\x06schema\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\tR\aversion\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\x97\x02\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\"\xb8\x02\n" +
 	"\x14EventTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x12\n" +
@@ -11052,7 +11085,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
-	"\tskip_dump\x18\t \x01(\bR\bskipDump\"\xe0\x04\n" +
+	"\tskip_dump\x18\t \x01(\bR\bskipDump\x12\x1f\n" +
+	"\venable_mode\x18\n" +
+	" \x01(\tR\n" +
+	"enableMode\"\xe0\x04\n" +
 	"\x12ForeignKeyMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12+\n" +

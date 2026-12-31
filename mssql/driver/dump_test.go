@@ -117,7 +117,7 @@ GO
 		}
 		for _, table := range schema.Tables {
 			for _, trigger := range table.Triggers {
-				if trigger.Timing != "INSTEAD OF" || trigger.Event != "INSERT,DELETE" {
+				if trigger.Timing != "INSTEAD OF" || trigger.Event != "INSERT OR DELETE" {
 					t.Errorf("the encrypted trigger is %s %s", trigger.Timing, trigger.Event)
 				}
 			}

@@ -390,7 +390,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -403,7 +403,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -685,7 +685,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -697,7 +697,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -1530,7 +1530,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -1543,7 +1543,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -1825,7 +1825,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -1837,7 +1837,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -2673,7 +2673,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -2686,7 +2686,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -2968,7 +2968,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -2980,7 +2980,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -3813,7 +3813,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3826,7 +3826,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -4108,7 +4108,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -4120,7 +4120,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -4956,7 +4956,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -4969,7 +4969,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -5251,7 +5251,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -5263,7 +5263,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -6096,7 +6096,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -6109,7 +6109,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -6391,7 +6391,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -6403,7 +6403,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -7239,7 +7239,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -7252,7 +7252,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -7534,7 +7534,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -7546,7 +7546,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -8379,7 +8379,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -8392,7 +8392,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -8674,7 +8674,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -8686,7 +8686,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -9524,7 +9524,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -9537,7 +9537,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -9819,7 +9819,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -9831,7 +9831,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -10664,7 +10664,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -10677,7 +10677,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -10959,7 +10959,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -10971,7 +10971,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -11807,7 +11807,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -11820,7 +11820,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -12102,7 +12102,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -12114,7 +12114,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -12947,7 +12947,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -12960,7 +12960,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -13242,7 +13242,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -13254,7 +13254,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -14090,7 +14090,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -14103,7 +14103,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -14385,7 +14385,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -14397,7 +14397,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -15230,7 +15230,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -15243,7 +15243,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -15525,7 +15525,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -15537,7 +15537,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -16373,7 +16373,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -16386,7 +16386,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -16668,7 +16668,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -16680,7 +16680,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -17513,7 +17513,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -17526,7 +17526,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -17808,7 +17808,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -17820,7 +17820,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -18656,7 +18656,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -18669,7 +18669,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -18951,7 +18951,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -18963,7 +18963,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -19796,7 +19796,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -19809,7 +19809,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -20091,7 +20091,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -20103,7 +20103,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -20939,7 +20939,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -20952,7 +20952,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -21234,7 +21234,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -21246,7 +21246,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -22079,7 +22079,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -22092,7 +22092,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -22374,7 +22374,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -22386,7 +22386,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -23222,7 +23222,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -23235,7 +23235,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -23517,7 +23517,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -23529,7 +23529,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -24362,7 +24362,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -24375,7 +24375,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -24657,7 +24657,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -24669,7 +24669,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -25505,7 +25505,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -25518,7 +25518,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -25800,7 +25800,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -25812,7 +25812,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -26645,7 +26645,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -26658,7 +26658,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -26940,7 +26940,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -26952,7 +26952,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -27788,7 +27788,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -27801,7 +27801,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -28083,7 +28083,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -28095,7 +28095,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -28928,7 +28928,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -28941,7 +28941,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -29223,7 +29223,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -29235,7 +29235,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -30071,7 +30071,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -30084,7 +30084,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -30366,7 +30366,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -30378,7 +30378,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -31211,7 +31211,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -31224,7 +31224,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -31506,7 +31506,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -31518,7 +31518,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -32354,7 +32354,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -32367,7 +32367,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -32649,7 +32649,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -32661,7 +32661,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -33494,7 +33494,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -33507,7 +33507,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -33789,7 +33789,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -33801,7 +33801,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -34637,7 +34637,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -34650,7 +34650,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -34932,7 +34932,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -34944,7 +34944,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -35777,7 +35777,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -35790,7 +35790,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -36072,7 +36072,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -36084,7 +36084,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -36922,7 +36922,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -36935,7 +36935,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -37217,7 +37217,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -37229,7 +37229,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -38062,7 +38062,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -38075,7 +38075,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -38357,7 +38357,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -38369,7 +38369,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -39205,7 +39205,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -39218,7 +39218,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -39500,7 +39500,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -39512,7 +39512,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -40345,7 +40345,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -40358,7 +40358,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -40640,7 +40640,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -40652,7 +40652,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -41488,7 +41488,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -41501,7 +41501,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -41783,7 +41783,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -41795,7 +41795,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -42638,7 +42638,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -42651,7 +42651,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -42933,7 +42933,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -42945,7 +42945,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -43778,7 +43778,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -43791,7 +43791,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -44073,7 +44073,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -44085,7 +44085,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -44921,7 +44921,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -44934,7 +44934,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -45216,7 +45216,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -45228,7 +45228,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -46061,7 +46061,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -46074,7 +46074,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -46356,7 +46356,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -46368,7 +46368,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -47204,7 +47204,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -47217,7 +47217,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -47499,7 +47499,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -47511,7 +47511,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -48344,7 +48344,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -48357,7 +48357,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -48639,7 +48639,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -48651,7 +48651,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -49487,7 +49487,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -49500,7 +49500,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -49782,7 +49782,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -49794,7 +49794,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -50627,7 +50627,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -50640,7 +50640,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -50922,7 +50922,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -50934,7 +50934,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -51772,7 +51772,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -51785,7 +51785,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -52067,7 +52067,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -52079,7 +52079,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -52912,7 +52912,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -52925,7 +52925,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -53207,7 +53207,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -53219,7 +53219,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -54055,7 +54055,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -54068,7 +54068,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -54350,7 +54350,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -54362,7 +54362,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -55195,7 +55195,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -55208,7 +55208,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -55490,7 +55490,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -55502,7 +55502,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -56338,7 +56338,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -56351,7 +56351,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -56633,7 +56633,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -56645,7 +56645,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -57478,7 +57478,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -57491,7 +57491,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -57773,7 +57773,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -57785,7 +57785,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -58621,7 +58621,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -58634,7 +58634,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -58916,7 +58916,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -58928,7 +58928,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -59761,7 +59761,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -59774,7 +59774,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -60056,7 +60056,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -60068,7 +60068,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -60904,7 +60904,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -60917,7 +60917,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -61199,7 +61199,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -61211,7 +61211,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -62044,7 +62044,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -62057,7 +62057,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -62339,7 +62339,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -62351,7 +62351,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -63187,7 +63187,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -63200,7 +63200,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -63482,7 +63482,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -63494,7 +63494,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -64327,7 +64327,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -64340,7 +64340,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -64622,7 +64622,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -64634,7 +64634,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -65470,7 +65470,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -65483,7 +65483,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -65765,7 +65765,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -65777,7 +65777,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -66610,7 +66610,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -66623,7 +66623,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -66905,7 +66905,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -66917,7 +66917,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -67753,7 +67753,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -67766,7 +67766,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -68048,7 +68048,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -68060,7 +68060,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -68893,7 +68893,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -68906,7 +68906,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -69188,7 +69188,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -69200,7 +69200,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -70036,7 +70036,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -70049,7 +70049,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -70331,7 +70331,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -70343,7 +70343,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -71176,7 +71176,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -71189,7 +71189,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -71471,7 +71471,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -71483,7 +71483,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -72319,7 +72319,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -72332,7 +72332,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -72614,7 +72614,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -72626,7 +72626,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -73459,7 +73459,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -73472,7 +73472,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -73754,7 +73754,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -73766,7 +73766,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -74602,7 +74602,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -74615,7 +74615,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -74897,7 +74897,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -74909,7 +74909,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -75742,7 +75742,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -75755,7 +75755,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -76037,7 +76037,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -76049,7 +76049,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -76885,7 +76885,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -76898,7 +76898,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -77180,7 +77180,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -77192,7 +77192,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -78025,7 +78025,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -78038,7 +78038,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -78320,7 +78320,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -78332,7 +78332,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -79170,7 +79170,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -79183,7 +79183,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -79465,7 +79465,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -79477,7 +79477,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -80310,7 +80310,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -80323,7 +80323,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -80605,7 +80605,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -80617,7 +80617,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -81453,7 +81453,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -81466,7 +81466,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -81748,7 +81748,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -81760,7 +81760,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -82593,7 +82593,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -82606,7 +82606,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -82888,7 +82888,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -82900,7 +82900,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -83736,7 +83736,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -83749,7 +83749,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 > query
 |
@@ -84031,7 +84031,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -84043,7 +84043,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
