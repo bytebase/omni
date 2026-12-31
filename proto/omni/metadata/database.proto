@@ -849,8 +849,8 @@ message StreamMetadata {
 // TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
 // materialized view and a window view, which engine tells apart.
 message TableMetadata {
-  reserved 13, 14, 52, 58, 59, 61;
-  reserved "partition_all_by", "clickhouse", "hive", "location";
+  reserved 13, 14, 52, 57, 58, 59, 60, 61;
+  reserved "partition_all_by", "clickhouse", "hive", "location", "layout", "databricks";
 
   string name = 1;
 
@@ -989,13 +989,6 @@ message TableMetadata {
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 56;
 
-  // How the engine lays the table out (Databricks).
-  TableLayoutMetadata layout = 57;
-
-  // What only Databricks states of the table. Unset when the sync could not read
-  // it, and for a table nothing creates.
-  DatabricksTableMetadata databricks = 60;
-
   // The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
   // of StarRocks and Doris; DICTIONARY, MATERIALIZED VIEW and WINDOW VIEW of
   // ClickHouse.
@@ -1007,6 +1000,7 @@ message TableMetadata {
 
   // What the CREATE says beyond the other fields, such as:
   //   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
+  //   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
   repeated string clauses = 64;
@@ -1016,91 +1010,10 @@ message TableMetadata {
   string query = 66;
 
   // The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
-  // PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Doris, Hive and
-  // StarRocks), without the partitions, which are in partitions. CockroachDB's
-  // PARTITION ALL BY holds them.
+  // PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Databricks, Doris,
+  // Hive and StarRocks), without the partitions, which are in partitions.
+  // CockroachDB's PARTITION ALL BY holds them.
   string partition_by = 67;
-}
-
-// TableLayoutMetadata is how an engine lays out a table or a materialized view:
-// what follows the columns in the statement that creates it. A renderer writes
-// the statement from these parts; no field holds the statement.
-message TableLayoutMetadata {
-  reserved 1, 2, 4, 5, 7;
-  reserved "sort_columns", "key_model", "key_columns", "auto_partition", "distribution";
-
-  // What PARTITION BY partitions by, as SQL: the clause without the words and
-  // without its partitions, such as `a`, `b` for a list of columns. The partitions
-  // are in TableMetadata.partitions. Empty for a table that is not partitioned.
-  string partition_by = 3;
-
-  // The table's properties, by name: TBLPROPERTIES of Databricks, without
-  // the ones the engine keeps for itself.
-  map<string, string> properties = 6;
-}
-
-// DatabricksTableMetadata is what only Databricks states of a table, a view, a
-// materialized view or a streaming table. Names are unquoted unless a field says
-// it holds SQL.
-message DatabricksTableMetadata {
-  reserved 2 to 4, 6, 9 to 10;
-  reserved "options", "partition_columns", "cluster_columns", "location", "properties", "constraints";
-
-  // The format a table is stored in (USING), such as DELTA, ICEBERG or PARQUET.
-  // Empty for a view, and where the server states none.
-  string format = 1;
-
-  // The options of the format's reader (OPTIONS), by name.
-  map<string, string> reader_options = 15;
-
-  // Whether the service chooses what the table is clustered by (CLUSTER BY
-  // AUTO).
-  bool cluster_by_auto = 5;
-
-  // The collation of the columns that state none (DEFAULT COLLATION).
-  string collation = 7;
-
-  // The function that decides which rows a user sees (WITH ROW FILTER).
-  DatabricksPolicyMetadata row_filter = 8;
-
-  // How a view follows the schema of what it reads (WITH SCHEMA), such as
-  // BINDING or EVOLUTION.
-  string schema_mode = 11;
-
-  // Whether the view is a metric view, whose definition is YAML.
-  bool metric_view = 12;
-
-  // Whether the materialized view is a streaming table.
-  bool streaming_table = 13;
-
-  // Whether a materialized view is refreshed from what changed (REFRESH POLICY),
-  // such as INCREMENTAL STRICT. When it is refreshed is in
-  // MaterializedViewMetadata.refresh.
-  string refresh_policy = 14;
-
-  // What a streaming table or a materialized view expects of its rows, each as
-  // SQL, such as CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION DROP ROW.
-  repeated string expectations = 16;
-}
-
-// DatabricksPolicyMetadata is a function that masks a column or filters rows.
-message DatabricksPolicyMetadata {
-  // The function's full name: its catalog, schema and name, with a dot between.
-  // Unity Catalog allows no dot in one.
-  string function = 1;
-
-  // What the function reads, as SQL: a column, such as `a`, or a literal. A mask
-  // reads the column it is on before these.
-  repeated string arguments = 2;
-}
-
-message DatabricksColumnMetadata {
-  // The column's type as SQL. It holds what ColumnMetadata.type leaves out: the
-  // collation of every string, and the comments and NOT NULL of nested fields.
-  string type = 1;
-
-  // The function that hides the column's values (MASK).
-  DatabricksPolicyMetadata mask = 2;
 }
 
 // InterleaveMetadata is a Spanner table's INTERLEAVE clause.
@@ -1224,8 +1137,8 @@ message ExcludeConstraintMetadata {
 // PostgreSQL and CockroachDB, and an external table of Databricks, Hive,
 // OceanBase and Snowflake. A field that TableMetadata has too means the same.
 message ExternalTableMetadata {
-  reserved 14, 17;
-  reserved "create_options", "hive";
+  reserved 14, 17, 18, 21;
+  reserved "create_options", "hive", "layout", "databricks";
 
   string name = 1;
 
@@ -1279,20 +1192,14 @@ message ExternalTableMetadata {
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 16;
 
-  // What only Databricks states of the table, as TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 18;
-
-  // How the engine lays the table out, as TableMetadata.layout.
-  TableLayoutMetadata layout = 21;
-
   // TABLE for one that Hive stored as external, and that only CREATE TABLE makes,
   // as it has a constraint that CREATE EXTERNAL TABLE refuses.
   string kind = 23;
 
-  // As TableMetadata.clauses, but for the location (Hive).
+  // As TableMetadata.clauses, but for the location (Databricks and Hive).
   repeated string clauses = 24;
 
-  // As TableMetadata.partition_by (Hive).
+  // As TableMetadata.partition_by (Databricks and Hive).
   string partition_by = 26;
 }
 
@@ -1385,8 +1292,8 @@ message TablePartitionMetadata {
 
 // ColumnMetadata is a column.
 message ColumnMetadata {
-  reserved 4, 5, 11, 12, 42, 43;
-  reserved "clickhouse", "aggregation";
+  reserved 4, 5, 11, 12, 42, 43, 45;
+  reserved "clickhouse", "aggregation", "databricks";
 
   string name = 1;
 
@@ -1489,7 +1396,8 @@ message ColumnMetadata {
   string not_null_constraint_comment = 38;
 
   // Such as CODEC(ZSTD(1)) or SETTINGS (n = 1) of ClickHouse, SUM of an aggregate
-  // table of StarRocks and Doris, or CONSTRAINT `c` NOT NULL ENABLE RELY of Hive.
+  // table of StarRocks and Doris, MASK `s`.`f` of Databricks, or CONSTRAINT `c` NOT
+  // NULL ENABLE RELY of Hive.
   repeated string clauses = 46;
 
   // The sequence of a Spanner identity column, as the parentheses after AS
@@ -1502,8 +1410,10 @@ message ColumnMetadata {
   // Whether a Snowflake identity column hands out its values in order (ORDER).
   bool identity_order = 41;
 
-  // What only Databricks states of the column.
-  DatabricksColumnMetadata databricks = 45;
+  // The type as the CREATE states it, with what type leaves out: the collation of
+  // every string, and the comments and NOT NULL of nested fields (Databricks).
+  // Empty for a column of a table the sync could not read.
+  string declared_type = 47;
 }
 
 // NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL partition.
@@ -1537,8 +1447,8 @@ message GenerationMetadata {
 
 // ViewMetadata is a view.
 message ViewMetadata {
-  reserved 14, 15, 17;
-  reserved "hive", "options", "definer";
+  reserved 14, 15, 16, 17, 22;
+  reserved "hive", "options", "definer", "layout", "databricks";
 
   string name = 1;
 
@@ -1584,18 +1494,12 @@ message ViewMetadata {
   // Whether its own conditions run before a query's (PostgreSQL).
   bool security_barrier = 20;
 
-  // Such as WITH SCHEMABINDING of SQL Server, TBLPROPERTIES ('k'='v') of Hive, or
-  // DEFINER = u of ClickHouse.
+  // Such as WITH SCHEMABINDING of SQL Server, TBLPROPERTIES ('k'='v') of Hive
+  // and Databricks, or DEFINER = u of ClickHouse.
   repeated string clauses = 21;
 
   // What only Snowflake states of the view.
   SnowflakeMetadata snowflake = 13;
-
-  // What only Databricks states of the view, as TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 16;
-
-  // The view's properties (Databricks).
-  TableLayoutMetadata layout = 22;
 }
 
 // MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
@@ -1623,8 +1527,8 @@ message DependencyColumn {
 // MaterializedViewMetadata is a materialized view. A field that TableMetadata has
 // too means the same.
 message MaterializedViewMetadata {
-  reserved 15, 19;
-  reserved "hive", "location";
+  reserved 13, 15, 16, 19;
+  reserved "hive", "location", "layout", "databricks";
 
   string name = 1;
 
@@ -1665,18 +1569,18 @@ message MaterializedViewMetadata {
   // What only Snowflake states of the view.
   SnowflakeMetadata snowflake = 12;
 
-  // How the engine lays the view's rows out, as TableMetadata.layout.
-  TableLayoutMetadata layout = 13;
-
-  // What only Databricks states of the materialized view or streaming table, as
-  // TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 16;
-
-  // As TableMetadata.clauses (Doris, Hive and StarRocks).
+  // As TableMetadata.clauses (Databricks, Doris, Hive and StarRocks).
   repeated string clauses = 22;
 
-  // Such as PARTITION BY `d` (Doris and StarRocks) or PARTITIONED ON (`d`) (Hive).
+  // Such as PARTITION BY `d` (Doris and StarRocks), PARTITIONED BY (`d`)
+  // (Databricks) or PARTITIONED ON (`d`) (Hive).
   string partition_by = 24;
+
+  // STREAMING TABLE (Databricks), or empty.
+  string kind = 20;
+
+  // Such as CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION DROP ROW (Databricks).
+  repeated string elements = 21;
 }
 
 // DependencyTable names a table that another object depends on.

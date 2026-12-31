@@ -92,8 +92,8 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 				continue
 			}
 			if err := addTable("MANAGED TABLE", table.GetName(), relation{
-				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
-				layout: table.GetLayout(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
+				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), clauses: table.GetClauses(),
+				partitionBy: table.GetPartitionBy(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
 			}); err != nil {
 				return "", err
 			}
@@ -103,8 +103,8 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 				continue
 			}
 			if err := addTable("EXTERNAL TABLE", table.GetName(), relation{
-				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
-				layout: table.GetLayout(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
+				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), clauses: table.GetClauses(),
+				partitionBy: table.GetPartitionBy(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
 				location: table.GetLocation(),
 			}); err != nil {
 				return "", err
@@ -126,7 +126,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			}
 			full := QualifiedName(catalog, name, view.GetName())
 			stmt, err := viewStatement(full, relation{
-				create: "CREATE VIEW", columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(), layout: view.GetLayout(), query: view.GetDefinition(),
+				create: "CREATE VIEW", columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), clauses: view.GetClauses(), query: view.GetDefinition(),
 			})
 			if err != nil {
 				return "", fmt.Errorf("view %s: %w", full, err)
@@ -137,14 +137,10 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if view.GetSkipDump() {
 				continue
 			}
-			create := "CREATE MATERIALIZED VIEW"
-			if view.GetDatabricks().GetStreamingTable() {
-				create = "CREATE STREAMING TABLE"
-			}
 			full := QualifiedName(catalog, name, view.GetName())
 			stmt, err := materializedViewStatement(full, relation{
-				create: create, columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(),
-				layout: view.GetLayout(), catalog: catalog, sortingKeys: view.GetSortingKeys(), indexes: view.GetIndexes(), foreignKeys: view.GetForeignKeys(),
+				create: "CREATE " + cmp.Or(view.GetKind(), "MATERIALIZED VIEW"), columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), elements: view.GetElements(), clauses: view.GetClauses(),
+				partitionBy: view.GetPartitionBy(), catalog: catalog, sortingKeys: view.GetSortingKeys(), indexes: view.GetIndexes(), foreignKeys: view.GetForeignKeys(),
 				refresh: view.GetRefresh(), query: view.GetDefinition(),
 			})
 			if err != nil {

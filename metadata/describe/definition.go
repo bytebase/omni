@@ -139,7 +139,7 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("MATERIALIZED VIEW %s AS\n%s", on, view.GetDefinition()), plainClauses(view.GetPartitionBy(), view.GetClauses()), engineFacts(view, "\n")), parts...)
+	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("%s %s AS\n%s", cmp.Or(view.GetKind(), "MATERIALIZED VIEW"), on, view.GetDefinition()), strings.Join(view.GetElements(), "\n"), plainClauses(view.GetPartitionBy(), view.GetClauses()), engineFacts(view, "\n")), parts...)
 }
 
 // program is a routine as its sync holds it.
@@ -769,7 +769,7 @@ func syncsNullability(e engine.Kind) bool {
 
 func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s %s", ident(column.GetName()), column.GetType())
+	fmt.Fprintf(&b, "%s %s", ident(column.GetName()), cmp.Or(column.GetDeclaredType(), column.GetType()))
 	if value := column.GetCharacterSet(); value != "" {
 		fmt.Fprintf(&b, " CHARACTER SET %s", value)
 	}
@@ -821,9 +821,6 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	if options := column.GetOptions(); len(options) > 0 {
 		b.WriteString(" " + plainFact("OPTIONS", strings.Join(options, ", ")))
 	}
-	if facts := engineFacts(column, ", "); facts != "" {
-		b.WriteString(" " + facts)
-	}
 	return b.String()
 }
 
@@ -836,61 +833,34 @@ func plainClauses(partitionBy string, clauses []string) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "location", "layout", "databricks", "refresh", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "refresh", "sql_security", "security_barrier")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {
 	m := object.ProtoReflect()
 	var facts []string
 	for _, name := range names {
-		switch field := m.Descriptor().Fields().ByName(name); {
-		case field == nil || !m.Has(field):
-		case field.Message() != nil && !field.IsMap():
-			facts = append(facts, messageFacts(m.Get(field).Message())...)
-		default:
+		if field := m.Descriptor().Fields().ByName(name); field != nil && m.Has(field) {
 			facts = append(facts, fieldFact(field, m.Get(field)))
 		}
 	}
 	return strings.Join(facts, separator)
 }
 
-func messageFacts(m protoreflect.Message) []string {
-	var facts []string
-	for i := range m.Descriptor().Fields().Len() {
-		if field := m.Descriptor().Fields().Get(i); m.Has(field) {
-			facts = append(facts, fieldFact(field, m.Get(field)))
-		}
-	}
-	return facts
-}
-
 func fieldFact(field protoreflect.FieldDescriptor, value protoreflect.Value) string {
 	label := strings.ToUpper(strings.ReplaceAll(string(field.Name()), "_", " "))
-	var values []string
 	switch {
-	case field.IsMap():
-		value.Map().Range(func(key protoreflect.MapKey, value protoreflect.Value) bool {
-			values = append(values, sqlString(key.String())+"="+sqlString(value.String()))
-			return true
-		})
-		slices.Sort(values)
 	case field.IsList():
+		var values []string
 		for i := range value.List().Len() {
-			values = append(values, factValue(field, value.List().Get(i)))
+			values = append(values, value.List().Get(i).String())
 		}
+		return plainFact(label, strings.Join(values, ", "))
 	case field.Kind() == protoreflect.BoolKind:
 		return label
 	default:
-		values = []string{factValue(field, value)}
+		return plainFact(label, value.String())
 	}
-	return plainFact(label, strings.Join(values, ", "))
-}
-
-func factValue(field protoreflect.FieldDescriptor, value protoreflect.Value) string {
-	if field.Message() != nil {
-		return "(" + strings.Join(messageFacts(value.Message()), ", ") + ")"
-	}
-	return value.String()
 }
 
 // plainIndex leaves visibility out: an engine whose sync never reads it would

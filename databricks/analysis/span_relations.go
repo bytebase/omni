@@ -452,7 +452,7 @@ func (r *relations) trace(resource analysis.ColumnResource) ([]column, error) {
 		own := resource
 		own.Column = c.GetName()
 		columns = append(columns, column{name: c.GetName(), qualifier: qualifier, value: value{
-			sources: analysis.ColumnSet{own: true}, plain: true, typ: readType(cmp.Or(c.GetDatabricks().GetType(), c.GetType())),
+			sources: analysis.ColumnSet{own: true}, plain: true, typ: readType(cmp.Or(c.GetDeclaredType(), c.GetType())),
 		}})
 	}
 	return append(columns, column{name: "_metadata", qualifier: qualifier, hidden: true, value: value{plain: true}}), nil
@@ -493,7 +493,7 @@ func (r *relations) traceView(resource analysis.ColumnResource, qualifier []stri
 				}
 				columns[i].value = hit.value
 			}
-			columns[i].name, columns[i].typ = c.GetName(), readType(cmp.Or(c.GetDatabricks().GetType(), c.GetType()))
+			columns[i].name, columns[i].typ = c.GetName(), readType(cmp.Or(c.GetDeclaredType(), c.GetType()))
 		}
 	}
 	for i := range columns {

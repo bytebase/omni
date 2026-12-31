@@ -29,11 +29,9 @@ func listedLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, er
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
 		return &objectLayout{
-			table: &metadatapb.DatabricksTableMetadata{
-				Collation:  info.Properties["collation"],
-				SchemaMode: info.Properties["view.schemaMode"],
-				MetricView: info.TableType == catalogapi.TableTypeMetricView,
-			},
+			collation:  info.Properties["collation"],
+			schemaMode: info.Properties["view.schemaMode"],
+			metricView: info.TableType == catalogapi.TableTypeMetricView,
 			properties: keepPairs(info.Properties, func(name string) (string, bool) {
 				return name, name != "collation" && !hasAnyPrefix(name, "view.", "metric_view.", "io.unitycatalog.", "spark.internal.")
 			}),
@@ -49,16 +47,16 @@ func listedLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, er
 }
 
 func tableLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, error) {
-	table := &metadatapb.DatabricksTableMetadata{
-		Format:        "DELTA",
-		ReaderOptions: keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
-		Collation:     info.Properties["collation"],
-		RowFilter:     rowFilter(info),
+	layout := &objectLayout{
+		format:        "DELTA",
+		readerOptions: keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
+		collation:     info.Properties["collation"],
+		rowFilter:     rowFilter(info),
+		keys:          keys,
 	}
-	layout := &objectLayout{table: table, keys: keys}
 	iceberg := isIceberg(info)
 	if iceberg {
-		table.Format = "ICEBERG"
+		layout.format = "ICEBERG"
 	}
 	clusters, err := clusterColumns(info.Properties["clusteringColumns"])
 	if err != nil {
@@ -73,9 +71,9 @@ func tableLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, err
 			}
 			names = append(names, path[0])
 		}
-		layout.partitionBy = columnList(names)
+		layout.partitionBy = partitionedBy(names)
 	} else {
-		layout.partitionBy = columnList(partitionColumns(info.Columns))
+		layout.partitionBy = partitionedBy(partitionColumns(info.Columns))
 		for _, path := range clusters {
 			layout.sortingKeys = append(layout.sortingKeys, deparse.QualifiedName(path...))
 		}
@@ -88,7 +86,7 @@ func tableLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, err
 		layout.location = info.StorageLocation
 	}
 	auto := info.Properties["clusterByAuto"] == "true"
-	table.ClusterByAuto = auto && len(layout.sortingKeys) == 0
+	layout.clusterByAuto = auto && len(layout.sortingKeys) == 0
 	clustered := auto || len(layout.sortingKeys) > 0
 	layout.properties = keepPairs(info.Properties, func(name string) (string, bool) {
 		return name, !isServiceProperty(name) && !(clustered && isProtocolProperty(name)) && !(iceberg && isIcebergProperty(name, info.Properties[name]))
@@ -113,15 +111,30 @@ func partitionColumns(columns []catalogapi.ColumnInfo) []string {
 	return names
 }
 
-func rowFilter(info *catalogapi.TableInfo) *metadatapb.DatabricksPolicyMetadata {
+// rowFilter returns the clause of the function that filters a table's rows, or
+// nothing for none.
+func rowFilter(info *catalogapi.TableInfo) string {
 	if info.RowFilter == nil {
-		return nil
+		return ""
 	}
-	return &metadatapb.DatabricksPolicyMetadata{
-		Function:  info.RowFilter.FunctionName,
-		Arguments: arguments(info.RowFilter.InputColumnNames, info.Columns),
-	}
+	return rowFilterClause(info.RowFilter.FunctionName, arguments(info.RowFilter.InputColumnNames, info.Columns))
 }
+
+func rowFilterClause(function string, reads []string) string {
+	return "WITH ROW FILTER " + quoteFullName(function) + " ON (" + strings.Join(reads, ", ") + ")"
+}
+
+func maskClause(function string, reads []string) string {
+	clause := "MASK " + quoteFullName(function)
+	if len(reads) > 0 {
+		clause += " USING COLUMNS (" + strings.Join(reads, ", ") + ")"
+	}
+	return clause
+}
+
+// quoteFullName quotes the parts of a full name. Unity Catalog allows no dot in
+// one.
+func quoteFullName(name string) string { return deparse.QualifiedName(strings.Split(name, ".")...) }
 
 // isServiceProperty reports whether a table's property is the service's own
 // record, which SHOW CREATE TABLE leaves out or states as a clause.
@@ -194,9 +207,9 @@ func stateColumn(column *metadatapb.ColumnMetadata, info *catalogapi.ColumnInfo,
 	if err != nil {
 		return err
 	}
-	column.Databricks = &metadatapb.DatabricksColumnMetadata{Type: columnType}
+	column.DeclaredType = columnType
 	if mask := info.Mask; mask != nil {
-		column.Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: mask.FunctionName, Arguments: arguments(mask.UsingColumnNames, columns)}
+		column.Clauses = []string{maskClause(mask.FunctionName, arguments(mask.UsingColumnNames, columns))}
 	}
 	column.Nullable = field.Nullable
 	switch {

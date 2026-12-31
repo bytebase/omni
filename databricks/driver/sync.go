@@ -163,7 +163,7 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			if stmt, err = d.showCreateTable(ctx, info); err != nil {
 				return nil, err
 			}
-			if layout, err = readLayout(stmt); err == nil {
+			if layout, err = readLayout(stmt, info.Columns); err == nil {
 				err = layout.complete(info, columns)
 			}
 			if err == nil {
@@ -173,6 +173,10 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 		if err != nil {
 			slog.Warn("cannot read the definition of an object, no dump can write it", slog.String("object", deparse.QualifiedName(info.CatalogName, info.SchemaName, info.Name)), slog.String("error", err.Error()))
 			layout = nil
+			// That says it is not read, as the query, which masking reads, stays.
+			for _, column := range columns {
+				column.DeclaredType = ""
+			}
 		}
 		if info.TableType == catalogapi.TableTypeMetricView {
 			reads = metricViewReads(info)
@@ -191,8 +195,7 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Comment:           info.Comment,
 			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
-			Layout:            layout.layout(),
-			Databricks:        layout.table,
+			Clauses:           layout.clauses(),
 		}, nil
 	case catalogapi.TableTypeMaterializedView, catalogapi.TableTypeStreamingTable:
 		// Both are tables the service keeps filled from a query, and restore
@@ -204,11 +207,13 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
 			Refresh:           layout.refresh,
+			Kind:              layout.kind,
+			Elements:          layout.expectations,
 			Indexes:           layout.keys.indexes,
 			ForeignKeys:       layout.keys.foreignKeys,
 			SortingKeys:       layout.sortingKeys,
-			Layout:            layout.layout(),
-			Databricks:        layout.table,
+			PartitionBy:       layout.partitionBy,
+			Clauses:           layout.clauses(),
 		}, nil
 	case catalogapi.TableTypeExternal, catalogapi.TableTypeExternalShallowClone:
 		return &metadatapb.ExternalTableMetadata{
@@ -218,9 +223,9 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Indexes:     layout.keys.indexes,
 			ForeignKeys: layout.keys.foreignKeys,
 			SortingKeys: layout.sortingKeys,
-			Layout:      layout.layout(),
+			PartitionBy: layout.partitionBy,
 			Location:    layout.location,
-			Databricks:  layout.table,
+			Clauses:     layout.clauses(),
 		}, nil
 	default:
 		return &metadatapb.TableMetadata{
@@ -232,8 +237,8 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Indexes:     layout.keys.indexes,
 			ForeignKeys: layout.keys.foreignKeys,
 			SortingKeys: layout.sortingKeys,
-			Layout:      layout.layout(),
-			Databricks:  layout.table,
+			PartitionBy: layout.partitionBy,
+			Clauses:     layout.clauses(),
 		}, nil
 	}
 }

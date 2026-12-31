@@ -17,13 +17,13 @@ import (
 // https://docs.databricks.com/aws/en/sql/language-manual/sql-ref-syntax-ddl-create-table-using
 func TestReadLayout(t *testing.T) {
 	typed := func(name, typeText string) *metadatapb.ColumnMetadata {
-		return &metadatapb.ColumnMetadata{Name: name, Nullable: true, Databricks: &metadatapb.DatabricksColumnMetadata{Type: typeText}}
+		return &metadatapb.ColumnMetadata{Name: name, Nullable: true, DeclaredType: typeText}
 	}
 	id := typed("id", "BIGINT")
 	id.Nullable, id.Comment = false, "x"
 	region := typed("region", "STRING COLLATE UTF8_BINARY")
 	region.Default = "'q'"
-	region.Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: "workspace.s.m1", Arguments: []string{"id", "'k'"}}
+	region.Clauses = []string{"MASK `workspace`.`s`.`m1` USING COLUMNS (`id`, 'k')"}
 	for _, tc := range []struct {
 		name, statement string
 		want            *objectLayout
@@ -40,11 +40,9 @@ func TestReadLayout(t *testing.T) {
 				keys: tableKeys{indexes: []*metadatapb.IndexMetadata{
 					{Name: "st_pk", Primary: true, Unique: true, Visible: true, IsConstraint: true, Expressions: []string{"id"}},
 				}},
-				table: &metadatapb.DatabricksTableMetadata{
-					StreamingTable: true,
-					RowFilter:      &metadatapb.DatabricksPolicyMetadata{Function: "workspace.s.f1", Arguments: []string{"id", "'k'"}},
-					Expectations:   []string{"CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION FAIL UPDATE", "CONSTRAINT `q r` EXPECT (NOT (region = ')'))"},
-				},
+				kind:         "STREAMING TABLE",
+				rowFilter:    "WITH ROW FILTER `workspace`.`s`.`f1` ON (`id`, 'k')",
+				expectations: []string{"CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION FAIL UPDATE", "CONSTRAINT `q r` EXPECT (NOT (region = ')'))"},
 			},
 		},
 		{
@@ -56,7 +54,7 @@ func TestReadLayout(t *testing.T) {
 				columns: []*metadatapb.ColumnMetadata{
 					typed("as", "INT"), typed("constraint", "STRUCT<q: INT, comment: ARRAY<STRUCT<a: INT NOT NULL COMMENT 'c'>>>"), typed("a-b", "DECIMAL(12,2)"),
 				},
-				partitionBy: "`a-b`, `order`", table: &metadatapb.DatabricksTableMetadata{},
+				partitionBy: "PARTITIONED BY (`a-b`, `order`)",
 			},
 		},
 		{
@@ -64,7 +62,7 @@ func TestReadLayout(t *testing.T) {
 			statement: "CREATE MATERIALIZED VIEW c.s.mv\nTRIGGER ON UPDATE AT MOST EVERY INTERVAL 86400 SECOND\nCLUSTER BY AUTO\nAS SELECT 1",
 			want: &objectLayout{
 				refresh: "TRIGGER ON UPDATE AT MOST EVERY INTERVAL 86400 SECOND", query: "SELECT 1",
-				table: &metadatapb.DatabricksTableMetadata{ClusterByAuto: true},
+				clusterByAuto: true,
 			},
 		},
 		{
@@ -72,20 +70,18 @@ func TestReadLayout(t *testing.T) {
 			statement: "CREATE TABLE c.s.e (\n  a INT)\nUSING csv\nOPTIONS (\n  'header' = 'true',\n  sep '\\t')\nPARTITIONED BY (a)\nDEFAULT COLLATION UTF8_LCASE\nLOCATION 's3://b/e'",
 			want: &objectLayout{
 				columns:     []*metadatapb.ColumnMetadata{typed("a", "INT")},
-				partitionBy: "`a`", location: "s3://b/e",
-				table: &metadatapb.DatabricksTableMetadata{
-					Format: "CSV", ReaderOptions: map[string]string{"header": "true", "sep": "\t"}, Collation: "UTF8_LCASE",
-				},
+				partitionBy: "PARTITIONED BY (`a`)", location: "s3://b/e",
+				format: "CSV", readerOptions: map[string]string{"header": "true", "sep": "\t"}, collation: "UTF8_LCASE",
 			},
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			got, err := readLayout(tc.statement)
+			got, err := readLayout(tc.statement, []catalogapi.ColumnInfo{{Name: "id"}})
 			require.NoError(t, err)
 			require.Empty(t, cmp.Diff(tc.want, got, cmp.AllowUnexported(objectLayout{}, tableKeys{}), protocmp.Transform()))
 			// A statement cut anywhere is an error or another statement, not a panic.
 			for end := range len(tc.statement) {
-				require.NotPanics(t, func() { _, _ = readLayout(tc.statement[:end]) })
+				require.NotPanics(t, func() { _, _ = readLayout(tc.statement[:end], nil) })
 			}
 		})
 	}
@@ -123,7 +119,7 @@ func TestReadLayoutRefuses(t *testing.T) {
 		"CREATE MATERIALIZED VIEW t SCHEDULE EVERY WEEK AS SELECT 1",
 		"CREATE MATERIALIZED VIEW t SCHEDULE HOURLY AS SELECT 1",
 	} {
-		_, err := readLayout(statement)
+		_, err := readLayout(statement, nil)
 		require.Error(t, err, statement)
 	}
 }
@@ -152,13 +148,13 @@ func TestCompleteRefuses(t *testing.T) {
 		{"CREATE STREAMING TABLE t (a INT)\nAS \n", "it states no query", info(catalogapi.TableTypeStreamingTable, column)},
 		{"CREATE MATERIALIZED VIEW t (a INT) AS SELECT 1", `unknown refresh policy "Sometimes"`, policy},
 	} {
-		stated, err := readLayout(tc.statement)
+		stated, err := readLayout(tc.statement, tc.info.Columns)
 		require.NoError(t, err, tc.statement)
 		columns := convertToColumnMetadata(tc.info.Columns)
 		err = stated.complete(tc.info, columns)
 		if tc.want == "" {
 			require.NoError(t, err)
-			require.Equal(t, "NEW", columns[0].Databricks.Type)
+			require.Equal(t, "NEW", columns[0].DeclaredType)
 			continue
 		}
 		require.EqualError(t, err, tc.want, tc.statement)
