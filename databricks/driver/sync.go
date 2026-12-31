@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	catalogapi "github.com/databricks/databricks-sdk-go/service/catalog"
@@ -215,9 +216,22 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Name:       info.Name,
 			Columns:    columns,
 			Comment:    info.Comment,
+			RowCount:   statistic(info, "numRows"),
+			DataSize:   statistic(info, "totalSize"),
 			Databricks: layout,
 		}, nil
 	}
+}
+
+// statistic returns a number the service keeps of a table, which its listing
+// states: 0 for a table without statistics. The service brings them up to date
+// some seconds after a write, and ANALYZE TABLE does at once.
+func statistic(info *catalogapi.TableInfo, name string) int64 {
+	number, err := strconv.ParseInt(info.Properties["spark.sql.statistics."+name], 10, 64)
+	if err != nil {
+		return 0
+	}
+	return number
 }
 
 // layoutOf returns what the listings state of an object that only Databricks

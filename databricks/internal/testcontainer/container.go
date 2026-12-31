@@ -704,15 +704,17 @@ var madeUpProperties = []string{
 	"view.sqlConfig.", "write.data.path", "write.metadata.path",
 }
 
-// refreshPolicy is the one property of those the driver reads: no statement
-// states it.
-const refreshPolicy = "spark.internal.materialized_view.refresh_policy"
+// readProperties are the ones of those the driver reads: no statement of a table
+// states them.
+var readProperties = []string{
+	"spark.internal.materialized_view.refresh_policy", "spark.sql.statistics.numRows", "spark.sql.statistics.totalSize",
+}
 
 // keepProperties drops the properties the service makes up, which the driver
 // leaves out of a definition.
 func (t *table) keepProperties() {
 	maps.DeleteFunc(t.Properties, func(name, _ string) bool {
-		return name != refreshPolicy && slices.ContainsFunc(madeUpProperties, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
+		return !slices.Contains(readProperties, name) && slices.ContainsFunc(madeUpProperties, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
 	})
 }
 

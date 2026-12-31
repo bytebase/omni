@@ -131,6 +131,9 @@ Measured on the same account, each table with a primary and a unique key.
 - **`GET_DDL` of a schema is no faster than of each table**: 23 to 39 ms a table.
 - **`TAG_REFERENCES_ALL_COLUMNS` costs 0.13 s a table**, so tags alone passed the 15
   minutes Bytebase gives a sync at 7,000 tables.
+- **`ACCOUNT_USAGE.TAG_REFERENCES` listed no tag of a column** three hours after it was
+  set, though its page documents them. Those of tables and views came within two hours,
+  all with the domain `TABLE`.
 - Eight requests at a time answered about 60 tables in a second.
 
 ## What is here, and what is missing

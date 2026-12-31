@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"sync"
@@ -71,8 +72,7 @@ func (s *databaseSync) relations() ([]target, map[tableKey]target) {
 // readTags reads the tags set on the database and what it holds. Snowflake
 // states them for one object at a time, a few in a second, so a sync does not ask
 // in an account that has no tag but Snowflake's own, and reads ACCOUNT_USAGE,
-// which can be two hours behind, for a database with more tables than it can ask
-// about.
+// which can be two hours behind, for the tables past the ones it can ask about.
 func (s *databaseSync) readTags(ctx context.Context) error {
 	tags, err := s.rows(ctx, "SHOW TAGS IN ACCOUNT")
 	if err != nil {
@@ -105,12 +105,13 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 	// One call states the tags of a table and of each of its columns.
 	relations, named := s.relations()
 	if len(relations) > maxAsked {
-		read, err := s.readTagUsage(ctx, named)
-		if err != nil {
-			return err
+		asked := map[string]bool{}
+		for _, t := range relations[:maxAsked] {
+			asked[t.name] = true
 		}
-		if read {
-			relations = nil
+		maps.DeleteFunc(named, func(_ tableKey, t target) bool { return asked[t.name] })
+		if err := s.readTagUsage(ctx, named); err != nil {
+			return err
 		}
 	}
 	err = s.tagReferences(ctx, "TAG_REFERENCES_ALL_COLUMNS", relations, func(t target, rows []row) {
@@ -148,10 +149,12 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 }
 
 // readTagUsage reads the tags set on tables, views and their columns from
-// ACCOUNT_USAGE, and reports whether the role may read it.
+// ACCOUNT_USAGE, where the role may read it. Snowflake documents the tags of
+// columns there too, but a live account still listed none of them three hours after
+// they were set.
 //
 // https://docs.snowflake.com/en/sql-reference/account-usage/tag_references
-func (s *databaseSync) readTagUsage(ctx context.Context, relations map[tableKey]target) (bool, error) {
+func (s *databaseSync) readTagUsage(ctx context.Context, relations map[tableKey]target) error {
 	err := s.eachRows(ctx, fmt.Sprintf(`SELECT TAG_DATABASE, TAG_SCHEMA, TAG_NAME, TAG_VALUE, OBJECT_SCHEMA, OBJECT_NAME, COLUMN_NAME FROM SNOWFLAKE.ACCOUNT_USAGE.TAG_REFERENCES WHERE OBJECT_DATABASE = %s AND OBJECT_DELETED IS NULL AND DOMAIN IN ('TABLE', 'VIEW', 'COLUMN')`,
 		sqlLiteral(s.databaseName)), func(rows []row, _ bool) error {
 		for _, r := range rows {
@@ -168,9 +171,9 @@ func (s *databaseSync) readTagUsage(ctx context.Context, relations map[tableKey]
 		return nil
 	})
 	if refused(err, notVisible...) {
-		return false, nil
+		return nil
 	}
-	return err == nil, err
+	return err
 }
 
 // setTag returns the tag a row of TAG_REFERENCES states and the clause that sets
