@@ -1239,7 +1239,8 @@ GO
 
 // TestStatedOptionMigrationFidelity masks columns, one of them indexed,
 // changes a mask, the options of indexes and only the session a function is
-// created in, and disables an index of a table that changes.
+// created in, disables an index of a table that changes, and swaps which of two
+// triggers fires first.
 func TestStatedOptionMigrationFidelity(t *testing.T) {
 	stored := columnChangeFidelity(t, `CREATE SCHEMA [fid_mask];
 GO
@@ -1250,6 +1251,13 @@ CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
 GO
 CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+GO
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
 GO
 `, `CREATE SCHEMA [fid_mask];
 GO
@@ -1267,10 +1275,22 @@ CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
 GO
 SET ANSI_NULLS ON;
 GO
+CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+GO
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
+GO
 `)
 	for _, schema := range stored.Schemas {
 		if schema.Name == "fid_mask" {
 			require.Equal(t, "ANSI_NULLS OFF", schema.Functions[0].SqlMode)
+			for _, table := range schema.Tables {
+				for _, trigger := range table.Triggers {
+					require.Equal(t, map[string][]string{"one": {"LAST INSERT"}, "two": {"FIRST INSERT"}}[trigger.Name], trigger.FiringOrder)
+				}
+			}
 		}
 	}
 }

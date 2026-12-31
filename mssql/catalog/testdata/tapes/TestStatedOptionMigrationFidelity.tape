@@ -14,6 +14,16 @@
 > exec
 | CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
 < ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
 > begin
 < ok
 > query
@@ -1234,6 +1244,48 @@
 < column "uses_ansi_nulls" "BIT"
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
+< row
+: int64 997578592
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
+< row
+: int64 1013578649
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
 > query
 |
 | 		SELECT
@@ -1296,6 +1348,16 @@
 > exec
 | SET ANSI_NULLS ON;
 < ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
+< ok 0 -
 > begin
 < ok
 > query
@@ -1353,7 +1415,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1029578706
+: int64 1061578820
 : string
 | ('b')
 : string
@@ -1426,7 +1488,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 1
 : string
 | id
@@ -1455,7 +1517,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 2
 : string
 | a
@@ -1486,7 +1548,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 3
 : string
 | b
@@ -1502,7 +1564,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool true
 : bool false
-: int64 1029578706
+: int64 1061578820
 : null
 : null
 : bool false
@@ -1517,7 +1579,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 4
 : string
 | c
@@ -1548,7 +1610,7 @@
 | fid_mask
 : string
 | u
-: int64 1045578763
+: int64 1077578877
 : int64 1
 : string
 | id
@@ -1715,7 +1777,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 2
 : string
 | IX_t_a
@@ -1735,7 +1797,7 @@
 | fid_mask
 : string
 | t
-: int64 997578592
+: int64 1029578706
 : int64 3
 : string
 | IX_t_b
@@ -1755,7 +1817,7 @@
 | fid_mask
 : string
 | u
-: int64 1045578763
+: int64 1077578877
 : int64 2
 : string
 | IX_u
@@ -2056,13 +2118,13 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 997578592
+: int64 1029578706
 : string
 | fid_mask
 : string
 | t
 < row
-: int64 1045578763
+: int64 1077578877
 : string
 | fid_mask
 : string
@@ -2160,13 +2222,13 @@
 : string
 | trace_xe_event_map
 < row
-: int64 997578592
+: int64 1029578706
 : string
 | fid_mask
 : string
 | t
 < row
-: int64 1045578763
+: int64 1077578877
 : string
 | fid_mask
 : string
@@ -2191,10 +2253,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 997578592
+: int64 1029578706
 : int64 0
 < row
-: int64 1045578763
+: int64 1077578877
 : int64 0
 > query
 |
@@ -2253,7 +2315,7 @@
 < column "lock_escalation_desc" "NVARCHAR"
 < column "" "VARCHAR"
 < row
-: int64 997578592
+: int64 1029578706
 : string
 | fid_mask
 : string
@@ -2263,7 +2325,7 @@
 : string
 |
 < row
-: int64 1045578763
+: int64 1077578877
 : string
 | fid_mask
 : string
@@ -2507,6 +2569,48 @@
 < column "uses_ansi_nulls" "BIT"
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
+< row
+: int64 1125579048
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
+< row
+: int64 1141579105
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
 > query
 |
 | 		SELECT
@@ -2561,6 +2665,22 @@
 | CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
 < ok 0 -
 > exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[one];
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[two];
+< ok 0 -
+> exec
 | DROP INDEX [IX_u] ON [fid_mask].[u];
 | DROP FUNCTION [fid_mask].[f];
 < ok 0 -
@@ -2570,6 +2690,24 @@
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [c] ADD MASKED WITH (FUNCTION = 'partial(1, "x", 0)');
 |
 | CREATE UNIQUE NONCLUSTERED INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
 < ok 0 -
 > exec
 | SET ANSI_NULLS OFF;
@@ -2640,7 +2778,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1125579048
+: int64 1189579276
 : string
 | ('b')
 : string
@@ -2713,7 +2851,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 1
 : string
 | id
@@ -2742,7 +2880,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 2
 : string
 | a
@@ -2773,7 +2911,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 3
 : string
 | b
@@ -2789,7 +2927,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool true
 : bool false
-: int64 1125579048
+: int64 1189579276
 : null
 : null
 : bool false
@@ -2804,7 +2942,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 4
 : string
 | c
@@ -2835,7 +2973,7 @@
 | fid_mask
 : string
 | u
-: int64 1141579105
+: int64 1205579333
 : int64 1
 : string
 | id
@@ -3002,7 +3140,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 2
 : string
 | IX_t_a
@@ -3022,7 +3160,7 @@
 | fid_mask
 : string
 | t
-: int64 1093578934
+: int64 1157579162
 : int64 3
 : string
 | IX_t_b
@@ -3042,7 +3180,7 @@
 | fid_mask
 : string
 | u
-: int64 1141579105
+: int64 1205579333
 : int64 2
 : string
 | IX_u
@@ -3343,13 +3481,13 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1093578934
+: int64 1157579162
 : string
 | fid_mask
 : string
 | t
 < row
-: int64 1141579105
+: int64 1205579333
 : string
 | fid_mask
 : string
@@ -3447,13 +3585,13 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1093578934
+: int64 1157579162
 : string
 | fid_mask
 : string
 | t
 < row
-: int64 1141579105
+: int64 1205579333
 : string
 | fid_mask
 : string
@@ -3478,10 +3616,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1093578934
+: int64 1157579162
 : int64 0
 < row
-: int64 1141579105
+: int64 1205579333
 : int64 0
 > query
 |
@@ -3540,7 +3678,7 @@
 < column "lock_escalation_desc" "NVARCHAR"
 < column "" "VARCHAR"
 < row
-: int64 1093578934
+: int64 1157579162
 : string
 | fid_mask
 : string
@@ -3550,7 +3688,7 @@
 : string
 |
 < row
-: int64 1141579105
+: int64 1205579333
 : string
 | fid_mask
 : string
@@ -3794,6 +3932,54 @@
 < column "uses_ansi_nulls" "BIT"
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
+< row
+: int64 1285579618
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
+< row
+: int64 1301579675
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
 > query
 |
 | 		SELECT

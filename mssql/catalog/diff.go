@@ -1085,6 +1085,9 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			changes = append(changes, &TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger})
 		}
 	}
+	// SQL and an older sync state no firing order, so it is compared only where
+	// the target states one. One event has one first trigger, so all are.
+	statesOrder := slices.ContainsFunc(newTriggers, func(trigger *metadata.TriggerMetadata) bool { return len(trigger.FiringOrder) > 0 })
 	for name, newTrigger := range newMap {
 		oldTrigger, ok := oldMap[name]
 		if !ok {
@@ -1092,7 +1095,7 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			continue
 		}
 		switch {
-		case !triggersEqual(oldTrigger, newTrigger):
+		case !triggersEqual(oldTrigger, newTrigger), statesOrder && !slices.Equal(oldTrigger.FiringOrder, newTrigger.FiringOrder):
 			changes = append(changes,
 				&TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger},
 				&TriggerDiffEntry{Action: DiffCreate, NewTrigger: newTrigger},
