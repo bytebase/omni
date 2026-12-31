@@ -2,6 +2,7 @@ package driver
 
 import (
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -37,10 +38,10 @@ func nodeText(text string, node ast.Node) string {
 // setTableParts reads from the statement the server states for a table what
 // information_schema leaves out or states as something else: a column's
 // aggregation, expression and first AUTO_INCREMENT value, its type and its
-// default as DDL takes them, the table's layout, partitions and indexes.
+// default as DDL takes them, the table's clauses, partitions and indexes.
 // information_schema.table_options has the key and DISTRIBUTED BY too, but its
 // bucket count is the one BUCKETS AUTO came to, and table_properties lists
-// properties no statement takes, so the layout is read from the statement. The
+// properties no statement takes, so the clauses are read from the statement. The
 // statement itself is not kept.
 func setTableParts(table *metadatapb.TableMetadata, text string) error {
 	text = requoteStatedStrings(text)
@@ -60,17 +61,14 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 			return fmt.Errorf("column %q: %w", column.Name, err)
 		}
 	}
-	table.Layout = &metadatapb.TableLayoutMetadata{
-		Distribution: distribution(stmt.DistributedBy),
-		Properties:   propertyMap(stmt.Properties),
-	}
 	if key := stmt.KeyDesc; key != nil {
-		table.Layout.KeyModel, table.Layout.KeyColumns = key.Type, key.Columns
+		table.Clauses = append(table.Clauses, keyClause(key.Type, key.Columns))
 		table.SortingKeys = quoteBackticks(key.ClusterBy)
 	} else {
 		// A table with no key of its own holds its rows elsewhere.
-		table.Engine = stmt.Engine
+		table.Kind, table.Engine = "EXTERNAL TABLE", stmt.Engine
 	}
+	table.Clauses = append(table.Clauses, storageClauses(stmt.DistributedBy, propertyMap(stmt.Properties))...)
 	for _, index := range stmt.Indexes {
 		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{
 			Name:        index.Name,
@@ -109,7 +107,9 @@ func requoteStatedStrings(text string) string {
 
 func setColumnParts(column *metadatapb.ColumnMetadata, def *ast.ColumnDef, text string) error {
 	column.Type = nodeText(text, def.Type)
-	column.Aggregation = def.AggType
+	if def.AggType != "" {
+		column.Clauses = []string{def.AggType}
+	}
 	column.Default = ""
 	if column.Nullable {
 		column.Default = "NULL"
@@ -199,10 +199,7 @@ func setPartitions(table *metadatapb.TableMetadata, partition *ast.PartitionDesc
 		clause = strings.TrimSuffix(clause, ")")
 	}
 	clause = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(clause), "("))
-	if partition.Auto {
-		clause = strings.TrimPrefix(clause, "AUTO ")
-	}
-	by, ok := strings.CutPrefix(clause, "PARTITION BY ")
+	by, ok := strings.CutPrefix(strings.TrimPrefix(clause, "AUTO "), "PARTITION BY ")
 	if !ok {
 		return fmt.Errorf("%q is not a PARTITION BY clause", clause)
 	}
@@ -210,7 +207,7 @@ func setPartitions(table *metadatapb.TableMetadata, partition *ast.PartitionDesc
 	if partition.Type == "LIST" {
 		kind = metadatapb.TablePartitionMetadata_LIST
 	}
-	table.Layout.PartitionBy, table.Layout.AutoPartition = by, partition.Auto
+	table.PartitionBy = clause
 	for _, item := range partition.Partitions {
 		_, value, _ := strings.Cut(nodeText(text, item), " VALUES ")
 		table.Partitions = append(table.Partitions, &metadatapb.TablePartitionMetadata{
@@ -230,24 +227,24 @@ func setViewParts(view *metadatapb.ViewMetadata, text string) error {
 	return nil
 }
 
-// setMaterializedViewParts reads a materialized view's query, layout
-// and refresh from its statement.
+// setMaterializedViewParts reads a materialized view's query, clauses and refresh
+// from its statement.
 func setMaterializedViewParts(view *metadatapb.MaterializedViewMetadata, text string) error {
 	stmt, err := parseStatement[*ast.CreateMTMVStmt](text)
 	if err != nil {
 		return err
 	}
 	view.Definition = nodeText(text, stmt.Query)
-	view.Layout = &metadatapb.TableLayoutMetadata{
-		KeyColumns:   stmt.Keys,
-		Distribution: distribution(stmt.DistributedBy),
-		Properties:   propertyMap(stmt.Properties),
+	if len(stmt.Keys) > 0 {
+		model := ""
+		if stmt.DuplicateKey {
+			model = "DUPLICATE"
+		}
+		view.Clauses = append(view.Clauses, keyClause(model, stmt.Keys))
 	}
-	if stmt.DuplicateKey {
-		view.Layout.KeyModel = "DUPLICATE"
-	}
+	view.Clauses = append(view.Clauses, storageClauses(stmt.DistributedBy, propertyMap(stmt.Properties))...)
 	if by := stmt.PartitionBy; by != nil {
-		view.Layout.PartitionBy = strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))
+		view.PartitionBy = "PARTITION BY " + strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))
 	}
 	view.Refresh = refreshClause(text)
 	return nil
@@ -265,11 +262,44 @@ func setSyncMaterializedViewParts(index *metadatapb.IndexMetadata, text string) 
 	return nil
 }
 
-func distribution(by *ast.DistributionDesc) *metadatapb.DistributionMetadata {
-	if by == nil {
-		return nil
+// keyClause writes a key. A materialized view can state one without a model.
+func keyClause(model string, columns []string) string {
+	return strings.TrimSpace(model+" KEY") + "(" + strings.Join(quoteBackticks(columns), ", ") + ")"
+}
+
+// storageClauses writes DISTRIBUTED BY and PROPERTIES, each where there is one.
+func storageClauses(by *ast.DistributionDesc, properties map[string]string) []string {
+	var clauses []string
+	if by != nil {
+		clause := "DISTRIBUTED BY " + by.Type
+		if len(by.Columns) > 0 {
+			clause += "(" + strings.Join(quoteBackticks(by.Columns), ", ") + ")"
+		}
+		buckets := "AUTO"
+		if by.Buckets > 0 {
+			buckets = strconv.Itoa(by.Buckets)
+		}
+		clauses = append(clauses, clause+" BUCKETS "+buckets)
 	}
-	return &metadatapb.DistributionMetadata{Type: by.Type, Columns: by.Columns, Buckets: int32(by.Buckets)}
+	if len(properties) > 0 {
+		clauses = append(clauses, propertiesClause(properties))
+	}
+	return clauses
+}
+
+// propertiesClause writes PROPERTIES in the order of the names, since the server
+// states them in one of its own.
+func propertiesClause(properties map[string]string) string {
+	var list []string
+	for _, name := range slices.Sorted(maps.Keys(properties)) {
+		list = append(list, quoteString(name)+" = "+quoteString(properties[name]))
+	}
+	return "PROPERTIES (\n  " + strings.Join(list, ",\n  ") + "\n)"
+}
+
+// quoteString writes s as a string literal, in which a backslash escapes.
+func quoteString(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
 // refreshClause returns the BUILD and REFRESH clauses, up to the clause after

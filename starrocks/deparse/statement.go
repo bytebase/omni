@@ -1,8 +1,8 @@
 package deparse
 
 import (
+	"cmp"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -10,20 +10,14 @@ import (
 )
 
 // tableStatement writes a table's CREATE TABLE, or "" when the metadata does
-// not state the table's layout.
+// not state the clauses of the table.
 func tableStatement(table *metadatapb.TableMetadata) string {
-	layout := table.GetLayout()
-	if layout == nil {
+	kind, clauses := table.GetKind(), table.GetClauses()
+	if kind == "" && len(clauses) == 0 {
 		return ""
 	}
-	// Only an external table has no key model: its rows are elsewhere.
-	external := layout.GetKeyModel() == ""
 	var b strings.Builder
-	b.WriteString("CREATE ")
-	if external {
-		b.WriteString("EXTERNAL ")
-	}
-	fmt.Fprintf(&b, "TABLE %s (\n", quoteIdentifier(table.GetName()))
+	fmt.Fprintf(&b, "CREATE %s %s (\n", cmp.Or(kind, "TABLE"), quoteIdentifier(table.GetName()))
 	var elements []string
 	for _, column := range table.GetColumns() {
 		elements = append(elements, "  "+columnDefinition(column))
@@ -33,38 +27,37 @@ func tableStatement(table *metadatapb.TableMetadata) string {
 	}
 	b.WriteString(strings.Join(elements, ",\n"))
 	b.WriteString("\n) ENGINE=")
-	if external {
+	if kind != "" {
 		b.WriteString(table.GetEngine())
 	} else {
 		// information_schema calls the engine StarRocks; the clause takes OLAP.
-		fmt.Fprintf(&b, "OLAP\n%s KEY(%s)", layout.GetKeyModel(), quoteIdentifiers(layout.GetKeyColumns()))
+		b.WriteString("OLAP")
 	}
+	writeClauses(&b, clauses, keyWords...)
 	if comment := table.GetComment(); comment != "" {
 		b.WriteString("\nCOMMENT " + quoteString(comment))
 	}
-	if by := layout.GetPartitionBy(); by != "" {
-		b.WriteString("\nPARTITION BY " + by)
+	if by := table.GetPartitionBy(); by != "" {
+		b.WriteString("\n" + by)
 		if partitions := table.GetPartitions(); len(partitions) > 0 {
 			var items []string
 			for _, partition := range partitions {
 				items = append(items, "  PARTITION "+quoteIdentifier(partition.GetName())+" VALUES "+partition.GetValue())
 			}
 			b.WriteString(" (\n" + strings.Join(items, ",\n") + "\n)")
-		} else if strings.HasPrefix(by, "RANGE") {
+		} else if strings.HasPrefix(by, "PARTITION BY RANGE") {
 			// A RANGE clause takes its list, empty or not.
 			b.WriteString(" ()")
 		}
 	}
-	writeStorage(&b, layout, table.GetSortingKeys())
-	writeProperties(&b, layout)
+	writeDistribution(&b, clauses, table.GetSortingKeys())
+	writeClauses(&b, clauses, "PROPERTIES")
 	return b.String()
 }
 
 func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	parts := []string{quoteIdentifier(column.GetName()), column.GetType()}
-	if aggregation := column.GetAggregation(); aggregation != "" {
-		parts = append(parts, aggregation)
-	}
+	parts = append(parts, column.GetClauses()...)
 	if column.GetNullable() {
 		parts = append(parts, "NULL")
 	} else {
@@ -121,20 +114,20 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 	if !statesQuery(view.GetDefinition()) {
 		return ""
 	}
-	layout := view.GetLayout()
+	clauses := view.GetClauses()
 	var b strings.Builder
 	b.WriteString("CREATE MATERIALIZED VIEW " + quoteIdentifier(view.GetName()) + viewColumns(view.GetColumns(), view.GetIndexes()))
 	if comment := view.GetComment(); comment != "" {
 		b.WriteString("\nCOMMENT " + quoteString(comment))
 	}
-	if by := layout.GetPartitionBy(); by != "" {
-		b.WriteString("\nPARTITION BY " + by)
+	if by := view.GetPartitionBy(); by != "" {
+		b.WriteString("\n" + by)
 	}
-	writeStorage(&b, layout, view.GetSortingKeys())
+	writeDistribution(&b, clauses, view.GetSortingKeys())
 	if refresh := view.GetRefresh(); refresh != "" {
 		b.WriteString("\n" + refresh)
 	}
-	writeProperties(&b, layout)
+	writeClauses(&b, clauses, "PROPERTIES")
 	b.WriteString("\nAS " + view.GetDefinition())
 	return b.String()
 }
@@ -159,24 +152,22 @@ func viewColumns(columns []*metadatapb.ColumnMetadata, indexes []*metadatapb.Ind
 	return " (" + strings.Join(list, ", ") + ")"
 }
 
-func writeStorage(b *strings.Builder, layout *metadatapb.TableLayoutMetadata, sortingKeys []string) {
-	if by := layout.GetDistribution(); by != nil {
-		b.WriteString("\nDISTRIBUTED BY " + by.GetType())
-		if len(by.GetColumns()) > 0 {
-			b.WriteString("(" + quoteIdentifiers(by.GetColumns()) + ")")
+// keyWords are the words a key's clause may begin with.
+var keyWords = []string{"DUPLICATE KEY", "UNIQUE KEY", "AGGREGATE KEY", "PRIMARY KEY"}
+
+// writeClauses writes the clauses that begin with one of words, each on a line.
+func writeClauses(b *strings.Builder, clauses []string, words ...string) {
+	for _, clause := range clauses {
+		if slices.ContainsFunc(words, func(word string) bool { return strings.HasPrefix(clause, word) }) {
+			b.WriteString("\n" + clause)
 		}
-		if by.GetBuckets() > 0 {
-			fmt.Fprintf(b, " BUCKETS %d", by.GetBuckets())
-		}
-	}
-	if len(sortingKeys) > 0 {
-		b.WriteString("\nORDER BY(" + strings.Join(sortingKeys, ", ") + ")")
 	}
 }
 
-func writeProperties(b *strings.Builder, layout *metadatapb.TableLayoutMetadata) {
-	if properties := layout.GetProperties(); len(properties) > 0 {
-		b.WriteString("\nPROPERTIES (\n  " + strings.Join(propertyList(properties), ",\n  ") + "\n)")
+func writeDistribution(b *strings.Builder, clauses, sortingKeys []string) {
+	writeClauses(b, clauses, "DISTRIBUTED BY")
+	if len(sortingKeys) > 0 {
+		b.WriteString("\nORDER BY(" + strings.Join(sortingKeys, ", ") + ")")
 	}
 }
 
@@ -185,14 +176,6 @@ func optionList(options []string) []string {
 	for i, option := range options {
 		name, value, _ := strings.Cut(option, "=")
 		list[i] = quoteString(name) + " = " + quoteString(value)
-	}
-	return list
-}
-
-func propertyList(properties map[string]string) []string {
-	var list []string
-	for _, name := range slices.Sorted(maps.Keys(properties)) {
-		list = append(list, quoteString(name)+" = "+quoteString(properties[name]))
 	}
 	return list
 }

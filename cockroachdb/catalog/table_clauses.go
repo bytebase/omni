@@ -30,7 +30,7 @@ func sessionSettings(schemas []*metadatapb.SchemaMetadata) []string {
 				continue
 			}
 			unique = unique || len(table.UniqueConstraints) > 0
-			partitioned = partitioned || table.PartitionAllBy != "" || slices.ContainsFunc(table.Indexes, implicitlyPartitioned)
+			partitioned = partitioned || table.PartitionBy != "" || slices.ContainsFunc(table.Indexes, implicitlyPartitioned)
 		}
 		for _, view := range schema.MaterializedViews {
 			partitioned = partitioned || !view.SkipDump && slices.ContainsFunc(view.Indexes, implicitlyPartitioned)
@@ -74,8 +74,8 @@ func implicitlyPartitioned(index *metadataIndex) bool {
 // tablePartitions renders a table's partitions: its PARTITION ALL BY, or those
 // of its primary key, the hidden rowid's included.
 func tablePartitions(table *metadatapb.TableMetadata) string {
-	if table.PartitionAllBy != "" {
-		return " " + table.PartitionAllBy
+	if table.PartitionBy != "" {
+		return " " + table.PartitionBy
 	}
 	for _, index := range table.Indexes {
 		if index.Primary {

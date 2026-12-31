@@ -68,7 +68,7 @@ func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaM
 		show("TABLE", table.Name, func(stmt string) error {
 			err := setTableParts(table, stmt)
 			if err != nil {
-				table.Layout = nil
+				table.Kind, table.Clauses, table.PartitionBy = "", nil, ""
 			}
 			return err
 		})

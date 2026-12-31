@@ -81,26 +81,11 @@
           "engine": "StarRocks",
           "collation": "utf8_general_ci",
           "comment": "customer accounts",
-          "layout": {
-            "keyModel": "DUPLICATE",
-            "keyColumns": [
-              "id",
-              "email"
-            ],
-            "distribution": {
-              "type": "HASH",
-              "columns": [
-                "id"
-              ],
-              "buckets": 1
-            },
-            "properties": {
-              "compression": "LZ4",
-              "fast_schema_evolution": "true",
-              "replicated_storage": "true",
-              "replication_num": "1"
-            }
-          }
+          "clauses": [
+            "DUPLICATE KEY(`id`, `email`)",
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"compression\" = \"LZ4\",\n  \"fast_schema_evolution\" = \"true\",\n  \"replicated_storage\" = \"true\",\n  \"replication_num\" = \"1\"\n)"
+          ]
         },
         {
           "name": "metrics",
@@ -134,26 +119,12 @@
               "value": "[(\"2026-01-01 00:00:00\"), (\"2027-01-01 00:00:00\"))"
             }
           ],
-          "layout": {
-            "keyModel": "DUPLICATE",
-            "keyColumns": [
-              "ts"
-            ],
-            "partitionBy": "RANGE(`ts`)",
-            "distribution": {
-              "type": "HASH",
-              "columns": [
-                "ts"
-              ],
-              "buckets": 1
-            },
-            "properties": {
-              "compression": "LZ4",
-              "fast_schema_evolution": "true",
-              "replicated_storage": "true",
-              "replication_num": "1"
-            }
-          }
+          "clauses": [
+            "DUPLICATE KEY(`ts`)",
+            "DISTRIBUTED BY HASH(`ts`) BUCKETS 1",
+            "PROPERTIES (\n  \"compression\" = \"LZ4\",\n  \"fast_schema_evolution\" = \"true\",\n  \"replicated_storage\" = \"true\",\n  \"replication_num\" = \"1\"\n)"
+          ],
+          "partitionBy": "PARTITION BY RANGE(`ts`)"
         },
         {
           "name": "orders",
@@ -185,25 +156,11 @@
           ],
           "engine": "StarRocks",
           "collation": "utf8_general_ci",
-          "layout": {
-            "keyModel": "DUPLICATE",
-            "keyColumns": [
-              "id"
-            ],
-            "distribution": {
-              "type": "HASH",
-              "columns": [
-                "id"
-              ],
-              "buckets": 1
-            },
-            "properties": {
-              "compression": "LZ4",
-              "fast_schema_evolution": "true",
-              "replicated_storage": "true",
-              "replication_num": "1"
-            }
-          }
+          "clauses": [
+            "DUPLICATE KEY(`id`)",
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"compression\" = \"LZ4\",\n  \"fast_schema_evolution\" = \"true\",\n  \"replicated_storage\" = \"true\",\n  \"replication_num\" = \"1\"\n)"
+          ]
         }
       ],
       "views": [
@@ -241,21 +198,11 @@
               "type": "varchar(16)"
             }
           ],
-          "layout": {
-            "distribution": {
-              "type": "HASH",
-              "columns": [
-                "id"
-              ],
-              "buckets": 1
-            },
-            "properties": {
-              "replicated_storage": "true",
-              "replication_num": "1",
-              "storage_medium": "HDD"
-            }
-          },
-          "refresh": "REFRESH ASYNC"
+          "refresh": "REFRESH ASYNC",
+          "clauses": [
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"replicated_storage\" = \"true\",\n  \"replication_num\" = \"1\",\n  \"storage_medium\" = \"HDD\"\n)"
+          ]
         }
       ]
     }

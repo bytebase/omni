@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strings"
 
 	gomysql "github.com/go-sql-driver/mysql"
@@ -18,7 +20,7 @@ import (
 // included.
 const errUnknownTable = 5502
 
-const layoutQuery = `
+const storageQuery = `
 		SELECT
 			TABLE_NAME,
 			IFNULL(TABLE_ENGINE, ''),
@@ -31,55 +33,47 @@ const layoutQuery = `
 		WHERE TABLE_SCHEMA = '%s'
 		ORDER BY TABLE_NAME`
 
-// keyModels are the key models as tables_config names them, by the word a
-// CREATE TABLE writes.
-var keyModels = map[string]string{
-	"DUP_KEYS":     "DUPLICATE",
-	"UNIQUE_KEYS":  "UNIQUE",
-	"AGG_KEYS":     "AGGREGATE",
-	"PRIMARY_KEYS": "PRIMARY",
-}
-
-// getLayouts reads the layout of every table that information_schema states
-// one of: the key model, DISTRIBUTED BY and the properties.
-func (d *Driver) getLayouts(ctx context.Context) (map[string]*metadatapb.TableLayoutMetadata, error) {
-	query := fmt.Sprintf(layoutQuery, d.databaseName)
+// getStorageClauses reads the clauses that say how a table is stored,
+// DISTRIBUTED BY and PROPERTIES, of every table that information_schema states
+// them of.
+func (d *Driver) getStorageClauses(ctx context.Context) (map[string][]string, error) {
+	query := fmt.Sprintf(storageQuery, d.databaseName)
 	rows, err := d.db.QueryContext(ctx, query)
 	if mysqlErr := (*gomysql.MySQLError)(nil); errors.As(err, &mysqlErr) && mysqlErr.Number == errUnknownTable {
-		// A server older than tables_config states a layout in SHOW CREATE TABLE
-		// alone.
+		// A server older than tables_config states them in SHOW CREATE TABLE alone.
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	defer rows.Close()
-	layouts := make(map[string]*metadatapb.TableLayoutMetadata)
+	clauses := make(map[string][]string)
 	for rows.Next() {
-		var name, engine, model, distribution, columns, properties string
-		var buckets int32
-		if err := rows.Scan(&name, &engine, &model, &distribution, &columns, &buckets, &properties); err != nil {
+		var name, engine, model, distributeType, columns, properties string
+		var buckets int
+		if err := rows.Scan(&name, &engine, &model, &distributeType, &columns, &buckets, &properties); err != nil {
 			return nil, err
 		}
-		layout := &metadatapb.TableLayoutMetadata{KeyModel: keyModels[model]}
-		if distribution != "" {
+		var distribution *ast.DistributionDesc
+		if distributeType != "" {
 			names, err := splitNames(columns)
 			if err != nil {
 				return nil, fmt.Errorf("DISTRIBUTE_KEY of %q: %w", name, err)
 			}
-			layout.Distribution = &metadatapb.DistributionMetadata{Type: distribution, Columns: names, Buckets: buckets}
+			distribution = &ast.DistributionDesc{Type: distributeType, Columns: names, Buckets: buckets}
 		}
+		var stated map[string]string
 		if properties != "" {
-			if err := json.Unmarshal([]byte(properties), &layout.Properties); err != nil {
+			if err := json.Unmarshal([]byte(properties), &stated); err != nil {
 				return nil, fmt.Errorf("PROPERTIES of %q: %w", name, err)
 			}
 		}
-		layouts[name] = layout
+		clauses[name] = storageClauses(distribution, stated)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
-	return layouts, nil
+	return clauses, nil
 }
 
 // splitNames reads a list of names tables_config states, each in backquotes.
@@ -143,10 +137,9 @@ func nodeText(text string, node ast.Node) string {
 // information_schema leaves out or states as something else: a column's
 // aggregation, AUTO_INCREMENT and expression; its type, since a LARGEINT is a
 // bigint(20) unsigned there and a BOOLEAN a tinyint(1); its default, since the
-// text 'uuid()' and the function uuid() are one value there; the key columns of
-// a table without a primary key; the partitions; and the indexes. The statement
-// itself is not kept.
-func setTableParts(table *metadatapb.TableMetadata, layout *metadatapb.TableLayoutMetadata, text string) error {
+// text 'uuid()' and the function uuid() are one value there; the key; the
+// partitions; and the indexes. The statement itself is not kept.
+func setTableParts(table *metadatapb.TableMetadata, storage []string, text string) error {
 	stmt, err := parseStatement[*ast.CreateTableStmt](text)
 	if err != nil {
 		return err
@@ -161,21 +154,18 @@ func setTableParts(table *metadatapb.TableMetadata, layout *metadatapb.TableLayo
 		}
 		setColumnParts(column, def, text)
 	}
-	table.Layout = layout
-	if layout == nil || stmt.External {
-		// information_schema states no property of an external table, and no
-		// layout at all on a server older than tables_config.
-		table.Layout = &metadatapb.TableLayoutMetadata{
-			Distribution: distribution(stmt.DistributedBy),
-			Properties:   propertyMap(stmt.Properties),
-		}
+	if storage == nil || stmt.External {
+		// information_schema states no property of an external table, and nothing
+		// at all on a server older than tables_config.
+		storage = storageClauses(stmt.DistributedBy, propertyMap(stmt.Properties))
 	}
 	if stmt.External {
-		table.Engine = stmt.Engine
+		table.Kind, table.Engine = "EXTERNAL TABLE", stmt.Engine
 	}
 	if key := stmt.KeyDesc; key != nil {
-		table.Layout.KeyModel, table.Layout.KeyColumns = key.Type, key.Columns
+		table.Clauses = append(table.Clauses, keyClause(key.Type, key.Columns))
 	}
+	table.Clauses = append(table.Clauses, storage...)
 	table.SortingKeys = quoteBackticks(stmt.OrderBy)
 	table.Indexes = append(table.Indexes, indexes(stmt.Indexes)...)
 	return setPartitions(table, stmt.PartitionBy, text)
@@ -197,7 +187,9 @@ func indexes(defs []*ast.IndexDef) []*metadatapb.IndexMetadata {
 
 func setColumnParts(column *metadatapb.ColumnMetadata, def *ast.ColumnDef, text string) {
 	column.Type = nodeText(text, def.Type)
-	column.Aggregation = def.AggType
+	if def.AggType != "" {
+		column.Clauses = []string{def.AggType}
+	}
 	// information_schema gives an HLL or a BITMAP column a default of its own, a
 	// zero byte, that no statement states.
 	column.Default = ""
@@ -263,7 +255,7 @@ func setPartitions(table *metadatapb.TableMetadata, partition *ast.PartitionDesc
 	if partition.Type == "LIST" {
 		kind = metadatapb.TablePartitionMetadata_LIST
 	}
-	table.Layout.PartitionBy = clause
+	table.PartitionBy = "PARTITION BY " + clause
 	for _, item := range partition.Partitions {
 		stated := nodeText(text, item)
 		_, value, ok := strings.Cut(stated, " VALUES ")
@@ -288,7 +280,7 @@ func setViewParts(view *metadatapb.ViewMetadata, text string) error {
 	return nil
 }
 
-// setMaterializedViewParts reads a materialized view's query, indexes, layout and
+// setMaterializedViewParts reads a materialized view's query, indexes, clauses and
 // refresh from its statement. tables_config leaves out some of its properties.
 func setMaterializedViewParts(view *metadatapb.MaterializedViewMetadata, text string) error {
 	stmt, err := parseStatement[*ast.CreateMTMVStmt](text)
@@ -298,20 +290,50 @@ func setMaterializedViewParts(view *metadatapb.MaterializedViewMetadata, text st
 	view.Definition = nodeText(text, stmt.Query)
 	view.Indexes = indexes(stmt.Indexes)
 	view.SortingKeys = quoteBackticks(stmt.OrderBy)
-	view.Layout = &metadatapb.TableLayoutMetadata{Properties: propertyMap(stmt.Properties)}
+	view.Clauses = storageClauses(stmt.DistributedBy, propertyMap(stmt.Properties))
 	if by := stmt.PartitionBy; by != nil {
-		view.Layout.PartitionBy = strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))
+		view.PartitionBy = "PARTITION BY " + strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))
 	}
-	view.Layout.Distribution = distribution(stmt.DistributedBy)
 	view.Refresh = refreshClause(text)
 	return nil
 }
 
-func distribution(by *ast.DistributionDesc) *metadatapb.DistributionMetadata {
-	if by == nil {
-		return nil
+func keyClause(model string, columns []string) string {
+	return model + " KEY(" + strings.Join(quoteBackticks(columns), ", ") + ")"
+}
+
+// storageClauses writes DISTRIBUTED BY and PROPERTIES, each where there is one.
+func storageClauses(by *ast.DistributionDesc, properties map[string]string) []string {
+	var clauses []string
+	if by != nil {
+		clause := "DISTRIBUTED BY " + by.Type
+		if len(by.Columns) > 0 {
+			clause += "(" + strings.Join(quoteBackticks(by.Columns), ", ") + ")"
+		}
+		if by.Buckets > 0 {
+			clause += fmt.Sprintf(" BUCKETS %d", by.Buckets)
+		}
+		clauses = append(clauses, clause)
 	}
-	return &metadatapb.DistributionMetadata{Type: by.Type, Columns: by.Columns, Buckets: int32(by.Buckets)}
+	if len(properties) > 0 {
+		clauses = append(clauses, propertiesClause(properties))
+	}
+	return clauses
+}
+
+// propertiesClause writes PROPERTIES in the order of the names, since the server
+// states them in one of its own.
+func propertiesClause(properties map[string]string) string {
+	var list []string
+	for _, name := range slices.Sorted(maps.Keys(properties)) {
+		list = append(list, quoteString(name)+" = "+quoteString(properties[name]))
+	}
+	return "PROPERTIES (\n  " + strings.Join(list, ",\n  ") + "\n)"
+}
+
+// quoteString writes s as a string literal, in which a backslash escapes.
+func quoteString(s string) string {
+	return `"` + strings.NewReplacer(`\`, `\\`, `"`, `\"`).Replace(s) + `"`
 }
 
 // refreshClause returns the REFRESH clause, up to the PROPERTIES or the AS
