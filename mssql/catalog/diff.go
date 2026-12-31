@@ -828,8 +828,10 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 
 // indexesEqual reports whether an index, from a to b, needs no recreation.
 func indexesEqual(a, b *metadata.IndexMetadata) bool {
-	// SQL and an older sync state no options, which says nothing of them.
-	if len(b.Options) > 0 && !slices.Equal(a.Options, b.Options) {
+	// SQL and an older sync state no options, which says nothing of them. Those
+	// of an XML index are not worth recreating it, which drops the secondary
+	// indexes on it.
+	if len(b.Options) > 0 && !isXMLIndex(b) && !slices.Equal(a.Options, b.Options) {
 		return false
 	}
 	if !indexTypesEqual(a, b) || a.Unique != b.Unique || a.Primary != b.Primary || a.IsConstraint != b.IsConstraint {
