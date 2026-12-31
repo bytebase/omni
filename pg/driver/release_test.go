@@ -123,7 +123,7 @@ const (
 	adoptedMissing = everyRelease + "the metadata migration writes no CREATE TABLE for a table whose column is a domain over a table's row type, yet alters its owner"
 	sequenceDomain = everyRelease + "the SDL writes domains before sequences, so a domain defaulting to a sequence's nextval fails, and so does what uses the domain"
 	triggerOrder   = everyRelease + "the SDL writes a table's triggers before the functions they execute"
-	atomicOrder    = everyRelease + "the dump and the SDL write functions by name, so one whose BEGIN ATOMIC body (14) calls a function named after it comes first"
+	atomicOrder    = everyRelease + "the SDL writes functions by name, so one whose BEGIN ATOMIC body (14) calls a function named after it comes first"
 	atomicLoad     = everyRelease + "the catalog loads the SDL's functions in its order, so a BEGIN ATOMIC body (14) names a function before it exists, and the whole migration is refused"
 	unloadable     = everyRelease + "the catalog cannot load a column of a user multirange type (14), and the whole migration is refused"
 	sequenceOwner  = everyRelease + "SequenceDefinition writes OWNED BY a table of another owner, and no OWNER TO first"
@@ -141,14 +141,6 @@ const (
 //
 // This is the work list. An entry is not a way to make a new failure pass.
 var releaseGaps = map[string][]releaseGap{
-	"database/dump": {
-		{releases: "14", failures: []gapFailure{
-			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END ;"},
-		}},
-		{releases: "15-16", failures: []gapFailure{
-			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END ;"},
-		}},
-	},
 	"database/multi_file": {
 		{releases: "12-14", failures: []gapFailure{
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer GENERATED ALWAYS AS ((x * 2)) STORED NOT NULL ) INHERITS (\"app\".\"gen_parent\");"},
@@ -233,11 +225,6 @@ var releaseGaps = map[string][]releaseGap{
 			{sequenceDomain, "[42704] type \"app.raffle\" does not exist: CREATE TABLE \"app\".\"raffled\" ( \"t\" app.raffle );"},
 			{triggerOrder, "[42883] function r13.stamp() does not exist: CREATE TRIGGER parted_stamp BEFORE INSERT ON r13.parted FOR EACH ROW EXECUTE FUNCTION r13.stamp();"},
 			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END;"},
-		}},
-	},
-	"definition/schema/r14": {
-		{releases: "14-16", failures: []gapFailure{
-			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END ;"},
 		}},
 	},
 	"definition/sequence/app.owned_seq": {

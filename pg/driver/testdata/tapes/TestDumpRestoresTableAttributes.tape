@@ -40,10 +40,13 @@
 | CREATE FUNCTION public.z_rows(x int) RETURNS SETOF int LANGUAGE sql AS 'SELECT x';
 | CREATE VIEW public.a_calls AS SELECT z, public.z_rows(1) FROM public.z_rows(2) z;
 | CREATE FUNCTION public.z_rows(x public.a_calls) RETURNS int LANGUAGE sql AS 'SELECT 1';
+| CREATE FUNCTION public.z_first(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.a_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
 | CREATE VIEW public.c AS SELECT x FROM public.b;
 | CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
+| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT NULL::public.timerange IS NULL AND public.z_first(2) = 2; END;
+| CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
 | CREATE FOREIGN DATA WRAPPER w;
 | CREATE SERVER s FOREIGN DATA WRAPPER w;
 | CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
@@ -2573,6 +2576,9 @@
 < row
 : int64 4294967324
 : int64 4294967308
+< row
+: int64 4294967325
+: int64 0
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -2611,6 +2617,23 @@
 < column "comment" "TEXT"
 < row
 : int64 4294967325
+: string
+| public
+: string
+| a_atomic
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+|
+: null
+< row
+: int64 4294967326
 : string
 | public
 : string
@@ -2656,6 +2679,21 @@
 |
 : null
 < row
+: int64 4294967327
+: string
+| public
+: string
+| a_return
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+|
+: null
+< row
 : int64 4294967316
 : string
 | public
@@ -2672,7 +2710,7 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967328
 : string
 | public
 : string
@@ -2688,7 +2726,7 @@
 |
 : null
 < row
-: int64 4294967327
+: int64 4294967329
 : string
 | public
 : string
@@ -2703,7 +2741,7 @@
 |
 : null
 < row
-: int64 4294967328
+: int64 4294967330
 : string
 | public
 : string
@@ -2718,7 +2756,22 @@
 |
 : null
 < row
-: int64 4294967329
+: int64 4294967331
+: string
+| public
+: string
+| z_first
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+|
+: null
+< row
+: int64 4294967332
 : string
 | public
 : string
@@ -2882,8 +2935,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967330
-: int64 4294967331
+: int64 4294967333
+: int64 4294967334
 : string
 | public
 : string
@@ -2896,8 +2949,8 @@
 : null
 : null
 < row
-: int64 4294967330
-: int64 4294967331
+: int64 4294967333
+: int64 4294967334
 : string
 | public
 : string
@@ -2979,7 +3032,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967332
+: int64 4294967335
 : string
 | public
 : string
@@ -2995,7 +3048,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967333
+: int64 4294967336
 : string
 | public
 : string
@@ -3060,7 +3113,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967334
+: int64 4294967337
 : string
 | public
 : string
@@ -3260,6 +3313,12 @@
 |
 | CREATE UNIQUE INDEX "typed_x" ON "public"."typed" (x);
 |
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+| ;
+|
 | CREATE OR REPLACE FUNCTION public.z_rows(x integer)
 |  RETURNS SETOF integer
 |  LANGUAGE sql
@@ -3277,6 +3336,12 @@
 |     multirange_type_name = public.timemultirange
 | );
 |
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+| ;
+|
 | CREATE VIEW "public"."a_calls" AS 
 |  SELECT z,
 |     public.z_rows(1) AS z_rows
@@ -3285,6 +3350,14 @@
 | CREATE VIEW "public"."c" AS 
 |  SELECT x
 |    FROM public.b;
+|
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+| ;
 |
 | CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
 |  RETURNS double precision
@@ -4958,7 +5031,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967335
+: int64 4294967338
 : string
 | public
 : string
@@ -5173,7 +5246,7 @@
 | a_far
 : string
 | []
-: int64 4294967336
+: int64 4294967339
 : string
 |
 > query
@@ -5256,7 +5329,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967337
+: int64 4294967340
 : string
 | public
 : string
@@ -5273,7 +5346,7 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967341
 : string
 | public
 : string
@@ -5290,7 +5363,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967342
 : string
 | public
 : string
@@ -5307,7 +5380,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967343
 : string
 | public
 : string
@@ -5324,7 +5397,7 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967344
 : string
 | public
 : string
@@ -5341,7 +5414,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967345
 : string
 | public
 : string
@@ -5651,7 +5724,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967346
 : string
 | public
 : string
@@ -5665,7 +5738,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967344
+: int64 4294967347
 : string
 | public
 : string
@@ -5679,7 +5752,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967345
+: int64 4294967348
 : string
 | public
 : string
@@ -5691,7 +5764,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967346
+: int64 4294967349
 : string
 | public
 : string
@@ -5704,7 +5777,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967347
+: int64 4294967350
 : string
 | public
 : string
@@ -5758,7 +5831,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967351
 : string
 | public
 : string
@@ -5853,34 +5926,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
 : int64 4294967352
 : int64 0
 < row
 : int64 4294967352
-: int64 0
-< row
-: int64 4294967352
-: int64 0
-< row
-: int64 4294967353
 : int64 0
 < row
 : int64 4294967353
@@ -5901,6 +5950,12 @@
 : int64 4294967355
 : int64 0
 < row
+: int64 4294967355
+: int64 0
+< row
+: int64 4294967356
+: int64 0
+< row
 : int64 4294967356
 : int64 0
 < row
@@ -5911,12 +5966,6 @@
 : int64 0
 < row
 : int64 4294967357
-: int64 0
-< row
-: int64 4294967357
-: int64 0
-< row
-: int64 4294967358
 : int64 0
 < row
 : int64 4294967358
@@ -5928,16 +5977,43 @@
 : int64 4294967359
 : int64 0
 < row
+: int64 4294967359
+: int64 0
+< row
 : int64 4294967360
-: int64 4294967343
+: int64 0
+< row
+: int64 4294967360
+: int64 0
+< row
+: int64 4294967360
+: int64 0
 < row
 : int64 4294967361
-: int64 4294967346
+: int64 0
+< row
+: int64 4294967361
+: int64 0
+< row
+: int64 4294967361
+: int64 0
 < row
 : int64 4294967362
 : int64 0
 < row
-: int64 4294967362
+: int64 4294967363
+: int64 0
+< row
+: int64 4294967364
+: int64 4294967346
+< row
+: int64 4294967365
+: int64 4294967349
+< row
+: int64 4294967366
+: int64 0
+< row
+: int64 4294967366
 : int64 0
 > query
 |
@@ -5976,7 +6052,24 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967363
+: int64 4294967362
+: string
+| public
+: string
+| a_atomic
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+|
+: null
+< row
+: int64 4294967367
 : string
 | public
 : string
@@ -5991,7 +6084,7 @@
 |
 : null
 < row
-: int64 4294967361
+: int64 4294967365
 : string
 | public
 : string
@@ -6006,7 +6099,7 @@
 |
 : null
 < row
-: int64 4294967362
+: int64 4294967366
 : string
 | public
 : string
@@ -6022,7 +6115,22 @@
 |
 : null
 < row
-: int64 4294967359
+: int64 4294967368
+: string
+| public
+: string
+| a_return
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+|
+: null
+< row
+: int64 4294967363
 : string
 | public
 : string
@@ -6038,7 +6146,7 @@
 |
 : null
 < row
-: int64 4294967364
+: int64 4294967369
 : string
 | public
 : string
@@ -6054,7 +6162,7 @@
 |
 : null
 < row
-: int64 4294967365
+: int64 4294967370
 : string
 | public
 : string
@@ -6069,7 +6177,7 @@
 |
 : null
 < row
-: int64 4294967366
+: int64 4294967371
 : string
 | public
 : string
@@ -6084,7 +6192,22 @@
 |
 : null
 < row
-: int64 4294967367
+: int64 4294967372
+: string
+| public
+: string
+| z_first
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+|
+: null
+< row
+: int64 4294967373
 : string
 | public
 : string
@@ -6099,7 +6222,7 @@
 |
 : null
 < row
-: int64 4294967360
+: int64 4294967364
 : string
 | public
 : string
@@ -6248,8 +6371,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967368
-: int64 4294967369
+: int64 4294967374
+: int64 4294967375
 : string
 | public
 : string
@@ -6262,8 +6385,8 @@
 : null
 : null
 < row
-: int64 4294967368
-: int64 4294967369
+: int64 4294967374
+: int64 4294967375
 : string
 | public
 : string
@@ -6345,7 +6468,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967370
+: int64 4294967376
 : string
 | public
 : string
@@ -6361,7 +6484,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967371
+: int64 4294967377
 : string
 | public
 : string
@@ -6426,7 +6549,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967372
+: int64 4294967378
 : string
 | public
 : string
@@ -6558,10 +6681,13 @@
 | CREATE FUNCTION public.z_rows(x int) RETURNS SETOF int LANGUAGE sql AS 'SELECT x';
 | CREATE VIEW public.a_calls AS SELECT z, public.z_rows(1) FROM public.z_rows(2) z;
 | CREATE FUNCTION public.z_rows(x public.a_calls) RETURNS int LANGUAGE sql AS 'SELECT 1';
+| CREATE FUNCTION public.z_first(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.a_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
 | CREATE VIEW public.c AS SELECT x FROM public.b;
 | CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
+| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT NULL::public.timerange IS NULL AND public.z_first(2) = 2; END;
+| CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
 | CREATE FOREIGN DATA WRAPPER w;
 | CREATE SERVER s FOREIGN DATA WRAPPER w;
 | CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
@@ -9228,6 +9354,9 @@
 < row
 : int64 4294967324
 : int64 4294967308
+< row
+: int64 4294967325
+: int64 0
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -9266,6 +9395,23 @@
 < column "comment" "TEXT"
 < row
 : int64 4294967325
+: string
+| public
+: string
+| a_atomic
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+|
+: null
+< row
+: int64 4294967326
 : string
 | public
 : string
@@ -9311,6 +9457,21 @@
 |
 : null
 < row
+: int64 4294967327
+: string
+| public
+: string
+| a_return
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+|
+: null
+< row
 : int64 4294967316
 : string
 | public
@@ -9327,7 +9488,7 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967328
 : string
 | public
 : string
@@ -9343,7 +9504,7 @@
 |
 : null
 < row
-: int64 4294967327
+: int64 4294967329
 : string
 | public
 : string
@@ -9358,7 +9519,7 @@
 |
 : null
 < row
-: int64 4294967328
+: int64 4294967330
 : string
 | public
 : string
@@ -9373,7 +9534,22 @@
 |
 : null
 < row
-: int64 4294967329
+: int64 4294967331
+: string
+| public
+: string
+| z_first
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+|
+: null
+< row
+: int64 4294967332
 : string
 | public
 : string
@@ -9537,8 +9713,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967330
-: int64 4294967331
+: int64 4294967333
+: int64 4294967334
 : string
 | public
 : string
@@ -9551,8 +9727,8 @@
 : null
 : null
 < row
-: int64 4294967330
-: int64 4294967331
+: int64 4294967333
+: int64 4294967334
 : string
 | public
 : string
@@ -9634,7 +9810,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967332
+: int64 4294967335
 : string
 | public
 : string
@@ -9650,7 +9826,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967333
+: int64 4294967336
 : string
 | public
 : string
@@ -9715,7 +9891,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967334
+: int64 4294967337
 : string
 | public
 : string
@@ -9915,6 +10091,12 @@
 |
 | CREATE UNIQUE INDEX "typed_x" ON "public"."typed" (x);
 |
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+| ;
+|
 | CREATE OR REPLACE FUNCTION public.z_rows(x integer)
 |  RETURNS SETOF integer
 |  LANGUAGE sql
@@ -9932,6 +10114,12 @@
 |     multirange_type_name = public.timemultirange
 | );
 |
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+| ;
+|
 | CREATE VIEW "public"."a_calls" AS 
 |  SELECT z,
 |     public.z_rows(1) AS z_rows
@@ -9940,6 +10128,14 @@
 | CREATE VIEW "public"."c" AS 
 |  SELECT x
 |    FROM public.b;
+|
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+| ;
 |
 | CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
 |  RETURNS double precision
@@ -11740,7 +11936,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967335
+: int64 4294967338
 : string
 | public
 : string
@@ -11965,7 +12161,7 @@
 | a_far
 : string
 | []
-: int64 4294967336
+: int64 4294967339
 : string
 |
 > query
@@ -12048,7 +12244,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967337
+: int64 4294967340
 : string
 | public
 : string
@@ -12065,7 +12261,7 @@
 : string
 | []
 < row
-: int64 4294967338
+: int64 4294967341
 : string
 | public
 : string
@@ -12082,7 +12278,7 @@
 : string
 | []
 < row
-: int64 4294967339
+: int64 4294967342
 : string
 | public
 : string
@@ -12099,7 +12295,7 @@
 : string
 | []
 < row
-: int64 4294967340
+: int64 4294967343
 : string
 | public
 : string
@@ -12116,7 +12312,7 @@
 : string
 | []
 < row
-: int64 4294967341
+: int64 4294967344
 : string
 | public
 : string
@@ -12133,7 +12329,7 @@
 : string
 | []
 < row
-: int64 4294967342
+: int64 4294967345
 : string
 | public
 : string
@@ -12443,7 +12639,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967343
+: int64 4294967346
 : string
 | public
 : string
@@ -12457,7 +12653,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967344
+: int64 4294967347
 : string
 | public
 : string
@@ -12471,7 +12667,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967345
+: int64 4294967348
 : string
 | public
 : string
@@ -12483,7 +12679,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967346
+: int64 4294967349
 : string
 | public
 : string
@@ -12496,7 +12692,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967347
+: int64 4294967350
 : string
 | public
 : string
@@ -12550,7 +12746,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967351
 : string
 | public
 : string
@@ -12645,34 +12841,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967349
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967350
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
-: int64 4294967351
-: int64 0
-< row
 : int64 4294967352
 : int64 0
 < row
 : int64 4294967352
-: int64 0
-< row
-: int64 4294967352
-: int64 0
-< row
-: int64 4294967353
 : int64 0
 < row
 : int64 4294967353
@@ -12693,6 +12865,12 @@
 : int64 4294967355
 : int64 0
 < row
+: int64 4294967355
+: int64 0
+< row
+: int64 4294967356
+: int64 0
+< row
 : int64 4294967356
 : int64 0
 < row
@@ -12703,12 +12881,6 @@
 : int64 0
 < row
 : int64 4294967357
-: int64 0
-< row
-: int64 4294967357
-: int64 0
-< row
-: int64 4294967358
 : int64 0
 < row
 : int64 4294967358
@@ -12720,16 +12892,43 @@
 : int64 4294967359
 : int64 0
 < row
+: int64 4294967359
+: int64 0
+< row
 : int64 4294967360
-: int64 4294967343
+: int64 0
+< row
+: int64 4294967360
+: int64 0
+< row
+: int64 4294967360
+: int64 0
 < row
 : int64 4294967361
-: int64 4294967346
+: int64 0
+< row
+: int64 4294967361
+: int64 0
+< row
+: int64 4294967361
+: int64 0
 < row
 : int64 4294967362
 : int64 0
 < row
-: int64 4294967362
+: int64 4294967363
+: int64 0
+< row
+: int64 4294967364
+: int64 4294967346
+< row
+: int64 4294967365
+: int64 4294967349
+< row
+: int64 4294967366
+: int64 0
+< row
+: int64 4294967366
 : int64 0
 > query
 |
@@ -12768,7 +12967,24 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967363
+: int64 4294967362
+: string
+| public
+: string
+| a_atomic
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+| END
+|
+: null
+< row
+: int64 4294967367
 : string
 | public
 : string
@@ -12783,7 +12999,7 @@
 |
 : null
 < row
-: int64 4294967361
+: int64 4294967365
 : string
 | public
 : string
@@ -12798,7 +13014,7 @@
 |
 : null
 < row
-: int64 4294967362
+: int64 4294967366
 : string
 | public
 : string
@@ -12814,7 +13030,22 @@
 |
 : null
 < row
-: int64 4294967359
+: int64 4294967368
+: string
+| public
+: string
+| a_return
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION public.a_return()
+|  RETURNS integer
+|  LANGUAGE sql
+| RETURN public.z_first(3)
+|
+: null
+< row
+: int64 4294967363
 : string
 | public
 : string
@@ -12830,7 +13061,7 @@
 |
 : null
 < row
-: int64 4294967364
+: int64 4294967369
 : string
 | public
 : string
@@ -12846,7 +13077,7 @@
 |
 : null
 < row
-: int64 4294967365
+: int64 4294967370
 : string
 | public
 : string
@@ -12861,7 +13092,7 @@
 |
 : null
 < row
-: int64 4294967366
+: int64 4294967371
 : string
 | public
 : string
@@ -12876,7 +13107,22 @@
 |
 : null
 < row
-: int64 4294967367
+: int64 4294967372
+: string
+| public
+: string
+| z_first
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.z_first(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+|
+: null
+< row
+: int64 4294967373
 : string
 | public
 : string
@@ -12891,7 +13137,7 @@
 |
 : null
 < row
-: int64 4294967360
+: int64 4294967364
 : string
 | public
 : string
@@ -13040,8 +13286,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967368
-: int64 4294967369
+: int64 4294967374
+: int64 4294967375
 : string
 | public
 : string
@@ -13054,8 +13300,8 @@
 : null
 : null
 < row
-: int64 4294967368
-: int64 4294967369
+: int64 4294967374
+: int64 4294967375
 : string
 | public
 : string
@@ -13137,7 +13383,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967370
+: int64 4294967376
 : string
 | public
 : string
@@ -13153,7 +13399,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967371
+: int64 4294967377
 : string
 | public
 : string
@@ -13218,7 +13464,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967372
+: int64 4294967378
 : string
 | public
 : string

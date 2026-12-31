@@ -297,7 +297,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
 	}
-	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
+	addFunctionEdges(graph, functionMap, functionIDsByName, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
 	addViewEdges(graph, functionIDsByName, viewMap, materializedViewMap)
@@ -633,7 +633,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		}
 	}
 	addRelationTypeEdges(graph, nil, tableMap, graph.deferred, nil)
-	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
+	addFunctionEdges(graph, functionMap, functionIDsByName, rowTypeDomains)
 	addViewEdges(graph, functionIDsByName, viewMap, materializedViewMap)
 
 	orderedList, err := graph.TopologicalSort()
@@ -1366,13 +1366,10 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 	return nil
 }
 
-// addFunctionTypeEdges orders each function after the deferred types its
-// parameters and result name, and a range after its subtype_diff.
-func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
-	if len(deferred) == 0 {
-		return
-	}
-	deferredIDs := deferredTypeIDs(deferred)
+// addFunctionEdges orders each function after the deferred types it names and
+// the functions it calls in what PostgreSQL reads when it creates the function,
+// which is all but a body in a string, and a range after its subtype_diff.
+func addFunctionEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, deferred map[string]qualifiedType) {
 	diffs := make(map[string][]string)
 	for _, id := range sortedMapIDs(deferred) {
 		if t := deferred[id]; t.RangeType != nil {
@@ -1404,11 +1401,12 @@ func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadata
 				continue
 			}
 			if schema, name := typeNameParts(tn); schema != "" {
-				if deferredIDs[getObjectID(schema, name)] {
+				if graph.deferred[getObjectID(schema, name)] {
 					graph.AddEdge(getObjectID(schema, name), id)
 				}
 			}
 		}
+		addSQLEdges(graph, functionIDsByName, id, stmt)
 	}
 }
 
@@ -2944,19 +2942,8 @@ func addCheckFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*met
 // types it names.
 func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) {
 	addEdges := func(id, query string) {
-		stmt, err := parseSelect(query)
-		if err != nil {
-			return
-		}
-		funcRefs, _, typeRefs := collectExprDeps(stmt)
-		for _, ref := range typeRefs {
-			addTypeRefEdge(graph, id, ref, graph.deferred, nil)
-		}
-		for _, ref := range funcRefs {
-			addConstructorEdge(graph, id, ref)
-			for _, funcID := range functionIDsByName[ref] {
-				graph.AddCallEdge(funcID, id)
-			}
+		if stmt, err := parseSelect(query); err == nil {
+			addSQLEdges(graph, functionIDsByName, id, stmt)
 		}
 	}
 	for _, id := range sortedMapIDs(views) {
@@ -2964,6 +2951,21 @@ func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string,
 	}
 	for _, id := range sortedMapIDs(materializedViews) {
 		addEdges(id, materializedViews[id].Definition)
+	}
+}
+
+// addSQLEdges orders id, whose SQL is node, after the functions node calls and
+// the deferred types it names.
+func addSQLEdges(graph *definitionGraph, functionIDsByName map[string][]string, id string, node nodes.Node) {
+	funcRefs, _, typeRefs := collectExprDeps(node)
+	for _, ref := range typeRefs {
+		addTypeRefEdge(graph, id, ref, graph.deferred, nil)
+	}
+	for _, ref := range funcRefs {
+		addConstructorEdge(graph, id, ref)
+		for _, funcID := range functionIDsByName[ref] {
+			graph.AddCallEdge(funcID, id)
+		}
 	}
 }
 
