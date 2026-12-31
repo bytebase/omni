@@ -650,8 +650,8 @@ func TestDatabaseMetadataExplicitDefaultNullPreserved(t *testing.T) {
 		}},
 	}, DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, subDef, "PARTITION p0 VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'p0_parent'")
-	require.Contains(t, subDef, "SUBPARTITION s0 ENGINE=InnoDB COMMENT 's0_child'")
+	require.Contains(t, subDef, "PARTITION `p0` VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'p0_parent'")
+	require.Contains(t, subDef, "SUBPARTITION `s0` ENGINE=InnoDB COMMENT 's0_child'")
 }
 
 func TestDatabaseMetadataTriggerActionOrderAndBacktickQuoting(t *testing.T) {

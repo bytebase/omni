@@ -4346,7 +4346,8 @@ type TablePartitionMetadata struct {
 	// The partition's own NOT NULL constraints (PostgreSQL 18 and later). For a
 	// column that is not listed, the partition has its parent's.
 	NotNullConstraints []*NotNullConstraintMetadata `protobuf:"bytes,20,rep,name=not_null_constraints,json=notNullConstraints,proto3" json:"not_null_constraints,omitempty"`
-	// What follows the partition where a statement adds it: LOCATION '...' (Hive).
+	// What follows the partition where a statement adds it: LOCATION '...' (Hive),
+	// MAX_ROWS = n and MIN_ROWS = n (MariaDB and MySQL).
 	Clauses []string `protobuf:"bytes,23,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// How its files differ from its table's, such as SET SERDEPROPERTIES ('k'='v')
 	// (Hive).
@@ -6096,7 +6097,7 @@ type IndexMetadata struct {
 	Scope string `protobuf:"bytes,21,opt,name=scope,proto3" json:"scope,omitempty"`
 	// The columns it carries beside its keys: INCLUDE or STORING.
 	StoringColumns []string `protobuf:"bytes,22,rep,name=storing_columns,json=storingColumns,proto3" json:"storing_columns,omitempty"`
-	// WITH of a vector index, each name=value (OceanBase).
+	// The options of a vector index, each name=value (MariaDB and OceanBase).
 	VectorParams []string `protobuf:"bytes,23,rep,name=vector_params,json=vectorParams,proto3" json:"vector_params,omitempty"`
 	// WITH PARSER (MySQL and OceanBase) and PARSER_PROPERTIES (OceanBase).
 	Parser           string            `protobuf:"bytes,24,opt,name=parser,proto3" json:"parser,omitempty"`

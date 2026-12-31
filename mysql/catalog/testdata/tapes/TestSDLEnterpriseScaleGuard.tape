@@ -104730,6 +104730,93 @@
 : bytes
 | entsdl_scale_1/x12_remote_tracker
 > query
+| SHOW CREATE TABLE `entsdl_scale_1`.`payment_processing_audit`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`session_tracker`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`uuid_mapping`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`uuid_registry`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| payment_processing_audit
+: bytes
+| CREATE TABLE `payment_processing_audit` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `service` varchar(50) DEFAULT NULL,
+|   `pid` bigint NOT NULL,
+|   `success` tinyint DEFAULT '0',
+|   `action_name` varchar(50) DEFAULT NULL,
+|   `amount` varchar(20) DEFAULT NULL,
+|   `ticket` varchar(100) DEFAULT NULL,
+|   `transaction_id` varchar(100) DEFAULT NULL,
+|   `audit_data` text,
+|   `date` datetime DEFAULT NULL,
+|   `map_uuid` binary(16) DEFAULT NULL,
+|   `map_transaction_id` varchar(100) DEFAULT NULL,
+|   `reverted` tinyint DEFAULT '0',
+|   `revert_action_name` varchar(50) DEFAULT NULL,
+|   `revert_transaction_id` varchar(100) DEFAULT NULL,
+|   `revert_audit_data` text,
+|   `revert_date` datetime DEFAULT NULL,
+|   PRIMARY KEY (`uuid`),
+|   KEY `pid` (`pid`),
+|   KEY `success` (`success`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| session_tracker
+: bytes
+| CREATE TABLE `session_tracker` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   `last_updated` timestamp NULL DEFAULT NULL,
+|   `number_scripts` bigint DEFAULT '1',
+|   PRIMARY KEY (`uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| uuid_mapping
+: bytes
+| CREATE TABLE `uuid_mapping` (
+|   `id` bigint NOT NULL AUTO_INCREMENT,
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `resource` varchar(255) NOT NULL DEFAULT '',
+|   `resource_path` varchar(255) DEFAULT NULL,
+|   `table` varchar(255) NOT NULL DEFAULT '',
+|   `target_uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `uuid` (`uuid`),
+|   KEY `resource` (`resource`),
+|   KEY `table` (`table`),
+|   KEY `target_uuid` (`target_uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| uuid_registry
+: bytes
+| CREATE TABLE `uuid_registry` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `table_name` varchar(255) NOT NULL DEFAULT '',
+|   `table_id` varchar(255) NOT NULL DEFAULT '',
+|   `table_vertical` varchar(255) NOT NULL DEFAULT '',
+|   `couchdb` varchar(255) NOT NULL DEFAULT '',
+|   `document_drive` tinyint NOT NULL DEFAULT '0',
+|   `mapped` tinyint NOT NULL DEFAULT '0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -209501,6 +209588,93 @@
 < row
 : bytes
 | entsdl_scale_1/x12_remote_tracker
+> query
+| SHOW CREATE TABLE `entsdl_scale_1`.`payment_processing_audit`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`session_tracker`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`uuid_mapping`;
+| SHOW CREATE TABLE `entsdl_scale_1`.`uuid_registry`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| payment_processing_audit
+: bytes
+| CREATE TABLE `payment_processing_audit` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `service` varchar(50) DEFAULT NULL,
+|   `pid` bigint NOT NULL,
+|   `success` tinyint DEFAULT '0',
+|   `action_name` varchar(50) DEFAULT NULL,
+|   `amount` varchar(20) DEFAULT NULL,
+|   `ticket` varchar(100) DEFAULT NULL,
+|   `transaction_id` varchar(100) DEFAULT NULL,
+|   `audit_data` text,
+|   `date` datetime DEFAULT NULL,
+|   `map_uuid` binary(16) DEFAULT NULL,
+|   `map_transaction_id` varchar(100) DEFAULT NULL,
+|   `reverted` tinyint DEFAULT '0',
+|   `revert_action_name` varchar(50) DEFAULT NULL,
+|   `revert_transaction_id` varchar(100) DEFAULT NULL,
+|   `revert_audit_data` text,
+|   `revert_date` datetime DEFAULT NULL,
+|   PRIMARY KEY (`uuid`),
+|   KEY `pid` (`pid`),
+|   KEY `success` (`success`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| session_tracker
+: bytes
+| CREATE TABLE `session_tracker` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   `last_updated` timestamp NULL DEFAULT NULL,
+|   `number_scripts` bigint DEFAULT '1',
+|   PRIMARY KEY (`uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| uuid_mapping
+: bytes
+| CREATE TABLE `uuid_mapping` (
+|   `id` bigint NOT NULL AUTO_INCREMENT,
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `resource` varchar(255) NOT NULL DEFAULT '',
+|   `resource_path` varchar(255) DEFAULT NULL,
+|   `table` varchar(255) NOT NULL DEFAULT '',
+|   `target_uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`id`),
+|   KEY `uuid` (`uuid`),
+|   KEY `resource` (`resource`),
+|   KEY `table` (`table`),
+|   KEY `target_uuid` (`target_uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| uuid_registry
+: bytes
+| CREATE TABLE `uuid_registry` (
+|   `uuid` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `table_name` varchar(255) NOT NULL DEFAULT '',
+|   `table_id` varchar(255) NOT NULL DEFAULT '',
+|   `table_vertical` varchar(255) NOT NULL DEFAULT '',
+|   `couchdb` varchar(255) NOT NULL DEFAULT '',
+|   `document_drive` tinyint NOT NULL DEFAULT '0',
+|   `mapped` tinyint NOT NULL DEFAULT '0',
+|   `created` timestamp NULL DEFAULT NULL,
+|   PRIMARY KEY (`uuid`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT

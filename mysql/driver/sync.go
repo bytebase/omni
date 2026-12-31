@@ -228,6 +228,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	stockMySQL := isStockMySQL(rest)
 
 	binaryDefaultFmt := binaryDefaultVerbatim
+	binaryDefaults := make(map[string]bool)
 	if stockMySQL {
 		if atLeast800 {
 			binaryDefaultFmt = binaryDefaultHexNotation
@@ -386,6 +387,9 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		column.Type = canonicalColumnTypeSynonym(tp)
 		column.Nullable = nullableBool
 		setColumnMetadataDefault(column, defaultStr, nullableBool, extra, binaryDefaultFmt)
+		if binaryDefaultFmt == binaryDefaultHexNotation && isBinaryFamilyColumnType(column.Type) && strings.HasPrefix(unquoteMySQLString(defaultStr.String), "0x") {
+			binaryDefaults[tableName] = true
+		}
 		if srid.Valid {
 			v := uint32(srid.Int64)
 			column.Srid = &v
@@ -404,7 +408,11 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 				text = iso
 			}
 		}
-		text = strings.ReplaceAll(text, `\'`, `'`)
+		// MySQL 8.0 states the expression escaped as it does a CHECK_CLAUSE,
+		// and 5.7 as the SQL text itself.
+		if stockMySQL && atLeast800 {
+			text = unescapeCheckClause(text)
+		}
 		upperExtra := strings.ToUpper(extra)
 		if extra != "" && strings.Contains(upperExtra, virtualGenToken) && len(generationExpr) != 0 {
 			column.Generation = &metadatapb.GenerationMetadata{
@@ -601,7 +609,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, fmt.Errorf("failed to execute query %q: %w", tableQuery, err)
 	}
 	_ = tableRows.Close()
-	if err := d.reconcileTablesFromShowCreate(ctx, d.databaseName, schemaMetadata.Tables, atLeast803 && !isMariaDB); err != nil {
+	if err := d.reconcileTablesFromShowCreate(ctx, d.databaseName, schemaMetadata.Tables, atLeast803 && !isMariaDB, binaryDefaults); err != nil {
 		return nil, err
 	}
 
@@ -1054,6 +1062,7 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 			// KEY partitioning's ALGORITHM is only in SHOW CREATE TABLE:
 			// PARTITION BY KEY ALGORITHM=1 maps rows as MySQL 5.1 did.
 			p.Algorithm = int32(details.algorithm)
+			p.Clauses = details.partClauses[strings.ToLower(p.Name)]
 			if ts := partTablespaces[strings.ToLower(p.Name)]; ts != "" {
 				p.Tablespace = proto.String(ts)
 			}
@@ -1062,6 +1071,7 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 					sp.UseDefault = strconv.Itoa(subPartitionNum)
 				}
 				sp.Algorithm = int32(details.subAlgorithm)
+				sp.Clauses = details.subPartClauses[strings.ToLower(sp.Name)]
 				if ts := subPartTablespaces[strings.ToLower(sp.Name)]; ts != "" {
 					sp.Tablespace = proto.String(ts)
 				}
@@ -1127,12 +1137,15 @@ func parsePartitionCounts(createTable string) (partitions, subpartitions int) {
 
 // partitionDetails is what SHOW CREATE TABLE states about partitioning that
 // information_schema.PARTITIONS does not: the PARTITIONS and SUBPARTITIONS
-// counts, KEY partitioning's ALGORITHM, and each partition's TABLESPACE.
+// counts, KEY partitioning's ALGORITHM, and each partition's TABLESPACE, MAX_ROWS
+// and MIN_ROWS.
 type partitionDetails struct {
 	partitions, subpartitions int
 	algorithm, subAlgorithm   int
 	partTablespaces           map[string]string
 	subPartTablespaces        map[string]string
+	partClauses               map[string][]string
+	subPartClauses            map[string][]string
 }
 
 // parsePartitionDetails extracts partitionDetails from SHOW CREATE TABLE.
@@ -1147,10 +1160,13 @@ func parsePartitionDetails(createTable string) partitionDetails {
 	}
 	partTablespaces := make(map[string]string)
 	subPartTablespaces := make(map[string]string)
+	partClauses := make(map[string][]string)
+	subPartClauses := make(map[string][]string)
 	for _, pd := range stmt.Partitions.Partitions {
 		if pd == nil {
 			continue
 		}
+		partClauses[strings.ToLower(pd.Name)] = partitionRowCounts(createTable, pd.Options)
 		for _, opt := range pd.Options {
 			if strings.EqualFold(opt.Name, "TABLESPACE") && opt.Value != "" {
 				partTablespaces[strings.ToLower(pd.Name)] = opt.Value
@@ -1160,6 +1176,7 @@ func parsePartitionDetails(createTable string) partitionDetails {
 			if spd == nil {
 				continue
 			}
+			subPartClauses[strings.ToLower(spd.Name)] = partitionRowCounts(createTable, spd.Options)
 			for _, opt := range spd.Options {
 				if strings.EqualFold(opt.Name, "TABLESPACE") && opt.Value != "" {
 					subPartTablespaces[strings.ToLower(spd.Name)] = opt.Value
@@ -1174,21 +1191,37 @@ func parsePartitionDetails(createTable string) partitionDetails {
 		subAlgorithm:       stmt.Partitions.SubPartAlgo,
 		partTablespaces:    partTablespaces,
 		subPartTablespaces: subPartTablespaces,
+		partClauses:        partClauses,
+		subPartClauses:     subPartClauses,
 	}
 }
 
-// reconcileTablesFromShowCreate reads what only SHOW CREATE TABLE states about
-// a table: the general tablespace it was put in, each index's KEY_BLOCK_SIZE,
-// and each FULLTEXT key's WITH PARSER plugin. A query per table is a lot on a large database, so it asks
-// only for the tables that can carry them. On mysql:8.0.46 an index shows
-// KEY_BLOCK_SIZE only on a non-InnoDB table or one whose own KEY_BLOCK_SIZE is
-// in CREATE_OPTIONS, and a table shows TABLESPACE when InnoDB keeps it in a
-// general tablespace or innodb_system. TABLESPACE innodb_file_per_table, which
-// SHOW CREATE TABLE also shows, puts the table where InnoDB puts it anyway, and
-// is not looked for.
+// partitionRowCounts is a partition's MAX_ROWS and MIN_ROWS as SHOW CREATE
+// TABLE states them.
+func partitionRowCounts(createTable string, options []*mysqlast.TableOption) []string {
+	var clauses []string
+	for _, opt := range options {
+		if strings.EqualFold(opt.Name, "MAX_ROWS") || strings.EqualFold(opt.Name, "MIN_ROWS") {
+			clauses = append(clauses, createTable[opt.Loc.Start:opt.Loc.End])
+		}
+	}
+	return clauses
+}
+
+// reconcileTablesFromShowCreate reads what only SHOW CREATE TABLE states
+// about a table: the general tablespace it was put in, each index's
+// KEY_BLOCK_SIZE, each FULLTEXT key's WITH PARSER plugin. binaryDefaults are
+// the tables with a binary default that is not empty, whose COLUMN_DEFAULT
+// MySQL 8.0 cuts at the first NUL byte. A query per table is a lot on a large
+// database, so it asks only for the tables that can carry them. On
+// mysql:8.0.46 an index shows KEY_BLOCK_SIZE only on a non-InnoDB table or
+// one whose own KEY_BLOCK_SIZE is in CREATE_OPTIONS, and a table shows
+// TABLESPACE when InnoDB keeps it in a general tablespace or innodb_system.
+// TABLESPACE innodb_file_per_table, which SHOW CREATE TABLE also shows, puts
+// the table where InnoDB puts it anyway, and is not looked for.
 //
 // Before MySQL 8.0.3 the tables in a shared tablespace are not looked up.
-func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata, hasInnoDBTablesView bool) error {
+func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata, hasInnoDBTablesView bool, binaryDefaults map[string]bool) error {
 	var own map[string]bool
 	if hasInnoDBTablesView {
 		var err error
@@ -1199,7 +1232,7 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 	var candidates []*metadatapb.TableMetadata
 	var names []string
 	for _, t := range tables {
-		if showCreateCandidate(t, own) {
+		if showCreateCandidate(t, own) || binaryDefaults[t.Name] {
 			candidates = append(candidates, t)
 			names = append(names, t.Name)
 		}
@@ -1218,6 +1251,9 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, databaseName
 			if opt != nil && strings.EqualFold(opt.Name, "TABLESPACE") {
 				t.Tablespace = opt.Value
 			}
+		}
+		if binaryDefaults[t.Name] {
+			setBinaryDefaults(t, stmt.Columns)
 		}
 		byName := make(map[string]*metadatapb.IndexMetadata, len(t.Indexes))
 		for _, idx := range t.Indexes {
@@ -1291,6 +1327,30 @@ func (d *Driver) tablesWithOwnTablespace(ctx context.Context, databaseName strin
 		return nil, fmt.Errorf("failed to execute query %q: %w", query, err)
 	}
 	return own, nil
+}
+
+// setBinaryDefaults takes each binary column's default from defs, the columns
+// SHOW CREATE TABLE states: 'ab\0c', or 0xFF00 where it is not text.
+func setBinaryDefaults(t *metadatapb.TableMetadata, defs []*mysqlast.ColumnDef) {
+	for _, def := range defs {
+		i := slices.IndexFunc(t.Columns, func(c *metadatapb.ColumnMetadata) bool { return c.Name == def.Name })
+		if i < 0 || !isBinaryFamilyColumnType(t.Columns[i].Type) {
+			continue
+		}
+		var value string
+		format := binaryDefaultRawBytes
+		switch lit := def.DefaultValue.(type) {
+		case *mysqlast.StringLit:
+			value = lit.Value
+		case *mysqlast.HexLit:
+			value, format = lit.Value, binaryDefaultHexNotation
+		default:
+			continue
+		}
+		if text, ok := canonicalBinaryDefault(value, t.Columns[i].Type, format); ok {
+			t.Columns[i].Default = text
+		}
+	}
 }
 
 // showCreateCandidate reports whether SHOW CREATE TABLE may state a
