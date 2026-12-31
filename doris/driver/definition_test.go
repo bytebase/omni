@@ -302,8 +302,8 @@ func TestSyncKeepsATableItCannotRead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if table := meta.Schemas[0].Tables[0]; len(table.Columns) != 1 || table.Layout != nil {
-		t.Errorf("synced %v, want its column and no layout", table)
+	if table := meta.Schemas[0].Tables[0]; len(table.Columns) != 1 || len(table.Clauses) != 0 || table.PartitionBy != "" {
+		t.Errorf("synced %v, want its column and no clause", table)
 	}
 	if err := d.Dump(context.Background(), &strings.Builder{}, meta); err == nil || !strings.Contains(err.Error(), `table "orders"`) {
 		t.Errorf("Dump: %v, want an error naming the table", err)

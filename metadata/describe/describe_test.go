@@ -543,16 +543,17 @@ func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {
 
 	text := definitions(engine.StarRocks, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Tables: []*metadata.TableMetadata{{
-			Name:    "totals",
-			Columns: []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Aggregation: "SUM"}},
-			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Options: []string{"gram_num=4"}}},
-			Layout:  &metadata.TableLayoutMetadata{KeyModel: "AGGREGATE", KeyColumns: []string{"k"}},
+			Name:        "totals",
+			Columns:     []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Clauses: []string{"SUM"}}},
+			Indexes:     []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Options: []string{"gram_num=4"}}},
+			Clauses:     []string{"AGGREGATE KEY(`k`)", "DISTRIBUTED BY HASH(`k`)"},
+			PartitionBy: "PARTITION BY RANGE(`k`)",
 		}},
 		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER", SecurityBarrier: true}},
 		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT 1", Refresh: "ASYNC"}},
 	}}})
 
-	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) OPTIONS: gram_num=4", text[".totals"])
+	require.Equal(t, "TABLE totals (\n  v bigint SUM\n)\n\nPARTITION BY RANGE(`k`)\nAGGREGATE KEY(`k`)\nDISTRIBUTED BY HASH(`k`)\n\nINDEX g USING NGRAMBF (v) OPTIONS: gram_num=4", text[".totals"])
 	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER\nSECURITY BARRIER", text[".v"])
 	require.Equal(t, "MATERIALIZED VIEW mv AS\nSELECT 1\n\nREFRESH: ASYNC", text[".mv"])
 }

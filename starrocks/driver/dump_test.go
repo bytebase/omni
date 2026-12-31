@@ -613,7 +613,7 @@ func TestStatementRequests(t *testing.T) {
 	}
 	for _, table := range schema.Tables {
 		// The stub's key names the table that was asked about.
-		if got := table.Layout.KeyColumns; !slices.Equal(got, []string{table.Name}) {
+		if got := table.Clauses; !slices.Equal(got, []string{"DUPLICATE KEY(`" + table.Name + "`)"}) {
 			t.Fatalf("%s got the statement of %v", table.Name, got)
 		}
 	}

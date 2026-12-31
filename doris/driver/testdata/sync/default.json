@@ -81,33 +81,11 @@
           "engine":  "Doris",
           "collation":  "utf-8",
           "comment":  "customer accounts",
-          "layout":  {
-            "keyModel":  "DUPLICATE",
-            "keyColumns":  [
-              "id",
-              "email"
-            ],
-            "distribution":  {
-              "type":  "HASH",
-              "columns":  [
-                "id"
-              ],
-              "buckets":  1
-            },
-            "properties":  {
-              "disable_auto_compaction":  "false",
-              "enable_single_replica_compaction":  "false",
-              "group_commit_data_bytes":  "134217728",
-              "group_commit_interval_ms":  "10000",
-              "inverted_index_storage_format":  "V2",
-              "is_being_synced":  "false",
-              "light_schema_change":  "true",
-              "min_load_replica_num":  "-1",
-              "replication_allocation":  "tag.location.default: 1",
-              "storage_format":  "V2",
-              "storage_medium":  "hdd"
-            }
-          }
+          "clauses":  [
+            "DUPLICATE KEY(`id`, `email`)",
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"disable_auto_compaction\" = \"false\",\n  \"enable_single_replica_compaction\" = \"false\",\n  \"group_commit_data_bytes\" = \"134217728\",\n  \"group_commit_interval_ms\" = \"10000\",\n  \"inverted_index_storage_format\" = \"V2\",\n  \"is_being_synced\" = \"false\",\n  \"light_schema_change\" = \"true\",\n  \"min_load_replica_num\" = \"-1\",\n  \"replication_allocation\" = \"tag.location.default: 1\",\n  \"storage_format\" = \"V2\",\n  \"storage_medium\" = \"hdd\"\n)"
+          ]
         },
         {
           "name":  "metrics",
@@ -141,33 +119,12 @@
               "value":  "[('2026-01-01 00:00:00'), ('2027-01-01 00:00:00'))"
             }
           ],
-          "layout":  {
-            "keyModel":  "DUPLICATE",
-            "keyColumns":  [
-              "ts"
-            ],
-            "partitionBy":  "RANGE(`ts`)",
-            "distribution":  {
-              "type":  "HASH",
-              "columns":  [
-                "ts"
-              ],
-              "buckets":  1
-            },
-            "properties":  {
-              "disable_auto_compaction":  "false",
-              "enable_single_replica_compaction":  "false",
-              "group_commit_data_bytes":  "134217728",
-              "group_commit_interval_ms":  "10000",
-              "inverted_index_storage_format":  "V2",
-              "is_being_synced":  "false",
-              "light_schema_change":  "true",
-              "min_load_replica_num":  "-1",
-              "replication_allocation":  "tag.location.default: 1",
-              "storage_format":  "V2",
-              "storage_medium":  "hdd"
-            }
-          }
+          "clauses":  [
+            "DUPLICATE KEY(`ts`)",
+            "DISTRIBUTED BY HASH(`ts`) BUCKETS 1",
+            "PROPERTIES (\n  \"disable_auto_compaction\" = \"false\",\n  \"enable_single_replica_compaction\" = \"false\",\n  \"group_commit_data_bytes\" = \"134217728\",\n  \"group_commit_interval_ms\" = \"10000\",\n  \"inverted_index_storage_format\" = \"V2\",\n  \"is_being_synced\" = \"false\",\n  \"light_schema_change\" = \"true\",\n  \"min_load_replica_num\" = \"-1\",\n  \"replication_allocation\" = \"tag.location.default: 1\",\n  \"storage_format\" = \"V2\",\n  \"storage_medium\" = \"hdd\"\n)"
+          ],
+          "partitionBy":  "PARTITION BY RANGE(`ts`)"
         },
         {
           "name":  "orders",
@@ -199,32 +156,11 @@
           ],
           "engine":  "Doris",
           "collation":  "utf-8",
-          "layout":  {
-            "keyModel":  "DUPLICATE",
-            "keyColumns":  [
-              "id"
-            ],
-            "distribution":  {
-              "type":  "HASH",
-              "columns":  [
-                "id"
-              ],
-              "buckets":  1
-            },
-            "properties":  {
-              "disable_auto_compaction":  "false",
-              "enable_single_replica_compaction":  "false",
-              "group_commit_data_bytes":  "134217728",
-              "group_commit_interval_ms":  "10000",
-              "inverted_index_storage_format":  "V2",
-              "is_being_synced":  "false",
-              "light_schema_change":  "true",
-              "min_load_replica_num":  "-1",
-              "replication_allocation":  "tag.location.default: 1",
-              "storage_format":  "V2",
-              "storage_medium":  "hdd"
-            }
-          }
+          "clauses":  [
+            "DUPLICATE KEY(`id`)",
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"disable_auto_compaction\" = \"false\",\n  \"enable_single_replica_compaction\" = \"false\",\n  \"group_commit_data_bytes\" = \"134217728\",\n  \"group_commit_interval_ms\" = \"10000\",\n  \"inverted_index_storage_format\" = \"V2\",\n  \"is_being_synced\" = \"false\",\n  \"light_schema_change\" = \"true\",\n  \"min_load_replica_num\" = \"-1\",\n  \"replication_allocation\" = \"tag.location.default: 1\",\n  \"storage_format\" = \"V2\",\n  \"storage_medium\" = \"hdd\"\n)"
+          ]
         }
       ],
       "views":  [
@@ -261,34 +197,12 @@
               "type":  "varchar(16)"
             }
           ],
-          "layout":  {
-            "keyModel":  "DUPLICATE",
-            "keyColumns":  [
-              "id",
-              "status"
-            ],
-            "distribution":  {
-              "type":  "HASH",
-              "columns":  [
-                "id"
-              ],
-              "buckets":  1
-            },
-            "properties":  {
-              "disable_auto_compaction":  "false",
-              "enable_single_replica_compaction":  "false",
-              "group_commit_data_bytes":  "134217728",
-              "group_commit_interval_ms":  "10000",
-              "inverted_index_storage_format":  "V2",
-              "is_being_synced":  "false",
-              "light_schema_change":  "true",
-              "min_load_replica_num":  "-1",
-              "replication_allocation":  "tag.location.default: 1",
-              "storage_format":  "V2",
-              "storage_medium":  "hdd"
-            }
-          },
-          "refresh":  "BUILD IMMEDIATE REFRESH AUTO ON MANUAL"
+          "refresh":  "BUILD IMMEDIATE REFRESH AUTO ON MANUAL",
+          "clauses":  [
+            "DUPLICATE KEY(`id`, `status`)",
+            "DISTRIBUTED BY HASH(`id`) BUCKETS 1",
+            "PROPERTIES (\n  \"disable_auto_compaction\" = \"false\",\n  \"enable_single_replica_compaction\" = \"false\",\n  \"group_commit_data_bytes\" = \"134217728\",\n  \"group_commit_interval_ms\" = \"10000\",\n  \"inverted_index_storage_format\" = \"V2\",\n  \"is_being_synced\" = \"false\",\n  \"light_schema_change\" = \"true\",\n  \"min_load_replica_num\" = \"-1\",\n  \"replication_allocation\" = \"tag.location.default: 1\",\n  \"storage_format\" = \"V2\",\n  \"storage_medium\" = \"hdd\"\n)"
+          ]
         }
       ]
     }

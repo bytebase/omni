@@ -1,6 +1,7 @@
 package describe
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -138,7 +139,7 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("MATERIALIZED VIEW %s AS\n%s", on, view.GetDefinition()), engineFacts(view, "\n")), parts...)
+	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("MATERIALIZED VIEW %s AS\n%s", on, view.GetDefinition()), plainClauses(view.GetPartitionBy(), view.GetClauses()), engineFacts(view, "\n")), parts...)
 }
 
 // program is a routine as its sync holds it.
@@ -388,7 +389,7 @@ func plainFact(label string, value string) string {
 
 func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "TABLE %s (%s)", qualify(schemaName, table.GetName()), plainColumns(e, table.GetColumns()))
+	fmt.Fprintf(&b, "%s %s (%s)", cmp.Or(table.GetKind(), "TABLE"), qualify(schemaName, table.GetName()), plainColumns(e, table.GetColumns()))
 	storage := table.GetEngine()
 	// Hive's sync writes HDFS for every table without reading its storage.
 	if e == engine.Hive {
@@ -404,7 +405,7 @@ func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata)
 			fmt.Fprintf(&b, " %s%s", option.keyword, option.value)
 		}
 	}
-	return join(b.String(), engineFacts(table, "\n"))
+	return join(b.String(), plainClauses(table.GetPartitionBy(), table.GetClauses()), engineFacts(table, "\n"))
 }
 
 // plainIndexes writes the indexes of an object whose columns are given. An
@@ -826,11 +827,16 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	return b.String()
 }
 
+// plainClauses writes the clauses that follow the columns, each on a line.
+func plainClauses(partitionBy string, clauses []string) string {
+	return partitionBy + "\n" + strings.Join(clauses, "\n")
+}
+
 // engineFacts writes the fields that hold what only some engines state of an
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "location", "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "layout", "clickhouse", "hive", "databricks", "refresh", "definer", "sql_security", "security_barrier", "properties")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {

@@ -278,7 +278,7 @@ func (d *Driver) syncDatabase(ctx context.Context, version string) (*metadatapb.
 			key := tableKey{Schema: schemaName, Table: table.Name}
 			table.ColumnFamilies = clauses.families[key]
 			table.Locality = clauses.localities[key]
-			table.PartitionAllBy = clauses.partitionAllBy[key]
+			table.PartitionBy = clauses.partitionAllBy[key]
 			table.UniqueConstraints = uniqueMap[key]
 			table.Policies = policyMap[key]
 			table.Triggers = triggerMap[key]

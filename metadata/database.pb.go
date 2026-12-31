@@ -4176,10 +4176,6 @@ type TableMetadata struct {
 	Locality string `protobuf:"bytes,50,opt,name=locality,proto3" json:"locality,omitempty"`
 	// The constraints of UNIQUE WITHOUT INDEX (CockroachDB).
 	UniqueConstraints []*UniqueConstraintMetadata `protobuf:"bytes,51,rep,name=unique_constraints,json=uniqueConstraints,proto3" json:"unique_constraints,omitempty"`
-	// CockroachDB's PARTITION ALL BY clause, which partitions the table and
-	// every index of it, as SHOW CREATE TABLE states it. Empty for a table whose
-	// PARTITION BY partitions its primary key alone, whose definition holds it.
-	PartitionAllBy string `protobuf:"bytes,52,opt,name=partition_all_by,json=partitionAllBy,proto3" json:"partition_all_by,omitempty"`
 	// The table this one's rows are interleaved in (Spanner). Unset for a table
 	// that is not interleaved.
 	Interleave *InterleaveMetadata `protobuf:"bytes,53,opt,name=interleave,proto3" json:"interleave,omitempty"`
@@ -4190,8 +4186,7 @@ type TableMetadata struct {
 	Options []string `protobuf:"bytes,55,rep,name=options,proto3" json:"options,omitempty"`
 	// What only Snowflake states of the table.
 	Snowflake *SnowflakeMetadata `protobuf:"bytes,56,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
-	// How the engine lays the table out (StarRocks, Doris, ClickHouse, Hive and
-	// Databricks).
+	// How the engine lays the table out (ClickHouse, Hive and Databricks).
 	Layout *TableLayoutMetadata `protobuf:"bytes,57,opt,name=layout,proto3" json:"layout,omitempty"`
 	// What only ClickHouse states of the table, dictionary or materialized view.
 	// Unset when the sync could not read the object's statement.
@@ -4204,7 +4199,17 @@ type TableMetadata struct {
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,60,opt,name=databricks,proto3" json:"databricks,omitempty"`
 	// Where the table's files are, as ExternalTableMetadata.location states them of
 	// an external table (Hive).
-	Location      string `protobuf:"bytes,61,opt,name=location,proto3" json:"location,omitempty"`
+	Location string `protobuf:"bytes,61,opt,name=location,proto3" json:"location,omitempty"`
+	// The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
+	// of StarRocks and Doris.
+	Kind string `protobuf:"bytes,62,opt,name=kind,proto3" json:"kind,omitempty"`
+	// What follows the columns, such as DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`)
+	// BUCKETS 8, or PROPERTIES ("k" = "v") (StarRocks and Doris).
+	Clauses []string `protobuf:"bytes,64,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	// The clause that partitions the table, such as PARTITION BY RANGE(`d`) or AUTO
+	// PARTITION BY LIST(`c`) (StarRocks and Doris), without the partitions, which are
+	// in partitions. CockroachDB's PARTITION ALL BY holds them.
+	PartitionBy   string `protobuf:"bytes,67,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4582,13 +4587,6 @@ func (x *TableMetadata) GetUniqueConstraints() []*UniqueConstraintMetadata {
 	return nil
 }
 
-func (x *TableMetadata) GetPartitionAllBy() string {
-	if x != nil {
-		return x.PartitionAllBy
-	}
-	return ""
-}
-
 func (x *TableMetadata) GetInterleave() *InterleaveMetadata {
 	if x != nil {
 		return x.Interleave
@@ -4652,31 +4650,43 @@ func (x *TableMetadata) GetLocation() string {
 	return ""
 }
 
+func (x *TableMetadata) GetKind() string {
+	if x != nil {
+		return x.Kind
+	}
+	return ""
+}
+
+func (x *TableMetadata) GetClauses() []string {
+	if x != nil {
+		return x.Clauses
+	}
+	return nil
+}
+
+func (x *TableMetadata) GetPartitionBy() string {
+	if x != nil {
+		return x.PartitionBy
+	}
+	return ""
+}
+
 // TableLayoutMetadata is how an engine lays out a table or a materialized view:
 // what follows the columns in the statement that creates it. A renderer writes
 // the statement from these parts; no field holds the statement.
 type TableLayoutMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The key model of a StarRocks or Doris table: DUPLICATE, UNIQUE, AGGREGATE or
-	// PRIMARY.
-	KeyModel string `protobuf:"bytes,1,opt,name=key_model,json=keyModel,proto3" json:"key_model,omitempty"`
-	// The names of the key columns.
-	KeyColumns []string `protobuf:"bytes,2,rep,name=key_columns,json=keyColumns,proto3" json:"key_columns,omitempty"`
 	// What PARTITION BY partitions by, as SQL: the clause without the words and
-	// without its partitions, such as RANGE(`d`), date_trunc('month', d), or `a`, `b`
-	// for a list of columns. An Iceberg table of Hive has SPEC (...). The partitions
-	// are in TableMetadata.partitions. Empty for a table that is not partitioned.
+	// without its partitions, such as toYYYYMM(d), or `a`, `b` for a list of
+	// columns. An Iceberg table of Hive has SPEC (...). The partitions are in
+	// TableMetadata.partitions. Empty for a table that is not partitioned.
 	PartitionBy string `protobuf:"bytes,3,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
-	// How rows spread over buckets: DISTRIBUTED BY of StarRocks and Doris, CLUSTERED
-	// BY of Hive. Unset when the engine states nothing.
+	// How rows spread over buckets: CLUSTERED BY of Hive. Unset when the engine
+	// states nothing.
 	Distribution *DistributionMetadata `protobuf:"bytes,4,opt,name=distribution,proto3" json:"distribution,omitempty"`
-	// The table's properties, by name: PROPERTIES of StarRocks and Doris,
-	// TBLPROPERTIES of Hive and Databricks, without the ones the engine keeps for
-	// itself.
-	Properties map[string]string `protobuf:"bytes,6,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// Whether the engine makes a partition for the rows that need one (Doris's
-	// AUTO PARTITION BY).
-	AutoPartition bool `protobuf:"varint,7,opt,name=auto_partition,json=autoPartition,proto3" json:"auto_partition,omitempty"`
+	// The table's properties, by name: TBLPROPERTIES of Hive and Databricks, without
+	// the ones the engine keeps for itself.
+	Properties    map[string]string `protobuf:"bytes,6,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4711,20 +4721,6 @@ func (*TableLayoutMetadata) Descriptor() ([]byte, []int) {
 	return file_omni_metadata_database_proto_rawDescGZIP(), []int{36}
 }
 
-func (x *TableLayoutMetadata) GetKeyModel() string {
-	if x != nil {
-		return x.KeyModel
-	}
-	return ""
-}
-
-func (x *TableLayoutMetadata) GetKeyColumns() []string {
-	if x != nil {
-		return x.KeyColumns
-	}
-	return nil
-}
-
 func (x *TableLayoutMetadata) GetPartitionBy() string {
 	if x != nil {
 		return x.PartitionBy
@@ -4744,13 +4740,6 @@ func (x *TableLayoutMetadata) GetProperties() map[string]string {
 		return x.Properties
 	}
 	return nil
-}
-
-func (x *TableLayoutMetadata) GetAutoPartition() bool {
-	if x != nil {
-		return x.AutoPartition
-	}
-	return false
 }
 
 // ClickHouseTableMetadata is what only ClickHouse states of a table, of a
@@ -5604,7 +5593,7 @@ func (x *HivePartitionMetadata) GetOwnLayout() string {
 	return ""
 }
 
-// DistributionMetadata is DISTRIBUTED BY.
+// DistributionMetadata is CLUSTERED BY of Hive.
 type DistributionMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// HASH or RANDOM.
@@ -6810,8 +6799,8 @@ type ColumnMetadata struct {
 	NotNullNotValidated      bool   `protobuf:"varint,36,opt,name=not_null_not_validated,json=notNullNotValidated,proto3" json:"not_null_not_validated,omitempty"`
 	NotNullInherited         bool   `protobuf:"varint,37,opt,name=not_null_inherited,json=notNullInherited,proto3" json:"not_null_inherited,omitempty"`
 	NotNullConstraintComment string `protobuf:"bytes,38,opt,name=not_null_constraint_comment,json=notNullConstraintComment,proto3" json:"not_null_constraint_comment,omitempty"`
-	// Such as CODEC(ZSTD(1)) of ClickHouse, or CONSTRAINT `c` NOT NULL ENABLE RELY of
-	// Hive.
+	// Such as CODEC(ZSTD(1)) of ClickHouse, SUM of an aggregate table of StarRocks
+	// and Doris, or CONSTRAINT `c` NOT NULL ENABLE RELY of Hive.
 	Clauses []string `protobuf:"bytes,46,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The sequence of a Spanner identity column, as the parentheses after AS
 	// IDENTITY hold it. Empty when the column takes the database's default.
@@ -6820,9 +6809,6 @@ type ColumnMetadata struct {
 	Snowflake *SnowflakeMetadata `protobuf:"bytes,40,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
 	// Whether a Snowflake identity column hands out its values in order (ORDER).
 	IdentityOrder bool `protobuf:"varint,41,opt,name=identity_order,json=identityOrder,proto3" json:"identity_order,omitempty"`
-	// How a StarRocks or Doris AGGREGATE KEY table merges the column, such as SUM
-	// or REPLACE_IF_NOT_NULL. Empty for a key column and in any other table.
-	Aggregation string `protobuf:"bytes,42,opt,name=aggregation,proto3" json:"aggregation,omitempty"`
 	// What only Databricks states of the column.
 	Databricks    *DatabricksColumnMetadata `protobuf:"bytes,45,opt,name=databricks,proto3" json:"databricks,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -7123,13 +7109,6 @@ func (x *ColumnMetadata) GetIdentityOrder() bool {
 		return x.IdentityOrder
 	}
 	return false
-}
-
-func (x *ColumnMetadata) GetAggregation() string {
-	if x != nil {
-		return x.Aggregation
-	}
-	return ""
 }
 
 func (x *ColumnMetadata) GetDatabricks() *DatabricksColumnMetadata {
@@ -7650,7 +7629,11 @@ type MaterializedViewMetadata struct {
 	// TableMetadata.databricks.
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
 	// Where the view's files are (Hive).
-	Location      string `protobuf:"bytes,19,opt,name=location,proto3" json:"location,omitempty"`
+	Location string `protobuf:"bytes,19,opt,name=location,proto3" json:"location,omitempty"`
+	// As TableMetadata.clauses (StarRocks and Doris).
+	Clauses []string `protobuf:"bytes,22,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	// Such as PARTITION BY `d` (StarRocks and Doris).
+	PartitionBy   string `protobuf:"bytes,24,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7814,6 +7797,20 @@ func (x *MaterializedViewMetadata) GetDatabricks() *DatabricksTableMetadata {
 func (x *MaterializedViewMetadata) GetLocation() string {
 	if x != nil {
 		return x.Location
+	}
+	return ""
+}
+
+func (x *MaterializedViewMetadata) GetClauses() []string {
+	if x != nil {
+		return x.Clauses
+	}
+	return nil
+}
+
+func (x *MaterializedViewMetadata) GetPartitionBy() string {
+	if x != nil {
+		return x.PartitionBy
 	}
 	return ""
 }
@@ -9924,7 +9921,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10MODE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fMODE_DEFAULT\x10\x01\x12\x14\n" +
 	"\x10MODE_APPEND_ONLY\x10\x02\x12\x14\n" +
-	"\x10MODE_INSERT_ONLY\x10\x03\"\x8c\x16\n" +
+	"\x10MODE_INSERT_ONLY\x10\x03\"\xcb\x16\n" +
 	"\rTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\acolumns\x18\x02 \x03(\v2\x1d.omni.metadata.ColumnMetadataR\acolumns\x126\n" +
@@ -9983,8 +9980,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x0fcolumn_families\x180 \x03(\v2#.omni.metadata.ColumnFamilyMetadataR\x0ecolumnFamilies\x12:\n" +
 	"\binherits\x181 \x03(\v2\x1e.omni.metadata.DependencyTableR\binherits\x12\x1a\n" +
 	"\blocality\x182 \x01(\tR\blocality\x12V\n" +
-	"\x12unique_constraints\x183 \x03(\v2'.omni.metadata.UniqueConstraintMetadataR\x11uniqueConstraints\x12(\n" +
-	"\x10partition_all_by\x184 \x01(\tR\x0epartitionAllBy\x12A\n" +
+	"\x12unique_constraints\x183 \x03(\v2'.omni.metadata.UniqueConstraintMetadataR\x11uniqueConstraints\x12A\n" +
 	"\n" +
 	"interleave\x185 \x01(\v2!.omni.metadata.InterleaveMetadataR\n" +
 	"interleave\x12.\n" +
@@ -9999,21 +9995,20 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"databricks\x18< \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
 	"databricks\x12\x1a\n" +
-	"\blocation\x18= \x01(\tR\blocationB\x1c\n" +
-	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0f\"\x8d\x03\n" +
-	"\x13TableLayoutMetadata\x12\x1b\n" +
-	"\tkey_model\x18\x01 \x01(\tR\bkeyModel\x12\x1f\n" +
-	"\vkey_columns\x18\x02 \x03(\tR\n" +
-	"keyColumns\x12!\n" +
+	"\blocation\x18= \x01(\tR\blocation\x12\x12\n" +
+	"\x04kind\x18> \x01(\tR\x04kind\x12\x18\n" +
+	"\aclauses\x18@ \x03(\tR\aclauses\x12!\n" +
+	"\fpartition_by\x18C \x01(\tR\vpartitionByB\x1c\n" +
+	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b4\x105R\x10partition_all_by\"\xe2\x02\n" +
+	"\x13TableLayoutMetadata\x12!\n" +
 	"\fpartition_by\x18\x03 \x01(\tR\vpartitionBy\x12G\n" +
 	"\fdistribution\x18\x04 \x01(\v2#.omni.metadata.DistributionMetadataR\fdistribution\x12R\n" +
 	"\n" +
 	"properties\x18\x06 \x03(\v22.omni.metadata.TableLayoutMetadata.PropertiesEntryR\n" +
-	"properties\x12%\n" +
-	"\x0eauto_partition\x18\a \x01(\bR\rautoPartition\x1a=\n" +
+	"properties\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x05\x10\x06R\fsort_columns\"\xc0\x04\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x05\x10\x06J\x04\b\a\x10\bR\fsort_columnsR\tkey_modelR\vkey_columnsR\x0eauto_partition\"\xc0\x04\n" +
 	"\x17ClickHouseTableMetadata\x12)\n" +
 	"\x10engine_arguments\x18\x01 \x01(\tR\x0fengineArguments\x12\x1b\n" +
 	"\tsample_by\x18\x05 \x01(\tR\bsampleBy\x12\x10\n" +
@@ -10222,7 +10217,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
 	"\v_tablespaceJ\x04\b\x15\x10\x16R\n" +
-	"definition\"\xf9\x0e\n" +
+	"definition\"\xea\x0e\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x18\n" +
@@ -10265,8 +10260,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\aclauses\x18. \x03(\tR\aclauses\x12+\n" +
 	"\x11identity_sequence\x18' \x01(\tR\x10identitySequence\x12>\n" +
 	"\tsnowflake\x18( \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12%\n" +
-	"\x0eidentity_order\x18) \x01(\bR\ridentityOrder\x12 \n" +
-	"\vaggregation\x18* \x01(\tR\vaggregation\x12G\n" +
+	"\x0eidentity_order\x18) \x01(\bR\ridentityOrder\x12G\n" +
 	"\n" +
 	"databricks\x18- \x01(\v2'.omni.metadata.DatabricksColumnMetadataR\n" +
 	"databricks\"U\n" +
@@ -10278,8 +10272,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"BY_DEFAULT\x10\x02B\a\n" +
 	"\x05_sridB\x14\n" +
 	"\x12_charset_inheritedB\x16\n" +
-	"\x14_collation_inheritedJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b+\x10,R\n" +
-	"clickhouse\"\xa5\x01\n" +
+	"\x14_collation_inheritedJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b*\x10+J\x04\b+\x10,R\n" +
+	"clickhouseR\vaggregation\"\xa5\x01\n" +
 	"\x19NotNullConstraintMetadata\x12\x16\n" +
 	"\x06column\x18\x01 \x01(\tR\x06column\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -10329,7 +10323,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10DependencyColumn\x12\x16\n" +
 	"\x06schema\x18\x01 \x01(\tR\x06schema\x12\x14\n" +
 	"\x05table\x18\x02 \x01(\tR\x05table\x12\x16\n" +
-	"\x06column\x18\x03 \x01(\tR\x06column\"\xb1\a\n" +
+	"\x06column\x18\x03 \x01(\tR\x06column\"\xee\a\n" +
 	"\x18MaterializedViewMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -10358,7 +10352,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
 	"databricks\x12\x1a\n" +
-	"\blocation\x18\x13 \x01(\tR\blocation\"?\n" +
+	"\blocation\x18\x13 \x01(\tR\blocation\x12\x18\n" +
+	"\aclauses\x18\x16 \x03(\tR\aclauses\x12!\n" +
+	"\fpartition_by\x18\x18 \x01(\tR\vpartitionBy\"?\n" +
 	"\x0fDependencyTable\x12\x16\n" +
 	"\x06schema\x18\x01 \x01(\tR\x06schema\x12\x14\n" +
 	"\x05table\x18\x02 \x01(\tR\x05table\"\xd7\x03\n" +

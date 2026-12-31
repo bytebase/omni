@@ -22,7 +22,7 @@ import (
 // it: the dump names it as one it cannot write, and the rest of the database
 // syncs.
 func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaMetadata) error {
-	layouts, err := d.getLayouts(ctx)
+	storage, err := d.getStorageClauses(ctx)
 	if err != nil {
 		return err
 	}
@@ -34,9 +34,9 @@ func (d *Driver) syncDefinitions(ctx context.Context, schema *metadatapb.SchemaM
 	}
 	for _, table := range schema.Tables {
 		show("TABLE", table.Name, func(text string) error {
-			err := setTableParts(table, layouts[table.Name], text)
+			err := setTableParts(table, storage[table.Name], text)
 			if err != nil {
-				table.Layout = nil
+				table.Kind, table.Clauses, table.PartitionBy = "", nil, ""
 			}
 			return err
 		})
