@@ -39,7 +39,7 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 					Name:        "events",
 					Engine:      "MergeTree",
 					SortingKeys: []string{"id", "name"},
-					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
+					Clauses:     []string{"ENGINE = MergeTree"},
 					Comment:     "events' log\\v1",
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UInt64", Default: "NULL"},
@@ -62,16 +62,16 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 					Name:        "scratch",
 					Engine:      "ReplacingMergeTree",
 					SortingKeys: []string{"tuple()"},
-					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
+					Clauses:     []string{"ENGINE = ReplacingMergeTree"},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "k", Type: "Int32", Default: "NULL"},
 					},
 				},
 				{
-					Name:       "odd-table name",
-					Engine:     "Memory",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{},
-					Comment:    "line1\nline2",
+					Name:    "odd-table name",
+					Engine:  "Memory",
+					Clauses: []string{"ENGINE = Memory"},
+					Comment: "line1\nline2",
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "select", Type: "Int32", Default: "0"},
 						{Name: "col with space", Type: "Nullable(String)", Nullable: true, Default: "NULL"},

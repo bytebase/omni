@@ -286,11 +286,7 @@ func recreateDatabase(t *testing.T, d *Driver, name string) {
 		"CREATE DATABASE " + quote(name),
 	}
 	for _, policy := range policies {
-		table := "*"
-		if policy.Table != "" {
-			table = quote(policy.Table)
-		}
-		statements = append(statements, "DROP ROW POLICY "+quote(policy.Name)+" ON "+quote(name)+"."+table)
+		statements = append(statements, "DROP ROW POLICY "+quote(policy.Name)+" "+policy.Clauses[0])
 	}
 	for _, statement := range statements {
 		if _, err := d.db.ExecContext(ctx, statement); err != nil {

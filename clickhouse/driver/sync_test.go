@@ -219,7 +219,7 @@ GRANT SELECT ON system.data_skipping_indices TO omni_no_policies;`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if schema := metadata.Schemas[0]; len(schema.RowPolicies) != 1 {
+	if schema := metadata.Schemas[0]; len(schema.OtherObjects) != 1 {
 		t.Fatalf("schema = %+v, want one row policy", schema)
 	}
 
@@ -228,7 +228,7 @@ GRANT SELECT ON system.data_skipping_indices TO omni_no_policies;`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if schema := metadata.Schemas[0]; len(schema.Tables) != 1 || len(schema.RowPolicies) != 0 {
+	if schema := metadata.Schemas[0]; len(schema.Tables) != 1 || len(schema.OtherObjects) != 0 {
 		t.Errorf("schema = %+v, want one table and no row policy", schema)
 	}
 }

@@ -27,9 +27,9 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 		sb.WriteString(text)
 	}
 	for _, schema := range metadata.Schemas {
-		for _, policy := range schema.GetRowPolicies() {
-			if policy != nil {
-				sb.WriteString(rowPolicyDefinition(metadata.Name, policy))
+		for _, object := range schema.GetOtherObjects() {
+			if object.GetType() == "ROW POLICY" {
+				sb.WriteString(rowPolicyDefinition(object))
 			}
 		}
 	}
@@ -52,7 +52,7 @@ func tableDefinition(database string, table *metadatapb.TableMetadata) (string, 
 	if err != nil {
 		return "", err
 	}
-	return announcement(tableKind(table), quoteIdentifier(table.Name)) + statement + ";\n", nil
+	return announcement(tableKind(table), QuoteIdentifier(table.Name)) + statement + ";\n", nil
 }
 
 // GetViewDefinition renders one ClickHouse view as its section banner and
@@ -69,43 +69,19 @@ func viewDefinition(database string, view *metadatapb.ViewMetadata) (string, err
 	if err != nil {
 		return "", err
 	}
-	return announcement("View", quoteIdentifier(view.Name)) + statement + ";\n", nil
+	return announcement("View", QuoteIdentifier(view.Name)) + statement + ";\n", nil
 }
 
-// rowPolicyDefinition renders a row policy of database as its section banner
-// and statement. A row policy is an access entity: it outlives the table and
-// the database it names, so a restore meets the policy it was read from, and
-// the statement replaces it. The users and roles it names are the server's, and
-// a restore needs them there.
-func rowPolicyDefinition(database string, policy *metadatapb.RowPolicyMetadata) string {
-	target := "*"
-	if policy.Table != "" {
-		target = quoteIdentifier(policy.Table)
-	}
-	if database != "" {
-		target = quoteIdentifier(database) + "." + target
-	}
-	target = quoteIdentifier(policy.Name) + " ON " + target
-
-	var b strings.Builder
-	b.WriteString(announcement("Row policy", target))
-	b.WriteString("CREATE ROW POLICY OR REPLACE " + target)
-	if policy.Restrictive {
-		b.WriteString(" AS RESTRICTIVE")
-	}
-	if policy.UsingExpression != "" {
-		b.WriteString(" FOR SELECT USING " + policy.UsingExpression)
-	}
-	switch {
-	case policy.ApplyToAll && len(policy.ExceptRoles) > 0:
-		b.WriteString(" TO ALL EXCEPT " + quoteIdentifiers(policy.ExceptRoles))
-	case policy.ApplyToAll:
-		b.WriteString(" TO ALL")
-	case len(policy.Roles) > 0:
-		b.WriteString(" TO " + quoteIdentifiers(policy.Roles))
-	}
-	b.WriteString(";\n")
-	return b.String()
+// rowPolicyDefinition renders a row policy as its section banner and statement. A
+// row policy is an access entity: it outlives the table and the database it
+// names, so a restore meets the policy it was read from, and the statement
+// replaces it. The users and roles it names are the server's, and a restore needs
+// them there.
+func rowPolicyDefinition(policy *metadatapb.ObjectMetadata) string {
+	name := QuoteIdentifier(policy.Name)
+	on, _ := take(policy.Clauses, "ON ")
+	return announcement("Row policy", name+" "+on) +
+		"CREATE ROW POLICY OR REPLACE " + name + " " + strings.Join(policy.Clauses, " ") + ";\n"
 }
 
 // announcement is the banner above an object's statement: its kind, and its
@@ -130,27 +106,19 @@ func tableKind(table *metadatapb.TableMetadata) string {
 // isDictionary reports whether a synced table is a dictionary, rather than a
 // table on the Dictionary engine, which reads one.
 func isDictionary(table *metadatapb.TableMetadata) bool {
-	return table.GetClickhouse().GetDictionary() != nil
+	return table.GetKind() == "DICTIONARY"
 }
 
 // isMaterializedView reports whether a synced table is a materialized or window
 // view.
 func isMaterializedView(table *metadatapb.TableMetadata) bool {
-	return table.GetClickhouse().GetMaterializedView() != nil
+	return table.GetKind() == "MATERIALIZED VIEW" || table.GetKind() == "WINDOW VIEW"
 }
 
-func quoteIdentifiers(names []string) string {
-	quoted := make([]string, len(names))
-	for i, name := range names {
-		quoted[i] = quoteIdentifier(name)
-	}
-	return strings.Join(quoted, ", ")
-}
-
-// quoteIdentifier writes name in ClickHouse backquotes, escaping backslashes,
+// QuoteIdentifier writes name in ClickHouse backquotes, escaping backslashes,
 // backquotes, and control characters so identifiers with spaces, keywords,
 // punctuation, or line breaks produce valid ClickHouse SQL and safe comments.
-func quoteIdentifier(name string) string {
+func QuoteIdentifier(name string) string {
 	var b strings.Builder
 	b.WriteByte('`')
 	for i := 0; i < len(name); i++ {

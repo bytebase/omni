@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/bytebase/omni/clickhouse/deparse"
 	chparser "github.com/bytebase/omni/clickhouse/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -98,10 +99,11 @@ func (s statement) split(from, to int) [][2]int {
 	return ranges
 }
 
-// A clause is a keyword and the tokens [from, to) after it, up to the next.
+// A clause is a keyword, which starts at the token at, and the tokens [from, to)
+// after it, up to the next.
 type clause struct {
-	keyword  string
-	from, to int
+	keyword      string
+	at, from, to int
 }
 
 // clauses reads the clauses of the tokens [from, to) that start with one of
@@ -124,7 +126,7 @@ func (s statement) clauses(from, to int, keywords []string) (int, []clause) {
 				if s.is(start, chparser.TokEq) {
 					start++
 				}
-				found = append(found, clause{keyword: keyword, from: start, to: to})
+				found = append(found, clause{keyword: keyword, at: i, from: start, to: to})
 				i = start - 1
 				continue
 			}
@@ -158,37 +160,6 @@ func (s statement) endsOperand(i int) bool {
 	default:
 		return token.IsKeyword() && !slices.Contains([]string{"AND", "OR", "NOT", "IN", "LIKE", "ILIKE", "BETWEEN", "IS", "DIV", "MOD", "WHERE", "SET", "BY"}, token.Raw)
 	}
-}
-
-// settings reads name = value pairs, with or without parentheses around them,
-// each as "name=value".
-func (s statement) settings(from, to int) ([]string, error) {
-	if s.is(from, chparser.TokLParen) {
-		from, to = from+1, to-1
-	}
-	var settings []string
-	for _, item := range s.split(from, to) {
-		equals := item[0]
-		for equals < item[1] && s.tokens[equals].Type != chparser.TokEq {
-			equals++
-		}
-		if equals == item[0] || equals+1 >= item[1] {
-			return nil, fmt.Errorf("%q is not a setting", s.slice(item[0], item[1]))
-		}
-		settings = append(settings, s.slice(item[0], equals)+"="+s.slice(equals+1, item[1]))
-	}
-	return settings, nil
-}
-
-// unwrap returns the text inside the parentheses that hold the tokens
-// [from, to), or their text when none do.
-func (s statement) unwrap(from, to int) string {
-	if s.is(from, chparser.TokLParen) && from < to {
-		if end, err := s.closing(from); err == nil && end == to-1 {
-			return s.slice(from+1, end)
-		}
-	}
-	return s.slice(from, to)
 }
 
 // keys returns the expressions of a key: those of a tuple, or the one the tokens
@@ -241,29 +212,27 @@ var columnClauses = []string{
 
 // An objectLayout is what a statement states of its object.
 type objectLayout struct {
-	table *metadatapb.ClickHouseTableMetadata
-	// partitionBy, primaryKey, sortingKeys and options are what the statement
-	// states of them, and empty for what it leaves out.
-	partitionBy             string
+	// kind is what the statement creates, such as MATERIALIZED VIEW.
+	kind string
+	// elements, clauses and partitionBy are the fields of TableMetadata.
+	elements, clauses []string
+	partitionBy       string
+	// tableFunction is what a table was created AS.
+	tableFunction string
+	// sqlSecurity is what a view states, which has a field for it. Another
+	// object's is in clauses.
+	sqlSecurity string
+	// primaryKey and sortingKeys are what the statement states of them, and empty
+	// for what it leaves out.
 	primaryKey, sortingKeys []string
-	options                 []string
 	// columns and defaults hold a column's own clauses, by its name.
-	columns  map[string]columnLayout
+	columns  map[string][]string
 	defaults map[string]string
 	// indexTypes holds a data skipping index's type with its arguments, by the
 	// index's name, and indexes the names in the statement's order.
 	indexTypes map[string]string
 	indexes    []string
 	checks     []*metadatapb.CheckConstraintMetadata
-	// view holds what a view states, which is table.MaterializedView for a
-	// materialized or window view.
-	view *metadatapb.ClickHouseMaterializedViewMetadata
-}
-
-// A columnLayout is what a statement states of a column that no system table
-// does.
-type columnLayout struct {
-	clauses, options []string
 }
 
 // readLayout reads the statement of a table, a view, a materialized or window
@@ -275,33 +244,24 @@ func readLayout(text string) (*objectLayout, error) {
 		return nil, err
 	}
 	o := &objectLayout{
-		table:      &metadatapb.ClickHouseTableMetadata{},
-		columns:    map[string]columnLayout{},
+		columns:    map[string][]string{},
 		defaults:   map[string]string{},
 		indexTypes: map[string]string{},
 	}
-	var i int
-	switch {
-	case s.words(0, "CREATE", "TABLE"):
-		i = 2
-	case s.words(0, "CREATE", "VIEW"):
-		i = 2
-		o.view = &metadatapb.ClickHouseMaterializedViewMetadata{}
-	case s.words(0, "CREATE", "DICTIONARY"):
-		i = 2
-		o.table.Dictionary = &metadatapb.ClickHouseDictionaryMetadata{}
-	case s.words(0, "CREATE", "MATERIALIZED", "VIEW"), s.words(0, "CREATE", "WINDOW", "VIEW"):
-		i = 3
-		o.view = &metadatapb.ClickHouseMaterializedViewMetadata{}
-		o.table.MaterializedView = o.view
-	default:
+	for _, kind := range []string{"TABLE", "VIEW", "DICTIONARY", "MATERIALIZED VIEW", "WINDOW VIEW"} {
+		if s.words(0, strings.Fields("CREATE "+kind)...) {
+			o.kind = kind
+		}
+	}
+	if o.kind == "" {
 		return nil, fmt.Errorf("a statement that starts with %q", s.slice(0, min(3, len(s.tokens))))
 	}
-	if i, err = s.name(i); err != nil {
+	i, err := s.name(1 + len(strings.Fields(o.kind)))
+	if err != nil {
 		return nil, err
 	}
-	if view := o.table.MaterializedView; view != nil {
-		if i, err = s.readTarget(i, view); err != nil {
+	if o.kind == "MATERIALIZED VIEW" || o.kind == "WINDOW VIEW" {
+		if i, err = o.readTarget(s, i); err != nil {
 			return nil, err
 		}
 	}
@@ -325,7 +285,7 @@ func readLayout(text string) (*objectLayout, error) {
 
 // readTarget reads what a materialized view states between its name and its
 // columns: when it is refreshed, and the table it writes to.
-func (s statement) readTarget(i int, view *metadatapb.ClickHouseMaterializedViewMetadata) (int, error) {
+func (o *objectLayout) readTarget(s statement, i int) (int, error) {
 	end := i
 	for end < len(s.tokens) && s.tokens[end].Type != chparser.TokLParen && s.tokens[end].Raw != "AS" {
 		end++
@@ -342,13 +302,15 @@ func (s statement) readTarget(i int, view *metadatapb.ClickHouseMaterializedView
 		if after != end {
 			return 0, fmt.Errorf("%q names no table", s.slice(to, end))
 		}
-		view.Target = s.slice(to+1, end)
 	}
 	if to > i {
 		if !s.words(i, "REFRESH") {
 			return 0, fmt.Errorf("unknown clause %q", s.slice(i, to))
 		}
-		view.Refresh = s.slice(i+1, to)
+		o.clauses = append(o.clauses, s.slice(i, to))
+	}
+	if to < end {
+		o.clauses = append(o.clauses, s.slice(to, end))
 	}
 	return end, nil
 }
@@ -380,17 +342,16 @@ func (o *objectLayout) readElement(s statement, from, to int) error {
 		o.indexTypes[name] = s.slice(clauses[0].from, clauses[0].to)
 		o.indexes = append(o.indexes, name)
 	case "CONSTRAINT":
-		constraint := &metadatapb.CheckConstraintMetadata{Name: name, Expression: s.slice(from+3, to)}
 		switch s.tokens[from+2].Raw {
 		case "CHECK":
-			o.checks = append(o.checks, constraint)
+			o.checks = append(o.checks, &metadatapb.CheckConstraintMetadata{Name: name, Expression: s.slice(from+3, to)})
 		case "ASSUME":
-			o.table.Assumptions = append(o.table.Assumptions, constraint)
+			o.elements = append(o.elements, "CONSTRAINT "+deparse.QuoteIdentifier(name)+" "+s.slice(from+2, to))
 		default:
 			return fmt.Errorf("unknown constraint %q", s.slice(from, to))
 		}
 	case "PROJECTION":
-		o.table.Projections = append(o.table.Projections, &metadatapb.ClickHouseProjectionMetadata{Name: name, Definition: s.slice(from+2, to)})
+		o.elements = append(o.elements, "PROJECTION "+deparse.QuoteIdentifier(name)+" "+s.slice(from+2, to))
 	default:
 		return fmt.Errorf("unknown table element %q", s.slice(from, to))
 	}
@@ -400,9 +361,9 @@ func (o *objectLayout) readElement(s statement, from, to int) error {
 func (o *objectLayout) readColumn(s statement, from, to int) error {
 	name := s.tokens[from].Val
 	// The type is at from+1, and no clause starts before it ends.
-	_, clauses := s.clauses(from+2, to, columnClauses)
-	column := columnLayout{}
-	for _, c := range clauses {
+	_, found := s.clauses(from+2, to, columnClauses)
+	var clauses []string
+	for _, c := range found {
 		switch c.keyword {
 		case "DEFAULT":
 			o.defaults[name] = s.slice(c.from, c.to)
@@ -411,22 +372,21 @@ func (o *objectLayout) readColumn(s statement, from, to int) error {
 		case "EPHEMERAL":
 			// Its clause holds the default information_schema states too.
 			o.defaults[name] = ""
-			column.clauses = append(column.clauses, strings.TrimSpace(c.keyword+" "+s.slice(c.from, c.to)))
-		case "CODEC", "STATISTICS":
-			column.clauses = append(column.clauses, c.keyword+s.slice(c.from, c.to))
-		case "SETTINGS":
-			settings, err := s.settings(c.from, c.to)
-			if err != nil {
-				return err
-			}
-			column.options = settings
+			fallthrough
 		default:
-			column.clauses = append(column.clauses, strings.TrimSpace(c.keyword+" "+s.slice(c.from, c.to)))
+			clauses = append(clauses, s.slice(c.at, c.to))
 		}
 	}
-	o.columns[name] = column
+	o.columns[name] = clauses
 	return nil
 }
+
+// innerClauses start the storage of an object's inner tables, which has clauses
+// of its own up to the first of lastClauses.
+var (
+	innerClauses = []string{"SAMPLES INNER", "RECENT SAMPLES INNER", "TAGS INNER", "METRICS INNER", "INNER ENGINE"}
+	lastClauses  = []string{"WATERMARK", "ALLOWED_LATENESS", "DEFINER", "SQL SECURITY", "COMMENT", "AS"}
+)
 
 // readClauses reads the clauses after an object's columns, which end with a
 // view's query or the table function a table was created AS.
@@ -435,115 +395,71 @@ func (o *objectLayout) readClauses(s statement, from int) error {
 	if first != from && from < len(s.tokens) {
 		return fmt.Errorf("unknown clause %q", s.slice(from, first))
 	}
-	t := o.table
-	for i, c := range clauses {
-		text := s.slice(c.from, c.to)
-		if text == "" {
+	for i := 0; i < len(clauses); i++ {
+		c := clauses[i]
+		if c.from >= c.to {
 			return fmt.Errorf("%s states nothing", c.keyword)
 		}
+		isView := strings.HasSuffix(o.kind, "VIEW")
 		switch c.keyword {
-		case "ENGINE":
-			arguments := ""
-			if s.is(c.from+1, chparser.TokLParen) {
-				arguments = s.unwrap(c.from+1, c.to)
-			} else if c.to != c.from+1 {
-				return fmt.Errorf("unknown clause after the engine %q", text)
-			}
-			t.EngineArguments = arguments
-			if t.MaterializedView != nil {
-				t.MaterializedView.Engine = s.tokens[c.from].Val
-			}
 		case "PARTITION BY":
-			o.partitionBy = text
+			o.partitionBy = s.slice(c.at, c.to)
+			continue
 		case "PRIMARY KEY":
 			o.primaryKey = s.keys(c.from, c.to)
+			continue
 		case "ORDER BY":
 			o.sortingKeys = s.keys(c.from, c.to)
-		case "SAMPLE BY":
-			t.SampleBy = text
-		case "TTL":
-			t.Ttl = text
-		case "SETTINGS":
-			settings, err := s.settings(c.from, c.to)
-			if err != nil {
-				return err
-			}
-			o.options = settings
-		case "SAMPLES INNER", "RECENT SAMPLES INNER", "TAGS INNER", "METRICS INNER", "INNER ENGINE":
-			// The inner tables have clauses of their own, up to what the
-			// object states of itself after them.
-			end := len(clauses)
-			for j := i; j < len(clauses); j++ {
-				if slices.Contains([]string{"WATERMARK", "ALLOWED_LATENESS", "DEFINER", "SQL SECURITY", "COMMENT", "AS"}, clauses[j].keyword) {
-					end = j
-					break
-				}
-			}
-			t.InnerStorage = s.slice(c.from-innerKeyword(s, c), clauses[end-1].to)
-			return o.readClausesAfter(s, clauses[end:])
-		case "SOURCE", "LAYOUT", "LIFETIME", "RANGE":
-			if t.Dictionary == nil {
-				return fmt.Errorf("%s on an object that is not a dictionary", c.keyword)
-			}
-			switch inner := s.unwrap(c.from, c.to); c.keyword {
-			case "SOURCE":
-				t.Dictionary.Source = inner
-			case "LAYOUT":
-				t.Dictionary.Layout = inner
-			case "LIFETIME":
-				t.Dictionary.Lifetime = inner
-			default:
-				t.Dictionary.Range = inner
-			}
-		default:
-			return o.readClausesAfter(s, clauses[i:])
-		}
-	}
-	return nil
-}
-
-// innerKeyword counts the tokens of an inner table clause's keyword, and of the
-// equals sign after it.
-func innerKeyword(s statement, c clause) int {
-	n := len(strings.Fields(c.keyword))
-	if s.tokens[c.from-1].Type == chparser.TokEq {
-		n++
-	}
-	return n
-}
-
-// readClausesAfter reads the clauses after an object's storage.
-func (o *objectLayout) readClausesAfter(s statement, clauses []clause) error {
-	for _, c := range clauses {
-		text := s.slice(c.from, c.to)
-		switch c.keyword {
+			continue
 		case "COMMENT":
 			// system.tables.comment states it.
 			continue
 		case "AS":
 			// Nothing follows a view's query, which system.tables.as_select
 			// states, or a table function.
-			if o.view == nil {
-				o.table.TableFunction = s.slice(c.from, len(s.tokens))
+			if !isView {
+				o.tableFunction = s.slice(c.from, len(s.tokens))
 			}
 			return nil
+		case "ENGINE":
+			end := c.from
+			if s.is(c.from+1, chparser.TokLParen) {
+				var err error
+				if end, err = s.closing(c.from + 1); err != nil {
+					return err
+				}
+			}
+			if end+1 != c.to {
+				return fmt.Errorf("unknown clause after the engine %q", s.slice(c.at, c.to))
+			}
+			// The server quotes a name that is a keyword too, such as Null.
+			o.clauses = append(o.clauses, "ENGINE = "+s.tokens[c.from].Val+s.slice(c.from+1, c.to))
+			continue
+		case "SOURCE", "LAYOUT", "LIFETIME", "RANGE":
+			if o.kind != "DICTIONARY" {
+				return fmt.Errorf("%s on an object that is not a dictionary", c.keyword)
+			}
+		case "WATERMARK", "ALLOWED_LATENESS", "DEFINER", "SQL SECURITY":
+			if !isView {
+				return fmt.Errorf("%s on an object that is not a view", c.keyword)
+			}
+			if o.kind == "VIEW" && c.keyword == "SQL SECURITY" {
+				o.sqlSecurity = s.slice(c.from, c.to)
+				continue
+			}
+			if c.keyword == "WATERMARK" || c.keyword == "ALLOWED_LATENESS" {
+				// The server leaves out the equals sign that a CREATE has.
+				o.clauses = append(o.clauses, c.keyword+" = "+s.slice(c.from, c.to))
+				continue
+			}
 		default:
+			if slices.Contains(innerClauses, c.keyword) {
+				for i+1 < len(clauses) && !slices.Contains(lastClauses, clauses[i+1].keyword) {
+					i++
+				}
+			}
 		}
-		if o.view == nil {
-			return fmt.Errorf("unknown clause %s %s", c.keyword, text)
-		}
-		switch c.keyword {
-		case "WATERMARK":
-			o.view.Watermark = text
-		case "ALLOWED_LATENESS":
-			o.view.AllowedLateness = text
-		case "DEFINER":
-			o.view.Definer = text
-		case "SQL SECURITY":
-			o.view.SqlSecurity = text
-		default:
-			return fmt.Errorf("unknown clause %s %s", c.keyword, text)
-		}
+		o.clauses = append(o.clauses, s.slice(c.at, clauses[i].to))
 	}
 	return nil
 }
@@ -551,12 +467,12 @@ func (o *objectLayout) readClausesAfter(s statement, clauses []clause) error {
 // setTable records on table what its statement states and no other column of the
 // system tables does.
 func (o *objectLayout) setTable(table *metadatapb.TableMetadata) {
-	table.Clickhouse = o.table
-	table.CheckConstraints = o.checks
-	table.Options = o.options
-	if o.partitionBy != "" {
-		table.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: o.partitionBy}
+	if o.kind != "TABLE" {
+		table.Kind = o.kind
 	}
+	table.Elements, table.Clauses, table.Query = o.elements, o.clauses, o.tableFunction
+	table.PartitionBy = o.partitionBy
+	table.CheckConstraints = o.checks
 	// system.tables leaves a key's direction out, so the statement's keys replace
 	// its own. A table that states none has its keys in the arguments of an old
 	// MergeTree(date, key, 8192).
@@ -568,8 +484,7 @@ func (o *objectLayout) setTable(table *metadatapb.TableMetadata) {
 		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Primary: true, IsConstraint: true, Expressions: o.primaryKey})
 	}
 	for _, column := range table.Columns {
-		stated := o.columns[column.Name]
-		column.Clauses, column.Options = stated.clauses, stated.options
+		column.Clauses = o.columns[column.Name]
 		if value, ok := o.defaults[column.Name]; ok {
 			// Only an EPHEMERAL column states a default of nothing.
 			if column.Default = value; value == "" {
